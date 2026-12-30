@@ -18,7 +18,7 @@ from flask import Flask, Response, abort, flash, g, redirect, render_template, r
 
 from . import holidays, templates
 from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
-from .canvas import FONTS
+from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, make_image
 from .model import sort_events, week_start
 from .store import AHEAD, BACK, BIG_DAYS, REMINDERS, REPEATS, occurrences
@@ -32,6 +32,13 @@ SCREENS = {
     "800x480 gray4": "7.5 inch gray (reTerminal E1001)",
     "800x480 color6": "7.3 inch color (reTerminal E1002)",
 }
+DISPLAYS = {
+    "eink": ("E-ink screen", "Downloads a picture, then sleeps to save its battery."),
+    "live": ("Tablet, monitor or TV", "Keeps a web page open, in full color."),
+}
+TEXT_SIZES = {"normal": 1, "large": 1.25, "largest": 1.5}
+LIVE_SIDE = range(240, 3841)  # pixels, each way
+NIGHT = (22, 7)  # hours, when a live display can dim
 
 
 YEARS = range(1970, 2101)
@@ -50,6 +57,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
+    started = clock.time_ns()  # an update can change how pictures are drawn
 
     # g.user is the account a request is for, and g.store is that account's data.
 
@@ -82,16 +90,26 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         found += [(e, None) for e in g.store.holiday_events(start, end)]
         return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
 
-    def picture(template: str | None = None):
+    def scene(template: str | None = None, live: tuple[int, int, float] | None = None):
+        """What make_image needs. `live` is a browser window's size, and its pixels per unit of that size."""
         s, day = g.store.settings(), today()
+        look = {"width": s["width"], "height": s["height"], "palette": s["palette"]}
+        if live:
+            w, h, ratio = live
+            # Sharper screens get the same size text, drawn with more pixels.
+            look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
+                    "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         config = {
-            "template": template or s["template"], "template_dir": extra and str(extra.resolve()),
-            "screen": {"width": s["width"], "height": s["height"], "palette": s["palette"]},
+            "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
+            "screen": look,
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
-        return make_image(config, folder, day, events)
+        return config, folder, day, events
+
+    def picture(*args):
+        return make_image(*scene(*args))
 
     def png(image) -> Response:
         buffer = io.BytesIO()
@@ -106,7 +124,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         # A form on some other website can't act as someone who's signed in here.
         if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             abort(403)
-        if request.endpoint in ("login", "font", "screen", "join", None):
+        if request.endpoint in ("login", "font", "screen", "live_page", "live_picture", "join", None):
             return None
         account = accounts.get(session.get("user"))
         if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
@@ -218,11 +236,47 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             image = image.rotate(-int(turn), expand=True)
         return png(image)
 
+    @app.get("/display")
+    def live_page():
+        """The page a tablet, monitor or TV keeps open. Its key is after the # in the address,
+        which browsers don't send, so the page itself holds nothing private."""
+        return render_template("display.html")
+
+    @app.get("/display.png")
+    def live_picture():
+        account = accounts.by_screen_key(request.headers.get("X-Screen-Key", ""))
+        if not account:
+            abort(403)
+        use(account)
+        try:
+            w, h, ratio = int(request.args["w"]), int(request.args["h"]), float(request.args.get("ratio", 1))
+        except ValueError:
+            abort(400)
+        if not (0 < w <= 10000 and 0 < h <= 10000 and 0.1 <= ratio <= 8
+                and round(w * ratio) in LIVE_SIDE and round(h * ratio) in LIVE_SIDE):
+            abort(400)
+        drawing = scene(None, (w, h, ratio))
+        # Named after what goes into it, so the usual "nothing changed" answer skips the drawing.
+        path = templates.available(own_templates()).get(drawing[0]["template"])
+        made_from = (started, path and path.stat().st_mtime_ns, drawing)
+        response = Response(mimetype="image/png")
+        response.set_etag(hashlib.sha256(repr(made_from).encode()).hexdigest()[:32])
+        response.headers["Cache-Control"] = "private, no-cache"
+        hour = datetime.now(zone()).hour
+        dim = g.store.settings()["live_dim"] and (hour >= NIGHT[0] or hour < NIGHT[1])
+        response.headers["X-Dim"] = "1" if dim else "0"
+        if response.get_etag()[0] not in request.if_none_match:
+            buffer = io.BytesIO()
+            make_image(*drawing).save(buffer, "PNG", compress_level=3)
+            response.set_data(buffer.getvalue())
+        return response.make_conditional(request)
+
     @app.get("/preview/<name>.png")
     def preview(name):
         if name not in templates.available(own_templates()):
             abort(404)
-        return png(picture(name))
+        live = g.store.settings()["display"] == "live"
+        return png(picture(name, (1920, 1080, 2 / 3) if live else None))
 
     # The calendar
 
@@ -394,15 +448,24 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "screen.html", s=s, page="screen", screens=SCREENS, current=current, weekdays=WEEKDAYS,
             countries=holidays.COUNTRIES,
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
+            displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             links=g.store.links(), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
+            live_url=url_for("live_page", _external=True, _anchor=g.user["screen_key"]),
         )
 
     @app.post("/settings")
     def save_settings():
         f, values = request.form, {}
-        if f.get("template") in templates.available(own_templates()):
-            values["template"] = f["template"]
+        for field in ("template", "live_template"):
+            if f.get(field) in templates.available(own_templates()):
+                values[field] = f[field]
+        if f.get("display") in DISPLAYS:
+            values["display"] = f["display"]
+        if f.get("live_text") in TEXT_SIZES:
+            values["live_text"] = f["live_text"]
+        if f.get("live_dim") in ("0", "1"):
+            values["live_dim"] = f["live_dim"] == "1"
         if f.get("screen") in SCREENS:
             size, values["palette"] = f["screen"].split()
             values["width"], values["height"] = map(int, size.split("x"))
@@ -449,7 +512,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/screen-key")
     def new_screen_key():
         accounts.new_screen_key(g.user["id"])
-        flash("The screen has a new address. The old one no longer works.")
+        flash("Your screens have new addresses. The old ones no longer work.")
         return redirect(url_for("screen_page"))
 
     # Accounts

@@ -1,4 +1,4 @@
-"""What each kind of e-ink panel can show. Templates never name a color directly."""
+"""What each kind of screen can show. Templates never name a color directly."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -14,6 +14,7 @@ class Palette:
     accents: tuple[RGB, ...] = (BLACK,)  # one per calendar, repeating
     light: RGB | None = None  # a pale fill, if the panel has one
     smooth: bool = False  # enough grays for smooth text edges
+    exact: bool = True  # False for screens that show any color, so nothing is snapped
 
 
 def _grays(n: int) -> tuple[RGB, ...]:
@@ -28,6 +29,8 @@ PALETTES = {
     "bwy": Palette((BLACK, WHITE, YELLOW), (YELLOW, BLACK)),
     "bwry": Palette((BLACK, WHITE, RED, YELLOW), (RED, YELLOW, BLACK)),
     "color6": Palette((BLACK, WHITE, RED, YELLOW, BLUE, GREEN), (BLUE, RED, GREEN, YELLOW)),
+    # Tablets, monitors and TVs.
+    "full": Palette((BLACK, WHITE, RED, YELLOW, BLUE, GREEN), (BLUE, RED, GREEN, YELLOW), (242, 242, 240), True, False),
 }
 
 

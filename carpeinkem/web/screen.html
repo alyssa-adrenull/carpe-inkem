@@ -7,7 +7,7 @@
 .choice:hover { border-color: var(--ink); } .choice[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
 .choice:focus-visible { outline: 3px solid var(--c0); }
 .choice img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: var(--soft); display: block; margin-bottom: 8px; }
-.choice b { text-transform: capitalize; } .choice small { display: block; color: var(--quiet); font-size: 13px; }
+.choice b { text-transform: capitalize; } .choice.kind b { text-transform: none; } .choice small { display: block; color: var(--quiet); font-size: 13px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
 .links { list-style: none; padding: 0; max-width: 860px; } .links li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
 .links form { margin-left: auto; } details { margin: 10px 0; max-width: 65ch; } summary { cursor: pointer; font-weight: 600; min-height: 32px; }
@@ -15,13 +15,24 @@ code { font-size: 13px; overflow-wrap: anywhere; background: var(--soft); paddin
 main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
-<h1 style="margin-bottom:14px">On the screen now</h1>
-<img class="now" src="{{ url_for('preview', name=s.template) }}?{{ stamp }}" width="{{ s.width }}" height="{{ s.height }}" style="height:auto{% if s.height > s.width %};max-width:480px{% endif %}" alt="What the e-ink screen shows">
+<h1 style="margin-bottom:14px">Display type</h1>
+<form method="post" action="{{ url_for('save_settings') }}" class="choices">
+  {% for key, (name, about) in displays.items() %}
+  <button class="choice kind" name="display" value="{{ key }}" aria-pressed="{{ 'true' if key == s.display else 'false' }}"><b>{{ name }}</b><small>{{ about }}</small></button>
+  {% endfor %}
+</form>
+<p class="note">Each type keeps its own template and settings, and you can use both at once.</p>
+
+<h2>On the {{ 'display' if live else 'screen' }} now</h2>
+{% set shown = s.live_template if live else s.template %}
+{% set w, h = (1280, 720) if live else (s.width, s.height) %}
+<img class="now" src="{{ url_for('preview', name=shown) }}?{{ stamp }}" width="{{ w }}" height="{{ h }}" style="height:auto{% if h > w %};max-width:480px{% endif %}" alt="What the {{ 'display' if live else 'e-ink screen' }} shows">
+{% if live %}<p class="note">This is how it looks on a wide display. It fits itself to the shape of yours.</p>{% endif %}
 
 <h2>Template</h2>
 <form method="post" action="{{ url_for('save_settings') }}" class="choices">
   {% for name, about in templates.items() %}
-  <button class="choice" name="template" value="{{ name }}" aria-pressed="{{ 'true' if name == s.template else 'false' }}">
+  <button class="choice" name="{{ 'live_template' if live else 'template' }}" value="{{ name }}" aria-pressed="{{ 'true' if name == shown else 'false' }}">
     <img src="{{ url_for('preview', name=name) }}?{{ stamp }}" alt="" loading="lazy">
     <b>{{ name|replace('_', ' ') }}</b><small>{{ about }}</small>
   </button>
@@ -54,7 +65,12 @@ main { padding-bottom: 60px; }
 
 <h2>Settings</h2>
 <form method="post" action="{{ url_for('save_settings') }}" class="fields">
+  {% if live %}
+  <label>Text size <select name="live_text">{% for k in text_sizes %}<option value="{{ k }}" {% if k == s.live_text %}selected{% endif %}>{{ k|capitalize }}</option>{% endfor %}</select></label>
+  <label>At night <select name="live_dim"><option value="0">Stay bright</option><option value="1" {% if s.live_dim %}selected{% endif %}>Dim from 10 pm to 7 am</option></select></label>
+  {% else %}
   <label>Screen <select name="screen">{% for k, name in screens.items() %}<option value="{{ k }}" {% if k == current %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  {% endif %}
   <label>Week starts <select name="week_starts">{% for d in weekdays %}<option value="{{ d }}" {% if d == s.week_starts %}selected{% endif %}>{{ d|capitalize }}</option>{% endfor %}</select></label>
   <label>Clock <select name="clock"><option value="12">12 hour</option><option value="24" {% if s.clock == 24 %}selected{% endif %}>24 hour</option></select></label>
   <label>Holidays <select name="holidays"><option value="">None</option>{% for code, name in countries.items() %}<option value="{{ code }}" {% if code == s.holidays %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
@@ -63,8 +79,14 @@ main { padding-bottom: 60px; }
 </form>
 
 <h2>For the display</h2>
+{% if live %}
+<p class="note">Open this page on the tablet, monitor or TV and leave it open. It updates by itself within about a minute of a change.</p>
+<p><a class="button" href="{{ live_url }}">Show on this device</a></p>
+<p class="note">To put it on another device, open the address below in its browser. No sign-in is needed there, so anyone who has the address can see your calendar, but not change it.</p>
+{% else %}
 <p class="note">The e-ink screen downloads its picture from this address. Anyone who has it can see your calendar.</p>
-<details><summary>Show address</summary><p><code>{{ screen_url }}</code></p>
+{% endif %}
+<details><summary>Show address</summary><p><code>{{ live_url if live else screen_url }}</code></p>
 <form method="post" action="{{ url_for('new_screen_key') }}"><button>Make a new address</button></form>
-<p class="note">Use this if someone else got hold of it. Your screen needs the new address too.</p></details>
+<p class="note">Use this if someone else got hold of it. All your screens, e-ink ones too, need their new address after that.</p></details>
 {% endblock %}
