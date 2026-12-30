@@ -1,0 +1,60 @@
+# Builds the e-ink screen's program. On main, it also puts the file to install on the "screen" release.
+name: Screen program
+
+on:
+  pull_request:
+    paths: ["device/**", "tests/test_device.py", "tests/fake_panel.c", ".github/workflows/screen.yml"]
+  push:
+    branches: [main]
+    paths: ["device/**", ".github/workflows/screen.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_device.py
+
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.5
+    defaults:
+      run:
+        shell: bash
+        working-directory: device
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          . "$IDF_PATH/export.sh"
+          idf.py build
+          idf.py merge-bin -o carpe-inkem-screen.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carpe-inkem-screen
+          path: device/build/carpe-inkem-screen.bin
+          if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: carpe-inkem-screen
+      - run: |
+          gh release view screen >/dev/null 2>&1 || gh release create screen --title "Screen program" \
+            --notes "The file to install on a reTerminal E1003. Steps: https://github.com/$GH_REPO/blob/main/device/README.md"
+          gh release upload screen carpe-inkem-screen.bin --clobber

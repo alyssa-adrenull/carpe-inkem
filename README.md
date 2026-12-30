@@ -19,8 +19,8 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
-Early days: the site and pictures work, but the code that runs on the screen itself isn't
-written yet. The first screen it's being built for is the reTerminal E1003.
+The first e-ink screen it works with is the reTerminal E1003. Its program is in
+[device](device/README.md), with steps to install it. It hasn't been tried on a real one yet.
 
 | On a laptop | On a phone | In color |
 | --- | --- | --- |
@@ -59,6 +59,9 @@ others, set in `carpeinkem/holidays.py`. Other countries show nationwide public 
 not ones for a single state or region. Dates set by the moon can be estimates.
 
 ## The screen
+
+For a reTerminal E1003, follow [device/README.md](device/README.md). To make another screen
+work, this is what it needs to do.
 
 The display downloads `/screen.png` with its key, in the `X-Screen-Key` header or `?key=`.
 It should send the last `ETag` back as `If-None-Match`. A `304` answer means nothing
