@@ -15,7 +15,7 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Big days</h1>
-<p class="note">Birthdays, anniversaries, weddings and anything else worth a spot on the wall. Fill in as many as you like and save them together. Birthdays and anniversaries come back every year.</p>
+<p class="note">Birthdays, anniversaries, weddings and anything else worth a spot on the wall. Fill in as many as you like and save them together. Birthdays and anniversaries come back every year. Add the year they started, if you know it, to show the age or how many years it has been. To add a year to a saved one, enter it again with the year.</p>
 <form method="post" class="new">
   {% for kind, name, month, day, year in typed %}
   <div class="big">
@@ -32,18 +32,20 @@ main { padding-bottom: 60px; }
 <h2>Saved</h2>
 <ul class="list">
   {% for b in saved %}
-  <li><span>{{ months[b.month] }} {{ b.day }}{% if b.year %}, {{ b.year }}{% endif %}</span> <b>{{ b.title }}</b>
+  <li><span>{{ months[b.month] }} {{ b.day }}{% if b.year or b.since %}, {{ b.year or b.since }}{% endif %}</span> <b>{{ b.title }}</b>
     <form method="post" action="{{ url_for('delete_big_day', big_day_id=b.id) }}"><button class="plain" aria-label="Remove {{ b.title }}">Remove</button></form></li>
   {% endfor %}
 </ul>
 {% endif %}
 <script>
-// Only days that happen once need a year. Hidden boxes are still sent, so the rows stay lined up.
-const once = {{ once|tojson }}, names = { birthday: 'Sam', anniversary: 'Sam & Jo', wedding: 'Sam & Jo', yearly: 'What is it?', once: 'What is it?' };
+// Days that happen once need a year, and for birthdays and anniversaries it's optional. Hidden boxes are still sent, so the rows stay lined up.
+const once = {{ once|tojson }}, since = { birthday: 'Born', anniversary: 'Since' }, names = { birthday: 'Sam', anniversary: 'Sam & Jo', wedding: 'Sam & Jo', yearly: 'What is it?', once: 'What is it?' };
 document.querySelectorAll('.big').forEach(row => {
   const box = name => row.querySelector(`[name=${name}]`), kind = box('kind');
   const sync = () => {
-    box('year').style.visibility = once.includes(kind.value) ? '' : 'hidden';
+    box('year').style.visibility = once.includes(kind.value) || since[kind.value] ? '' : 'hidden';
+    box('year').placeholder = since[kind.value] || 'Year';
+    box('year').setAttribute('aria-label', since[kind.value] ? `${since[kind.value]} (year, optional)` : 'Year');
     box('name').placeholder = names[kind.value];
   };
   kind.onchange = sync; sync();
