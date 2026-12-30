@@ -19,8 +19,8 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, holidays, palettes, puns, push, quick, templates, weather
-from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
+from . import alerts, holidays, palettes, mail, puns, push, quick, templates, weather
+from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, make_image
 from .model import sort_events, week_start
@@ -48,7 +48,7 @@ YEARS = range(1970, 2101)
 # What to call a device that gets alerts, by a word in what its browser says it is.
 DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "join", "font", "app_file", "manifest", "screen", "live_page", "live_picture", None)  # no sign-in needed
+OPEN = ("login", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -64,8 +64,10 @@ def css_colors(theme: palettes.Theme) -> dict[str, str]:
         "scheme": "light" if palettes.text_on(theme.paper) == palettes.BLACK else "dark"}
 
 
-def create_app(folder: Path, password: str = "", https: bool = False, name: str = "owner") -> Flask:
-    """`password` and `name` are for the first account, and only used until it exists."""
+def create_app(folder: Path, password: str = "", https: bool = False, name: str = "owner",
+               mailer: mail.Mailer | None = None) -> Flask:
+    """`password` and `name` are for the first account, and only used until it exists.
+    Without a `mailer`, nobody is offered a password reset by email."""
     accounts = Accounts(folder, password, name)
     app = Flask(__name__, template_folder="web", static_folder=None)
     app.accounts = accounts
@@ -76,6 +78,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     )
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
+    asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
     testing = threading.BoundedSemaphore(2)  # test alerts being sent at once
     started = clock.time_ns()  # an update can change how pictures are drawn
@@ -181,7 +184,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         by_day = css_colors(palettes.pick_theme("full", s["site_theme"], s["site_colors"]))
         return {
             "look": by_day, "look_dark": css_colors(palettes.FULL["night"]) if s["site_theme"] == "auto" else None,
-            "zoom": SITE_TEXT[s["site_text"]],
+            "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
         }
 
     def theme_choices(kind: str) -> dict:
@@ -258,6 +261,19 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 del failures[address]
         return len(failures.get(visitor(), ())) >= 10
 
+    def allow(times: dict, key, most: int, seconds: int) -> bool:
+        """Whether this is within `most` times in that many seconds. Counts it if so."""
+        with guard:
+            now = clock.time()
+            for k in list(times):
+                times[k] = [t for t in times[k] if t > now - seconds]
+                if not times[k]:
+                    del times[k]
+            if len(times.get(key, ())) >= most:
+                return False
+            times.setdefault(key, []).append(now)
+            return True
+
     def confirm(name: str, given: str) -> dict | None:
         """The account, if the password is right. Wrong ones are counted."""
         with guard:
@@ -290,6 +306,40 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("That password isn't right." if alone else "That user name and password don't match.")
         return render_template("login.html", ask_name=not alone)
 
+    def send_reset(address: str) -> None:
+        """Runs after the page is sent. Only a confirmed address gets anything."""
+        people = [a for a in accounts.with_email(address) if allow(mailed, a["id"], 5, 86400)]
+        if not people:
+            return
+        links = "\n\n".join(f"For {a['name']}:\n{mailer.site}/join/{accounts.make_link(a['id'], emailed=True)}" for a in people)
+        mailer.deliver(address, "Set a new password for Carpe Inkem", (
+            f"Someone, hopefully you, asked to set a new password on {mailer.host}. Open this to choose one:\n\n{links}\n\n"
+            f"It works once, within {EMAILED_HOURS} hour. If you didn't ask for it, you can ignore this email. Your password stays the same.\n"))
+
+    @app.route("/forgot", methods=["GET", "POST"])
+    def forgot():
+        if not mailer:
+            abort(404)
+        if request.method == "POST":
+            if not allow(asked, visitor(), 5, 900):
+                abort(429)
+            # The page is the same whether or not anyone has this address, and so is the time it takes.
+            mailer.later(send_reset, request.form.get("email", "").strip()[:200])
+        return render_template("forgot.html", sent=request.method == "POST", hours=EMAILED_HOURS)
+
+    def send_code(account: dict, address: str) -> None:
+        """Email a code that proves the address is theirs. Raises ValueError if it can't."""
+        address = mail.clean(address)
+        if not allow(mailed, account["id"], 5, 86400):
+            raise ValueError("That's a lot of emails for one day. Try again tomorrow.")
+        code = accounts.start_email(account["id"], address)
+        if mailer.deliver(address, "Your code for Carpe Inkem", (
+                f"Your code is {code}\n\nType it in on the Account page of {mailer.host} within {EMAILED_HOURS} hour, so {account['name']} can "
+                "reset a forgotten password with this address.\n\nIf you didn't ask for it, you can ignore this email.\n")):
+            accounts.cancel_email(account["id"])
+            raise ValueError("The email couldn't be sent. Check the address, or try again later.")
+        flash(f"A code is on its way to {address}. Type it in below.")
+
     @app.route("/join/<token>", methods=["GET", "POST"])
     def join(token):
         found = accounts.look_up(token)
@@ -297,8 +347,17 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             try:
                 if request.form.get("password") != request.form.get("again"):
                     raise ValueError("The two passwords don't match.")
+                address = request.form.get("email", "").strip() if mailer and not found["account"] else ""
+                if address:
+                    mail.clean(address)
                 account = accounts.use_link(token, request.form.get("name", ""), request.form.get("password", ""))
                 start_session(account)
+                if address:
+                    try:
+                        send_code(account, address)
+                    except ValueError as error:
+                        flash(str(error))
+                    return redirect(url_for("account_page"))
                 return redirect(url_for("index"))
             except ValueError as error:
                 flash(str(error))
@@ -900,7 +959,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/account")
     def account_page():
-        return render_template("account.html", page="account", user=g.user, shortest=MIN_PASSWORD)
+        return render_template("account.html", page="account", user=g.user, shortest=MIN_PASSWORD, **accounts.email(g.user["id"]))
 
     @app.post("/account/name")
     def change_name():
@@ -923,6 +982,34 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Your password is changed. Other devices are signed out.")
         except ValueError as error:
             flash(str(error))
+        return redirect(url_for("account_page"))
+
+    @app.post("/account/email")
+    def change_email():
+        if not mailer:
+            abort(404)
+        try:
+            # Whoever gets this mail can get into the account, so it takes more than an open browser.
+            if not confirm(g.user["name"], request.form.get("current", "")):
+                raise ValueError("That isn't your current password.")
+            send_code(g.user, request.form.get("email", ""))
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("account_page"))
+
+    @app.post("/account/email/code")
+    def confirm_email():
+        try:
+            accounts.confirm_email(g.user["id"], request.form.get("code", ""))
+            flash("Your email address is confirmed. You can use it if you forget your password.")
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("account_page"))
+
+    @app.post("/account/email/remove")
+    def remove_email():
+        accounts.remove_email(g.user["id"])
+        flash("Your email address is removed.")
         return redirect(url_for("account_page"))
 
     @app.post("/account/delete")
@@ -1013,6 +1100,7 @@ def refresh_all(accounts: Accounts, max_age: float = 300) -> None:
 def keep_fresh(accounts: Accounts) -> None:
     while True:
         try:
+            accounts.drop_stale_emails()
             refresh_all(accounts)
         except Exception as error:
             print(f"carpeinkem: {type(error).__name__} while refreshing calendars")
@@ -1030,7 +1118,7 @@ def main() -> int:
         print("carpeinkem: CARPEINKEM_HTTPS=1 needs CARPEINKEM_HOST=127.0.0.1, so nothing can skip the HTTPS server")
         return 1
     try:
-        app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https)
+        app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https, mailer=mail.from_env())
         for job in (keep_fresh, alerts.keep_sending):
             threading.Thread(target=job, args=(app.accounts,), daemon=True).start()
     except ValueError as error:
