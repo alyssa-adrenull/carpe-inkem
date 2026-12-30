@@ -44,6 +44,9 @@ On the **People** page, make an invite link and send it to someone. They pick a 
 password, and get a private calendar with their own linked calendars and screen. There's no
 open sign-up. If they forget their password, make them a new password link on the same page.
 
+Anyone with an account can make a shared calendar on the **Shared** page and invite others by user name.
+People decide for themselves whether to join.
+
 You're keeping other people's private data at that point, so keep the server updated and backed up.
 
 ## Later
