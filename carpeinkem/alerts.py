@@ -86,6 +86,8 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 settings = store.settings()
                 tz = ZoneInfo(settings["timezone"] or "UTC")
                 rows = [(r, tz) for r in store.own_rows()]
+                for c in accounts.shared.of(account_id):
+                    rows += [(r, ZoneInfo(c["timezone"])) for r in accounts.shared.store(c).own_rows()]
                 jobs += [pool.submit(one, phone, rows, settings, tz) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago
                 print(f"carpeinkem: couldn't check account {account_id} for alerts: {type(error).__name__}")
