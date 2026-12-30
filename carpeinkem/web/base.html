@@ -43,6 +43,7 @@ input:not([type=checkbox], [type=radio]), select { font: inherit; display: block
 <header>
   <a href="{{ url_for('index') }}" {% if page == 'calendar' %}aria-current="page"{% endif %}>Calendar</a>
   <a href="{{ url_for('screen_page') }}" {% if page == 'screen' %}aria-current="page"{% endif %}>Screen</a>
+  <a href="{{ url_for('shared_page') }}" {% if page == 'shared' %}aria-current="page"{% endif %}>Shared</a>
   {% if g.user.owner %}<a href="{{ url_for('people_page') }}" {% if page == 'people' %}aria-current="page"{% endif %}>People</a>{% endif %}
   <a href="{{ url_for('look_page') }}" {% if page == 'look' %}aria-current="page"{% endif %}>Look</a>
   <a href="{{ url_for('account_page') }}" {% if page == 'account' %}aria-current="page"{% endif %}>Account</a>

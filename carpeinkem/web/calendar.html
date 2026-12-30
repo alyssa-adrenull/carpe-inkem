@@ -50,6 +50,7 @@ dialog form { display: grid; gap: 14px; }
 }
 {% endblock %}
 {% block body %}
+{% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
 <div class="bar">
   <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
   <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month">←</a>
@@ -81,7 +82,7 @@ dialog form { display: grid; gap: 14px; }
     {% if row and row.big_day %}
     <a class="event" style="--c:var(--c0)" href="{{ url_for('big_days') }}">
     {% elif row %}
-    <button class="event" style="--c:var(--c0)" data-event="{{ row|tojson|forceescape }}">
+    <button class="event" style="--c:var(--c{{ e.calendar % 4 }})" data-event="{{ row|tojson|forceescape }}">
     {% else %}
     <div class="event" style="--c:var(--c{{ e.calendar % 4 }})">
     {% endif %}
@@ -92,8 +93,8 @@ dialog form { display: grid; gap: 14px; }
   {% endfor %}
 </div>
 <ul class="key">
-  <li style="--c:var(--c0)">This calendar</li>
-  {% for l in links %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
+  <li style="--c:var(--c0)">{{ 'Only you' if g.shared else 'This calendar' }}</li>
+  {% for l in links + g.shared %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
   {% if holidays %}<li style="--c:var(--c3)">Holidays ({{ holidays }})</li>{% endif %}
 </ul>
 {% if beyond and links %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
@@ -102,6 +103,10 @@ dialog form { display: grid; gap: 14px; }
   <h2 id="editor-title">Add event</h2>
   <form method="post" id="form">
     <label>Title <input name="title" required maxlength="200"></label>
+    {% if g.shared %}
+    <label>Calendar <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}" data-zone="{{ c.timezone if c.timezone != zone }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <p class="note" id="away" style="margin:0" hidden></p>
+    {% endif %}
     <label class="check"><input type="checkbox" name="all_day" value="1"> All day</label>
     <div class="two">
       <label>Starts <input type="date" name="first_day" required></label>
@@ -139,17 +144,21 @@ function sync() {
   f.start_time.required = f.end_time.required = !f.all_day.checked;
   $('until').hidden = f.repeat.value === 'none';
   f.last_day.min = f.first_day.value;
+  const at = f.calendar && f.calendar.selectedOptions[0].dataset.zone;
+  if (f.calendar) { $('away').hidden = !at; $('away').textContent = `Times on this calendar are in the ${at} time zone.`; }
 }
 function open(e, day, typed) {  // typed is what the quick add box understood
   form.reset();
   const base = '{{ url_for('save_event') }}';
-  form.action = e ? `${base}/${e.id}` : base;
-  $('delete-form').action = e ? `${base}/${e.id}/delete` : '';
+  const on = e && e.cal ? `?cal=${e.cal}` : '';
+  form.action = e ? `${base}/${e.id}${on}` : base;
+  $('delete-form').action = e ? `${base}/${e.id}/delete${on}` : '';
   $('editor-title').textContent = e ? 'Edit event' : 'Add event';
   $('delete').hidden = !e;
   $('series').hidden = !e || e.repeat === 'none';
   const v = e || typed || { first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' };
   for (const k of ['title', 'location', 'first_day', 'last_day', 'start_time', 'end_time', 'repeat', 'until']) f[k].value = v[k] || '';
+  if (f.calendar) f.calendar.value = e && e.cal || '';
   f.all_day.checked = !!(e || typed) && !v.start_time;
   sync(); box.showModal(); if (!e && !v.title) f.title.focus();
 }
@@ -159,6 +168,7 @@ f.first_day.onfocus = () => span = days(f.last_day.value) - days(f.first_day.val
 f.first_day.onchange = () => { if (f.first_day.value) f.last_day.value = iso(days(f.first_day.value) + span); sync(); };
 f.all_day.onchange = () => { if (!f.start_time.value) { f.start_time.value = '09:00'; f.end_time.value = '10:00'; } sync(); };
 f.repeat.onchange = sync;
+if (f.calendar) f.calendar.onchange = sync;
 $('add').onclick = () => open(null, '{{ today if today.month == shown.month and today.year == shown.year else shown }}');
 $('cancel').onclick = () => box.close();
 $('delete').onclick = e => {
