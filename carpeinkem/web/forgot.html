@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Forgot password{% endblock %}
+{% block style %}main, footer { max-width: 400px; } main { padding-top: 18vh; } form { margin-top: 20px; }{% endblock %}
+{% block body %}
+{% if sent %}
+<h1>Check your email</h1>
+<p>If that address is on an account here, a link to set a new password is on its way. It works once, within {{ hours }} hour.</p>
+<p class="note">Nothing after a few minutes? Look in your spam folder, and check that it's the address you added on the Account page.</p>
+{% else %}
+<h1>Forgot password</h1>
+<p>Type the email address on your account, and you'll get a link to set a new password.</p>
+<form method="post" class="stack">
+  <label>Email address <input type="email" name="email" autocomplete="email" maxlength="200" required autofocus></label>
+  <button class="main">Send the link</button>
+</form>
+{% endif %}
+<p class="note">If you never added an address, ask the person who runs this site for a new password link.</p>
+<p class="note"><a href="{{ url_for('login') }}">Back to sign in</a></p>
+{% endblock %}
