@@ -1,6 +1,6 @@
 # Carpe Inkem
 
-A calendar for an e-ink screen on your wall. Add events from your phone or laptop, or link
+A calendar for a screen on your wall: e-ink, or a tablet, monitor or TV. Add events from your phone or laptop, or link
 your Google, Apple or Outlook calendar, and the screen shows them.
 
 ![The month, today beside it, and this week along the bottom](docs/screen-gray.png)
@@ -13,6 +13,8 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
+- **Tablets, monitors and TVs** too, with a full-screen page that updates itself.
+- **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
 Early days: the site and pictures work, but the code that runs on the screen itself isn't
@@ -48,6 +50,23 @@ It should send the last `ETag` back as `If-None-Match`. A `304` answer means not
 changed, so it can go back to sleep without redrawing. Add `turn=90` (or 180, 270) if the
 panel is mounted on its side.
 
+### Tablets, monitors and TVs
+
+On the Screen page, pick "Tablet, monitor or TV" and open the address it shows on that device.
+The page fits any shape of screen, checks for changes every minute, and can dim at night. Over HTTPS
+it also asks the device to stay awake. If yours still goes to sleep, change that in the device's settings.
+
+The key is after the `#` in the address, so it stays out of server logs. The page downloads `/display.png`
+with the key in `X-Screen-Key`, and its size as `w`, `h` and `ratio` (pixels per unit of size).
+
+## Colors
+
+![The nine themes on a full-color screen](docs/themes.png)
+
+Pick one on the Screen page. Tablets, monitors and TVs get all nine and any colors you mix yourself. Six-color
+e-ink gets five, in the exact colors it has, and your own mix of those six. Other e-ink gets a light and a dark one.
+E-ink and other displays each keep their own choice. The Look page changes the site itself, for you alone.
+
 ## Your own template
 
 Put a file such as `data/templates/big_day.py` in place and it appears on the owner's Screen page
@@ -56,12 +75,13 @@ Put a file such as `data/templates/big_day.py` in place and it appears on the ow
     """The date, very large."""
 
     def render(c, v):
-        c.text(c.w / 2, c.h / 2, v.today.day, 200, "bold", c.highlight, "mm")
+        c.text(c.w / 2, c.h / 2, v.today.day, 200, "bold", c.strong, "mm")
         for i, event in enumerate(v.on(v.today)):
             c.text(c.u(20), c.u(20 + 24 * i), event.title, 16)
 
 `c` is the canvas (`carpeinkem/canvas.py`) and `v` is the day and events (`carpeinkem/templates/__init__.py`).
-Sizes given to `c.u()` and `c.text()` scale with the screen.
+To follow the color theme, use `c.ink`, `c.paper`, `c.highlight` (a fill for today), `c.strong` (the same for words) and
+`c.accent(event.calendar)`. Sizes given to `c.u()` and `c.text()` scale with the screen.
 
 ## Pictures without the site
 

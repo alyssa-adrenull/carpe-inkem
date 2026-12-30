@@ -29,6 +29,11 @@ def clean(text: str) -> str:
     return " ".join(kept.split())
 
 
+def default_scale(width: int, height: int) -> float:
+    """Bigger screens get bigger text, but also room for more events."""
+    return (min(width, height) / 480) ** 0.75
+
+
 class Canvas:
     def __init__(self, width: int, height: int, palette: str = "bw", scale: float | None = None,
                  theme: Theme | None = None):
@@ -36,8 +41,7 @@ class Canvas:
         self.palette = PALETTES[palette]
         self.theme = theme or pick_theme(palette)
         self.paper, self.ink = self.theme.paper, self.theme.ink
-        # Bigger screens get bigger text, but also room for more events.
-        self.scale = scale or (min(width, height) / 480) ** 0.75
+        self.scale = scale or default_scale(width, height)
         self.image = Image.new("RGB", (width, height), self.paper)
         self.draw = ImageDraw.Draw(self.image)
         self.draw.fontmode = "L" if self.palette.smooth else "1"
@@ -117,7 +121,7 @@ class Canvas:
 
     def finish(self) -> Image.Image:
         """Snap every pixel to a color the panel can show."""
-        if not self.palette.colors:
+        if not self.palette.exact:
             return self.image
         pal = Image.new("P", (1, 1))
         flat = [v for c in self.palette.colors for v in c]

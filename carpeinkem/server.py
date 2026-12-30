@@ -7,6 +7,7 @@ import hmac
 import io
 import ipaddress
 import os
+import re
 import threading
 import time as clock
 from concurrent.futures import ThreadPoolExecutor
@@ -16,12 +17,12 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import holidays, templates
+from . import holidays, palettes, templates
 from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
-from .canvas import FONTS
+from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, make_image
 from .model import sort_events, week_start
-from .store import AHEAD, BACK, BIG_DAYS, REMINDERS, REPEATS, occurrences
+from .store import AHEAD, BACK, BIG_DAYS, DEFAULTS, REMINDERS, REPEATS, occurrences
 
 SCREENS = {
     "1600x1200 color6": "13.3 inch color, wide (reTerminal E1004)",
@@ -32,9 +33,28 @@ SCREENS = {
     "800x480 gray4": "7.5 inch gray (reTerminal E1001)",
     "800x480 color6": "7.3 inch color (reTerminal E1002)",
 }
-
-
+DISPLAYS = {
+    "eink": ("E-ink screen", "Downloads a picture, then sleeps to save its battery."),
+    "live": ("Tablet, monitor or TV", "Keeps a web page open, in full color."),
+}
+TEXT_SIZES = {"normal": 1, "large": 1.25, "largest": 1.5}
+COLORS_FOR = {"theme": "theme_colors", "live_theme": "live_colors", "site_theme": "site_colors"}  # settings
+SITE_TEXT = {"normal": 1, "large": 1.15, "largest": 1.3}
+LIVE_SIDE = range(240, 3841)  # pixels, each way
+NIGHT = (22, 7)  # hours, when a live display can dim
 YEARS = range(1970, 2101)
+
+
+def css_colors(theme: palettes.Theme) -> dict[str, str]:
+    """A theme as the CSS colors the pages use. Only ever numbers from the theme, never text someone typed."""
+    colors = {
+        "ink": theme.ink, "paper": theme.paper, "highlight": theme.highlight, "on-highlight": palettes.text_on(theme.highlight),
+        "faint": theme.mix(.03), "soft": theme.mix(.055), "softer": theme.mix(.1), "line": theme.mix(.2),
+        "quiet": theme.mix(.72), "pressed": theme.mix(.85),
+        "focus": theme.accents[0] if palettes.contrast(theme.accents[0], theme.paper) >= 3 else theme.ink,
+    } | {f"c{i}": c for i, c in enumerate(theme.accents)}
+    return {k: palettes.to_hex(v) for k, v in colors.items()} | {
+        "scheme": "light" if palettes.text_on(theme.paper) == palettes.BLACK else "dark"}
 
 
 def create_app(folder: Path, password: str = "", https: bool = False, name: str = "owner") -> Flask:
@@ -50,6 +70,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
+    started = clock.time_ns()  # an update can change how pictures are drawn
 
     # g.user is the account a request is for, and g.store is that account's data.
 
@@ -82,16 +103,65 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         found += [(e, None) for e in g.store.holiday_events(start, end)]
         return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
 
-    def picture(template: str | None = None):
+    def scene(template: str | None = None, live: tuple[int, int, float] | None = None):
+        """What make_image needs. `live` is a browser window's size, and its pixels per unit of that size."""
         s, day = g.store.settings(), today()
+        look = {"width": s["width"], "height": s["height"], "palette": s["palette"],
+                "theme": s["theme"], "own_colors": s["theme_colors"]}
+        if live:
+            w, h, ratio = live
+            # Sharper screens get the same size text, drawn with more pixels.
+            look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
+                    "theme": s["live_theme"], "own_colors": s["live_colors"],
+                    "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         config = {
-            "template": template or s["template"], "template_dir": extra and str(extra.resolve()),
-            "screen": {"width": s["width"], "height": s["height"], "palette": s["palette"]},
+            "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
+            "screen": look,
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
-        return make_image(config, folder, day, events)
+        return config, folder, day, events
+
+    def picture(*args):
+        return make_image(*scene(*args))
+
+    def saved_theme(kind: str) -> palettes.Theme:
+        s = g.store.settings()
+        palette = s["palette"] if kind == "theme" else "full"
+        return palettes.pick_theme(palette, s[kind], s[COLORS_FOR[kind]])
+
+    @app.context_processor
+    def look() -> dict:
+        """How the site looks for whoever is signed in. Everyone else gets the usual one."""
+        s = g.store.settings() if "store" in g else DEFAULTS
+        by_day = css_colors(palettes.pick_theme("full", s["site_theme"], s["site_colors"]))
+        return {
+            "look": by_day, "look_dark": css_colors(palettes.FULL["night"]) if s["site_theme"] == "auto" else None,
+            "zoom": SITE_TEXT[s["site_text"]],
+        }
+
+    def theme_choices(kind: str) -> dict:
+        """What the color picker for one kind of page or screen needs."""
+        s = g.store.settings()
+        palette = s["palette"] if kind == "theme" else "full"
+        now = saved_theme(kind)
+        ready = palettes.themes(palette)
+        chosen = s[kind] if s[kind] in ready or s[kind] == "auto" or s[kind] == "own" and palettes.can_mix(palette) else "classic"
+        shows = [["Your events"], [], [], []]  # what each of the four calendar colors is for
+        for i, link in enumerate(g.store.links(), 1):
+            shows[i % 4].append(link["name"])
+        if s["holidays"]:
+            shows[3].append("Holidays")
+        # Colors picked before come back, and otherwise it starts from the theme in use.
+        start = palettes.own_theme(palette, s[COLORS_FOR[kind]]) if s[COLORS_FOR[kind]] and palettes.can_mix(palette) else now
+        return {
+            "kind": kind, "chosen": chosen, "ready": ready, "css": css_colors, "can_mix": palettes.can_mix(palette),
+            "own": palettes.colors_of(start), "own_css": css_colors(start),
+            "labels": {"paper": "Background", "highlight": "Today"} | {
+                f"c{i}": ", ".join(names) or f"Linked calendar {i}" for i, names in enumerate(shows)},
+            "only": {n: palettes.to_hex(c) for n, c in palettes.SIX_NAMES.items()} if palette == "color6" else None,
+        }
 
     def png(image) -> Response:
         buffer = io.BytesIO()
@@ -106,7 +176,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         # A form on some other website can't act as someone who's signed in here.
         if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             abort(403)
-        if request.endpoint in ("login", "font", "screen", "join", None):
+        if request.endpoint in ("login", "font", "screen", "live_page", "live_picture", "join", None):
             return None
         account = accounts.get(session.get("user"))
         if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
@@ -218,11 +288,48 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             image = image.rotate(-int(turn), expand=True)
         return png(image)
 
+    @app.get("/display")
+    def live_page():
+        """The page a tablet, monitor or TV keeps open. Its key is after the # in the address,
+        which browsers don't send, so the page itself holds nothing private."""
+        return render_template("display.html")
+
+    @app.get("/display.png")
+    def live_picture():
+        account = accounts.by_screen_key(request.headers.get("X-Screen-Key", ""))
+        if not account:
+            abort(403)
+        use(account)
+        try:
+            w, h, ratio = int(request.args["w"]), int(request.args["h"]), float(request.args.get("ratio", 1))
+        except ValueError:
+            abort(400)
+        if not (0 < w <= 10000 and 0 < h <= 10000 and 0.1 <= ratio <= 8
+                and round(w * ratio) in LIVE_SIDE and round(h * ratio) in LIVE_SIDE):
+            abort(400)
+        drawing = scene(None, (w, h, ratio))
+        # Named after what goes into it, so the usual "nothing changed" answer skips the drawing.
+        path = templates.available(own_templates()).get(drawing[0]["template"])
+        made_from = (started, path and path.stat().st_mtime_ns, drawing)
+        response = Response(mimetype="image/png")
+        response.set_etag(hashlib.sha256(repr(made_from).encode()).hexdigest()[:32])
+        response.headers["Cache-Control"] = "private, no-cache"
+        hour = datetime.now(zone()).hour
+        dim = g.store.settings()["live_dim"] and (hour >= NIGHT[0] or hour < NIGHT[1])
+        response.headers["X-Paper"] = palettes.to_hex(saved_theme("live_theme").paper)
+        response.headers["X-Dim"] = "1" if dim else "0"
+        if response.get_etag()[0] not in request.if_none_match:
+            buffer = io.BytesIO()
+            make_image(*drawing).save(buffer, "PNG", compress_level=3)
+            response.set_data(buffer.getvalue())
+        return response.make_conditional(request)
+
     @app.get("/preview/<name>.png")
     def preview(name):
         if name not in templates.available(own_templates()):
             abort(404)
-        return png(picture(name))
+        live = g.store.settings()["display"] == "live"
+        return png(picture(name, (1920, 1080, 2 / 3) if live else None))
 
     # The calendar
 
@@ -382,6 +489,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.delete_big_day(big_day_id)
         return redirect(url_for("big_days"))
 
+    # How the site looks
+
+    @app.get("/look")
+    def look_page():
+        return render_template(
+            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"),
+            night=palettes.FULL["night"],
+        )
+
     # Screen settings and linked calendars
 
     @app.get("/screen")
@@ -392,15 +508,33 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "screen.html", s=s, page="screen", screens=SCREENS, current=current, weekdays=WEEKDAYS,
             countries=holidays.COUNTRIES,
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
+            displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
+            picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
             links=g.store.links(), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
+            live_url=url_for("live_page", _external=True, _anchor=g.user["screen_key"]),
         )
 
     @app.post("/settings")
     def save_settings():
         f, values = request.form, {}
-        if f.get("template") in templates.available(own_templates()):
-            values["template"] = f["template"]
+        for field in ("template", "live_template"):
+            if f.get(field) in templates.available(own_templates()):
+                values[field] = f[field]
+        if f.get("display") in DISPLAYS:
+            values["display"] = f["display"]
+        if f.get("live_text") in TEXT_SIZES:
+            values["live_text"] = f["live_text"]
+        if f.get("live_dim") in ("0", "1"):
+            values["live_dim"] = f["live_dim"] == "1"
+        for kind, colors in COLORS_FOR.items():
+            if f.get(kind) in ("own", *palettes.FULL) or kind == "site_theme" and f.get(kind) == "auto":
+                values[kind] = f[kind]
+            if f.get(kind) == "own":
+                picked = {k: f.get(k, "").lower() for k in palettes.OWN_COLORS}
+                values[colors] = {k: v for k, v in picked.items() if re.fullmatch("#[0-9a-f]{6}", v)}
+        if f.get("site_text") in SITE_TEXT:
+            values["site_text"] = f["site_text"]
         if f.get("screen") in SCREENS:
             size, values["palette"] = f["screen"].split()
             values["width"], values["height"] = map(int, size.split("x"))
@@ -417,7 +551,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             except Exception:
                 flash("That time zone isn't one I know. Use a name like America/New_York.")
         g.store.save_settings(**values)
-        return redirect(url_for("index" if f.get("back") == "index" else "screen_page"))
+        return redirect(url_for({"index": "index", "look": "look_page"}.get(f.get("back"), "screen_page")))
 
     @app.post("/links")
     def add_link():
@@ -447,7 +581,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/screen-key")
     def new_screen_key():
         accounts.new_screen_key(g.user["id"])
-        flash("The screen has a new address. The old one no longer works.")
+        flash("Your screens have new addresses. The old ones no longer work.")
         return redirect(url_for("screen_page"))
 
     # Accounts

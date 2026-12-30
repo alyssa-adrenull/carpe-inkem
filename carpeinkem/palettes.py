@@ -11,10 +11,11 @@ RED, YELLOW, BLUE, GREEN = (200, 0, 0), (240, 200, 0), (0, 60, 190), (0, 120, 60
 
 @dataclass(frozen=True)
 class Palette:
-    colors: tuple[RGB, ...]  # empty when the screen can show any color
+    colors: tuple[RGB, ...]
     accents: tuple[RGB, ...] = (BLACK,)  # one per calendar, repeating
     light: RGB | None = None  # a pale fill, if the panel has one
     smooth: bool = False  # enough grays for smooth text edges
+    exact: bool = True  # False for screens that show any color, so nothing is snapped
 
 
 def _grays(n: int) -> tuple[RGB, ...]:
@@ -29,7 +30,8 @@ PALETTES = {
     "bwy": Palette((BLACK, WHITE, YELLOW), (YELLOW, BLACK)),
     "bwry": Palette((BLACK, WHITE, RED, YELLOW), (RED, YELLOW, BLACK)),
     "color6": Palette((BLACK, WHITE, RED, YELLOW, BLUE, GREEN), (BLUE, RED, GREEN, YELLOW)),
-    "full": Palette((), smooth=True),
+    # Tablets, monitors and TVs.
+    "full": Palette((BLACK, WHITE, RED, YELLOW, BLUE, GREEN), (BLUE, RED, GREEN, YELLOW), (242, 242, 240), True, False),
 }
 
 
@@ -129,6 +131,12 @@ def own_theme(palette: str, colors: dict[str, str]) -> Theme:
     accents = tuple(given.get(f"c{i}", c) for i, c in enumerate(start.accents))
     theme = Theme("Your own", paper, text_on(paper), given.get("highlight", start.highlight), accents)
     return replace(theme, light=theme.mix(.055)) if palette == "full" else theme
+
+
+def colors_of(theme: Theme) -> dict[str, str]:
+    """A theme as the colors someone could have picked, to start their own from."""
+    values = (theme.paper, theme.highlight, *theme.accents)
+    return {k: to_hex(v) for k, v in zip(OWN_COLORS, values)}
 
 
 def pick_theme(palette: str, name: str = "classic", own: dict[str, str] | None = None) -> Theme:

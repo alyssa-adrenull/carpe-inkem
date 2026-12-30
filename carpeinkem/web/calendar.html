@@ -6,26 +6,26 @@
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid var(--ink); }
 .name { font-size: 13px; font-weight: 600; padding: 4px 6px; }
 .day { min-height: 112px; border-top: 1.5px solid var(--ink); padding: 4px 4px 8px; position: relative; cursor: pointer; }
-.day:hover { background: #f8f8f6; } .day.out:hover { background: #e9e9e6; }
+.day:hover { background: var(--faint); } .day.out:hover { background: var(--softer); }
 .day + .day { border-left: 1px solid var(--line); }
 .day:nth-child(7n+1) { border-left: 0; }
 .day.out { background: var(--soft); }
 .num { all: unset; box-sizing: border-box; cursor: pointer; font-weight: 600; font-size: 15px; min-width: 32px; padding: 3px 7px; border-radius: 5px; text-align: center; }
-.num:hover { background: var(--soft); } .num:focus-visible { outline: 3px solid var(--c0); }
-.now .num { background: var(--today); color: #fff; }
+.num:hover { background: var(--soft); } .num:focus-visible { outline: 3px solid var(--focus); }
+.now .num { background: var(--highlight); color: var(--on-highlight); }
 .event { all: unset; box-sizing: border-box; display: block; width: 100%; font-size: 13px; line-height: 1.3; padding: 3px 4px 3px 7px; margin-top: 3px;
   border-left: 4px solid var(--c); overflow-wrap: anywhere; }
 button.event, a.event { cursor: pointer; border-radius: 0 4px 4px 0; } button.event:hover, a.event:hover { background: var(--soft); }
-button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--c0); }
+button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--focus); }
 .event b { font-weight: 600; }
 .long { display: none; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
 .key li { border-left: 4px solid var(--c); padding-left: 7px; }
-dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100vw - 24px)); padding: 20px; }
+dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog h2 { margin: 0 0 14px; }
 dialog form { display: grid; gap: 14px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px; } dialog form > *, .two > * { min-width: 0; }
 .check { display: flex; gap: 10px; align-items: center; min-height: 32px; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 .actions { display: flex; gap: 8px; } .actions .main { margin-left: auto; }
 [hidden] { display: none !important; }
