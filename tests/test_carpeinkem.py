@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from PIL import Image
 
-from carpeinkem import holidays, sources, store as store_module, templates
+from carpeinkem import holidays, quick, sources, store as store_module, templates
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -701,6 +701,96 @@ def test_look_of_the_site(app, client):
     assert "--paper: #ffffff" in sam.get("/").text and "--paper: #ffffff" in app.test_client().get("/login").text
 
 
+NOW = datetime(2026, 12, 30, 16, 45)  # a Wednesday
+
+
+@pytest.mark.parametrize("text, title, first, last, start, end", [
+    ("dentist Tuesday 3pm", "Dentist", "2027-01-05", None, "15:00", "16:00"),
+    ("Dentist, Tuesday, 3 p.m.", "Dentist", "2027-01-05", None, "15:00", "16:00"),
+    ("3:30 on tue dentist", "Dentist", "2027-01-05", None, "15:30", "16:30"),
+    ("dentist next friday", "Dentist", "2027-01-08", None, None, None),
+    ("call mom 3pm", "Call mom", "2026-12-31", None, "15:00", "16:00"),  # 3 pm has passed today
+    ("call mom 5pm", "Call mom", "2026-12-30", None, "17:00", "18:00"),
+    ("drinks tonight 9-1", "Drinks", "2026-12-30", "2026-12-31", "21:00", "01:00"),
+    ("countdown thursday at midnight", "Countdown", "2027-01-01", None, "00:00", "01:00"),
+    ("shift 11-1pm friday", "Shift", "2027-01-01", None, "11:00", "13:00"),
+    ("party jan 5-8pm", "Party", "2027-01-05", None, "20:00", "21:00"),
+    ("trip jan 5-8", "Trip", "2027-01-05", "2027-01-08", None, None),
+    ("trip dec 30 - jan 2", "Trip", "2026-12-30", "2027-01-02", None, None),
+    ("camping jan 8 for 3 days", "Camping", "2027-01-08", "2027-01-10", None, None),
+    ("massage 1/5 14:20 for 90 minutes", "Massage", "2027-01-05", None, "14:20", "15:50"),
+    ("review in 2 weeks", "Review", "2027-01-13", None, None, None),
+    ("leave in 2 hours", "Leave", "2026-12-30", None, "18:45", "19:45"),
+    ("run tomorrow morning", "Run", "2026-12-31", None, "09:00", "10:00"),
+    # Words that look like a day or time but belong to the title
+    ("tomorrow pick up the Sunday paper", "Pick up the Sunday paper", "2026-12-31", None, None, None),
+    ("buy sun hat friday", "Buy sun hat", "2027-01-01", None, None, None),
+    ("turn lights on tomorrow", "Turn lights on", "2026-12-31", None, None, None),
+    ("pick up 3 kids tomorrow", "Pick up 3 kids", "2026-12-31", None, None, None),
+    ("look at houses saturday", "Look at houses", "2027-01-02", None, None, None),
+    ("monthly report friday", "Monthly report", "2027-01-01", None, None, None),
+])
+def test_quick_add_reads(text, title, first, last, start, end):
+    found, problem = quick.read(text, NOW)
+    assert not problem and found["repeat"] == "none"
+    assert (found["title"], found["first_day"], found["last_day"]) == (title, first, last or first)
+    assert (found["start_time"] or None, found["end_time"] or None) == (start, end)
+
+
+@pytest.mark.parametrize("text, title, first, repeat, until", [
+    ("yoga every tuesday 6-7pm until march 1", "Yoga", "2027-01-05", "weekly", "2027-03-01"),
+    ("trash every wednesday", "Trash", "2026-12-30", "weekly", ""),
+    ("trash wednesdays 9am", "Trash", "2027-01-06", "weekly", ""),
+    ("take pills every day at 8am", "Take pills", "2026-12-31", "daily", ""),
+    ("rent on the 1st of every month", "Rent", "2027-01-01", "monthly", ""),
+    ("every may 4 star wars day", "Star wars day", "2027-05-04", "yearly", ""),
+])
+def test_quick_add_repeats(text, title, first, repeat, until):
+    found, problem = quick.read(text, NOW)
+    assert not problem
+    assert tuple(found[k] for k in ("title", "first_day", "repeat", "until")) == (title, first, repeat, until)
+
+
+@pytest.mark.parametrize("text, hint", [
+    ("dentist", "Which day"), ("lunch next week 3pm", "Which day"), ("rent every month", "the 1st"), ("tuesday 3pm", "What is it"),
+    ("", "Which day"), ("dentist feb 30", "Feb 30"), ("Monday jan 5 dentist", "is a Tuesday"), ("trip jan 8-5", "ends before"),
+    ("gym mon and wed 6pm", "one at a time"), ("standup every weekday 9am", "not that way"), ("party in 999 years in 999 years", ""),
+])
+def test_quick_add_asks_when_unsure(text, hint):
+    assert hint in quick.read(text, NOW)[1]
+
+
+def test_quick_add_finds_the_place():
+    for text in ("lunch with Sam at Luigi's friday noon", "lunch at Luigi's with Sam friday 12"):
+        found = quick.read(text, NOW)[0]
+        assert (found["title"], found["location"], found["start_time"]) == ("Lunch with Sam", "Luigi's", "12:00")
+
+
+def test_quick_add_on_the_site(app, client):
+    seen = client.post("/quick/read", data={"text": "dentist tomorrow 3pm"}).json
+    assert seen["title"] == "Dentist" and seen["when"].startswith("Tomorrow (") and "3 pm to 4 pm" in seen["when"]
+    assert not app.store.own_rows()  # reading saves nothing
+
+    tomorrow = (today() + timedelta(1)).isoformat()
+    answer = client.post("/quick", data={"text": "dentist tomorrow 3pm"})
+    assert answer.location == f"/?month={tomorrow[:7]}"
+    row = app.store.own_rows()[0]
+    assert (row["title"], row["first_day"], row["start_time"], row["end_time"]) == ("Dentist", tomorrow, "15:00", "16:00")
+    assert "Added Dentist" in client.get(answer.location).text
+    assert "Added Dentist" not in client.get(answer.location).text  # only once
+
+    page = client.post("/quick", data={"text": 'dentist "><script>'})
+    assert page.status_code == 200 and 'value="dentist &#34;&gt;&lt;script&gt;"' in page.text
+    assert client.post("/quick/read", data={"text": "x jan 5 1950"}).json["problem"]  # same limits as the form
+    assert len(app.store.own_rows()) == 1
+    assert client.get("/quick").location == "/"
+    assert app.test_client().post("/quick", data={"text": "dentist tomorrow"}).location == "/login"
+    # Undo is the usual delete, and other people never see it.
+    assert not join(app, client, "sam")[1].own_rows()
+    client.post(f"/events/{row['id']}/delete")
+    assert not app.store.own_rows()
+
+
 @pytest.fixture
 def household(app, client):
     """The owner's shared calendar, with Sam in it. Kim has an account, but isn't in it."""
@@ -856,3 +946,9 @@ def test_limits_on_sharing(app, client, household, monkeypatch):
     monkeypatch.setattr("carpeinkem.shared.MAX_PEOPLE", 2)
     client.post("/shared/1/invite", data={"name": "kim"})
     assert "up to 2 people" in client.get("/shared").text and len(app.accounts.shared.people({"id": 1})) == 2
+
+
+def test_quick_add_stays_private_next_to_shared_calendars(app, client, household):
+    client.post("/quick", data={"text": "dentist tomorrow 3pm"})
+    assert [r["title"] for r in app.store.own_rows()] == ["Dentist"] and not shared_rows(app)
+    assert "Added Dentist" in client.get("/").text and "Dentist" not in household[0].get("/").text

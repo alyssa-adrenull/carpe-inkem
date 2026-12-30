@@ -6,6 +6,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 ![The month, today beside it, and this week along the bottom](docs/screen-gray.png)
 
 - **A calendar site** for adding, editing and repeating events, behind a password.
+- **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
@@ -36,6 +37,19 @@ Open http://127.0.0.1:8080 and sign in with that password. It's for the first ac
 Needs Python 3.11 or newer. Other settings: `CARPEINKEM_DATA` (where data is saved, `data` by
 default), `CARPEINKEM_HOST` (use `0.0.0.0` to reach it from other devices at home) and
 `CARPEINKEM_PORT`. For a server on the internet, follow [docs/server.md](docs/server.md).
+
+## Quick add
+
+The box on the calendar page reads a day, a time and a title in English, in any order:
+
+- `lunch with Sam at Luigi's Friday 12-1:30`
+- `yoga every Tuesday 6pm until March 1`
+- `camping Jan 8 for 3 days`
+- `call the bank tomorrow morning`
+
+Without a day it uses the next time that hour comes around, and without a time it's an all-day event. `1/5` is January 5.
+A bare hour from 1 to 7 is in the afternoon. If something is missing or doesn't add up, it asks instead of saving.
+It's plain rules in `carpeinkem/quick.py`, and nothing you type is sent to another service.
 
 ## Holidays
 
