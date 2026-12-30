@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_about.html" as parts with context %}
+{% block title %}Terms{% endblock %}
+{% block style %}{{ parts.style() }}{% endblock %}
+{% block body %}
+{{ parts.top() }}
+<h1>Terms</h1>
+<p class="note">Last changed December 30, 2026</p>
+<p>This is a calendar site for people who were invited to it. {% if about.name %}It's run by {{ about.name }}, who is “we” on this page.{% else %}“We” on this page is the person who runs it.{% endif %} By using it, you agree to what's here.</p>
+
+<h2>Your account</h2>
+<ul>
+  <li>Keep your password to yourself. The same goes for your screen's address, which shows your calendar to anyone who has it.</li>
+  <li>What you add stays yours. We only use it to run the site for you, as the <a href="{{ url_for('privacy') }}">privacy page</a> describes.</li>
+  <li>You can stop at any time by deleting your account on the Account page.</li>
+</ul>
+
+<h2>Be fair to others</h2>
+<ul>
+  <li>Only link calendars you're allowed to use.</li>
+  <li>On a shared calendar, everyone can add, change and delete events. Put things there that you're happy for all of them to see.</li>
+  <li>Don't use the site for anything illegal or to harm anyone. Don't try to break it or get into other people's calendars.</li>
+</ul>
+
+<h2>Don't rely on it alone</h2>
+<p>Reminders and alerts can be late, wrong or missing. <b>Keep another plan for medication, medical visits and anything else you can't miss.</b> This site isn't a medical service. Weather and holidays can be wrong too.</p>
+
+<h2>What we can't promise</h2>
+<ul>
+  <li>The site can be down, change or close, and things saved on it can be lost. Keep your own copy of anything important.</li>
+  <li>We can remove an account that breaks these terms or puts the site at risk.</li>
+  <li>The site is provided as it is, without warranties. As far as the law allows, we aren't responsible for losses that come from using it or not being able to. Nothing here takes away rights the law gives you.</li>
+</ul>
+
+<h2>Changes and questions</h2>
+<p>These terms can change, and the date at the top changes with them. If you keep using the site after that, the new ones apply. For questions, {{ parts.contact() }}.</p>
+<p>The software is separate from this site: anyone can run their own copy under its <a href="{{ url_for('credits') }}">open source license</a>.</p>
+{% endblock %}

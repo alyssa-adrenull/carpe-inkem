@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_about.html" as parts with context %}
+{% block title %}Credits{% endblock %}
+{% block style %}{{ parts.style() }}{% endblock %}
+{% block body %}
+{{ parts.top() }}
+<h1>Credits</h1>
+<p>Carpe Inkem is made by Aly Argento. It's open source under the <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/LICENSE">MIT license</a>, so you can <a href="https://github.com/alyssa-adrenull/carpeinkem">read the code or run your own copy</a>.</p>
+
+<h2>Weather and places</h2>
+<p><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Temperatures and chances of rain are rounded here. The forecasts build on the work of <a href="https://open-meteo.com/en/licence">national weather services</a>.</p>
+<p>Place names from <a href="https://www.geonames.org/">GeoNames</a>, by way of Open-Meteo, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+
+<h2>Lettering</h2>
+<p><a href="https://rsms.me/inter/">Inter</a>, copyright The Inter Project Authors, under the <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>.</p>
+
+<h2>Software</h2>
+<p>The site is written in <a href="https://www.python.org/">Python</a> and stands on these open source projects:</p>
+<ul>
+  <li><a href="https://github.com/pallets/flask">Flask</a> and its companions <a href="https://github.com/pallets/werkzeug">Werkzeug</a>, <a href="https://github.com/pallets/jinja">Jinja</a>, <a href="https://github.com/pallets/markupsafe">MarkupSafe</a>, <a href="https://github.com/pallets/itsdangerous">ItsDangerous</a> and <a href="https://github.com/pallets/click">Click</a> (BSD 3-Clause), and <a href="https://github.com/pallets-eco/blinker">Blinker</a> (MIT)</li>
+  <li><a href="https://github.com/Pylons/waitress">Waitress</a> (Zope Public License 2.1)</li>
+  <li><a href="https://python-pillow.org/">Pillow</a>, which draws the pictures (MIT-CMU)</li>
+  <li><a href="https://github.com/vacanza/holidays">holidays</a> (MIT)</li>
+  <li><a href="https://github.com/PyCalendar/icalendar">icalendar</a> (BSD 2-Clause)</li>
+  <li><a href="https://github.com/PyCalendar/recurring-ical-events">recurring-ical-events</a> and <a href="https://github.com/PyCalendar/x-wr-timezone">x-wr-timezone</a> (LGPL 3.0 or later)</li>
+  <li><a href="https://github.com/pyca/cryptography">cryptography</a> (Apache 2.0 or BSD 3-Clause)</li>
+  <li><a href="https://github.com/python/tzdata">tzdata</a> (Apache 2.0)</li>
+  <li><a href="https://github.com/dateutil/dateutil">python-dateutil</a> (Apache 2.0 and BSD 3-Clause), <a href="https://github.com/python-cffi/cffi">cffi</a> (MIT-0) and <a href="https://github.com/eliben/pycparser">pycparser</a> (BSD 3-Clause)</li>
+</ul>
+<p>The program on the e-ink screen is built with <a href="https://github.com/espressif/esp-idf">ESP-IDF</a>, by Espressif (Apache 2.0).</p>
+{% endblock %}

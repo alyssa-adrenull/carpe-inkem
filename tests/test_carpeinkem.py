@@ -4,6 +4,7 @@ import re
 import socket
 import sqlite3
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -1308,6 +1309,42 @@ def test_quick_add_stays_private_next_to_shared_calendars(app, client, household
     client.post("/quick", data={"text": "dentist tomorrow 3pm"})
     assert [r["title"] for r in app.store.own_rows()] == ["Dentist"] and not shared_rows(app)
     assert "Added Dentist" in client.get("/").text and "Dentist" not in household[0].get("/").text
+
+
+def test_terms_privacy_and_credits_are_open_to_anyone(app, client):
+    visitor = app.test_client()
+    for path in ("/terms", "/privacy", "/credits"):
+        assert f'href="{path}"' in visitor.get("/login").text and f'href="{path}"' in client.get("/").text
+        page = visitor.get(path)
+        assert page.status_code == 200 and "Sign out" not in page.text and "Only you see this" not in page.text
+        assert "Sign out" in client.get(path).text
+    invite = re.search(r'value="http://localhost(/join/[^"]+)"', client.post("/people/invite").text)[1]
+    assert "you agree to the" in visitor.get(invite).text
+
+
+def test_owner_sets_who_runs_the_site(app, client):
+    visitor, sam = app.test_client(), join(app, client, "sam")[0]
+    assert "ask the person who invited you" in visitor.get("/terms").text
+    assert "Only you see this" in client.get("/terms").text and "Only you see this" not in sam.get("/terms").text
+    client.post("/people/about", data={"name": "<b>Kim</b>", "contact": " help@example.com "})
+    for path in ("/terms", "/privacy"):
+        page = visitor.get(path).text
+        assert "&lt;b&gt;Kim&lt;/b&gt;" in page and 'href="mailto:help@example.com"' in page
+    assert "Only you see this" not in client.get("/terms").text
+    for bad in ("not an email", 'a@b.com?bcc=x', 'a"@b.com'):
+        client.post("/people/about", data={"name": "Kim", "contact": bad})
+        assert app.accounts.about()["contact"] == "help@example.com"
+    assert sam.post("/people/about", data={"name": "Sam"}).status_code == 404
+    assert visitor.post("/people/about", data={"name": "X"}).location == "/login"
+    client.post("/people/about", data={})
+    assert app.accounts.about() == {"name": "", "contact": ""}
+
+
+def test_credits_name_every_library(client):
+    """A new line in requirements.txt needs one on the credits page too."""
+    page = client.get("/credits").text.lower()
+    names = [line.split("==")[0] for line in (Path(__file__).parents[1] / "requirements.txt").read_text().split()]
+    assert names and all(name in page for name in names)
 
 
 def test_shared_reminders_alert_whoever_turned_alerts_on(app, client, sent, household):

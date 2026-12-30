@@ -49,6 +49,7 @@ YEARS = range(1970, 2101)
 DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
 OPEN = ("login", "join", "font", "app_file", "manifest", "screen", "live_page", "live_picture", None)  # no sign-in needed
+ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
 
 
 def css_colors(theme: palettes.Theme) -> dict[str, str]:
@@ -222,6 +223,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             return None
         account = accounts.get(session.get("user"))
         if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
+            if request.endpoint in ABOUT:
+                return None
             session.clear()
             return redirect(url_for("login"))
         use(account)
@@ -330,6 +333,24 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         })
         response.mimetype = "application/manifest+json"
         return response
+
+    # Terms, privacy and credits. What the privacy page says has to stay true to the code.
+
+    @app.get("/terms")
+    def terms():
+        return about_page("terms.html")
+
+    @app.get("/privacy")
+    def privacy():
+        return about_page("privacy.html")
+
+    @app.get("/credits")
+    def credits():
+        return about_page("credits.html")
+
+    def about_page(name: str):
+        user = g.get("user")
+        return render_template(name, page="about" if user else "", about=accounts.about(), owner=bool(user and user["owner"]))
 
     # The screen
 
@@ -920,13 +941,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def people(link: str | None = None, about: dict | None = None):
         return render_template(
             "people.html", page="people", people=accounts.all(), link=link, about=about, user=g.user,
-            invites=accounts.open_invites(), days=INVITE_DAYS, joined=lambda t: datetime.fromtimestamp(t, zone()),
+            site=accounts.about(), invites=accounts.open_invites(), days=INVITE_DAYS, joined=lambda t: datetime.fromtimestamp(t, zone()),
         )
 
     @app.get("/people")
     def people_page():
         owner_only()
         return people()
+
+    @app.post("/people/about")
+    def save_about():
+        owner_only()
+        try:
+            accounts.set_about(request.form.get("name", ""), request.form.get("contact", ""))
+            flash("Saved. The terms and privacy pages show it now.")
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("people_page"))
 
     @app.post("/people/invite")
     def invite():

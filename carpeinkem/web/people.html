@@ -44,4 +44,11 @@ document.getElementById('copy').onclick = async e => {
   </li>
   {% endfor %}
 </ul>
+<h2 id="about">Who runs this site</h2>
+<p class="note">This shows on the <a href="{{ url_for('terms') }}">terms</a> and <a href="{{ url_for('privacy') }}">privacy</a> pages, which anyone can open without signing in. Read both, so you know what they say in your name.</p>
+<form method="post" action="{{ url_for('save_about') }}" class="stack">
+  <label>Name <input name="name" value="{{ site.name }}" maxlength="80" autocomplete="off"></label>
+  <label>Contact email <input type="email" name="contact" value="{{ site.contact }}" maxlength="200" autocomplete="off"></label>
+  <button>Save</button>
+</form>
 {% endblock %}
