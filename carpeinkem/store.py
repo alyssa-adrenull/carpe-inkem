@@ -13,6 +13,7 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
+from . import holidays
 from .model import Event
 from .feed import expand_safely, to_events
 from .sources import download
@@ -20,9 +21,16 @@ from .sources import download
 DEFAULTS = {
     "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
     "width": 1872, "height": 1404, "palette": "gray16",
+    "holidays": "US",  # a two-letter country code, or empty for none
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
-MAX_EVENTS, MAX_LINKS = 2000, 10
+MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
+REMINDERS = {"meeting": "Meeting", "medication": "Medication", "doctor": "Doctor visit", "other": "Other"}
+# Each kind of big day: what the calendar calls it, and whether it comes back every year.
+BIG_DAYS = {
+    "birthday": ("{}'s birthday", True), "anniversary": ("{}'s anniversary", True), "wedding": ("{}'s wedding", False),
+    "yearly": ("{}", True), "once": ("{}", False),
+}
 # How far each side of today linked calendars are kept.
 BACK, AHEAD = timedelta(days=400), timedelta(days=800)
 
@@ -62,17 +70,30 @@ class Store:
                 CREATE TABLE IF NOT EXISTS events (
                     id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
                     first_day TEXT NOT NULL, last_day TEXT NOT NULL,
-                    start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT);
+                    start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT,
+                    reminder TEXT NOT NULL DEFAULT '');  -- a kind from REMINDERS, or empty
                 CREATE TABLE IF NOT EXISTS links (
                     id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
                     events TEXT, fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
+                CREATE TABLE IF NOT EXISTS big_days (  -- year is 0 for every year
+                    id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL,
+                    year INTEGER NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL,
+                    UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
     def _upgrade(self) -> None:
-        """The first version kept each linked calendar's file instead of its events."""
+        with self.db() as db:
+            def missing():
+                return "reminder" not in {r["name"] for r in db.execute("PRAGMA table_info(events)")}
+
+            if missing():
+                db.execute("BEGIN IMMEDIATE")  # two requests can get here at once
+                if missing():
+                    db.execute("ALTER TABLE events ADD COLUMN reminder TEXT NOT NULL DEFAULT ''")
+        # The first version kept each linked calendar's file instead of its events.
         with self.db() as db:
             columns = {r["name"] for r in db.execute("PRAGMA table_info(links)")}
             if "events" in columns:
@@ -106,6 +127,8 @@ class Store:
 
     def save_event(self, values: dict, event_id: int | None = None) -> None:
         cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until")
+        if "reminder" in values:  # otherwise a reminder stays one
+            cols += ("reminder",)
         row = [values.get(c) for c in cols]
         with self.db() as db:
             if event_id is None:
@@ -136,8 +159,40 @@ class Store:
                 else:
                     s = datetime.combine(day, time())
                     e = datetime.combine(day + length + timedelta(1), time())
-                found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0), r))
+                found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0,
+                                    bool(r["reminder"]) and r["repeat"] == "daily"), r))
         return found
+
+    # Big days and holidays
+
+    def big_days(self) -> list[dict]:
+        with self.db() as db:
+            rows = [dict(r) for r in db.execute("SELECT * FROM big_days ORDER BY year, month, day, name")]
+        return [r | {"title": BIG_DAYS[r["kind"]][0].format(r["name"])} for r in rows]
+
+    def add_big_days(self, rows: list[tuple[str, str, int, int, int]]) -> None:
+        """Kind, name, year (0 for every year), month and day of each. Repeats of a saved one are skipped."""
+        with self.db() as db:
+            db.executemany("INSERT OR IGNORE INTO big_days (kind, name, year, month, day) VALUES (?, ?, ?, ?, ?)", rows)
+            if db.execute("SELECT COUNT(*) FROM big_days").fetchone()[0] > MAX_BIG_DAYS:
+                raise ValueError(f"That's the most big days one calendar can hold ({MAX_BIG_DAYS}).")
+
+    def delete_big_day(self, big_day_id: int) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM big_days WHERE id = ?", (big_day_id,))
+
+    def big_day_events(self, start: date, end: date) -> list[Event]:
+        events = []
+        for b in self.big_days():
+            # Counted from a leap year, so February 29 is kept, and shown on the 28th in other years.
+            first = date(b["year"] or 1904, b["month"], b["day"])
+            for day in occurrences(first, "none" if b["year"] else "yearly", start, end):
+                midnight = datetime.combine(day, time())
+                events.append(Event(b["title"], midnight, midnight + timedelta(1), True))
+        return events
+
+    def holiday_events(self, start: date, end: date) -> list[Event]:
+        return holidays.between(self.settings()["holidays"], start, end)
 
     # Linked calendars
 

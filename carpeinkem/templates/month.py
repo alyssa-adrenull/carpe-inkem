@@ -45,7 +45,7 @@ def render(c, v):
                 c.text(xs[i] + u(5), y0 + u(10), label, 13, weight, anchor="lm")
 
         slots = max(1, (y1 - y0 - num_h) // line_h)
-        row = lay_out_row(v.events, days, slots)
+        row = lay_out_row(v.grid_events, days, slots)
 
         def slot_y(s):
             return y0 + num_h + s * line_h

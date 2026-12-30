@@ -16,12 +16,12 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import templates
+from . import holidays, templates
 from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS
 from .cli import WEEKDAYS, make_image
 from .model import sort_events, week_start
-from .store import AHEAD, BACK, REPEATS
+from .store import AHEAD, BACK, BIG_DAYS, REMINDERS, REPEATS, occurrences
 
 SCREENS = {
     "1600x1200 color6": "13.3 inch color, wide (reTerminal E1004)",
@@ -76,9 +76,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return folder / "templates" if g.user["owner"] else None
 
     def all_events(start: date, end: date):
-        """Every event with the row it came from, or None when it is from a linked calendar."""
-        own = g.store.own_events(start, end)
-        return own + [(e, None) for e in g.store.linked_events(start, end, zone())]
+        """Every event with the row it came from, or None when it can't be changed on the calendar page."""
+        found = g.store.own_events(start, end)
+        found += [(e, {"big_day": True}) for e in g.store.big_day_events(start, end)]
+        found += [(e, None) for e in g.store.holiday_events(start, end)]
+        return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
 
     def picture(template: str | None = None):
         s, day = g.store.settings(), today()
@@ -240,17 +242,17 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         days = [start + timedelta(i) for i in range(count)]
         found = all_events(days[0], days[-1] + timedelta(1))
         rows = {id(e): row for e, row in found}
-        by_day = {d: sort_events(e for e, _ in found if e.on(d)) for d in days}
+        by_day = {d: sort_events(e for e, _ in found if e.on(d) and not e.quiet) for d in days}
         clock_view = templates.View(now, [], clock=int(s["clock"]))
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=clock_view.time,
             needs_timezone=not s["timezone"], links=g.store.links(), repeats=REPEATS, page="calendar",
+            holidays=holidays.COUNTRIES.get(s["holidays"]),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
-    def read_event_form() -> dict:
-        f = request.form
+    def read_event_form(f) -> dict:
         title = f.get("title", "").strip()[:200]
         if not title:
             raise ValueError("Give the event a title.")
@@ -286,7 +288,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/events/<int:event_id>")
     def save_event(event_id=None):
         try:
-            values = read_event_form()
+            values = read_event_form(request.form)
             g.store.save_event(values, event_id)
         except ValueError as error:
             flash(str(error))
@@ -298,6 +300,88 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.delete_event(event_id)
         return redirect(url_for("index"))
 
+    @app.route("/reminders", methods=["GET", "POST"])
+    @app.route("/reminders/<int:event_id>", methods=["GET", "POST"])
+    def reminders(event_id=None):
+        """Reminders are events with a kind, so they show on the calendar and the screen like any other."""
+        saved = [r for r in g.store.own_rows() if r["reminder"]]
+        form = next((r | {"times": [r["start_time"]]} for r in saved if r["id"] == event_id), None)
+        if event_id is not None and not form:
+            return redirect(url_for("reminders"))
+        now = today()
+        form = form or {"reminder": "meeting", "first_day": now.isoformat(), "repeat": "none", "times": []}
+        if request.method == "POST":
+            f = request.form
+            form = f.to_dict() | {"times": f.getlist("times")}
+            try:
+                kind = f.get("reminder")
+                if kind not in REMINDERS:
+                    raise ValueError("Pick what kind of reminder it is.")
+                values = f.to_dict() | {"last_day": "", "end_time": ""}
+                values["title"] = f.get("title", "").strip() or (REMINDERS[kind] if kind != "other" else "")
+                times = sorted({t for t in form["times"] if t}) or [None]
+                rows = [read_event_form(values | ({"start_time": t, "all_day": ""} if t else {"all_day": "1"})) for t in times]
+                for row in rows:
+                    g.store.save_event(row | {"reminder": kind}, event_id)
+                return redirect(url_for("reminders"))
+            except ValueError as error:  # everything typed stays on the page
+                flash(str(error))
+        for r in saved:
+            r["at"] = r["start_time"] and time.fromisoformat(r["start_time"])
+            until = date.fromisoformat(r["until"]) if r["until"] else None
+            coming = occurrences(date.fromisoformat(r["first_day"]), r["repeat"], now, date(YEARS[-1] + 1, 1, 1), until)
+            r["next"] = next(coming, None)
+        saved.sort(key=lambda r: (r["next"] is None, r["next"] or now, r["start_time"] or "", r["title"]))
+        return render_template(
+            "reminders.html", page="calendar", form=form, editing=event_id, saved=saved, kinds=REMINDERS,
+            repeats=REPEATS, today=now, time=templates.View(now, [], clock=int(g.store.settings()["clock"])).time,
+        )
+
+    @app.post("/reminders/<int:event_id>/delete")
+    def delete_reminder(event_id):
+        g.store.delete_event(event_id)
+        return redirect(url_for("reminders"))
+
+    @app.route("/big-days", methods=["GET", "POST"])
+    def big_days():
+        typed = []
+        if request.method == "POST":
+            f = request.form
+            columns = [f.getlist(k) for k in ("kind", "name", "month", "day", "year")]
+            typed = [[v.strip()[:100] for v in row] for row in zip(*columns)]
+            typed = [row for row in typed if any(row[1:])]
+            try:
+                g.store.add_big_days([read_big_day(*row) for row in typed])
+                return redirect(url_for("big_days"))
+            except ValueError as error:  # everything typed stays on the page
+                flash(str(error))
+        return render_template(
+            "big_days.html", page="calendar", saved=g.store.big_days(), months=list(calendar.month_name),
+            typed=typed + [["birthday", "", "", "", ""]] * max(1, 6 - len(typed)),
+            once=[kind for kind, (_, yearly) in BIG_DAYS.items() if not yearly],
+        )
+
+    def read_big_day(kind: str, name: str, month: str, day: str, year: str) -> tuple[str, str, int, int, int]:
+        if kind not in BIG_DAYS:
+            raise ValueError("Pick what kind of day it is.")
+        if not name:
+            raise ValueError("One of the days needs a name.")
+        yearly = BIG_DAYS[kind][1]
+        if not yearly and not year:
+            raise ValueError(f"Add the year for {name}, since it happens once.")
+        try:
+            found = date(2024 if yearly else int(year), int(month), int(day))  # 2024 has a February 29
+        except ValueError:
+            raise ValueError(f"Check the date for {name}.") from None
+        if found.year not in YEARS:
+            raise ValueError(f"Use a year from {YEARS[0]} to {YEARS[-1]}.")
+        return kind, name, 0 if yearly else found.year, found.month, found.day
+
+    @app.post("/big-days/<int:big_day_id>/delete")
+    def delete_big_day(big_day_id):
+        g.store.delete_big_day(big_day_id)
+        return redirect(url_for("big_days"))
+
     # Screen settings and linked calendars
 
     @app.get("/screen")
@@ -306,6 +390,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         current = f"{s['width']}x{s['height']} {s['palette']}"
         return render_template(
             "screen.html", s=s, page="screen", screens=SCREENS, current=current, weekdays=WEEKDAYS,
+            countries=holidays.COUNTRIES,
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
             links=g.store.links(), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
@@ -323,6 +408,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             values["week_starts"] = f["week_starts"]
         if f.get("clock") in ("12", "24"):
             values["clock"] = int(f["clock"])
+        if f.get("holidays") in ("", *holidays.COUNTRIES):
+            values["holidays"] = f["holidays"]
         if f.get("timezone"):
             try:
                 ZoneInfo(f["timezone"])
