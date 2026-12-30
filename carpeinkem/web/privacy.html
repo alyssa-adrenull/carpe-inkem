@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_about.html" as parts with context %}
+{% block title %}Privacy{% endblock %}
+{% block style %}{{ parts.style() }}{% endblock %}
+{% block body %}
+{{ parts.top() }}
+<h1>Privacy</h1>
+<p class="note">Last changed December 30, 2026</p>
+<p>This site keeps what it needs to show your calendar. It has no ads and no tracking, and it doesn't sell or give away what you add. {% if about.name %}It's run by {{ about.name }}.{% endif %}</p>
+
+<h2>What's saved</h2>
+<ul>
+  <li><b>Your account:</b> your user name, the day you joined, and your password in a scrambled form (a hash) that can't be read back.</li>
+  <li><b>What you add:</b> events, reminders and big days, with their names, dates, times and places. Reminders and birthdays can say a lot about you and others, such as which medication someone takes. You decide what to write, and “Morning pills” works as well as the real name.</li>
+  <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places.</li>
+  <li><b>Shared calendars:</b> who is in them or invited, and their events.</li>
+  <li><b>Alerts:</b> for each device you turn them on for, the address and keys its browser gives for alerts, the kind of device, such as “iPhone”, and when you added it.</li>
+  <li><b>Settings:</b> your time zone, colors, screen and, if you pick one for the weather, a place.</li>
+</ul>
+
+<h2>Who can see it</h2>
+<ul>
+  <li><b>The person who runs this server.</b> The site doesn't show them your calendar, but everything except your password is stored in a form they could read. They can also make a link that sets a new password for your account.</li>
+  <li><b>People on a shared calendar with you.</b> They see its events, and the user names of everyone in it or invited to it. They don't see your own calendar.</li>
+  <li><b>Anyone who has your screen's address.</b> It shows the same picture your screen does. If it gets out, make a new one on the Screen page.</li>
+</ul>
+<p>Nobody else who uses this site can see your calendar.</p>
+
+<h2>What goes to other companies</h2>
+<p>These only happen if you use the feature. The server makes the requests, so they don't carry your user name or your own internet address.</p>
+<ul>
+  <li><b>Linked calendars:</b> the server asks Google, Apple, Microsoft or whoever hosts the calendar for a new copy every few minutes, using your link.</li>
+  <li><b>Alerts:</b> these pass through the company behind your browser, such as Apple, Google, Mozilla or Microsoft. Turning alerts on makes your browser register with that company, which can then tell which device gets an alert, when, and from which site. The words are encrypted, so it can't read them. They do show on your device, and unless you choose otherwise they only say the time.</li>
+  <li><b>Weather:</b> <a href="https://open-meteo.com/">Open-Meteo</a> gets the words you type to find a place, and then the place itself, rounded to about a kilometer. Nothing from your calendar is sent. Their <a href="https://open-meteo.com/en/terms">terms</a> say they delete their logs after 90 days.</li>
+</ul>
+<p>Holidays, quick add and the lettering all come from this server.</p>
+
+<h2>Cookies</h2>
+<p>There are two, and both are only for running the site:</p>
+<ul>
+  <li><b>session</b> keeps you signed in, for up to 90 days after your last visit. It also carries short messages from one page to the next.</li>
+  <li><b>phone</b> is only set if you turn on alerts. It lets the site recognize that device, for up to 400 days.</li>
+</ul>
+
+<h2>Logs</h2>
+<p>If someone types a wrong password, the site remembers their internet address for about 15 minutes to stop guessing. It doesn't keep its own record of visits, but the web server or hosting company it runs on may log internet addresses and the pages asked for.</p>
+
+<h2>Deleting things</h2>
+<ul>
+  <li>An event, reminder, big day, linked calendar or place you remove is taken off the site right away.</li>
+  <li>Signing out or turning alerts off removes that device.</li>
+  <li>Deleting your account removes your calendar, links, settings and devices. Events you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Until you delete them, things stay saved. If the person who runs this server keeps backups, deleted things can stay in those for a while.</li>
+</ul>
+
+<h2>Questions and changes</h2>
+<p>To get a copy of what's saved about you, or to ask anything else, {{ parts.contact() }}. If this page changes, so does the date at the top.</p>
+{% endblock %}

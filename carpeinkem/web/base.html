@@ -37,6 +37,8 @@ input:not([type=checkbox], [type=radio]), select { font: inherit; display: block
 .note a { color: inherit; }
 .note { color: var(--quiet); font-size: 14px; max-width: 65ch; }
 .flash { border-left: 4px solid var(--highlight); background: var(--soft); padding: 10px 14px; margin: 0 0 16px; }
+footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
+footer a { color: var(--quiet); padding: 10px 0; }
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
 @media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 14px; font-size: 15px; } header form { display: none; } }
 {% block style %}{% endblock %}
@@ -58,5 +60,6 @@ input:not([type=checkbox], [type=radio]), select { font: inherit; display: block
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
+<footer><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
 </body>
 </html>

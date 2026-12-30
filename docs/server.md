@@ -49,6 +49,11 @@ People decide for themselves whether to join.
 
 You're keeping other people's private data at that point, so keep the server updated and backed up.
 
+The site has **Terms**, **Privacy** and **Credits** pages that anyone can open. At the bottom of the People page, add your
+name and a contact email for them. Then read them, since they speak for you. They describe the code as it comes and aren't
+legal advice. If you change the code, or keep logs or backups in a way they don't mention, edit `terms.html` and
+`privacy.html` in `carpeinkem/web`.
+
 ## Phone alerts
 
 Nothing to set up. The server has to be able to reach the internet on port 443, which it already does for linked

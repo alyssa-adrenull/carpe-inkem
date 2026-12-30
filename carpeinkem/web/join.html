@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Join{% endblock %}
-{% block style %}main { max-width: 400px; padding-top: 12vh; } form { margin-top: 20px; }{% endblock %}
+{% block style %}main, footer { max-width: 400px; } main { padding-top: 12vh; } form { margin-top: 20px; }{% endblock %}
 {% block body %}
 {% if not found %}
 <h1>This link has expired</h1>
@@ -15,6 +15,6 @@
   <label>Password again <input type="password" name="again" autocomplete="new-password" required></label>
   <button class="main">{{ 'Save password' if person else 'Create my calendar' }}</button>
 </form>
-{% if not person %}<p class="note">Nobody else who signs in can see your calendar. The person who runs this server could read what's stored on it, including your calendar links.</p>{% endif %}
+{% if not person %}<p class="note">By creating a calendar you agree to the <a href="{{ url_for('terms') }}" target="_blank" rel="noopener">terms</a>. Other people here can't see your calendar, but the person who runs this server could read what's stored on it, including your calendar links. The <a href="{{ url_for('privacy') }}" target="_blank" rel="noopener">privacy page</a> has the details.</p>{% endif %}
 {% endif %}
 {% endblock %}

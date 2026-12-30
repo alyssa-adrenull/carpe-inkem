@@ -23,6 +23,7 @@ from .shared import Shared
 from .store import Connection, Store
 
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{1,29}")
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
 MIN_PASSWORD = 10
 INVITE_DAYS, RESET_DAYS = 7, 1
 MAX_PHONES = 10  # per account
@@ -100,6 +101,20 @@ class Accounts:
     def push_key(self) -> str:
         """Private. Phones only accept alerts signed with it, so a new one would turn everyone's off."""
         return self._meta("push_key")
+
+    # Who runs the site, for the terms and privacy pages. Empty until the owner fills it in.
+
+    def about(self) -> dict[str, str]:
+        with self.db() as db:
+            saved = dict(db.execute("SELECT key, value FROM meta WHERE key IN ('about_name', 'about_contact')").fetchall())
+        return {"name": saved.get("about_name", ""), "contact": saved.get("about_contact", "")}
+
+    def set_about(self, name: str, contact: str) -> None:
+        name, contact = " ".join(name.split())[:80], contact.strip()
+        if contact and not (len(contact) <= 200 and EMAIL.fullmatch(contact)):
+            raise ValueError("That doesn't look like an email address.")
+        with self.db() as db:
+            db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", [("about_name", name), ("about_contact", contact)])
 
     def all(self) -> list[dict]:
         with self.db() as db:

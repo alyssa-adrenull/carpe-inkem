@@ -14,6 +14,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Weather, countdowns and a pun of the day** beside your events. Each can be turned off.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
+- **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
@@ -137,7 +138,9 @@ Events, calendar links and screen keys are saved in the data folder, and the fir
 an environment variable. Passwords people choose are only kept as hashes. None of them belong in this repository, and `.gitignore` leaves
 them out. Anyone with a calendar link can read that calendar, so treat it like a password.
 
-## Fonts
+## Credits
+
+The Credits page on the site lists the services and open source projects this uses, with their licenses.
 
 Inter, by The Inter Project Authors, under the [SIL Open Font License](carpeinkem/fonts/LICENSE-Inter.txt).
 
