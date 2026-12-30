@@ -15,6 +15,7 @@ DAY = 86400
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
     monkeypatch.setattr(backup, "STATUS", tmp_path / "status.json")
+    monkeypatch.setenv(backup.KEY_FILE, str(tmp_path / "site.key"))  # one key for the data and its copy
     return tmp_path
 
 

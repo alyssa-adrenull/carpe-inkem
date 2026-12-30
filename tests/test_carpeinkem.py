@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, holidays, puns, push, quick, sources, store as store_module, templates, weather
+from carpeinkem import alerts, holidays, mail, puns, push, quick, sources, store as store_module, templates, weather
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -1371,3 +1371,168 @@ def test_shared_reminders_alert_whoever_turned_alerts_on(app, client, sent, hous
     # It stops for someone who leaves.
     sam.post("/shared/1/leave")
     assert [url for url, *_ in alerted(2027, 1, 5, 19)] == ["0"]
+
+
+# Password resets by email
+
+@pytest.fixture
+def posted(app, monkeypatch, tmp_path):
+    """An app that can send email, and the messages that would have gone to Postmark."""
+    messages = []
+    monkeypatch.setattr(mail, "post", lambda token, message: messages.append(message) or (200, {"ErrorCode": 0}))
+    mailer = mail.Mailer("token", "noreply@example.com", "https://cal.example.com")
+    site = create_app(tmp_path, mailer=mailer)
+    site.store, site.mailer, site.messages = app.store, mailer, messages
+    return site
+
+
+def owner_of(site):
+    c = site.test_client()
+    c.post("/login", data={"password": "pw", "name": "owner"})
+    return c
+
+
+def add_email(site, c, address, password="pw"):
+    c.post("/account/email", data={"email": address, "current": password})
+    code = re.search(r"code is (\d{6})", site.messages[-1]["TextBody"])[1]
+    return c.post("/account/email/code", data={"code": f" {code[:3]} {code[3:]} "})
+
+
+def ask(site, address, **kw):
+    page = site.test_client().post("/forgot", data={"email": address}, **kw)
+    site.mailer.finish()
+    return page
+
+
+def links(message):
+    return re.findall(r"https://cal\.example\.com(/join/\S+)", message["TextBody"])
+
+
+def test_without_email_set_up_nothing_mentions_it(app, client):
+    visitor = app.test_client()
+    assert visitor.get("/forgot").status_code == 404 and "Forgot" not in visitor.get("/login").text
+    assert "Email" not in client.get("/account").text
+    assert client.post("/account/email", data={"email": "a@example.com", "current": "pw"}).status_code == 404
+    assert 'name="email"' not in visitor.get(re.search(r'localhost(/join/[^"]+)"', client.post("/people/invite").text)[1]).text
+
+
+def test_reset_by_email(posted):
+    owner = owner_of(posted)
+    add_email(posted, owner, "Kim@Example.com")
+    assert "Kim@Example.com" in owner.get("/account").text
+    assert "Forgot password?" in posted.test_client().get("/login").text
+    before = len(posted.messages)
+    # A made-up Host doesn't end up in the link.
+    known = ask(posted, " kim@example.COM ", headers={"Host": "evil.example"})
+    unknown = ask(posted, "nobody@example.com")
+    assert known.text == unknown.text and known.status_code == unknown.status_code == 200
+    message, = posted.messages[before:]
+    assert message["TrackLinks"] == "None" and message["TrackOpens"] is False and "evil" not in str(message)
+    path, = links(message)
+    visitor = posted.test_client()
+    assert "New password" in visitor.get(path).text
+    assert visitor.post(path, data={"password": "brand new one", "again": "brand new one"}).location == "/"
+    assert visitor.get("/").status_code == 200 and owner.get("/").location == "/login"
+    assert posted.test_client().get(path).status_code == 404
+    assert posted.accounts.sign_in("owner", "brand new one") and not posted.accounts.sign_in("owner", "pw")
+
+
+def test_only_a_confirmed_address_gets_links(posted, monkeypatch):
+    owner = owner_of(posted)
+    owner.post("/account/email", data={"email": "typo@example.com", "current": "pw"})
+    sent = len(posted.messages)
+    ask(posted, "typo@example.com")
+    assert len(posted.messages) == sent
+    code = re.search(r"code is (\d{6})", posted.messages[-1]["TextBody"])[1]
+    wrong = f"{(int(code) + 1) % 10 ** 6:06}"
+    for _ in range(5):
+        owner.post("/account/email/code", data={"code": wrong})
+    owner.post("/account/email/code", data={"code": code})  # too late
+    assert posted.accounts.email(1) == {"email": "", "pending": ""}
+    assert "no longer works" in owner.get("/account").text
+    for bad in ({"email": "a@example.com", "current": "no"}, {"email": "nope", "current": "pw"}):
+        owner.post("/account/email", data=bad)
+    assert len(posted.messages) == sent
+    # An old address keeps working until the new one is confirmed, and never after.
+    add_email(posted, owner, "old@example.com")
+    ask(posted, "old@example.com")
+    path, = links(posted.messages[-1])
+    owner.post("/account/email", data={"email": "new@example.com", "current": "pw"})
+    assert posted.accounts.with_email("old@example.com") and not posted.accounts.with_email("new@example.com")
+    later = store_module.clock.time() + 3700
+    monkeypatch.setattr("carpeinkem.accounts.clock.time", lambda: later)
+    posted.accounts.drop_stale_emails()
+    with posted.accounts.db() as db:
+        assert [tuple(r)[:3] for r in db.execute("SELECT * FROM emails")] == [(1, "old@example.com", "")]
+    monkeypatch.undo()
+    owner.post("/account/email/remove")
+    assert posted.test_client().get(path).status_code == 404 and not posted.accounts.with_email("old@example.com")
+
+
+def test_emailed_links_expire_and_are_limited(posted, monkeypatch):
+    owner = owner_of(posted)
+    add_email(posted, owner, "kim@example.com")
+    from_owner = posted.accounts.make_link(1)
+    ask(posted, "kim@example.com")
+    path, = links(posted.messages[-1])
+    assert posted.accounts.look_up(from_owner)  # asking for an email doesn't cancel that one
+    now = store_module.clock.time()
+    monkeypatch.setattr("carpeinkem.accounts.clock.time", lambda: now + 3700)
+    assert posted.test_client().get(path).status_code == 404
+    monkeypatch.setattr("carpeinkem.accounts.clock.time", lambda: now)
+    sent = len(posted.messages)
+    for i in range(8):  # from all over, for one person
+        assert ask(posted, "kim@example.com", environ_overrides={"REMOTE_ADDR": f"203.0.113.{i}"}).status_code == 200
+    assert len(posted.messages) == sent + 3  # with the code and the first link, five in a day
+    for _ in range(4):
+        ask(posted, "x@example.com")
+    assert ask(posted, "x@example.com").status_code == 429
+    assert owner_of(posted).get("/").status_code == 200  # signing in still works from there
+
+
+def test_a_family_can_share_an_address_and_joining_can_add_one(posted, tmp_path):
+    owner = owner_of(posted)
+    add_email(posted, owner, "home@example.com")
+    path = re.search(r'localhost(/join/[^"]+)"', owner.post("/people/invite").text)[1]
+    c, form = posted.test_client(), {"name": "sam", "password": "long enough", "again": "long enough"}
+    assert "look like an email" in c.post(path, data=form | {"email": "nope"}).text
+    assert c.post(path, data=form | {"email": "home@example.com"}).location == "/account"
+    code = re.search(r"code is (\d{6})", posted.messages[-1]["TextBody"])[1]
+    assert "Code sent to home@example.com" in c.get("/account").text
+    c.post("/account/email/code", data={"code": code})
+    ask(posted, "home@example.com")
+    text = posted.messages[-1]["TextBody"]
+    assert len(links(posted.messages[-1])) == 2 and "For owner:" in text and "For sam:" in text
+    c.post("/account/delete", data={"current": "long enough"})
+    with posted.accounts.db() as db:
+        assert db.execute("SELECT COUNT(*) FROM emails").fetchone()[0] == 1
+
+
+def test_when_postmark_refuses(posted, monkeypatch, capsys):
+    owner = owner_of(posted)
+    monkeypatch.setattr(mail, "post", lambda *_: (422, {"ErrorCode": 406, "Message": "kim@example.com is inactive"}))
+    owner.post("/account/email", data={"email": "kim@example.com", "current": "pw"})
+    page = owner.get("/account").text
+    assert "couldn&#39;t be sent" in page and "Code sent" not in page
+    assert "406" in (out := capsys.readouterr().out) and "kim@" not in out
+
+    def broken(*_):
+        raise OSError("kim@example.com")
+
+    monkeypatch.setattr(mail, "post", broken)
+    owner.post("/account/email", data={"email": "kim@example.com", "current": "pw"})
+    assert "OSError" in (out := capsys.readouterr().out) and "kim@" not in out
+
+
+def test_email_settings(monkeypatch):
+    for name in ("POSTMARK_TOKEN", "MAIL_FROM", "URL"):
+        monkeypatch.delenv(f"CARPEINKEM_{name}", raising=False)
+    assert mail.from_env() is None
+    monkeypatch.setenv("CARPEINKEM_POSTMARK_TOKEN", "t")
+    for sender, url in (("", "https://a.example"), ("a@example.com", ""), ("a@example.com", "https://a.example/x")):
+        monkeypatch.setenv("CARPEINKEM_MAIL_FROM", sender)
+        monkeypatch.setenv("CARPEINKEM_URL", url)
+        with pytest.raises(ValueError):
+            mail.from_env()
+    monkeypatch.setenv("CARPEINKEM_URL", "https://a.example/")
+    assert mail.from_env().site == "https://a.example"

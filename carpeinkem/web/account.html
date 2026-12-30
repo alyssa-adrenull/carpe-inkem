@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Account{% endblock %}
-{% block style %}main { padding-bottom: 60px; }{% endblock %}
+{% block style %}main { padding-bottom: 60px; } summary { cursor: pointer; min-height: 44px; padding: 10px 0; }{% endblock %}
 {% block body %}
 <h1>Account</h1>
 <h2>User name</h2>
@@ -15,6 +15,27 @@
   <label>New password again <input type="password" name="again" autocomplete="new-password" required></label>
   <button>Change password</button>
 </form>
+{% if can_mail or email %}
+<h2 id="email">Email</h2>
+<p class="note">{% if email %}If you forget your password, a link to set a new one can go to <b>{{ email }}</b>.{% else %}Add your email address so you can reset your password if you forget it. It isn't used for anything else.{% endif %}</p>
+{% if pending %}
+<form method="post" action="{{ url_for('confirm_email') }}" class="stack">
+  <label>Code sent to {{ pending }} <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
+  <button class="main">Confirm address</button>
+</form>
+<p class="note">It can take a minute, and may be in your spam folder.</p>
+{% endif %}
+{% if can_mail %}
+{% if email or pending %}<details><summary>Use a different address</summary>{% endif %}
+<form method="post" action="{{ url_for('change_email') }}" class="stack">
+  <label>Email address <input type="email" name="email" autocomplete="email" maxlength="200" required></label>
+  <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+  <button>Send a code</button>
+</form>
+{% if email or pending %}</details>{% endif %}
+{% endif %}
+{% if email or pending %}<form method="post" action="{{ url_for('remove_email') }}"><button class="plain">Remove my address</button></form>{% endif %}
+{% endif %}
 <h2>Sign out</h2>
 <form method="post" action="{{ url_for('logout') }}"><button>Sign out on this device</button></form>
 {% if not user.owner %}

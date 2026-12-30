@@ -42,7 +42,7 @@ choose the country for holidays (it starts as the United States).
 
 On the **People** page, make an invite link and send it to someone. They pick a user name and
 password, and get a private calendar with their own linked calendars and screen. There's no
-open sign-up. If they forget their password, make them a new password link on the same page.
+open sign-up. If they forget their password, make them a new password link on the same page. To let people do that for themselves, set up [email](#password-resets-by-email).
 
 Anyone with an account can make a shared calendar on the **Shared** page and invite others by user name.
 People decide for themselves whether to join.
@@ -53,6 +53,27 @@ The site has **Terms**, **Privacy** and **Credits** pages that anyone can open. 
 name and a contact email for them. Then read them, since they speak for you. They describe the code as it comes and aren't
 legal advice. If you change the code, or keep logs or backups in a way they don't mention, edit `terms.html` and
 `privacy.html` in `carpeinkem/web`.
+
+## Password resets by email
+
+This is optional, and uses [Postmark](https://postmarkapp.com/), which needs an account. Without it, the site doesn't
+mention email at all.
+
+1. In Postmark, add your domain under **Sender Signatures**. It shows two DNS records, a TXT and a CNAME. Add both where
+   the domain is managed, next to what's there. Leave the MX records alone, so mail you already get keeps arriving.
+2. Once Postmark shows the domain as verified, copy the **Server API token** from your Postmark server's **API Tokens** tab.
+3. On your server, run this. It asks for the token, sends you a test email, and saves the token only if that worked:
+
+       sudo ./deploy/email.sh calendar.example.com
+
+4. On the site's **Account** page, add your email address and type in the code it sends. Everyone else does the same for
+   theirs, or adds it when they join. "Forgot password?" on the sign-in page only works for a confirmed address.
+
+The token is kept in `/etc/carpeinkem.env`, which only root can read, and updates leave it there. Don't put it in the
+repository. If you change the site's address, or the token, run the script again. To turn email off:
+`sudo ./deploy/email.sh off`
+
+A new Postmark account can only send to addresses on your own domain until Postmark approves it.
 
 ## Phone alerts
 
@@ -97,7 +118,7 @@ an alert on any phone where they turned alerts on. Once a week the server also d
 ## Later
 
 - **Update:** `git pull`, then run step 4 again. Everyone's events, settings and passwords stay.
-- **Forgot the owner's password:** this prints a new one. Use your own user name if you changed it from `owner`.
+- **Forgot the owner's password,** and email isn't set up: this prints a new one. Use your own user name if you changed it from `owner`.
 
       cd /opt/carpeinkem/app
       sudo -u carpeinkem CARPEINKEM_DATA=/var/lib/carpeinkem ../venv/bin/python -m carpeinkem.accounts owner

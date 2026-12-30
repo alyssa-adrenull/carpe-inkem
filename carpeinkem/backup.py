@@ -79,7 +79,13 @@ def connect(path: Path):
     """The one place here that opens a database."""
     from .store import Connection
 
-    return Connection(path)
+    try:
+        from . import vault
+    except ImportError:  # a version of the site that doesn't encrypt what it saves
+        return Connection(path)
+    with path.open("rb") as file:
+        plain = file.read(len(vault.PLAIN)) == vault.PLAIN
+    return Connection(path, "" if plain else Path(os.environ[KEY_FILE]).read_text().strip().lower())
 
 
 def copy_data(source: Path, target: Path) -> None:

@@ -64,6 +64,15 @@ ENV
 fi
 
 install -m 644 "$here/deploy/carpeinkem.service" /etc/systemd/system/carpeinkem.service
+systemctl daemon-reload
+systemctl enable -q carpeinkem
+systemctl restart carpeinkem
+for _ in $(seq 20); do
+  curl -fsS -o /dev/null "http://127.0.0.1:$port/login" 2>/dev/null && ready=1 && break
+  sleep 1
+done
+[[ ${ready:-} ]] || stop "the site didn't start. See: journalctl -u carpeinkem -n 50"
+
 # Backups stay off until someone runs: sudo carpeinkem-backup setup
 install -m 644 "$here/deploy/carpeinkem-backup.service" "$here/deploy/carpeinkem-backup.timer" /etc/systemd/system/
 install -d -m 755 /var/lib/carpeinkem-backup
@@ -73,13 +82,6 @@ cd /opt/carpeinkem/app && exec /opt/carpeinkem/venv/bin/python -m carpeinkem.bac
 RUN
 chmod 755 /usr/local/bin/carpeinkem-backup
 systemctl daemon-reload
-systemctl enable -q carpeinkem
-systemctl restart carpeinkem
-for _ in $(seq 20); do
-  curl -fsS -o /dev/null "http://127.0.0.1:$port/login" 2>/dev/null && ready=1 && break
-  sleep 1
-done
-[[ ${ready:-} ]] || stop "the site didn't start. See: journalctl -u carpeinkem -n 50"
 
 block="$domain {
 	reverse_proxy 127.0.0.1:$port
