@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Account{% endblock %}
+{% block style %}main { padding-bottom: 60px; }{% endblock %}
+{% block body %}
+<h1>Account</h1>
+<h2>User name</h2>
+<form method="post" action="{{ url_for('change_name') }}" class="stack">
+  <label>User name <input name="name" value="{{ user.name }}" autocomplete="username" autocapitalize="none" required maxlength="30"></label>
+  <button>Change user name</button>
+</form>
+<h2>Password</h2>
+<form method="post" action="{{ url_for('change_password') }}" class="stack">
+  <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+  <label>New password, at least {{ shortest }} characters <input type="password" name="password" autocomplete="new-password" minlength="{{ shortest }}" maxlength="200" required></label>
+  <label>New password again <input type="password" name="again" autocomplete="new-password" required></label>
+  <button>Change password</button>
+</form>
+{% if not user.owner %}
+<h2>Delete account</h2>
+<p class="note">This deletes your events, calendar links and settings for good.</p>
+<form method="post" action="{{ url_for('delete_account') }}" class="stack">
+  <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+  <button>Delete my account</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,199 @@
+"""One person's saved data: their own events, linked calendars and settings.
+
+Each account has its own folder and database, so one person's pages have no way
+to reach another person's events.
+"""
+from __future__ import annotations
+
+import calendar
+import json
+import sqlite3
+import time as clock
+from contextlib import closing
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+from .model import Event
+from .feed import expand_safely, to_events
+from .sources import download
+
+DEFAULTS = {
+    "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
+    "width": 1872, "height": 1404, "palette": "gray16",
+}
+REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
+MAX_EVENTS, MAX_LINKS = 2000, 10
+# How far each side of today linked calendars are kept.
+BACK, AHEAD = timedelta(days=400), timedelta(days=800)
+
+
+def occurrences(first: date, repeat: str, start: date, end: date, until: date | None = None):
+    """Start dates of a repeating event in [start, end). The 31st falls back to a shorter month's last day."""
+    n = 0
+    if repeat in ("daily", "weekly") and first < start:
+        n = (start - first).days // (1 if repeat == "daily" else 7)
+    elif repeat in ("monthly", "yearly") and first < start:
+        months = (start.year - first.year) * 12 + start.month - first.month
+        n = max(0, months // (1 if repeat == "monthly" else 12) - 1)
+    while True:
+        if repeat in ("daily", "weekly"):
+            day = first + timedelta(days=n * (1 if repeat == "daily" else 7))
+        elif repeat in ("monthly", "yearly"):
+            months = first.month - 1 + n * (1 if repeat == "monthly" else 12)
+            year, month = first.year + months // 12, months % 12 + 1
+            day = date(year, month, min(first.day, calendar.monthrange(year, month)[1]))
+        else:
+            day = first
+        if day >= end or (until and day > until):
+            return
+        if day >= start:
+            yield day
+        if repeat == "none":
+            return
+        n += 1
+
+
+class Store:
+    def __init__(self, folder: Path):
+        self.folder = folder
+        self.path = folder / "carpeinkem.db"
+        with self.db() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS events (
+                    id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+                    first_day TEXT NOT NULL, last_day TEXT NOT NULL,
+                    start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT);
+                CREATE TABLE IF NOT EXISTS links (
+                    id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
+                    events TEXT, fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
+                CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            """)
+        self.path.chmod(0o600)  # calendar links are private
+        self._upgrade()
+
+    def _upgrade(self) -> None:
+        """The first version kept each linked calendar's file instead of its events."""
+        with self.db() as db:
+            columns = {r["name"] for r in db.execute("PRAGMA table_info(links)")}
+            if "events" in columns:
+                return
+            old = [dict(r) for r in db.execute("SELECT id, data FROM links")]
+        kept = []
+        for link in old:
+            try:
+                kept.append((json.dumps(self._expand(link["data"])) if link["data"] else None, link["id"]))
+            except Exception:
+                kept.append((None, link["id"]))
+        with self.db() as db:
+            db.execute("ALTER TABLE links ADD COLUMN events TEXT")
+            db.executemany("UPDATE links SET events = ?, data = NULL, tried = 0 WHERE id = ?", kept)
+
+    def db(self):
+        return Connection(self.path)
+
+    # Settings
+
+    def settings(self) -> dict:
+        with self.db() as db:
+            return DEFAULTS | {k: json.loads(v) for k, v in db.execute("SELECT key, value FROM settings")}
+
+    def save_settings(self, **values) -> None:
+        with self.db() as db:
+            db.executemany("INSERT OR REPLACE INTO settings VALUES (?, ?)",
+                           [(k, json.dumps(v)) for k, v in values.items()])
+
+    # Our own events
+
+    def save_event(self, values: dict, event_id: int | None = None) -> None:
+        cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until")
+        row = [values.get(c) for c in cols]
+        with self.db() as db:
+            if event_id is None:
+                if db.execute("SELECT COUNT(*) FROM events").fetchone()[0] >= MAX_EVENTS:
+                    raise ValueError(f"That's the most events one calendar can hold ({MAX_EVENTS}).")
+                db.execute(f"INSERT INTO events ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", row)
+            else:
+                db.execute(f"UPDATE events SET {', '.join(c + ' = ?' for c in cols)} WHERE id = ?", (*row, event_id))
+
+    def delete_event(self, event_id: int) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM events WHERE id = ?", (event_id,))
+
+    def own_rows(self) -> list[dict]:
+        with self.db() as db:
+            return [dict(r) for r in db.execute("SELECT * FROM events")]
+
+    def own_events(self, start: date, end: date) -> list[tuple[Event, dict]]:
+        found = []
+        for r in self.own_rows():
+            first, last = date.fromisoformat(r["first_day"]), date.fromisoformat(r["last_day"])
+            length = last - first
+            until = date.fromisoformat(r["until"]) if r["until"] else None
+            for day in occurrences(first, r["repeat"], start - length, end, until):
+                if r["start_time"]:
+                    s = datetime.combine(day, time.fromisoformat(r["start_time"]))
+                    e = datetime.combine(day + length, time.fromisoformat(r["end_time"]))
+                else:
+                    s = datetime.combine(day, time())
+                    e = datetime.combine(day + length + timedelta(1), time())
+                found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0), r))
+        return found
+
+    # Linked calendars
+
+    def links(self) -> list[dict]:
+        with self.db() as db:
+            return [dict(r) for r in db.execute("SELECT * FROM links ORDER BY id")]
+
+    def add_link(self, name: str, url: str) -> int:
+        with self.db() as db:
+            if db.execute("SELECT COUNT(*) FROM links").fetchone()[0] >= MAX_LINKS:
+                raise ValueError(f"You can link up to {MAX_LINKS} calendars.")
+            return db.execute("INSERT INTO links (name, url) VALUES (?, ?)", (name, url)).lastrowid
+
+    def delete_link(self, link_id: int) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM links WHERE id = ?", (link_id,))
+
+    def _expand(self, data: bytes) -> list:
+        return expand_safely(data, date.today() - BACK, date.today() + AHEAD)
+
+    def refresh(self, max_age: float = 0) -> None:
+        """Download linked calendars again. A failed download keeps the last good copy."""
+        for link in self.links():
+            if clock.time() - link["tried"] < max_age:
+                continue
+            try:
+                events = json.dumps(self._expand(download(link["url"])))
+                values = (events, clock.time(), clock.time(), None)
+            except Exception as error:
+                # Never keep the message itself: it can contain the private link.
+                reason = f"error {error.code}" if hasattr(error, "code") else type(error).__name__
+                values = (link["events"], link["fetched"], clock.time(), reason)
+            with self.db() as db:
+                db.execute("UPDATE links SET events = ?, fetched = ?, tried = ?, error = ? WHERE id = ?",
+                           (*values, link["id"]))
+
+    def linked_events(self, start: date, end: date, tz) -> list[Event]:
+        events = []
+        for i, link in enumerate(self.links(), 1):
+            if link["events"]:
+                events += to_events(json.loads(link["events"]), start, end, tz, i)
+        return events
+
+
+class Connection:
+    """Open, commit and close around a `with` block."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def __enter__(self):
+        self.conn = sqlite3.connect(self.path, timeout=10)
+        self.conn.row_factory = sqlite3.Row
+        return self.conn
+
+    def __exit__(self, kind, *_):
+        with closing(self.conn):
+            if kind is None:
+                self.conn.commit()

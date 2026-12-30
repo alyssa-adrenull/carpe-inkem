@@ -1,0 +1,79 @@
+# Carpe Inkem
+
+A calendar for an e-ink screen on your wall. Add events from your phone or laptop, or link
+your Google, Apple or Outlook calendar, and the screen shows them.
+
+![The month, today beside it, and this week along the bottom](docs/screen-gray.png)
+
+- **A calendar site** for adding, editing and repeating events, behind a password.
+- **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
+- **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
+- **Five templates**, and you can add your own in a few lines of Python.
+- **Any screen size**, in black and white, grays or color.
+- **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
+
+Early days: the site and pictures work, but the code that runs on the screen itself isn't
+written yet. The first screen it's being built for is the reTerminal E1003.
+
+| On a laptop | On a phone | In color |
+| --- | --- | --- |
+| ![Month view on a laptop](docs/site-laptop.png) | ![Event list on a phone](docs/site-phone.png) | ![The same template on a color screen](docs/screen-color.png) |
+
+## Run it
+
+    python -m venv .venv
+    .venv/bin/pip install -r requirements.txt
+    CARPEINKEM_PASSWORD='choose one' .venv/bin/python -m carpeinkem.server
+
+Open http://127.0.0.1:8080 and sign in with that password. It's for the first account, the owner's. On the Screen page, link your calendars and pick a template.
+
+Needs Python 3.11 or newer. Other settings: `CARPEINKEM_DATA` (where data is saved, `data` by
+default), `CARPEINKEM_HOST` (use `0.0.0.0` to reach it from other devices at home) and
+`CARPEINKEM_PORT`. For a server on the internet, follow [docs/server.md](docs/server.md).
+
+## The screen
+
+The display downloads `/screen.png` with its key, in the `X-Screen-Key` header or `?key=`.
+It should send the last `ETag` back as `If-None-Match`. A `304` answer means nothing
+changed, so it can go back to sleep without redrawing. Add `turn=90` (or 180, 270) if the
+panel is mounted on its side.
+
+## Your own template
+
+Put a file such as `data/templates/big_day.py` in place and it appears on the owner's Screen page
+(only the owner's, because templates are code that runs on the server):
+
+    """The date, very large."""
+
+    def render(c, v):
+        c.text(c.w / 2, c.h / 2, v.today.day, 200, "bold", c.highlight, "mm")
+        for i, event in enumerate(v.on(v.today)):
+            c.text(c.u(20), c.u(20 + 24 * i), event.title, 16)
+
+`c` is the canvas (`carpeinkem/canvas.py`) and `v` is the day and events (`carpeinkem/templates/__init__.py`).
+Sizes given to `c.u()` and `c.text()` scale with the screen.
+
+## Pictures without the site
+
+    .venv/bin/python -m carpeinkem --sample -t desk -o test.png
+
+Copy `config.example.toml` to `config.toml` for real settings.
+
+## Tests
+
+    .venv/bin/pip install pytest
+    .venv/bin/python -m pytest
+
+## Keeping it private
+
+Events, calendar links and screen keys are saved in the data folder, and the first password is in
+an environment variable. Passwords people choose are only kept as hashes. None of them belong in this repository, and `.gitignore` leaves
+them out. Anyone with a calendar link can read that calendar, so treat it like a password.
+
+## Fonts
+
+Inter, by The Inter Project Authors, under the [SIL Open Font License](carpeinkem/fonts/LICENSE-Inter.txt).
+
+## License
+
+[MIT](LICENSE)
