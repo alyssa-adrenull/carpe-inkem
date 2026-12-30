@@ -13,6 +13,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Weather, countdowns and a pun of the day** beside your events. Each can be turned off.
+- **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
@@ -68,6 +69,16 @@ them the place, rounded to about a kilometer, and nothing about the person or th
 
 E-ink screens move to a newer forecast at most twice a day: with the date, when they redraw anyway, and once after noon.
 Other displays get one every three hours.
+## Alerts
+
+Open Reminders, then Alerts, on each phone or computer that should get them. An iPhone or iPad needs iOS 16.4 or
+newer, and the site on its Home Screen first; the page shows how. The site needs an `https://` address, as set up
+by the server steps.
+
+Alerts use Web Push, so they pass through the browser maker's service, such as Apple's or Google's. There's nothing
+to sign up for. The server makes its own signing key the first time it starts and keeps it with the accounts. Each
+alert is encrypted for the phone it goes to and always the same size, so those services can't read it. By default the
+alert only says the time, since a locked phone can be seen by others. Each person can choose to show everything.
 
 ## The screen
 

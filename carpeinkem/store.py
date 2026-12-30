@@ -26,12 +26,15 @@ DEFAULTS = {
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
     "theme": "classic", "theme_colors": {}, "live_theme": "classic", "live_colors": {},
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
+    "alert_text": "private",  # or full, for what a phone alert says
     "holidays": "US",  # a two-letter country code, or empty for none
     # Extras for every screen. The weather waits for a place: a name, "lat" and "lon".
     "countdowns": True, "puns": True, "weather": True, "weather_units": "f", "weather_place": None,
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
+ALERTS = {0: "At the time", 10: "10 minutes before", 30: "30 minutes before", 60: "1 hour before",
+          120: "2 hours before", 1440: "1 day before", -1: "No alert"}  # minutes before
 REMINDERS = {"meeting": "Meeting", "medication": "Medication", "doctor": "Doctor visit", "other": "Other"}
 # Each kind of big day: what the calendar calls it, and whether it comes back every year.
 BIG_DAYS = {
@@ -89,7 +92,8 @@ class Store:
                     id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
                     first_day TEXT NOT NULL, last_day TEXT NOT NULL,
                     start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT,
-                    reminder TEXT NOT NULL DEFAULT '');  -- a kind from REMINDERS, or empty
+                    reminder TEXT NOT NULL DEFAULT '',  -- a kind from REMINDERS, or empty
+                    alert INTEGER NOT NULL DEFAULT 0);  -- one of ALERTS, for reminders
                 CREATE TABLE IF NOT EXISTS links (
                     id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
                     events TEXT, fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
@@ -105,6 +109,7 @@ class Store:
 
     def _upgrade(self) -> None:
         for table, column, kind in (("events", "reminder", "TEXT NOT NULL DEFAULT ''"),
+                                    ("events", "alert", "INTEGER NOT NULL DEFAULT 0"),
                                     ("big_days", "since", "INTEGER NOT NULL DEFAULT 0")):
             with self.db() as db:
                 def missing():
@@ -150,7 +155,8 @@ class Store:
         """Add an event, or change the one with this number. Returns its number."""
         cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until")
         if "reminder" in values:  # otherwise a reminder stays one
-            cols += ("reminder",)
+            cols += ("reminder", "alert")
+            values = {"alert": 0} | values
         row = [values.get(c) for c in cols]
         with self.db() as db:
             if event_id is None:
