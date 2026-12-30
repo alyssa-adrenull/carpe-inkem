@@ -219,6 +219,14 @@ class Store:
             shown[-1] = once
         return [(title, days) for days, title, _ in shown]
 
+    def change_big_day(self, big_day_id: int, row: tuple[str, str, int, int, int, int]) -> None:
+        try:
+            with self.db() as db:
+                db.execute("""UPDATE big_days SET kind = ?, name = ?, year = ?, month = ?, day = ?, since = ?
+                    WHERE id = ?""", (*row, big_day_id))
+        except sqlite3.IntegrityError:
+            raise ValueError("That one is already saved.") from None
+
     def delete_big_day(self, big_day_id: int) -> None:
         with self.db() as db:
             db.execute("DELETE FROM big_days WHERE id = ?", (big_day_id,))

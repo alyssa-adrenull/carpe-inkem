@@ -460,21 +460,32 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return redirect(url_for("reminders"))
 
     @app.route("/big-days", methods=["GET", "POST"])
-    def big_days():
-        typed = []
+    @app.route("/big-days/<int:big_day_id>", methods=["GET", "POST"])
+    def big_days(big_day_id=None):
+        saved, typed = g.store.big_days(), []
+        editing = next((b for b in saved if b["id"] == big_day_id), None)
+        if big_day_id is not None and not editing:
+            return redirect(url_for("big_days"))
+        if editing:
+            year = editing["year"] or editing["since"] or ""
+            typed = [[editing["kind"], editing["name"], *(str(v) for v in (editing["month"], editing["day"], year))]]
         if request.method == "POST":
             f = request.form
             columns = [f.getlist(k) for k in ("kind", "name", "month", "day", "year")]
             typed = [[v.strip()[:100] for v in row] for row in zip(*columns)]
-            typed = [row for row in typed if any(row[1:])]
+            typed = typed[:1] if editing else [row for row in typed if any(row[1:])]
             try:
-                g.store.add_big_days([read_big_day(*row) for row in typed])
+                rows = [read_big_day(*row) for row in typed]
+                if editing and rows:
+                    g.store.change_big_day(big_day_id, rows[0])
+                elif not editing:
+                    g.store.add_big_days(rows)
                 return redirect(url_for("big_days"))
             except ValueError as error:  # everything typed stays on the page
                 flash(str(error))
         return render_template(
-            "big_days.html", page="calendar", saved=g.store.big_days(), months=list(calendar.month_name),
-            typed=typed + [["birthday", "", "", "", ""]] * max(1, 6 - len(typed)),
+            "big_days.html", page="calendar", saved=saved, editing=editing, months=list(calendar.month_name),
+            typed=typed + [["birthday", "", "", "", ""]] * (0 if editing else max(1, 6 - len(typed))),
             once=[kind for kind, (_, yearly) in BIG_DAYS.items() if not yearly],
         )
 
