@@ -39,6 +39,7 @@ BIG_DAYS = {
     "birthday": ("{}'s birthday", True), "anniversary": ("{}'s anniversary", True), "wedding": ("{}'s wedding", False),
     "yearly": ("{}", True), "once": ("{}", False),
 }
+GONE = "That event isn't there anymore, so nothing was changed."
 # How far each side of today linked calendars are kept.
 BACK, AHEAD = timedelta(days=400), timedelta(days=800)
 
@@ -149,6 +150,7 @@ class Store:
     # Our own events
 
     def save_event(self, values: dict, event_id: int | None = None) -> None:
+        """Add an event, or change the one with this number."""
         cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until")
         if "reminder" in values:  # otherwise a reminder stays one
             cols += ("reminder", "alert")
@@ -160,11 +162,20 @@ class Store:
                     raise ValueError(f"That's the most events one calendar can hold ({MAX_EVENTS}).")
                 db.execute(f"INSERT INTO events ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", row)
             else:
-                db.execute(f"UPDATE events SET {', '.join(c + ' = ?' for c in cols)} WHERE id = ?", (*row, event_id))
+                changed = db.execute(f"UPDATE events SET {', '.join(c + ' = ?' for c in cols)} WHERE id = ?", (*row, event_id))
+                if not changed.rowcount:  # on a shared calendar, someone else can get there first
+                    raise ValueError(GONE)
 
     def delete_event(self, event_id: int) -> None:
         with self.db() as db:
             db.execute("DELETE FROM events WHERE id = ?", (event_id,))
+
+    def own_row(self, event_id: int) -> dict:
+        with self.db() as db:
+            row = db.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
+        if not row:
+            raise ValueError(GONE)
+        return dict(row)
 
     def own_rows(self) -> list[dict]:
         with self.db() as db:

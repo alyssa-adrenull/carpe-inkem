@@ -19,6 +19,7 @@ from pathlib import Path
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import push
+from .shared import Shared
 from .store import Connection, Store
 
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{1,29}")
@@ -55,6 +56,7 @@ class Accounts:
             db.execute("INSERT OR IGNORE INTO meta VALUES ('session_key', ?)", (secrets.token_urlsafe(32),))
             db.execute("INSERT OR IGNORE INTO meta VALUES ('push_key', ?)", (push.new_key(),))
         self.path.chmod(0o600)
+        self.shared = Shared(self)
         if not self.all():
             self._first_account(first_name, first_password)
 
@@ -157,6 +159,7 @@ class Accounts:
     def remove(self, account: dict) -> None:
         if account["owner"]:
             raise ValueError("The owner's account can't be deleted.")
+        self.shared.forget(account["id"])
         with self.db() as db:
             db.execute("DELETE FROM invites WHERE account = ?", (account["id"],))
             db.execute("DELETE FROM phones WHERE account = ?", (account["id"],))
