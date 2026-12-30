@@ -54,6 +54,15 @@ def sample(today: date, index: int = 0) -> list[Event]:
     return events
 
 
+def sample_extras(today: date) -> dict:
+    """Made-up weather and countdowns to go with them."""
+    from .weather import read
+
+    days = ((61, 9, 4, 70), (2, 11, 3, 10), (0, 12, 2, 0), (3, 8, 1, 20), (73, 1, -4, 80), (45, 5, 0, 10), (95, 10, 5, 60))
+    forecast = {(today + timedelta(i)).isoformat(): [*day] for i, day in enumerate(days)}
+    return {"weather": read(forecast, "f"), "countdowns": [("Mum's birthday", 10), ("Robin & Kai's wedding", 45)]}
+
+
 def read_ics(data: bytes, start: date, end: date, tz: ZoneInfo, index: int = 0) -> list[Event]:
     # A day of slack each side, because the feed's time zone may differ from ours.
     return to_events(expand(data, start - timedelta(1), end + timedelta(1)), start, end, tz, index)

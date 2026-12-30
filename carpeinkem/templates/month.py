@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from carpeinkem.model import lay_out_row, week_start
 from carpeinkem.palettes import text_on
+from carpeinkem.templates._extras import corner, day_weather, strip
 
 
 def render(c, v):
@@ -15,6 +16,7 @@ def render(c, v):
 
     c.text(m, u(8), f"{first:%B}", 28, "bold")
     c.text(m + c.width(f"{first:%B} ", 28, "bold"), u(8), first.year, 28)
+    shown = corner(c, v, m + c.width(f"{first:%B} {first.year}", 28, "bold") + u(20), c.w - m, u(6), u(34))
 
     top, names_h = u(46), u(18)
     col = (c.w - 2 * m) / 7
@@ -22,7 +24,8 @@ def render(c, v):
     for i in range(7):
         c.text(xs[i] + u(4), top, f"{start + timedelta(i):%a}", 12, "semibold")
     grid_top = top + names_h
-    row_h = (c.h - m - grid_top) / weeks
+    bottom = c.h - m - (0 if shown else strip(c, v, m, c.w - m, c.h - m))
+    row_h = (bottom - grid_top) / weeks
     line_h, num_h = u(15), u(20)
 
     for w in range(weeks):
@@ -36,6 +39,7 @@ def render(c, v):
             if i:
                 c.line(xs[i], y0, xs[i], y1)
             label = f"{day:%b} {day.day}" if day.day == 1 and w else str(day.day)
+            day_weather(c, v, day, xs[i + 1] - u(5), y0 + u(10), round(col) - c.width("May 1", 13, "bold") - u(22), 10, low=False)
             if day == v.today:
                 width = c.width(label, 13, "bold") + u(12)
                 c.rect(xs[i] + u(2), y0 + u(2), xs[i] + u(2) + width, y0 + u(18), fill=c.highlight, radius=u(3))

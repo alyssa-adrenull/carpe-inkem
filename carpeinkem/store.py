@@ -13,7 +13,7 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import holidays
+from . import holidays, weather
 from .model import Event
 from .feed import expand_safely, to_events
 from .sources import download
@@ -28,6 +28,8 @@ DEFAULTS = {
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
     "alert_text": "private",  # or full, for what a phone alert says
     "holidays": "US",  # a two-letter country code, or empty for none
+    # Extras for every screen. The weather waits for a place: a name, "lat" and "lon".
+    "countdowns": True, "puns": True, "weather": True, "weather_units": "f", "weather_place": None,
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
@@ -215,6 +217,25 @@ class Store:
             if db.execute("SELECT COUNT(*) FROM big_days").fetchone()[0] > MAX_BIG_DAYS:
                 raise ValueError(f"That's the most big days one calendar can hold ({MAX_BIG_DAYS}).")
 
+    def countdowns(self, today: date, most: int = 3) -> list[tuple[str, int]]:
+        """The next big days and how many days away they are, soonest first.
+
+        Ones that happen once count down for a year, and the ones that come back for the last 60 days.
+        The next one that happens once always has a spot, however many birthdays come before it."""
+        found = []
+        for b in self.big_days():
+            first = date(b["year"] or b["since"] or 1904, b["month"], b["day"])
+            ahead = timedelta(366 if b["year"] else 61)
+            for day in occurrences(first, "none" if b["year"] else "yearly", today + timedelta(1), today + ahead):
+                title = counted(b, day.year - b["since"]) if b["since"] else b["title"]
+                found.append(((day - today).days, title, bool(b["year"])))
+        found.sort()
+        shown = found[:most]
+        once = next((f for f in found if f[2]), None)
+        if once and once not in shown:
+            shown[-1] = once
+        return [(title, days) for days, title, _ in shown]
+
     def change_big_day(self, big_day_id: int, row: tuple[str, str, int, int, int, int]) -> None:
         try:
             with self.db() as db:
@@ -240,6 +261,49 @@ class Store:
 
     def holiday_events(self, start: date, end: date) -> list[Event]:
         return holidays.between(self.settings()["holidays"], start, end)
+
+    # Weather. A forecast is kept with the place it's for, so one for an old place is never shown.
+
+    def _forecast(self, key: str, place: dict | None) -> dict | None:
+        saved = self.settings().get(key)
+        return saved if place and saved and saved["place"] == [place["lat"], place["lon"]] else None
+
+    def refresh_weather(self) -> None:
+        """Get a new forecast if it's time. A failed try keeps the last one."""
+        s = self.settings()
+        place = s["weather_place"]
+        if not (s["weather"] and place):
+            return
+        last = self._forecast("forecast", place) or {"fetched": 0, "tried": 0, "days": {}}
+        now = clock.time()
+        if now - last["fetched"] < weather.EVERY or now - last["tried"] < weather.RETRY:
+            return
+        try:
+            new = {"fetched": now, "days": weather.fetch(place)}
+        except Exception:
+            new = {"fetched": last["fetched"], "days": last["days"]}
+        self.save_settings(forecast=new | {"tried": now, "place": [place["lat"], place["lon"]]})
+
+    def weather(self, now: datetime, steady: bool = False, keep: bool = False) -> dict[date, weather.Weather]:
+        """The forecast to draw, or nothing.
+
+        `steady` is for e-ink, where every change costs a redraw. It moves to a newer forecast only
+        twice a day: with the date, when the picture changes anyway, and once after noon. `keep`
+        remembers that forecast, and is for the screen itself rather than previews."""
+        s = self.settings()
+        if not s["weather"]:
+            return {}
+        found = self._forecast("forecast", s["weather_place"])
+        if steady:
+            part = f"{now:%Y-%m-%d} {'am' if now.hour < 12 else 'pm'}"
+            held = self._forecast("forecast_shown", s["weather_place"])
+            if held and held["part"] == part:
+                found = held
+            elif keep and found and found["days"]:
+                self.save_settings(forecast_shown=found | {"part": part})
+        if not found or clock.time() - found["fetched"] > weather.OLDEST:
+            return {}
+        return weather.read(found["days"], s["weather_units"])
 
     # Linked calendars
 

@@ -11,6 +11,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from ..model import Event, sort_events
+from ..weather import Weather
 
 BUILT_IN = Path(__file__).parent
 
@@ -25,6 +26,9 @@ class View:
     first_weekday: int = 6
     clock: int = 12
     options: dict = field(default_factory=dict)
+    weather: dict[date, Weather] = field(default_factory=dict)  # empty when it's off, as are the next two
+    countdowns: list[tuple[str, int]] = field(default_factory=list)  # big days and how many days away, soonest first
+    pun: str = ""
 
     def on(self, day: date) -> list[Event]:
         return sort_events(e for e in self.events if e.on(day))

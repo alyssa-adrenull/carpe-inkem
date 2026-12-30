@@ -12,6 +12,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
+- **Weather, countdowns and a pun of the day** beside your events. Each can be turned off.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
@@ -59,6 +60,15 @@ your machine, so nothing is looked up online. The US list is the federal holiday
 others, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
 not ones for a single state or region. Dates set by the moon can be estimates.
 
+## Weather
+
+Each person picks a place on the Screen page. The forecast comes from [Open-Meteo](https://open-meteo.com/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), which is free without an account for non-commercial use.
+If you run a site with ads or subscriptions, you need [a plan of theirs](https://open-meteo.com/en/pricing). The server sends
+them the place, rounded to about a kilometer, and nothing about the person or their calendar. No place means no requests.
+
+E-ink screens move to a newer forecast at most twice a day: with the date, when they redraw anyway, and once after noon.
+Other displays get one every three hours.
 ## Alerts
 
 Open Reminders, then Alerts, on each phone or computer that should get them. An iPhone or iPad needs iOS 16.4 or
@@ -108,7 +118,7 @@ Put a file such as `data/templates/big_day.py` in place and it appears on the ow
 
 `c` is the canvas (`carpeinkem/canvas.py`) and `v` is the day and events (`carpeinkem/templates/__init__.py`).
 To follow the color theme, use `c.ink`, `c.paper`, `c.highlight` (a fill for today), `c.strong` (the same for words) and
-`c.accent(event.calendar)`. Sizes given to `c.u()` and `c.text()` scale with the screen.
+`c.accent(event.calendar)`. The extras are `v.weather`, `v.countdowns` and `v.pun`. Sizes given to `c.u()` and `c.text()` scale with the screen.
 
 ## Pictures without the site
 

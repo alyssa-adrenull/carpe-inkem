@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, holidays, palettes, push, quick, templates
+from . import alerts, holidays, palettes, puns, push, quick, templates, weather
 from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, make_image
@@ -135,8 +135,18 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             target.save_event({"reminder": before["reminder"], "alert": before["alert"]} | values)
             source.delete_event(event_id)
 
-    def scene(template: str | None = None, live: tuple[int, int, float] | None = None):
-        """What make_image needs. `live` is a browser window's size, and its pixels per unit of that size."""
+    def extras(live: bool, keep: bool) -> dict:
+        """The small things beside the events, if they're on."""
+        s, now = g.store.settings(), datetime.now(zone())
+        return {
+            "weather": g.store.weather(now, steady=not live, keep=keep),
+            "countdowns": g.store.countdowns(now.date()) if s["countdowns"] else [],
+            "pun": puns.for_day(now.date()) if s["puns"] else "",
+        }
+
+    def scene(template: str | None = None, live: tuple[int, int, float] | None = None, keep: bool = False):
+        """What make_image needs. `live` is a browser window's size, and its pixels per unit of that size.
+        `keep` is for the e-ink screen's own download, as in Store.weather."""
         s, day = g.store.settings(), today()
         look = {"width": s["width"], "height": s["height"], "palette": s["palette"],
                 "theme": s["theme"], "own_colors": s["theme_colors"]}
@@ -150,7 +160,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         extra = own_templates()
         config = {
             "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
-            "screen": look,
+            "screen": look, "extras": extras(bool(live), keep),
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -331,7 +341,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not account:
             abort(403)
         use(account)
-        image = picture()
+        image = picture(None, None, True)
         turn = request.args.get("turn", "0")
         if turn not in ("0", "90", "180", "270"):
             abort(400)
@@ -739,7 +749,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     # Screen settings and linked calendars
 
     @app.get("/screen")
-    def screen_page():
+    def screen_page(places: list[dict] | None = None):
+        """`places` are the ones to pick from after a search for the weather."""
         s, extra = g.store.settings(), own_templates()
         current = f"{s['width']}x{s['height']} {s['palette']}"
         return render_template(
@@ -748,6 +759,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
+            units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
             links=g.store.links(), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
             live_url=url_for("live_page", _external=True, _anchor=g.user["screen_key"]),
@@ -784,6 +796,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             values["clock"] = int(f["clock"])
         if f.get("holidays") in ("", *holidays.COUNTRIES):
             values["holidays"] = f["holidays"]
+        for extra in ("countdowns", "puns", "weather"):
+            if f.get(extra) in ("0", "1"):
+                values[extra] = f[extra] == "1"
+        if f.get("weather_units") in weather.UNITS:
+            values["weather_units"] = f["weather_units"]
         if f.get("timezone"):
             try:
                 ZoneInfo(f["timezone"])
@@ -792,6 +809,40 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 flash("That time zone isn't one I know. Use a name like America/New_York.")
         g.store.save_settings(**values)
         return redirect(url_for({"index": "index", "look": "look_page", "alerts": "alerts_page"}.get(f.get("back"), "screen_page")))
+
+    @app.post("/weather/find")
+    def find_place():
+        if not loading.acquire(blocking=False):
+            flash("The site is busy. Try again in a moment.")
+            return redirect(url_for("screen_page"))
+        try:
+            places = weather.find_places(request.form.get("place", ""))
+            if not places:
+                flash("No place found with that name. Try just the city, or a postal code.")
+        except Exception:
+            places = []
+            flash("Couldn't look up places just now. Try again in a few minutes.")
+        finally:
+            loading.release()
+        return screen_page(places)
+
+    @app.post("/weather/place")
+    def save_place():
+        f = request.form
+        if f.get("remove"):  # nothing about where someone is stays behind
+            g.store.save_settings(weather_place=None, forecast=None, forecast_shown=None)
+            return redirect(url_for("screen_page"))
+        try:
+            place = weather.clean_place(f.get("name", ""), f.get("lat", ""), f.get("lon", ""))
+        except ValueError:
+            abort(400)
+        g.store.save_settings(weather_place=place, weather=True, forecast=None, forecast_shown=None)
+        if loading.acquire(blocking=False):  # otherwise the background round gets it
+            try:
+                g.store.refresh_weather()
+            finally:
+                loading.release()
+        return redirect(url_for("screen_page"))
 
     @app.post("/links")
     def add_link():
@@ -918,7 +969,9 @@ def refresh_all(accounts: Accounts, max_age: float = 300) -> None:
 
     def one(account):
         try:
-            accounts.store(account).refresh(max_age)
+            store = accounts.store(account)
+            store.refresh(max_age)
+            store.refresh_weather()
         except Exception as error:  # such as an account deleted a moment ago
             print(f"carpeinkem: couldn't refresh account {account['id']}: {type(error).__name__}")
 
