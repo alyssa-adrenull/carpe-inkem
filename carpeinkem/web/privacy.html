@@ -40,6 +40,11 @@
 </ul>
 <p>Holidays, quick add and the lettering all come from this server.</p>
 
+{% if backups %}
+<h2>Backups</h2>
+<p>Every night, a copy of everything the site has saved goes to <a href="https://www.backblaze.com/cloud-storage">Backblaze</a>, a storage company. It's encrypted on this server first, and Backblaze doesn't have the key, so it can't read any of it. It can see when backups are made and how big they are. Each backup is removed after about 30 days.</p>
+{% endif %}
+
 <h2>Cookies</h2>
 <p>There are two, and both are only for running the site:</p>
 <ul>
@@ -56,7 +61,7 @@
   <li>Your email address goes when you remove it on the Account page. One you never confirm is deleted after about an hour.</li>
   <li>Signing out or turning alerts off removes that device.</li>
   <li>Deleting your account removes your calendar, links, settings, devices and email address. Events you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
-  <li>Until you delete them, things stay saved. If the person who runs this server keeps backups, deleted things can stay in those for a while.</li>
+  <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
 <h2>Questions and changes</h2>

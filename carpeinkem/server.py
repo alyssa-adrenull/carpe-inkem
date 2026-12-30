@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, holidays, palettes, mail, puns, push, quick, templates, weather
+from . import alerts, backup, holidays, mail, palettes, puns, push, quick, templates, weather
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, make_image
@@ -185,6 +185,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": by_day, "look_dark": css_colors(palettes.FULL["night"]) if s["site_theme"] == "auto" else None,
             "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
+            "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
     def theme_choices(kind: str) -> dict:
@@ -409,7 +410,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def about_page(name: str):
         user = g.get("user")
-        return render_template(name, page="about" if user else "", about=accounts.about(), owner=bool(user and user["owner"]))
+        return render_template(name, page="about" if user else "", about=accounts.about(), owner=bool(user and user["owner"]),
+                               backups=backup.status())
 
     # The screen
 
@@ -1029,6 +1031,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "people.html", page="people", people=accounts.all(), link=link, about=about, user=g.user,
             site=accounts.about(), invites=accounts.open_invites(), days=INVITE_DAYS, joined=lambda t: datetime.fromtimestamp(t, zone()),
+            backups=backup.status(), clock=templates.View(today(), [], clock=int(g.store.settings()["clock"])).time,
         )
 
     @app.get("/people")

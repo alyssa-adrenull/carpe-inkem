@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from . import push
+from . import backup, push
 from .accounts import Accounts
 from .store import occurrences
 from .templates import View
@@ -96,10 +96,25 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 print(f"carpeinkem: {type(error).__name__} while sending an alert")
 
 
+def warn_about_backups(accounts: Accounts) -> None:
+    """Tell the owner's phones that backups have stopped."""
+    owner = next(a for a in accounts.all() if a["owner"])
+    for phone in accounts.phones(owner["id"]):
+        push.send(accounts.push_key(), phone, {
+            "title": "Backups have stopped", "body": "The People page says when the last one worked.", "tag": "backups"})
+
+
 def keep_sending(accounts: Accounts) -> None:
+    warned = 0.0
     while True:
         clock.sleep(60 - clock.time() % 60 + .5)  # reminders are set to the minute
         try:
             send_due(accounts)
         except Exception as error:
             print(f"carpeinkem: {type(error).__name__} while sending alerts")
+        try:
+            if backup.stopped() and clock.time() - warned > 86400:  # once a day until it's fixed
+                warned = clock.time()
+                warn_about_backups(accounts)
+        except Exception as error:
+            print(f"carpeinkem: {type(error).__name__} while warning about backups")
