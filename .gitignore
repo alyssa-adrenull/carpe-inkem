@@ -1,6 +1,7 @@
 # Private: events, calendar links, passwords and the screen's key
 /data/
 *.db
+*.key
 *.env
 .env*
 /config.toml

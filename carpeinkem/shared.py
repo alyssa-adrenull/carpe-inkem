@@ -28,7 +28,7 @@ def moved(event: Event, here: ZoneInfo, there: ZoneInfo) -> Event:
 
 class Shared:
     def __init__(self, accounts):
-        self.db, self.folder = accounts.db, accounts.folder / "shared"
+        self.db, self.key, self.folder = accounts.db, accounts.key, accounts.folder / "shared"
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS shared (  -- event times are in its own time zone
@@ -43,7 +43,7 @@ class Shared:
         return self.folder / str(calendar_id)
 
     def store(self, calendar: dict) -> Store:
-        return Store(self.home(calendar["id"]))
+        return Store(self.home(calendar["id"]), self.key)
 
     def of(self, account_id: int, joined: bool = True) -> list[dict]:
         """The calendars someone is in, or the ones they're invited to."""

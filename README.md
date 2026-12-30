@@ -15,6 +15,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Weather, countdowns and a pun of the day** beside your events. Each can be turned off.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
+- **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
@@ -140,9 +141,14 @@ Copy `config.example.toml` to `config.toml` for real settings.
 
 ## Keeping it private
 
-Events, calendar links and screen keys are saved in the data folder, and the first password is in
-an environment variable. Passwords people choose are only kept as hashes. None of them belong in this repository, and `.gitignore` leaves
-them out. Anyone with a calendar link can read that calendar, so treat it like a password.
+Events, accounts, calendar links and screen keys are saved in the data folder, encrypted with
+[SQLCipher](https://github.com/sqlcipher/sqlcipher). The key is made the first time the site starts and is kept outside that
+folder: `data.key` beside `data`, or wherever `CARPEINKEM_KEY_FILE` says. **Keep a copy of it somewhere safe, because
+without it nobody can open the calendars again.** It protects copies of the data folder. It doesn't hide anything from
+whoever runs the server, since the site has to read events to draw screens and send alerts.
+
+The first password is in an environment variable. Passwords people choose are only kept as hashes. None of this
+belongs in this repository, and `.gitignore` leaves it out. Anyone with a calendar link can read that calendar, so treat it like a password.
 
 ## Credits
 

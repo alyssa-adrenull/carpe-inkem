@@ -7,16 +7,16 @@ from __future__ import annotations
 
 import calendar
 import json
-import sqlite3
 import time as clock
 from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import holidays, weather
+from . import holidays, vault, weather
 from .model import Event
 from .feed import expand_safely, to_events
 from .sources import download
+from .vault import sqlite3  # the kind that encrypts
 
 DEFAULTS = {
     # The "live" settings are for tablets, monitors and TVs, and the rest of the screen ones for e-ink.
@@ -83,8 +83,8 @@ def counted(big_day: dict, years: int) -> str:
 
 
 class Store:
-    def __init__(self, folder: Path):
-        self.folder = folder
+    def __init__(self, folder: Path, key: str):
+        self.folder, self.key = folder, key
         self.path = folder / "carpeinkem.db"
         with self.db() as db:
             db.executescript("""
@@ -136,7 +136,7 @@ class Store:
             db.executemany("UPDATE links SET events = ?, data = NULL, tried = 0 WHERE id = ?", kept)
 
     def db(self):
-        return Connection(self.path)
+        return Connection(self.path, self.key)
 
     # Settings
 
@@ -351,11 +351,11 @@ class Store:
 class Connection:
     """Open, commit and close around a `with` block."""
 
-    def __init__(self, path):
-        self.path = path
+    def __init__(self, path, key):
+        self.path, self.key = path, key
 
     def __enter__(self):
-        self.conn = sqlite3.connect(self.path, timeout=10)
+        self.conn = vault.connect(self.path, self.key)
         self.conn.row_factory = sqlite3.Row
         return self.conn
 

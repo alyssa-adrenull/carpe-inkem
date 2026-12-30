@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, holidays, mail, puns, push, quick, sources, store as store_module, templates, weather
+from carpeinkem import alerts, holidays, mail, puns, push, quick, sources, store as store_module, templates, vault, weather
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -21,6 +21,7 @@ from carpeinkem.server import create_app
 from carpeinkem.server import refresh_all
 from carpeinkem.store import occurrences
 
+KEY = "ab" * 32
 NY = ZoneInfo("America/New_York")
 ICS = b"""BEGIN:VCALENDAR
 VERSION:2.0
@@ -317,14 +318,14 @@ def test_changing_a_big_day(app, client):
 
 
 def test_big_days_saved_before_ages_are_kept(tmp_path):
-    with sqlite3.connect(tmp_path / "carpeinkem.db") as db:
+    with store_module.Connection(tmp_path / "carpeinkem.db", KEY) as db:
         db.executescript("""
             CREATE TABLE big_days (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL,
                 year INTEGER NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL, UNIQUE (kind, name, year, month, day));
             INSERT INTO big_days (kind, name, year, month, day) VALUES ('birthday', 'Sam', 0, 3, 5);
         """)
     for _ in range(2):
-        store = store_module.Store(tmp_path)
+        store = store_module.Store(tmp_path, KEY)
         assert [e.title for e in store.big_day_events(date(2027, 1, 1), date(2028, 1, 1))] == ["Sam's birthday"]
     store.add_big_days([("birthday", "Sam", 0, 3, 5, 1997)])
     assert [e.title for e in store.big_day_events(date(2027, 1, 1), date(2028, 1, 1))] == ["Sam turns 30"]
@@ -368,7 +369,7 @@ def test_reminders(app, client):
 
 def test_an_installed_calendar_updates(tmp_path):
     """The released version had accounts, but no reminders, big days or holidays."""
-    with sqlite3.connect(tmp_path / "carpeinkem.db") as db:
+    with store_module.Connection(tmp_path / "carpeinkem.db", KEY) as db:
         db.executescript("""
             CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
                 first_day TEXT NOT NULL, last_day TEXT NOT NULL, start_time TEXT, end_time TEXT,
@@ -380,7 +381,7 @@ def test_an_installed_calendar_updates(tmp_path):
             INSERT INTO settings VALUES ('template', '"month"');
         """)
     for _ in range(2):
-        store = store_module.Store(tmp_path)
+        store = store_module.Store(tmp_path, KEY)
         (kept, row), = store.own_events(date(2026, 12, 1), date(2027, 1, 1))
         assert kept.title == "Kept" and row["reminder"] == "" and not kept.quiet
         assert store.settings()["template"] == "month" and store.settings()["holidays"] == "US"
@@ -572,6 +573,7 @@ def test_first_version_data_carries_over(tmp_path):
         assert "Kept" in page and "Late call" in page
         assert app.accounts.store(account).settings()["template"] == "month"
         assert app.test_client().get("/screen.png?key=oldkey").status_code == 200
+    assert not vault.databases(tmp_path, encrypted=False)
     assert (tmp_path / "before-accounts.db").exists() and not (tmp_path / "carpeinkem.db").exists()
 
 
@@ -1036,11 +1038,11 @@ def test_reminders_saved_before_alerts_get_them(tmp_path):
     first = create_app(tmp_path, "pw").accounts
     first.store(first.all()[0])
     home = tmp_path / "users" / "1" / "carpeinkem.db"
-    with sqlite3.connect(home) as db:
+    with store_module.Connection(home, first.key) as db:
         db.execute("ALTER TABLE events DROP COLUMN alert")
         db.execute("INSERT INTO events (title, first_day, last_day, start_time, end_time, reminder) "
                    "VALUES ('Kept', '2027-01-05', '2027-01-05', '08:00', '08:00', 'doctor')")
-    with sqlite3.connect(tmp_path / "accounts.db") as db:
+    with first.db() as db:
         db.execute("DROP TABLE phones")
         db.execute("DELETE FROM meta WHERE key = 'push_key'")
     app = create_app(tmp_path)
@@ -1536,3 +1538,91 @@ def test_email_settings(monkeypatch):
             mail.from_env()
     monkeypatch.setenv("CARPEINKEM_URL", "https://a.example/")
     assert mail.from_env().site == "https://a.example"
+
+
+def everything(folder):
+    """All the bytes saved in the data folder."""
+    return b"".join(p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file())
+
+
+def test_nothing_saved_can_be_read_without_the_key(app, client, tmp_path, household):
+    app.store.save_event({"title": "Morning pills", "location": "Kitchen", "first_day": "2026-12-05", "last_day": "2026-12-05", "repeat": "none"})
+    app.store.add_link("Google", "https://example.com/private-abc")
+    saved = everything(tmp_path)
+    account = app.accounts.all()[0]
+    assert len(vault.databases(tmp_path, encrypted=True)) >= 3 and not vault.databases(tmp_path, encrypted=False)
+    for private in ("Morning pills", "Kitchen", "private-abc", account["screen_key"], account["name"], "2026-12-05", "CREATE TABLE"):
+        assert private.encode() not in saved
+    key = vault.key_file(tmp_path)
+    assert tmp_path not in key.parents and key.stat().st_mode & 0o777 == 0o600
+    assert key.read_text().strip().encode() not in saved
+
+
+def test_older_data_is_encrypted_and_can_go_back(app, client, tmp_path, household, monkeypatch, capsys):
+    monkeypatch.setenv("CARPEINKEM_DATA", str(tmp_path))
+    app.store.save_event({"title": "Dentist", "location": "", "first_day": "2026-12-05", "last_day": "2026-12-05", "repeat": "none"})
+    with app.accounts.db() as db:
+        db.execute("INSERT INTO emails (account, email) VALUES (1, 'kim@example.com')")
+    accounts, rows = app.accounts.all(), app.store.own_rows()
+
+    monkeypatch.setattr("sys.argv", ["vault", "decrypt"])
+    assert vault.main() == 0 and not vault.databases(tmp_path, encrypted=True)
+    assert b"Dentist" in everything(tmp_path) and b"kim@example.com" in everything(tmp_path)
+    with sqlite3.connect(tmp_path / "users" / "1" / "carpeinkem.db") as db:  # what an older version would open
+        assert db.execute("SELECT title FROM events").fetchall() == [("Dentist",)]
+
+    again = create_app(tmp_path)
+    assert b"Dentist" not in everything(tmp_path) and not vault.databases(tmp_path, encrypted=False)
+    assert again.accounts.all() == accounts and again.accounts.store(accounts[0]).own_rows() == rows
+    assert b"kim@example.com" not in everything(tmp_path)
+    with again.accounts.db() as db:
+        assert db.execute("SELECT email FROM emails").fetchone()[0] == "kim@example.com"
+    assert again.accounts.shared.of(1) == app.accounts.shared.of(1)
+    assert not list(tmp_path.rglob("*.new"))
+    assert client.get("/?month=2026-12").status_code == 200  # still signed in
+
+
+def test_failed_encryption_changes_nothing(app, tmp_path, monkeypatch):
+    app.store.save_event({"title": "Dentist", "location": "", "first_day": "2026-12-05", "last_day": "2026-12-05", "repeat": "none"})
+    vault.decrypt(tmp_path, app.accounts.key)
+    before, real = everything(tmp_path), vault._contents
+    seen = []
+
+    def lost_a_row(conn):  # in the last file, after the others went well
+        seen.append(real(conn))
+        return {} if len(seen) == 2 * len(vault.databases(tmp_path, encrypted=False)) else seen[-1]
+
+    monkeypatch.setattr(vault, "_contents", lost_a_row)
+    with pytest.raises(ValueError, match="nothing was changed"):
+        create_app(tmp_path)
+    assert everything(tmp_path) == before
+    monkeypatch.undo()
+    assert create_app(tmp_path).accounts.store({"id": 1}).own_rows()[0]["title"] == "Dentist"
+
+
+def test_a_missing_or_wrong_key_changes_nothing(app, tmp_path):
+    key, before = vault.key_file(tmp_path), everything(tmp_path)
+    good = key.read_text()
+    key.unlink()
+    with pytest.raises(ValueError, match="their key isn't at"):
+        create_app(tmp_path, "pw")
+    assert not key.exists()  # a new one would hide that the old one is missing
+    for bad, problem in (("cd" * 32, "isn't the one"), ("nonsense", "doesn't hold a key"), ("", "doesn't hold a key")):
+        key.write_text(bad)
+        with pytest.raises(ValueError, match=problem):
+            create_app(tmp_path, "pw")
+    assert everything(tmp_path) == before
+    key.write_text(good)
+    assert create_app(tmp_path).accounts.all()
+
+
+def test_a_copy_opens_with_the_same_key(app, client, tmp_path, tmp_path_factory, monkeypatch, household):
+    monkeypatch.setenv("CARPEINKEM_DATA", str(tmp_path))
+    app.store.save_event({"title": "Dentist", "location": "", "first_day": "2026-12-05", "last_day": "2026-12-05", "repeat": "none"})
+    to = tmp_path_factory.mktemp("backup") / "copy"
+    monkeypatch.setattr("sys.argv", ["vault", "copy", str(to)])
+    assert vault.main() == 0 and b"Dentist" not in everything(to)
+    assert vault.main() == 1  # never over an earlier copy
+    monkeypatch.setenv("CARPEINKEM_KEY_FILE", str(vault.key_file(tmp_path)))
+    restored = create_app(to).accounts
+    assert restored.all() == app.accounts.all() and restored.store({"id": 1}).own_rows()[0]["title"] == "Dentist"

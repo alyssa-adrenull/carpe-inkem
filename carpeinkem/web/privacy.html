@@ -21,11 +21,16 @@
 
 <h2>Who can see it</h2>
 <ul>
-  <li><b>The person who runs this server.</b> The site doesn't show them your calendar, but everything except your password is stored in a form they could read. They can also make a link that sets a new password for your account.</li>
+  <li><b>The person who runs this server.</b> The site doesn't show them your calendar, but they have the key to what's saved (see below), so they could read everything except your password. They can also make a link that sets a new password for your account.</li>
   <li><b>People on a shared calendar with you.</b> They see its events, and the user names of everyone in it or invited to it. They don't see your own calendar.</li>
   <li><b>Anyone who has your screen's address.</b> It shows the same picture your screen does. If it gets out, make a new one on the Screen page.</li>
 </ul>
 <p>Nobody else who uses this site can see your calendar.</p>
+
+<h2>How it's protected</h2>
+<p>Everything under “What's saved” is encrypted where it's saved, and the key is kept in a separate place on the server. Someone who gets hold of the saved files alone, such as from a stray copy, can't read them.</p>
+<p>It isn't hidden from the server itself, which has to read your events to draw your screen, update linked calendars and send alerts. So it doesn't protect against the person who runs the server, or someone who breaks into it or gets a copy of the whole machine, key included. Copies made before the site started encrypting, if there are any, aren't encrypted.</p>
+<p>If the key is ever lost, nobody can open what was saved, and it can't be brought back.</p>
 
 <h2>What goes to other companies</h2>
 <p>These only happen if you use the feature. The server makes the requests, so they don't carry your user name or your own internet address.</p>

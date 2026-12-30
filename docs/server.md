@@ -31,7 +31,27 @@ points here yet, and whether there's room. If you use a firewall, allow ports 80
 - **A web server is already there:** its settings aren't touched. The installer prints what to
   run or add. For nginx you also need `sudo apt install certbot python3-certbot-nginx`.
 
-It makes a password for the site and prints it at the end.
+It makes a password for the site and prints it at the end. It also makes the key that everything people save is
+encrypted with.
+
+## Keep a copy of the key
+
+The key is in `/etc/carpeinkem.key`. **If it's lost, nobody can open the calendars again**, and there's no way around that.
+Show it with the command below, and keep a copy somewhere other than this server, such as a password manager.
+Don't paste it into a chat or an email.
+
+    sudo cat /etc/carpeinkem.key
+
+With [backups](#backups) turned on, the key is inside each backup, so saving the backups' own recovery key is enough.
+
+What this protects, and what it doesn't:
+
+- Someone with only the data folder, `/var/lib/carpeinkem`, or a copy of it, can't read anything in it.
+- Someone with the whole server can, because the key is on it. That includes anyone who breaks in, and **snapshots or
+  backups of the whole machine** that your hosting company makes. The site needs the key to draw screens and send alerts
+  while nobody is signed in.
+- If the site ran here before it encrypted things, older backups and snapshots still hold readable copies. Delete the ones
+  you don't need.
 
 ## 5. Set up the calendar
 
@@ -117,11 +137,34 @@ an alert on any phone where they turned alerts on. Once a week the server also d
 
 ## Later
 
-- **Update:** `git pull`, then run step 4 again. Everyone's events, settings and passwords stay.
+- **Update:** `git pull`, then run step 4 again. Everyone's events, settings and passwords stay. If the new version doesn't
+  start, the installer puts the earlier one and its data back.
 - **Forgot the owner's password,** and email isn't set up: this prints a new one. Use your own user name if you changed it from `owner`.
 
       cd /opt/carpeinkem/app
-      sudo -u carpeinkem CARPEINKEM_DATA=/var/lib/carpeinkem ../venv/bin/python -m carpeinkem.accounts owner
+      sudo -u carpeinkem CARPEINKEM_DATA=/var/lib/carpeinkem CARPEINKEM_KEY_FILE=/etc/carpeinkem.key ../venv/bin/python -m carpeinkem.accounts owner
 
 - **Something's wrong:** `sudo journalctl -u carpeinkem -n 50`
+- **Back up by hand**, without the [backups](#backups) above: everything is in `/var/lib/carpeinkem`, encrypted. Keep copies of that folder apart from the key. This makes
+  one while the site runs, in a new folder such as `/root/calendars`. Layouts you added in `templates` aren't in it.
+
+      cd /opt/carpeinkem/app
+      sudo CARPEINKEM_DATA=/var/lib/carpeinkem CARPEINKEM_KEY_FILE=/etc/carpeinkem.key ../venv/bin/python -m carpeinkem.vault copy /root/calendars
+
+- **Restore a copy made by hand, or move it to another server:** install first, then stop the site with `sudo systemctl stop carpeinkem`. Put your
+  copy in place of `/var/lib/carpeinkem` and your key in `/etc/carpeinkem.key`. Then:
+
+      sudo chown -R carpeinkem:carpeinkem /var/lib/carpeinkem
+      sudo chown root:carpeinkem /etc/carpeinkem.key && sudo chmod 640 /etc/carpeinkem.key
+      sudo systemctl start carpeinkem
+
+- **Change the key**, such as after someone saw it: stop the site, turn the encryption off, remove the old key and install
+  again, which makes a new one. Copies made earlier still need the old key.
+
+      sudo systemctl stop carpeinkem
+      cd /opt/carpeinkem/app
+      sudo -u carpeinkem CARPEINKEM_DATA=/var/lib/carpeinkem CARPEINKEM_KEY_FILE=/etc/carpeinkem.key ../venv/bin/python -m carpeinkem.vault decrypt
+      sudo rm /etc/carpeinkem.key
+
+- **Go back to a version from before encryption:** stop the site and run the `decrypt` command above, then install that version.
 - **Remove:** `sudo systemctl disable --now carpeinkem`, then take its lines out of the web server's settings.

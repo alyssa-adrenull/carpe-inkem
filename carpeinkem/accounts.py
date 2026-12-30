@@ -10,18 +10,17 @@ import os
 import re
 import secrets
 import shutil
-import sqlite3
 import sys
 import time as clock
-from contextlib import closing
 from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from . import push
+from . import push, vault
 from .mail import clean
 from .shared import Shared
 from .store import Connection, Store
+from .vault import sqlite3  # the kind that encrypts
 
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{1,29}")
 MIN_PASSWORD = 10
@@ -42,6 +41,9 @@ class Accounts:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / "accounts.db"
+        self.key = vault.load_key(folder)
+        if count := vault.encrypt(folder, self.key):  # from before the site did this
+            print(f"carpeinkem: encrypted {count} saved databases")
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS accounts (
@@ -68,7 +70,7 @@ class Accounts:
             self._first_account(first_name, first_password)
 
     def db(self):
-        return Connection(self.path)
+        return Connection(self.path, self.key)
 
     def _first_account(self, name: str, password: str) -> None:
         if not password:
@@ -80,12 +82,11 @@ class Accounts:
         if earlier.exists():
             part = home / "moving.db"
             part.unlink(missing_ok=True)
-            with closing(sqlite3.connect(earlier)) as old, closing(sqlite3.connect(part)) as new:
-                old.backup(new)
+            shutil.copyfile(earlier, part)
+            with Connection(part, self.key) as new:
                 row = new.execute("SELECT value FROM settings WHERE key = 'screen_key'").fetchone()
                 key = row and row[0].strip('"')
                 new.execute("DELETE FROM settings WHERE key IN ('screen_key', 'session_key')")
-                new.commit()
             os.replace(part, home / "carpeinkem.db")
         self._insert(name, generate_password_hash(password), owner=True, key=key)
         if earlier.exists():
@@ -141,7 +142,7 @@ class Accounts:
         return self.folder / "users" / str(account["id"])
 
     def store(self, account: dict) -> Store:
-        return Store(self.home(account))
+        return Store(self.home(account), self.key)
 
     def sign_in(self, name: str, password: str) -> dict | None:
         account = self._one("name", name.strip().lower())
@@ -330,7 +331,11 @@ def main() -> int:
         print(f"Usage: CARPEINKEM_DATA=folder python -m carpeinkem.accounts NAME (no accounts found in {folder})"
               if len(sys.argv) == 2 else "Usage: python -m carpeinkem.accounts NAME")
         return 1
-    accounts = Accounts(folder)
+    try:
+        accounts = Accounts(folder)
+    except ValueError as error:
+        print(f"carpeinkem: {error}")
+        return 1
     account = accounts._one("name", sys.argv[1].lower())
     if not account:
         print("No such user. These exist: " + ", ".join(a["name"] for a in accounts.all()))
