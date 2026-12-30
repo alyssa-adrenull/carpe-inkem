@@ -3,7 +3,8 @@
 #
 #   sudo ./deploy/install.sh calendar.example.com
 #
-# It adds a user, a service, /opt/carpeinkem, /etc/carpeinkem.env, /etc/carpeinkem.key and /var/lib/carpeinkem.
+# It adds a user, a service, /opt/carpeinkem, /etc/carpeinkem.env, /etc/carpeinkem.key and
+# /var/lib/carpeinkem, and the carpeinkem-backup command, which does nothing until you set it up.
 # If another web server is already running, it leaves it alone and prints the
 # few lines to add to it. Run it again after an update; everyone's data and passwords stay.
 # If the site doesn't start after an update, the earlier version and its data are put back.
@@ -145,6 +146,16 @@ done
 trap - EXIT
 rm -rf app.old venv.old unit.old "$before"
 
+# Backups stay off until someone runs: sudo carpeinkem-backup setup
+install -m 644 "$here/deploy/carpeinkem-backup.service" "$here/deploy/carpeinkem-backup.timer" /etc/systemd/system/
+install -d -m 755 /var/lib/carpeinkem-backup
+cat > /usr/local/bin/carpeinkem-backup <<'RUN'
+#!/bin/sh
+cd /opt/carpeinkem/app && exec /opt/carpeinkem/venv/bin/python -m carpeinkem.backup "$@"
+RUN
+chmod 755 /usr/local/bin/carpeinkem-backup
+systemctl daemon-reload
+
 block="$domain {
 	reverse_proxy 127.0.0.1:$port
 }"
@@ -188,10 +199,17 @@ It works the first time you sign in. Change it on the site's Account page whenev
 fi
 if [[ ! $encrypted ]]; then  # it is from now on
   say "What people save is now encrypted, and the key is in $key.
-If that file is lost, nobody can open the calendars again, so keep a copy somewhere other than
-this server, such as a password manager. This shows it:
+If that file is lost, nobody can open the calendars again."
+  if systemctl is-enabled -q carpeinkem-backup.timer 2>/dev/null; then
+    say "Backups are on, and each new one holds this key. The recovery key you saved for them is enough.
+To make one with the key in it right away:
+
+  sudo carpeinkem-backup now"
+  else
+    say "Keep a copy somewhere other than this server, such as a password manager. This shows it:
 
   sudo cat $key
 
 Anyone with the key and a copy of the data can read everything. Don't paste it into a chat or an email."
+  fi
 fi

@@ -42,6 +42,8 @@ Don't paste it into a chat or an email.
 
     sudo cat /etc/carpeinkem.key
 
+With [backups](#backups) turned on, the key is inside each backup, so saving the backups' own recovery key is enough.
+
 What this protects, and what it doesn't:
 
 - Someone with only the data folder, `/var/lib/carpeinkem`, or a copy of it, can't read anything in it.
@@ -65,7 +67,7 @@ open sign-up. If they forget their password, make them a new password link on th
 Anyone with an account can make a shared calendar on the **Shared** page and invite others by user name.
 People decide for themselves whether to join.
 
-You're keeping other people's private data at that point, so keep the server updated and backed up.
+You're keeping other people's private data at that point, so keep the server updated and turn on [backups](#backups).
 
 The site has **Terms**, **Privacy** and **Credits** pages that anyone can open. At the bottom of the People page, add your
 name and a contact email for them. Then read them, since they speak for you. They describe the code as it comes and aren't
@@ -99,6 +101,40 @@ Nothing to set up. The server has to be able to reach the internet on port 443, 
 calendars. The key it signs alerts with is in `accounts.db`, so if you restore a backup, phones keep working. If that
 file is lost, everyone has to turn alerts on again.
 
+## Backups
+
+Off until you set them up. Once on, the server sends an encrypted backup to [Backblaze B2](https://www.backblaze.com/cloud-storage)
+every night and keeps 30 days of them. Only Carpe Inkem is backed up, nothing else on the server. The first 10 GB of
+storage is free, and a calendar site needs far less.
+
+**In Backblaze**, make a bucket:
+
+- Files in the bucket are **private**, and **Object Lock** is off.
+- Under **Lifecycle Settings**, choose **Keep only the last version of the file**. Otherwise removed backups stay as hidden copies.
+
+Then add an **application key** that allows access to that bucket only, with **Read and Write** access and no file name prefix.
+Backblaze shows it once.
+
+**On the server:**
+
+    sudo carpeinkem-backup setup
+
+It asks for the key, prints a **recovery key**, makes the first backup and tests that it can be restored. Save the recovery key
+in a password manager or on paper, away from the server and from Backblaze. Without it, nobody can open the backups
+if the server is lost.
+
+The People page shows when the last backup worked. If none works for two days, the owner sees a notice on every page, and gets
+an alert on any phone where they turned alerts on. Once a week the server also downloads the newest backup and checks it.
+
+- **See how it's going:** `sudo carpeinkem-backup status`
+- **Back up now:** `sudo carpeinkem-backup now`
+- **Go back to a backup:** `sudo carpeinkem-backup list`, then `sudo carpeinkem-backup restore CODE`, or leave out the code for
+  the newest. It asks before it replaces anything, and moves the current data aside. Things people deleted since that backup come back.
+- **The server is gone:** install Carpe Inkem on a new one (steps 1 to 4), run `sudo carpeinkem-backup setup` with a Backblaze key for the same
+  bucket, type the recovery key, and say yes to bringing back the newest backup. Everyone's passwords, screens and alerts keep working.
+- **See the recovery key again:** `sudo carpeinkem-backup key`
+- **Turn them off:** `sudo carpeinkem-backup off`
+
 ## Later
 
 - **Update:** `git pull`, then run step 4 again. Everyone's events, settings and passwords stay. If the new version doesn't
@@ -109,13 +145,13 @@ file is lost, everyone has to turn alerts on again.
       sudo -u carpeinkem CARPEINKEM_DATA=/var/lib/carpeinkem CARPEINKEM_KEY_FILE=/etc/carpeinkem.key ../venv/bin/python -m carpeinkem.accounts owner
 
 - **Something's wrong:** `sudo journalctl -u carpeinkem -n 50`
-- **Back up:** everything is in `/var/lib/carpeinkem`, encrypted. Keep copies of that folder apart from the key. This makes
+- **Back up by hand**, without the [backups](#backups) above: everything is in `/var/lib/carpeinkem`, encrypted. Keep copies of that folder apart from the key. This makes
   one while the site runs, in a new folder such as `/root/calendars`. Layouts you added in `templates` aren't in it.
 
       cd /opt/carpeinkem/app
       sudo CARPEINKEM_DATA=/var/lib/carpeinkem CARPEINKEM_KEY_FILE=/etc/carpeinkem.key ../venv/bin/python -m carpeinkem.vault copy /root/calendars
 
-- **Restore, or move to another server:** install first, then stop the site with `sudo systemctl stop carpeinkem`. Put your
+- **Restore a copy made by hand, or move it to another server:** install first, then stop the site with `sudo systemctl stop carpeinkem`. Put your
   copy in place of `/var/lib/carpeinkem` and your key in `/etc/carpeinkem.key`. Then:
 
       sudo chown -R carpeinkem:carpeinkem /var/lib/carpeinkem
