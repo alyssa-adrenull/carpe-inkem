@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import sources, templates
+from . import puns, sources, templates
 from .canvas import Canvas
 from .palettes import PALETTES, pick_theme
 
@@ -30,6 +30,7 @@ def make_image(config: dict, base: Path, today: date | None = None, events=None)
         today, events,
         WEEKDAYS.index(str(cal.get("week_starts", "sunday")).lower()),
         int(cal.get("clock", 12)), config.get("options", {}),
+        **(config.get("extras") or {}),
     )
     canvas = Canvas(
         int(screen.get("width", 1872)), int(screen.get("height", 1404)),
@@ -86,6 +87,8 @@ def main(argv=None) -> int:
             screen["theme"] = a.theme
         if a.sample:
             config["source"] = [{"type": "sample"}]
+            day = a.date or date.today()
+            config["extras"] = sources.sample_extras(day) | {"pun": puns.for_day(day)}
         output = a.output or base / config.get("output", "calendar.png")
         changed = save_if_changed(make_image(config, base, a.date), output)
     except Exception as error:

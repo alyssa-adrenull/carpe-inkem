@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from carpeinkem.model import lay_out_row, week_start
 from carpeinkem.palettes import text_on
+from carpeinkem.templates._extras import Footer, day_weather, today_weather
 from carpeinkem.templates._parts import when
 
 
@@ -75,11 +76,18 @@ def today(c, v, x0, y0, x1, y1):
     y = y0 + u(66)
     c.line(x0, y, x1, y, width=u(2))
     y += u(9)
+    used = today_weather(c, v, x0, y - u(2), x1 - x0)
+    y += used + u(8) if used else 0
     events = v.on(v.today)
+    titles = [c.wrap(e.title, 15, "bold", x1 - x0 - u(10), 2) for e in events]
+    # Whatever the events leave free is for the countdowns and the pun.
+    needed = sum(u(18) * len(lines) + u(24) for lines in titles) or u(26)
+    footer = Footer(c, v, x1 - x0).fit(y1 - y - needed)
+    footer.draw(x0, y1)
+    y1 -= footer.height()
     if not events:
         c.text(x0, y, "Nothing planned", 15, "semibold")
-    for i, e in enumerate(events):
-        lines = c.wrap(e.title, 15, "bold", x1 - x0 - u(10), 2)
+    for i, (e, lines) in enumerate(zip(events, titles)):
         detail = when(e, v, v.today) + (f", {e.location}" if e.location else "")
         h = u(18) * len(lines) + u(16)
         left = len(events) - i
@@ -100,12 +108,15 @@ def week(c, v, x0, y0, x1, y1):
     col = (x1 - x0) / 7
     xs = [round(x0 + col * i) for i in range(8)]
     head = u(23)
+    names = [f"{day:%a} {day.day}" for day in days]
+    room = min(xs[i + 1] - xs[i] - c.width(name, 13, "bold") for i, name in enumerate(names)) - u(16)
     for i, day in enumerate(days):
         fill = {}
         if day == v.today:
             c.rect(xs[i], y0, xs[i + 1], y0 + head, fill=c.highlight)
             fill = {"fill": text_on(c.highlight)}
-        c.text(xs[i] + u(6), y0 + head / 2, f"{day:%a} {day.day}", 13, "bold", anchor="lm", **fill)
+        c.text(xs[i] + u(6), y0 + head / 2, names[i], 13, "bold", anchor="lm", **fill)
+        day_weather(c, v, day, xs[i + 1] - u(5), y0 + head / 2, room, 10.5, low=False, **fill)
     c.rect(x0, y0, x1, y1, outline=c.ink, width=u(1))
     c.line(x0, y0 + head, x1, y0 + head, width=u(1))
     for x in xs[1:-1]:

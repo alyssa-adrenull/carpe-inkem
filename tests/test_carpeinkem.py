@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, holidays, push, quick, sources, store as store_module, templates
+from carpeinkem import alerts, holidays, puns, push, quick, sources, store as store_module, templates, weather
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -702,6 +702,155 @@ def test_look_of_the_site(app, client):
     assert client.get("/").text == page
     sam = join(app, client, "sam")[0]
     assert "--paper: #ffffff" in sam.get("/").text and "--paper: #ffffff" in app.test_client().get("/login").text
+
+
+# Weather, countdowns and puns
+
+
+def forecast(monkeypatch, high=10.0, fail=False):
+    """Stands in for Open-Meteo, and lists the addresses asked for."""
+    asked = []
+
+    def download(url):
+        asked.append(url)
+        if fail:
+            raise OSError
+        if "geocoding" in url:
+            if "Nowhere" in url or "%2C+OR" in url:
+                return b'{"generationtime_ms": 0.1}'
+            return json.dumps({"results": [
+                {"name": "Springfield", "admin1": state, "country": "United States", "latitude": lat, "longitude": -89.64371}
+                for state, lat in (("Illinois", 39.80172), ("Missouri", 37.21533))]}).encode()
+        days = [(date.today() + timedelta(i - 1)).isoformat() for i in range(11)]
+        return json.dumps({"daily": {
+            "time": days, "weather_code": [61] * 10 + [None], "temperature_2m_max": [high] * 11,
+            "temperature_2m_min": [0.0] * 11, "precipitation_probability_max": [None] + [64] * 10}}).encode()
+
+    monkeypatch.setattr(weather, "download", download)
+    return asked
+
+
+PLACE = {"name": "Springfield, Illinois, United States", "lat": "39.8", "lon": "-89.64"}
+
+
+def test_pick_a_place_for_the_weather(app, client, monkeypatch):
+    asked = forecast(monkeypatch)
+    refresh_all(app.accounts)
+    assert "Pick a place" in client.get("/screen").text and not asked  # no place, so nobody is asked
+    page = client.post("/weather/find", data={"place": "Springfield"}).text
+    assert "Springfield, Illinois, United States" in page and "Springfield, Missouri" in page
+    assert "Springfield, Illinois" in client.post("/weather/find", data={"place": "Springfield, OR"}).text
+    assert "No place found" in client.post("/weather/find", data={"place": "Nowhere"}).text
+    asked.clear()
+    client.post("/weather/place", data=PLACE)
+    assert "latitude=39.8&longitude=-89.64&" in asked[0] and len(asked) == 1
+    assert "Weather for <b>Springfield, Illinois" in client.get("/screen").text
+    store = app.accounts.store(app.accounts.all()[0])
+    now = datetime.now()
+    assert store.weather(now)[date.today()] == weather.Weather("rain", "Light rain", 50, 32, 60)
+    client.post("/settings", data={"weather_units": "c"})
+    assert store.weather(now)[date.today()].high == 10
+    refresh_all(app.accounts)
+    assert len(asked) == 1  # not time for a new one yet
+    client.post("/settings", data={"weather": "0"})
+    assert store.weather(now) == {}
+    client.post("/weather/place", data={"remove": "1"})
+    assert store.settings()["forecast"] is None and store.settings()["weather_place"] is None
+    for bad in ({"lat": "nan"}, {"lat": "91"}, {"lon": "x"}):
+        assert client.post("/weather/place", data=PLACE | bad).status_code == 400
+
+
+def test_weather_when_the_forecast_service_is_down(app, client, monkeypatch):
+    forecast(monkeypatch, fail=True)
+    assert "look up places" in client.post("/weather/find", data={"place": "Springfield"}).text
+    client.post("/weather/place", data=PLACE)
+    assert "forecast isn't here yet" in client.get("/screen").text.replace("&#39;", "'")
+    store = app.accounts.store(app.accounts.all()[0])
+    later = store_module.clock.time() + weather.RETRY + 1
+    monkeypatch.setattr(store_module.clock, "time", lambda: later)
+    forecast(monkeypatch)
+    store.refresh_weather()
+    assert store.weather(datetime.now())
+    much_later = later + weather.EVERY + 1
+    monkeypatch.setattr(store_module.clock, "time", lambda: much_later)
+    forecast(monkeypatch, fail=True)
+    store.refresh_weather()
+    assert store.weather(datetime.now())  # the last good one stays
+    monkeypatch.setattr(store_module.clock, "time", lambda: later + weather.OLDEST + 1)
+    assert not store.weather(datetime.now())  # but not for days
+
+
+def test_eink_moves_to_a_new_forecast_twice_a_day(app, client, monkeypatch):
+    forecast(monkeypatch)
+    client.post("/weather/place", data=PLACE)
+    store = app.accounts.store(app.accounts.all()[0])
+    day = date.today()
+    morning, evening = datetime(day.year, day.month, day.day, 8), datetime(day.year, day.month, day.day, 20)
+
+    def high(now, **kw):
+        return store.weather(now, **kw)[day].high
+
+    assert high(morning, steady=True, keep=True) == 50
+    saved = store.settings()["forecast"]
+    newer = {k: [v[0], 20.0, *v[2:]] for k, v in saved["days"].items()}
+    store.save_settings(forecast=saved | {"days": newer})
+    assert high(morning) == 68  # a tablet or TV
+    assert high(morning, steady=True, keep=True) == 50
+    assert high(evening, steady=True) == 68  # a preview doesn't count as the screen moving on
+    assert high(morning, steady=True, keep=True) == 50
+    assert high(evening, steady=True, keep=True) == 68
+    client.post("/weather/place", data=PLACE | {"lat": "10"})
+    assert high(evening, steady=True) == 50  # another place starts over
+
+
+def test_countdowns(app, client):
+    store = app.accounts.store(app.accounts.all()[0])
+    now = date(2026, 12, 30)
+    store.add_big_days([
+        ("wedding", "Robin", 2027, 6, 1, 0), ("birthday", "Sam", 0, 1, 1, 1990), ("birthday", "Kim", 0, 12, 31, 0),
+        ("birthday", "Lee", 0, 1, 9, 0), ("yearly", "Far off", 0, 8, 1, 0), ("once", "Over", 2026, 12, 1, 0),
+        ("once", "Now", 2026, 12, 30, 0)])
+    assert store.countdowns(now) == [("Kim's birthday", 1), ("Sam turns 37", 2), ("Robin's wedding", 153)]
+    assert "Off" in client.get("/screen").text
+    soon = date.today() + timedelta(1)
+    store.add_big_days([("once", "Soon", soon.year, soon.month, soon.day, 0)])
+    url = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+    for extra in ("countdowns", "puns"):
+        before = client.get(url).data
+        client.post("/settings", data={extra: "0"})
+        assert client.get(url).data != before and store.settings()[extra] is False
+
+
+def test_puns():
+    everything = [*puns.PUNS, *puns.SPECIAL.values()]
+    assert len(set(everything)) == len(everything) and max(map(len, everything)) <= puns.LONGEST
+    assert puns.for_day(date(2027, 12, 25)) == puns.SPECIAL[12, 25]
+    assert len({puns.for_day(date(2027, 5, 5) + timedelta(i)) for i in range(60)}) == 60
+
+
+@pytest.mark.parametrize("name", list(templates.available()))
+@pytest.mark.parametrize("palette", list(PALETTES))
+def test_extras_fit_every_screen(name, palette, tmp_path):
+    day = date(2026, 12, 30)
+    extras = {"weather": {day + timedelta(i): weather.Weather(kind, "Freezing drizzle", -100, -100, 100)
+                          for i, kind in enumerate(("storm", "sun", "partly", "cloud", "fog", "rain", "snow"))},
+              "countdowns": [("A very long title " * 6, 365), ("x" * 100, 366), ("Soon", 1)], "pun": max(puns.PUNS, key=len)}
+    for size in ((1872, 1404), (480, 800), (800, 480), (360, 240), (240, 240), (2560, 600)):
+        screen = {"width": size[0], "height": size[1], "palette": palette, "theme": "night"}
+        image = make_image({"template": name, "screen": screen, "extras": extras}, tmp_path, day)
+        assert image.size == size
+        if PALETTES[palette].exact:
+            assert {c for _, c in image.convert("RGB").getcolors()} <= set(PALETTES[palette].colors)
+
+
+def test_busy_days_keep_their_events(tmp_path):
+    """The extras only use room the events leave."""
+    day = date(2026, 12, 30)
+    busy = [Event(f"Event {i}", datetime(2026, 12, 30, 8 + i), datetime(2026, 12, 30, 9 + i)) for i in range(12)]
+    config = {"template": "desk", "screen": {"width": 800, "height": 480}}
+    plain = make_image(config, tmp_path, day, busy)
+    extras = {"countdowns": [("Trip", 9)], "pun": puns.PUNS[0]}
+    assert make_image(config | {"extras": extras}, tmp_path, day, busy).tobytes() == plain.tobytes()
 
 
 # Alerts on phones
