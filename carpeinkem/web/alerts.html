@@ -11,7 +11,7 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Alerts</h1>
-<p class="note">Get an alert on your phone when one of your <a href="{{ url_for('reminders') }}">reminders</a> is due. Turn it on separately on each phone or computer you want alerted.</p>
+<p class="note">Get an alert on your phone when one of your <a href="{{ url_for('reminders') }}">reminders</a> is due, including ones on calendars you share. Turn it on separately on each phone or computer you want alerted.</p>
 
 <div id="here">
   <p id="status">{% if here %}Alerts are on for this device.{% else %}Alerts are off on this device.{% endif %}</p>

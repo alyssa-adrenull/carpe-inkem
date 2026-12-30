@@ -1308,3 +1308,29 @@ def test_quick_add_stays_private_next_to_shared_calendars(app, client, household
     client.post("/quick", data={"text": "dentist tomorrow 3pm"})
     assert [r["title"] for r in app.store.own_rows()] == ["Dentist"] and not shared_rows(app)
     assert "Added Dentist" in client.get("/").text and "Dentist" not in household[0].get("/").text
+
+
+def test_shared_reminders_alert_whoever_turned_alerts_on(app, client, sent, household):
+    sam, sam_store, _, kim, *_ = household
+    sam_store.save_settings(timezone="Asia/Tokyo", alert_text="full")
+    for i, c in enumerate((client, sam, kim)):
+        c.post("/alerts", data=PHONE | {"endpoint": f"https://web.push.apple.com/{i}"})
+    reminder = {"reminder": "doctor", "title": "Vet", "first_day": "2027-01-05", "times": ["20:00"], "repeat": "none",
+                "until": "", "location": "", "alert": "60"}
+
+    def alerted(*when):
+        sent.clear()
+        for phone in app.accounts.phones():
+            app.accounts.checked(phone["id"], at(*when) - 60)
+        alerts.send_due(app.accounts, at(*when))
+        return sorted((url[-1], m["title"], m["body"]) for url, m in sent)
+
+    client.post("/reminders", data=reminder)
+    assert alerted(2027, 1, 5, 19) == [("0", "Reminder", "8 pm")]
+    # Moving it to the shared calendar, from either page, keeps when it alerts.
+    client.post("/events/1", data=event(title="Vet", first_day="2027-01-05", last_day="", start_time="20:00", end_time="", calendar="1"))
+    assert shared_rows(app)[0]["alert"] == 60 and not app.store.own_rows()
+    assert alerted(2027, 1, 5, 19) == [("0", "Reminder", "8 pm"), ("1", "Vet", "10 am")]  # each on their own clock
+    # It stops for someone who leaves.
+    sam.post("/shared/1/leave")
+    assert [url for url, *_ in alerted(2027, 1, 5, 19)] == ["0"]

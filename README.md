@@ -71,6 +71,8 @@ E-ink screens move to a newer forecast at most twice a day: with the date, when 
 Other displays get one every three hours.
 ## Alerts
 
+Reminders on shared calendars alert everyone in the calendar who has alerts on.
+
 Open Reminders, then Alerts, on each phone or computer that should get them. An iPhone or iPad needs iOS 16.4 or
 newer, and the site on its Home Screen first; the page shows how. The site needs an `https://` address, as set up
 by the server steps.
