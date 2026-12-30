@@ -290,6 +290,31 @@ def test_ages(app, client):
     assert len(app.store.big_days()) == 2
 
 
+def test_changing_a_big_day(app, client):
+    def send(path, kind, name, month, day, year="", c=client):
+        return c.post(path, data={"kind": kind, "name": name, "month": month, "day": day, "year": year})
+
+    send("/big-days", "birthday", "Sam", "3", "5", "1997")
+    send("/big-days", "birthday", "Max", "4", "1")
+    sam, max_ = app.store.big_days()
+    path = f"/big-days/{sam['id']}"
+    page = client.get(path).text
+    assert 'value="Sam"' in page and 'value="1997"' in page and page.count('class="big"') == 1
+    assert send(path, "wedding", "Sam & Jo", "6", "12", "2027").location == "/big-days"
+    changed = next(b for b in app.store.big_days() if b["id"] == sam["id"])
+    assert (changed["title"], changed["year"], changed["month"], changed["since"]) == ("Sam & Jo's wedding", 2027, 6, 0)
+    # The year can be taken off again, and a mistake changes nothing.
+    send(path, "birthday", "Sam", "3", "5", "1997")
+    send(path, "birthday", "Sam", "3", "5")
+    assert "already saved" in send(path, "birthday", "Max", "4", "1").text
+    assert "Check the date" in send(path, "birthday", "Sam", "2", "30").text
+    assert "needs a name" in send(path, "birthday", "", "", "").text
+    assert sorted((b["title"], b["since"]) for b in app.store.big_days()) == [("Max's birthday", 0), ("Sam's birthday", 0)]
+    other, store, *_ = join(app, client, "kim")
+    assert send(path, "birthday", "Hacked", "3", "5", c=other).location == "/big-days" and not store.big_days()
+    assert other.get(path).location == "/big-days" and len(app.store.big_days()) == 2
+
+
 def test_big_days_saved_before_ages_are_kept(tmp_path):
     with sqlite3.connect(tmp_path / "carpeinkem.db") as db:
         db.executescript("""
