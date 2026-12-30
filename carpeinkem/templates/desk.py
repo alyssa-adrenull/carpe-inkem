@@ -66,7 +66,7 @@ def month(c, v, x0, y0, x1, y1):
 def today(c, v, x0, y0, x1, y1):
     u = c.u
     number = c.width(str(v.today.day), 72, "bold")
-    c.text(x0, y0 + u(28), v.today.day, 72, "bold", c.highlight, "lm")
+    c.text(x0, y0 + u(28), v.today.day, 72, "bold", c.strong, "lm")
     c.text(x0 + number + u(12), y0 + u(12), "Today", 13, anchor="lm")
     room, size = x1 - x0 - number - u(12), 20
     while size > 10 and c.width(f"{v.today:%A}", size, "bold") > room:
@@ -106,7 +106,7 @@ def week(c, v, x0, y0, x1, y1):
             c.rect(xs[i], y0, xs[i + 1], y0 + head, fill=c.highlight)
             fill = {"fill": text_on(c.highlight)}
         c.text(xs[i] + u(6), y0 + head / 2, f"{day:%a} {day.day}", 13, "bold", anchor="lm", **fill)
-    c.rect(x0, y0, x1, y1, outline=(0, 0, 0), width=u(1))
+    c.rect(x0, y0, x1, y1, outline=c.ink, width=u(1))
     c.line(x0, y0 + head, x1, y0 + head, width=u(1))
     for x in xs[1:-1]:
         c.line(x, y0, x, y1, width=u(1))

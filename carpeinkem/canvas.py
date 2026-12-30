@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .palettes import BLACK, PALETTES, WHITE, text_on
+from .palettes import PALETTES, Theme, pick_theme, text_on
 
 FONTS = Path(__file__).parent / "fonts"
 WEIGHTS = {"regular": "Inter-Regular.otf", "semibold": "Inter-SemiBold.otf", "bold": "Inter-Bold.otf"}
@@ -30,12 +30,15 @@ def clean(text: str) -> str:
 
 
 class Canvas:
-    def __init__(self, width: int, height: int, palette: str = "bw", scale: float | None = None):
+    def __init__(self, width: int, height: int, palette: str = "bw", scale: float | None = None,
+                 theme: Theme | None = None):
         self.w, self.h = width, height
         self.palette = PALETTES[palette]
+        self.theme = theme or pick_theme(palette)
+        self.paper, self.ink = self.theme.paper, self.theme.ink
         # Bigger screens get bigger text, but also room for more events.
         self.scale = scale or (min(width, height) / 480) ** 0.75
-        self.image = Image.new("RGB", (width, height), WHITE)
+        self.image = Image.new("RGB", (width, height), self.paper)
         self.draw = ImageDraw.Draw(self.image)
         self.draw.fontmode = "L" if self.palette.smooth else "1"
 
@@ -43,13 +46,17 @@ class Canvas:
         return max(1, round(units * self.scale)) if units > 0 else round(units * self.scale)
 
     def accent(self, calendar: int):
-        return self.palette.accents[calendar % len(self.palette.accents)]
+        return self.theme.accents[calendar % len(self.theme.accents)]
 
     @property
     def highlight(self):
-        """For "today": red where the panel has it, otherwise black."""
-        reds = [c for c in self.palette.colors if c[0] > 150 and c[1] < 60]
-        return reds[0] if reds else BLACK
+        """A fill for "today". Put words on it with `text_on`."""
+        return self.theme.highlight
+
+    @property
+    def strong(self):
+        """The highlight for words written straight on the paper."""
+        return self.theme.strong
 
     # Text
 
@@ -75,11 +82,11 @@ class Canvas:
             lines.append(self.fit(line, size, weight, max_px))
         return lines
 
-    def text(self, x, y, text, size, weight="regular", fill=BLACK, anchor="la", max_px=None) -> None:
+    def text(self, x, y, text, size, weight="regular", fill=None, anchor="la", max_px=None) -> None:
         text = clean(str(text))
         if max_px is not None:
             text = self.fit(text, size, weight, max_px)
-        self.draw.text((round(x), round(y)), text, fill=fill, font=_font(weight, self.u(size)), anchor=anchor)
+        self.draw.text((round(x), round(y)), text, fill=self.ink if fill is None else fill, font=_font(weight, self.u(size)), anchor=anchor)
 
     # Shapes
 
@@ -88,18 +95,18 @@ class Canvas:
             return
         self.draw.rounded_rectangle((x0, y0, x1, y1), radius, fill=fill, outline=outline, width=width)
 
-    def line(self, x0, y0, x1, y1, width=1, fill=BLACK) -> None:
-        self.draw.line((x0, y0, x1, y1), fill=fill, width=width)
+    def line(self, x0, y0, x1, y1, width=1, fill=None) -> None:
+        self.draw.line((x0, y0, x1, y1), fill=self.ink if fill is None else fill, width=width)
 
     def shade(self, x0, y0, x1, y1) -> None:
         """A pale background: light gray, or sparse dots on panels without gray."""
-        if self.palette.light:
-            self.rect(x0, y0, x1, y1, fill=self.palette.light)
+        if self.theme.light:
+            self.rect(x0, y0, x1, y1, fill=self.theme.light)
             return
         step = max(4, self.u(5))
         for row, y in enumerate(range(y0 + step // 2, y1, step)):
             for x in range(x0 + step // 2 + (row % 2) * step // 2, x1, step):
-                self.draw.point((x, y), fill=BLACK)
+                self.draw.point((x, y), fill=self.ink)
 
     def bar(self, x0, y0, x1, y1, title, calendar, size=11) -> None:
         """A filled bar for an all-day or multi-day event."""
@@ -110,6 +117,8 @@ class Canvas:
 
     def finish(self) -> Image.Image:
         """Snap every pixel to a color the panel can show."""
+        if not self.palette.colors:
+            return self.image
         pal = Image.new("P", (1, 1))
         flat = [v for c in self.palette.colors for v in c]
         pal.putpalette(flat + list(self.palette.colors[0]) * (256 - len(self.palette.colors)))
