@@ -10,6 +10,7 @@ class Event:
 
     `end` is exclusive, so an all-day event on the 5th ends at 00:00 on the 6th.
     `calendar` is the position of the source it came from, used to pick a color.
+    `quiet` events, such as daily medication, are left out of month grids so they don't fill every day.
     """
 
     title: str
@@ -18,6 +19,7 @@ class Event:
     all_day: bool = False
     location: str = ""
     calendar: int = 0
+    quiet: bool = False
 
     @property
     def first_day(self) -> date:

@@ -43,12 +43,12 @@ def month(c, v, x0, y0, x1, y1):
             # Too tight for words: one mark per event beside the number.
             for i, day in enumerate(days):
                 if day in inside:
-                    for k, e in enumerate(v.on(day)[:4]):
+                    for k, e in enumerate([e for e in v.on(day) if not e.quiet][:4]):
                         x = xs[i] + u(4) + k * u(8)
                         c.rect(x, b - u(9), x + u(5), b - u(4), fill=c.accent(e.calendar))
             continue
         offset = days.index(inside[0])
-        row = lay_out_row(v.events, inside, slots)
+        row = lay_out_row(v.grid_events, inside, slots)
         for e, s, p, q in row.bars:
             y = a + num_h + s * line_h
             c.bar(xs[p + offset] + u(2), y, xs[q + offset + 1] - u(2), y + line_h - u(2), e.title, e.calendar, 9)

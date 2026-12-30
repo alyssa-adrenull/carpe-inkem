@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from PIL import Image
 
-from carpeinkem import sources, store as store_module, templates
+from carpeinkem import holidays, sources, store as store_module, templates
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import PALETTES
@@ -205,6 +205,121 @@ def test_failed_link_keeps_last_copy_and_hides_the_address(app, client, monkeypa
     assert b"Couldn&#39;t update" in page or b"Couldn't update" in page
     assert b"secret123" not in page
     assert b"Late call" in client.get("/?month=2026-12").data
+
+
+def test_holidays_are_there_until_turned_off(app, client):
+    assert "Thanksgiving Day" in client.get("/?month=2027-11").text
+    names = {e.title: e.first_day for e in app.store.holiday_events(date(2027, 1, 1), date(2028, 1, 1))}
+    assert names["Easter Sunday"] == date(2027, 3, 28) and names["Independence Day"] == date(2027, 7, 4)
+    assert "Presidents' Day" in names and not any("observed" in n or n == "Groundhog Day" for n in names)
+    # Only the dates asked for, also across a new year.
+    titles = [e.title for e in app.store.holiday_events(date(2026, 12, 31), date(2027, 1, 2))]
+    assert titles == ["New Year's Eve", "New Year's Day"]
+    sam, *_ = join(app, client, "sam")
+    client.post("/settings", data={"holidays": "CA"})
+    assert "Canada Day" in client.get("/?month=2027-07").text and "Canada Day" not in sam.get("/?month=2027-07").text
+    client.post("/settings", data={"holidays": "XX"})
+    client.post("/settings", data={"clock": "24"})  # saving something else leaves them alone
+    assert app.store.settings()["holidays"] == "CA"
+    client.post("/settings", data={"holidays": ""})
+    assert "Canada Day" not in client.get("/?month=2027-07").text
+
+
+def test_every_country_works():
+    for country in holidays.COUNTRIES:
+        for year in (1970, 2027, 2100):
+            holidays.between(country, date(year, 1, 1), date(year, 12, 31))
+
+
+def test_big_days(app, client):
+    def add(*rows, c=client):
+        keys = ("kind", "name", "month", "day", "year")
+        return c.post("/big-days", data={k: [r[i] for r in rows] for i, k in enumerate(keys)})
+
+    blank = ("birthday", "", "", "", "")
+    assert add(("birthday", "<i>Sam</i>", "3", "5", ""), blank, ("anniversary", "Kim & Jo", "2", "29", ""),
+               ("wedding", "Lee", "6", "12", "2027"), ("once", "Graduation", "5", "20", "2027"),
+               ("yearly", "Moving day", "8", "1", ""), blank).status_code == 302
+    add(("wedding", "Lee", "6", "12", "2027"))
+    assert len(app.store.big_days()) == 5  # the same one isn't saved twice
+    assert "&lt;i&gt;Sam&lt;/i&gt;&#39;s birthday" in client.get("/?month=2027-03").text
+    found = sorted((e.first_day, e.title) for e in app.store.big_day_events(date(2027, 1, 1), date(2029, 1, 1)))
+    assert found == [
+        (date(2027, 2, 28), "Kim & Jo's anniversary"), (date(2027, 3, 5), "<i>Sam</i>'s birthday"),
+        (date(2027, 5, 20), "Graduation"), (date(2027, 6, 12), "Lee's wedding"), (date(2027, 8, 1), "Moving day"),
+        (date(2028, 2, 29), "Kim & Jo's anniversary"), (date(2028, 3, 5), "<i>Sam</i>'s birthday"),
+        (date(2028, 8, 1), "Moving day")]
+    # One mistake saves nothing, and keeps what was typed.
+    page = add(("birthday", "Alex", "4", "1", ""), ("birthday", "Max", "2", "30", "")).text
+    assert "Check the date for Max" in page and 'value="Alex"' in page
+    assert "Add the year for Max" in add(("wedding", "Max", "2", "3", "")).text
+    assert "needs a name" in add(("birthday", "", "4", "1", "")).text
+    assert "Use a year from" in add(("once", "Max", "4", "1", "20")).text
+    assert "Pick what kind" in add(("x", "Max", "4", "1", "")).text
+    assert len(app.store.big_days()) == 5
+    sam, store, *_ = join(app, client, "sam")
+    first = app.store.big_days()[0]["id"]
+    sam.post(f"/big-days/{first}/delete")
+    assert len(app.store.big_days()) == 5 and not store.big_days()
+    client.post(f"/big-days/{first}/delete")
+    assert len(app.store.big_days()) == 4
+
+
+def test_reminders(app, client):
+    def add(path="/reminders", c=client, **kw):
+        return c.post(path, data={"reminder": "meeting", "title": "", "first_day": "2027-05-12", "times": [],
+                                  "repeat": "none", "until": "", "location": ""} | kw)
+
+    assert add(reminder="medication", title="Vitamin D", times=["20:00", "08:00", ""], repeat="daily",
+               until="2027-05-13", location="With food").status_code == 302
+    add(reminder="doctor", times=["10:30"])
+    add(reminder="other", title="Renew passport")
+    found = sorted((e.start, e.title, e.all_day) for e, _ in app.store.own_events(date(2027, 5, 1), date(2027, 6, 1)))
+    assert found == [
+        (datetime(2027, 5, 12), "Renew passport", True), (datetime(2027, 5, 12, 8), "Vitamin D", False),
+        (datetime(2027, 5, 12, 10, 30), "Doctor visit", False), (datetime(2027, 5, 12, 20), "Vitamin D", False),
+        (datetime(2027, 5, 13, 8), "Vitamin D", False), (datetime(2027, 5, 13, 20), "Vitamin D", False)]
+    # Daily ones stay out of the month, but not off the screen.
+    month = client.get("/?month=2027-05").text
+    assert "Doctor visit" in month and "Vitamin D" not in month
+    page = client.get("/reminders").text
+    assert "Vitamin D" in page and "With food" in page
+    # Changing one from the calendar page keeps it a reminder.
+    row = next(r for r in app.store.own_rows() if r["title"] == "Doctor visit")
+    client.post(f"/events/{row['id']}", data=event(title="Dr. Lee"))
+    assert next(r for r in app.store.own_rows() if r["id"] == row["id"])["reminder"] == "doctor"
+    add(f"/reminders/{row['id']}", reminder="doctor", title="Dr. Kim", times=["11:00"])
+    assert "Dr. Kim" in client.get(f"/reminders/{row['id']}").text and len(app.store.own_rows()) == 4
+    assert "Give the event a title" in add(reminder="other").text
+    assert "Pick what kind" in add(reminder="x").text
+    assert 'value="Call"' in add(title="Call", first_day="").text and len(app.store.own_rows()) == 4
+    sam, store, *_ = join(app, client, "sam")
+    assert add(f"/reminders/{row['id']}", c=sam, title="Hacked").location == "/reminders" and not store.own_rows()
+    sam.post(f"/reminders/{row['id']}/delete")
+    assert len(app.store.own_rows()) == 4 and "Dr. Kim" not in sam.get("/reminders").text
+    client.post(f"/reminders/{row['id']}/delete")
+    assert len(app.store.own_rows()) == 3
+
+
+def test_an_installed_calendar_updates(tmp_path):
+    """The released version had accounts, but no reminders, big days or holidays."""
+    with sqlite3.connect(tmp_path / "carpeinkem.db") as db:
+        db.executescript("""
+            CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+                first_day TEXT NOT NULL, last_day TEXT NOT NULL, start_time TEXT, end_time TEXT,
+                repeat TEXT NOT NULL DEFAULT 'none', until TEXT);
+            CREATE TABLE links (id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, events TEXT,
+                fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
+            CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            INSERT INTO events (title, first_day, last_day) VALUES ('Kept', '2026-12-05', '2026-12-05');
+            INSERT INTO settings VALUES ('template', '"month"');
+        """)
+    for _ in range(2):
+        store = store_module.Store(tmp_path)
+        (kept, row), = store.own_events(date(2026, 12, 1), date(2027, 1, 1))
+        assert kept.title == "Kept" and row["reminder"] == "" and not kept.quiet
+        assert store.settings()["template"] == "month" and store.settings()["holidays"] == "US"
+        assert not store.big_days()
 
 
 def test_own_template_appears(app, client, tmp_path):

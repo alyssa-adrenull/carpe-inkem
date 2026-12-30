@@ -73,6 +73,7 @@ main { padding-bottom: 60px; }
   {% endif %}
   <label>Week starts <select name="week_starts">{% for d in weekdays %}<option value="{{ d }}" {% if d == s.week_starts %}selected{% endif %}>{{ d|capitalize }}</option>{% endfor %}</select></label>
   <label>Clock <select name="clock"><option value="12">12 hour</option><option value="24" {% if s.clock == 24 %}selected{% endif %}>24 hour</option></select></label>
+  <label>Holidays <select name="holidays"><option value="">None</option>{% for code, name in countries.items() %}<option value="{{ code }}" {% if code == s.holidays %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
   <label>Time zone <input name="timezone" value="{{ s.timezone }}" placeholder="America/New_York"></label>
   <button class="main" style="justify-self:start">Save settings</button>
 </form>

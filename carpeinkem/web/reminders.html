@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Reminders{% endblock %}
+{% block style %}
+.new { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; max-width: 820px; margin-top: 18px; align-items: end; }
+.new .wide { grid-column: 1 / -1; } .new input, .new select { font-weight: 400; } .actions { display: flex; gap: 8px; }
+.list { list-style: none; padding: 0; max-width: 820px; }
+.list li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 8px 0; }
+.list div { margin-right: auto; overflow-wrap: anywhere; } .list .note { display: block; }
+.list .button { border-color: transparent; padding: 8px; }
+main { padding-bottom: 60px; }
+{% endblock %}
+{% block body %}
+<h1>{{ 'Change reminder' if editing else 'Reminders' }}</h1>
+<p class="note">Meetings, medication, doctor visits and anything else to remember. They show on the calendar and the screen. Daily ones show in today and the week, but not in the month, so they don't fill it up.</p>
+<form method="post" class="new">
+  <label>Kind <select name="reminder">{% for k, label in kinds.items() %}<option value="{{ k }}" {% if k == form.reminder %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="wide">What <input name="title" value="{{ form.title or '' }}" maxlength="200" autocomplete="off"></label>
+  <label>{{ 'Starts' if editing else 'Date' }} <input type="date" name="first_day" value="{{ form.first_day }}" required></label>
+  <label>Time <input type="time" name="times" value="{{ (form.times + [''])[0] or '' }}"></label>
+  {% if not editing %}
+  {% for i in (1, 2) %}<label class="more">Also at <input type="time" name="times" value="{{ (form.times + ['', '', ''])[i] or '' }}"></label>{% endfor %}
+  {% endif %}
+  <label>Repeats <select name="repeat">{% for r in repeats %}<option value="{{ r }}" {% if r == form.repeat %}selected{% endif %}>{{ 'Never' if r == 'none' else r|capitalize }}</option>{% endfor %}</select></label>
+  <label id="until">Until (optional) <input type="date" name="until" value="{{ form.until or '' }}"></label>
+  <label class="wide">Place or note (optional) <input name="location" value="{{ form.location or '' }}" maxlength="200"></label>
+  <div class="wide actions"><button class="main">Save</button>{% if editing %} <a class="button" href="{{ url_for('reminders') }}">Cancel</a>{% endif %}</div>
+</form>
+{% if saved and not editing %}
+<h2>Saved</h2>
+<ul class="list">
+  {% for r in saved %}
+  <li><div><b>{{ r.title }}</b>
+    <span class="note">{% if r.title != kinds[r.reminder] %}{{ kinds[r.reminder] }} · {% endif %}{% if not r.next %}Over{% else %}{% if r.repeat != 'none' %}{{ r.repeat|capitalize }}, next {% endif %}{{ 'today' if r.next == today else r.next.strftime('%a %b ') ~ r.next.day ~ ('' if r.next.year == today.year else r.next.strftime(', %Y')) }}{% endif %}{% if r.next and r.at %}, {{ time(r.at) }}{% endif %}{% if r.location %} · {{ r.location }}{% endif %}</span></div>
+    <a class="button" href="{{ url_for('reminders', event_id=r.id) }}" aria-label="Change {{ r.title }}">Change</a>
+    <form method="post" action="{{ url_for('delete_reminder', event_id=r.id) }}"><button class="plain" aria-label="Remove {{ r.title }}">Remove</button></form></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<script>
+const f = document.querySelector('.new').elements;
+const hints = { meeting: 'Meeting', medication: 'Medication', doctor: 'Doctor visit', other: 'What is it?' };
+function sync() {
+  f.title.placeholder = hints[f.reminder.value];
+  f.title.required = f.reminder.value === 'other';
+  document.getElementById('until').style.visibility = f.repeat.value === 'none' ? 'hidden' : '';
+  document.querySelectorAll('.more').forEach(x => x.hidden = f.reminder.value !== 'medication' && !x.firstElementChild.value);
+}
+f.reminder.onchange = () => { f.repeat.value = f.reminder.value === 'medication' ? 'daily' : 'none'; sync(); };
+f.repeat.onchange = sync; sync();
+</script>
+{% endblock %}

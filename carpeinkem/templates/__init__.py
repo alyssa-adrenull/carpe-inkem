@@ -29,6 +29,11 @@ class View:
     def on(self, day: date) -> list[Event]:
         return sort_events(e for e in self.events if e.on(day))
 
+    @property
+    def grid_events(self) -> list[Event]:
+        """What belongs in a month grid: everything except quiet events."""
+        return [e for e in self.events if not e.quiet]
+
     def time(self, t: datetime, short: bool = False) -> str:
         if self.clock == 24:
             return f"{t:%H:%M}"
