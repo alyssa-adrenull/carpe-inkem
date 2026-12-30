@@ -146,8 +146,8 @@ class Store:
 
     # Our own events
 
-    def save_event(self, values: dict, event_id: int | None = None) -> None:
-        """Add an event, or change the one with this number."""
+    def save_event(self, values: dict, event_id: int | None = None) -> int:
+        """Add an event, or change the one with this number. Returns its number."""
         cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until")
         if "reminder" in values:  # otherwise a reminder stays one
             cols += ("reminder",)
@@ -156,11 +156,11 @@ class Store:
             if event_id is None:
                 if db.execute("SELECT COUNT(*) FROM events").fetchone()[0] >= MAX_EVENTS:
                     raise ValueError(f"That's the most events one calendar can hold ({MAX_EVENTS}).")
-                db.execute(f"INSERT INTO events ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", row)
-            else:
-                changed = db.execute(f"UPDATE events SET {', '.join(c + ' = ?' for c in cols)} WHERE id = ?", (*row, event_id))
-                if not changed.rowcount:  # on a shared calendar, someone else can get there first
-                    raise ValueError(GONE)
+                return db.execute(f"INSERT INTO events ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", row).lastrowid
+            changed = db.execute(f"UPDATE events SET {', '.join(c + ' = ?' for c in cols)} WHERE id = ?", (*row, event_id))
+            if not changed.rowcount:  # on a shared calendar, someone else can get there first
+                raise ValueError(GONE)
+            return event_id
 
     def delete_event(self, event_id: int) -> None:
         with self.db() as db:

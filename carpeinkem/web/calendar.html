@@ -28,6 +28,14 @@ dialog form { display: grid; gap: 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px; } dialog form > *, .two > * { min-width: 0; }
 .check { display: flex; gap: 10px; align-items: center; min-height: 32px; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 .actions { display: flex; gap: 8px; } .actions .main { margin-left: auto; }
+.quick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.bar .quick input { flex: 1 1 0; width: 0; margin: 0; } .bar .quick .main { flex: none; }
+.read { flex-basis: 100%; display: flex; gap: 8px; align-items: center; border-left: 4px solid var(--c0); background: var(--soft); padding: 4px 4px 4px 12px; }
+.read p { margin: 0 auto 0 0; padding: 4px 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; } .read button { flex: none; }
+.read b { display: block; font-weight: 600; } .read form { flex: none; }
+.added { margin-bottom: 14px; }
+.read.unsure { border-color: var(--highlight); }
+.read .plain { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) {
   .grid { display: block; border: 0; } .name { display: none; }
@@ -36,8 +44,8 @@ dialog form { display: grid; gap: 14px; }
   .num { grid-row: 1 / 40; align-self: start; padding: 7px; }
   .long { display: block; font-weight: 400; font-size: 13px; line-height: 1.2; }
   .bar { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; }
-  .bar h1 { width: 100%; } .bar .button, .bar .main { flex: 1 1 auto; justify-content: center; padding: 8px 10px; }
-  .bar .now-link { flex-basis: 60%; } .bar .big, .bar .main { flex-basis: 30%; }
+  .bar h1 { width: 100%; } .bar .button, .bar #add { flex: 1 1 auto; justify-content: center; padding: 8px 10px; }
+  .bar .now-link { flex-basis: 60%; } .bar .big, .bar #add { flex-basis: 30%; }
   .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
 }
 {% endblock %}
@@ -50,8 +58,20 @@ dialog form { display: grid; gap: 14px; }
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month">→</a>
   <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
   <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
-  <button class="main" id="add">Add event</button>
+  <button id="add">Add event</button>
+  <form class="quick" id="quick" method="post" action="{{ url_for('quick_add') }}">
+    <input name="text" value="{{ typed }}" required maxlength="300" placeholder="Try: dentist Tuesday 3pm" aria-label="Type an event with its day and time" autocomplete="off" enterkeyhint="done">
+    <button class="main">Add</button>
+    <div class="read" id="read" hidden><p role="status"><b></b><span></span></p><button type="button" class="plain" id="fix">Change</button></div>
+  </form>
 </div>
+{% if added %}
+<div class="read added" id="added">
+  <p role="status"><b>Added {{ added.title }}</b>{{ added_when }}</p>
+  <button class="plain" data-event="{{ added|tojson|forceescape }}">Change</button>
+  <form method="post" action="{{ url_for('delete_event', event_id=added.id) }}"><button class="plain">Undo</button></form>
+</div>
+{% endif %}
 <div class="grid">
   {% for d in days[:7] %}<div class="name">{{ d.strftime('%a') }}</div>{% endfor %}
   {% for d in days %}
@@ -127,7 +147,7 @@ function sync() {
   const at = f.calendar && f.calendar.selectedOptions[0].dataset.zone;
   if (f.calendar) { $('away').hidden = !at; $('away').textContent = `Times on this calendar are in the ${at} time zone.`; }
 }
-function open(e, day) {
+function open(e, day, typed) {  // typed is what the quick add box understood
   form.reset();
   const base = '{{ url_for('save_event') }}';
   const on = e && e.cal ? `?cal=${e.cal}` : '';
@@ -136,11 +156,11 @@ function open(e, day) {
   $('editor-title').textContent = e ? 'Edit event' : 'Add event';
   $('delete').hidden = !e;
   $('series').hidden = !e || e.repeat === 'none';
-  const v = e || { first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' };
+  const v = e || typed || { first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' };
   for (const k of ['title', 'location', 'first_day', 'last_day', 'start_time', 'end_time', 'repeat', 'until']) f[k].value = v[k] || '';
   if (f.calendar) f.calendar.value = e && e.cal || '';
-  f.all_day.checked = !!e && !e.start_time;
-  sync(); box.showModal(); if (!e) f.title.focus();
+  f.all_day.checked = !!(e || typed) && !v.start_time;
+  sync(); box.showModal(); if (!e && !v.title) f.title.focus();
 }
 let span = 0;
 const days = s => Date.parse(s + 'T00:00Z') / 864e5, iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
@@ -157,8 +177,32 @@ $('delete').onclick = e => {
   e.target.dataset.sure = 1; e.target.textContent = 'Press again to delete';
 };
 box.onclose = () => { delete $('delete').dataset.sure; $('delete').textContent = 'Delete'; };
+
+// The quick add box shows what it understood while you type. The server does the reading.
+const quick = $('quick'), words = quick.elements.text, read = $('read');
+let wait, asked = 0, fields;
+async function look() {
+  const mine = ++asked, text = words.value.trim();
+  if (!text) return read.hidden = true;
+  try {
+    const answer = await fetch('{{ url_for('quick_read') }}', { method: 'POST', body: new URLSearchParams({ text }) });
+    const found = await answer.json();
+    if (mine !== asked) return;  // more was typed since
+    fields = found.fields;
+    read.querySelector('b').textContent = found.title || 'New event';
+    read.querySelector('span').textContent = found.when || found.problem;
+    read.classList.toggle('unsure', !found.when);
+    $('fix').textContent = found.when ? 'Change' : 'Fill in the rest';
+    read.hidden = false;
+  } catch { if (mine === asked) read.hidden = true; }  // Add still works without it
+}
+words.oninput = () => { clearTimeout(wait); wait = setTimeout(look, 200); };
+$('fix').onclick = () => open(null, null, fields);
+quick.onsubmit = () => { quick.querySelector('.main').disabled = true; };  // two taps add one event
+addEventListener('pageshow', () => { quick.querySelector('.main').disabled = false; });
+if (words.value) { look(); words.focus(); }
 const now = document.querySelector('.day.now:not(.out)');
-if (now && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
+if (now && !$('added') && !words.value && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
 document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick = e => {
   if (!e.target.closest('button.event, a.event')) open(null, b.dataset.day);
 });
