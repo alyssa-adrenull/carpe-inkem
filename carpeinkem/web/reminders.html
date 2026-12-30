@@ -12,6 +12,7 @@ main { padding-bottom: 60px; }
 {% block body %}
 <h1>{{ 'Change reminder' if editing else 'Reminders' }}</h1>
 <p class="note">Meetings, medication, doctor visits and anything else to remember. They show on the calendar and the screen. Daily ones show in today and the week, but not in the month, so they don't fill it up.</p>
+<p><a class="button" href="{{ url_for('alerts_page') }}">{% if phones %}Alerts: on for {{ phones }} device{{ '' if phones == 1 else 's' }}{% else %}Get alerts on your phone{% endif %}</a></p>
 <form method="post" class="new">
   <label>Kind <select name="reminder">{% for k, label in kinds.items() %}<option value="{{ k }}" {% if k == form.reminder %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
   {% if g.shared %}
@@ -26,6 +27,7 @@ main { padding-bottom: 60px; }
   {% endif %}
   <label>Repeats <select name="repeat">{% for r in repeats %}<option value="{{ r }}" {% if r == form.repeat %}selected{% endif %}>{{ 'Never' if r == 'none' else r|capitalize }}</option>{% endfor %}</select></label>
   <label id="until">Until (optional) <input type="date" name="until" value="{{ form.until or '' }}"></label>
+  <label>Alert <select name="alert">{% for k, label in alerts.items() %}<option value="{{ k }}" {% if k|string == form.alert|default(10)|string %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
   <label class="wide">Place or note (optional) <input name="location" value="{{ form.location or '' }}" maxlength="200"></label>
   <div class="wide actions"><button class="main">Save</button>{% if editing %} <a class="button" href="{{ url_for('reminders') }}">Cancel</a>{% endif %}</div>
 </form>
@@ -51,7 +53,7 @@ function sync() {
   if (f.calendar) { document.getElementById('away').hidden = !at; document.getElementById('away').textContent = `Times on this calendar are in the ${at} time zone.`; }
   document.querySelectorAll('.more').forEach(x => x.hidden = f.reminder.value !== 'medication' && !x.firstElementChild.value);
 }
-f.reminder.onchange = () => { f.repeat.value = f.reminder.value === 'medication' ? 'daily' : 'none'; sync(); };
+f.reminder.onchange = () => { f.repeat.value = f.reminder.value === 'medication' ? 'daily' : 'none'; f.alert.value = { meeting: 10, doctor: 60 }[f.reminder.value] || 0; sync(); };
 f.repeat.onchange = sync; if (f.calendar) f.calendar.onchange = sync; sync();
 </script>
 {% endblock %}

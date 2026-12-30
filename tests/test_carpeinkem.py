@@ -7,9 +7,12 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import holidays, quick, sources, store as store_module, templates
+from carpeinkem import alerts, holidays, push, quick, sources, store as store_module, templates
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -699,6 +702,210 @@ def test_look_of_the_site(app, client):
     assert client.get("/").text == page
     sam = join(app, client, "sam")[0]
     assert "--paper: #ffffff" in sam.get("/").text and "--paper: #ffffff" in app.test_client().get("/login").text
+
+
+# Alerts on phones
+
+PHONE = {"endpoint": "https://web.push.apple.com/abc", "auth": "BTBZMqHH6r4Tts7J_aSIgg", "timezone": "America/Chicago",
+         "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4"}
+IPHONE = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)"}
+
+
+def at(*when):
+    return datetime(*when, tzinfo=NY).timestamp()
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    """Alerts that would have gone out. Change `sent.answer` to have the push service refuse them."""
+    class Sent(list):
+        answer = "sent"
+    found = Sent()
+    monkeypatch.setattr(push, "send", lambda key, phone, message: found.append((phone["endpoint"], message)) or found.answer)
+    return found
+
+
+def test_alerts_are_locked_the_standard_way():
+    """The worked example in RFC 8291, appendix A."""
+    locked = push.lock(b"When I grow up, I want to be a watermelon", PHONE["p256dh"], PHONE["auth"], length=0,
+                       salt=push.unb64("DGv6ra1nlYgDCS1FRnbzlw"), key=push.load_key("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"))
+    assert push.b64(locked) == (
+        "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_"
+        "yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN")
+
+
+def test_what_a_push_service_sees(monkeypatch):
+    seen = []
+    monkeypatch.setattr(push, "post", lambda url, body, headers: seen.append((url, body, headers)) or 201)
+    key, phone = push.new_key(), PHONE | {"site": "https://calendar.example.com"}
+    assert push.send(key, phone, {"title": "Vitamin D"}) == push.send(key, phone, {"title": "\x01" * 400}) == "sent"
+    (url, short, headers), (_, long, _) = seen
+    assert url == PHONE["endpoint"] and b"Vitamin" not in short and len(short) == len(long) <= 4096
+    # The signature is checked the way the service would.
+    token, public = re.fullmatch(r"vapid t=(.+),k=(.+)", headers["Authorization"]).groups()
+    signed, _, signature = token.rpartition(".")
+    r, s = (int.from_bytes(push.unb64(signature)[i:i + 32], "big") for i in (0, 32))
+    ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), push.unb64(public)).verify(
+        encode_dss_signature(r, s), signed.encode(), ec.ECDSA(hashes.SHA256()))
+    claims = json.loads(push.unb64(signed.split(".")[1]))
+    assert claims["aud"] == "https://web.push.apple.com" and claims["sub"] == phone["site"]
+    assert public == push.public_key(key)
+    for status, result in ((410, "gone"), (503, "later"), (429, "later"), (403, "refused")):
+        monkeypatch.setattr(push, "post", lambda *_: status)
+        assert push.send(key, phone, {}) == result
+
+
+@pytest.mark.parametrize("bad", [
+    {"endpoint": "https://example.com/x"}, {"endpoint": "http://web.push.apple.com/x"}, {"endpoint": "https://127.0.0.1/x"},
+    {"endpoint": "https://web.push.apple.com:22/x"}, {"endpoint": "https://a@web.push.apple.com/x"},
+    {"endpoint": "https://evilpush.apple.com/x"}, {"endpoint": "https://web.push.apple.com/a\r\nX: y"},
+    {"endpoint": "https://[x"}, {"endpoint": ""}, {"p256dh": "AAAA"}, {"p256dh": ""}, {"auth": "AAAA"}, {"auth": "é"}])
+def test_alerts_only_go_to_push_services(app, client, bad):
+    client.post("/alerts", data=PHONE | bad)
+    assert not app.accounts.phones() and "Try Safari" in client.get("/alerts").text
+
+
+def test_turning_alerts_on_and_off(app, client, sent):
+    page = client.get("/alerts").text
+    assert push.public_key(app.accounts.push_key()) in page and app.accounts.push_key() not in page
+    client.post("/alerts", data=PHONE, headers=IPHONE)
+    phone, = app.accounts.phones()
+    page = client.get("/alerts").text
+    assert phone["name"] == "iPhone" and "(this device)" in page and "Alerts: on for 1 device<" in client.get("/reminders").text
+    assert app.store.settings()["timezone"] == "America/New_York"  # the one already chosen stays
+    client.post(f"/alerts/{phone['id']}/test")
+    assert len(sent) == 1 and "Sent to iPhone" in client.get("/alerts").text
+    # The same device again, at a new address, isn't listed twice.
+    client.post("/alerts", data=PHONE | {"endpoint": "https://web.push.apple.com/new", "moved": "1"})
+    moved, = app.accounts.phones()
+    assert moved["endpoint"].endswith("/new")
+    sent.answer = "gone"
+    client.post(f"/alerts/{moved['id']}/test")
+    assert not app.accounts.phones()
+    assert client.post("/alerts", data=PHONE | {"moved": "1"}).status_code == 404  # it was turned off
+    client.post("/alerts", data=PHONE)
+    client.post(f"/alerts/{app.accounts.phones()[0]['id']}/delete")
+    assert not app.accounts.phones()
+    for i in range(12):  # other browsers signed in to the same account
+        app.accounts.phones() and client.delete_cookie("phone")
+        client.post("/alerts", data=PHONE | {"endpoint": f"https://web.push.apple.com/{i}"})
+    assert len(app.accounts.phones()) == 10
+
+
+def test_signing_out_and_new_passwords_stop_alerts(app, client):
+    client.post("/alerts", data=PHONE)
+    client.post("/logout")
+    assert not app.accounts.phones()
+    client.post("/login", data={"password": "pw"})
+    client.post("/alerts", data=PHONE)
+    other = app.test_client()
+    other.post("/login", data={"password": "pw"})
+    other.post("/alerts", data=PHONE | {"endpoint": "https://fcm.googleapis.com/other"})
+    client.post("/account/password", data={"current": "pw", "password": "long enough", "again": "long enough"})
+    kept, = app.accounts.phones()
+    assert kept["endpoint"] == PHONE["endpoint"]
+    sam, _, account, _ = join(app, client, "sam")
+    sam.post("/alerts", data=PHONE | {"endpoint": "https://fcm.googleapis.com/sam"})
+    app.accounts.remove(account)
+    assert len(app.accounts.phones()) == 1
+
+
+def test_people_only_get_their_own_alerts(app, client, sent):
+    sam, store, *_ = join(app, client, "sam")
+    client.post("/alerts", data=PHONE)
+    mine, = app.accounts.phones()
+    sam.post(f"/alerts/{mine['id']}/test")
+    sam.post(f"/alerts/{mine['id']}/delete")
+    assert not sent and app.accounts.phones() == [mine] and "Browser" not in sam.get("/alerts").text
+    store.save_event(event(title="Sam's", first_day="2027-05-12", start_time="08:00", location="", reminder="meeting"))
+    app.accounts.checked(mine["id"], at(2027, 5, 12, 7, 59))
+    alerts.send_due(app.accounts, at(2027, 5, 12, 8))
+    assert not sent
+    # A phone that changes hands follows whoever turned alerts on last.
+    sam.post("/alerts", data=PHONE)
+    phone, = app.accounts.phones()
+    assert phone["account"] != mine["account"]
+    assert app.test_client().get("/alerts").location == "/login"
+
+
+def test_reminders_alert_once_when_due(app, client, sent):
+    def add(**kw):
+        client.post("/reminders", data={"reminder": "medication", "title": "", "first_day": "2027-05-12", "times": [],
+                                        "repeat": "none", "until": "", "location": "", "alert": "0"} | kw)
+
+    add(title="Vitamin D", times=["08:00"], repeat="daily", until="2027-05-13", location="With food")
+    add(title="Iron", times=["08:00"])
+    add(reminder="doctor", title="Dr. Lee", first_day="2027-05-13", times=["10:30"], alert="1440")
+    add(reminder="other", title="Passport", first_day="2027-05-14")
+    add(title="Quiet", times=["08:01"], alert="-1")
+    client.post("/events", data=event(title="Not a reminder", first_day="2027-05-12", last_day="", start_time="08:00", end_time=""))
+    add(title="Wrong", alert="7")
+    assert len(app.store.own_rows()) == 6
+    client.post("/alerts", data=PHONE)
+    phone, = app.accounts.phones()
+    app.accounts.checked(phone["id"], at(2027, 5, 12, 7, 59))
+
+    def alerted(*when):
+        sent.clear()
+        alerts.send_due(app.accounts, at(*when))
+        return [(m["title"], m["body"]) for _, m in sent]
+
+    # Nothing says what they're for, until that's asked for.
+    assert alerted(2027, 5, 12, 7, 59, 59) == []
+    assert alerted(2027, 5, 12, 8, 0, 1) == [("2 reminders", "8 am")]
+    assert alerted(2027, 5, 12, 8, 1, 1) == []
+    assert alerted(2027, 5, 12, 10, 30) == [("Reminder", "Thu, May 13, 10:30 am")]
+    client.post("/settings", data={"alert_text": "full", "back": "alerts"})
+    app.accounts.checked(phone["id"], at(2027, 5, 12, 7, 59))
+    assert alerted(2027, 5, 12, 8) == [("2 reminders", "8 am: Iron\n8 am: Vitamin D")]
+    # An alert that didn't go through is tried again, for an hour.
+    sent.answer = "later"
+    assert alerted(2027, 5, 13, 8) == alerted(2027, 5, 13, 8, 1) == [("Vitamin D", "8 am · With food")]
+    sent.answer = "sent"
+    assert len(alerted(2027, 5, 13, 8, 59)) == 1 and alerted(2027, 5, 13, 9) == []
+    assert alerted(2027, 5, 14, 9) == [("Passport", "Today")]
+    assert alerted(2027, 5, 15, 8) == []
+    sent.answer = "gone"
+    add(title="Last", first_day="2027-05-16", times=["08:00"])
+    assert len(alerted(2027, 5, 16, 8)) == 1 and not app.accounts.phones()
+
+
+def test_alerts_when_the_clocks_change(app):
+    def when(day, start, alert):
+        row = {"reminder": "meeting", "alert": alert, "first_day": day, "start_time": start, "repeat": "none", "until": None}
+        noon = datetime.fromisoformat(day + "T12:00").timestamp()
+        (t, _), = alerts.due([(row, NY)], NY, noon - 3 * 86400, noon + 86400)
+        return datetime.fromtimestamp(t, NY).strftime("%d %H:%M")
+
+    assert when("2027-03-14", "08:00", 1440) == "13 08:00"
+    assert when("2027-03-14", "03:30", 60) == "14 01:30"
+    assert when("2027-11-07", "08:00", 1440) == "06 08:00"
+
+
+def test_reminders_saved_before_alerts_get_them(tmp_path):
+    first = create_app(tmp_path, "pw").accounts
+    first.store(first.all()[0])
+    home = tmp_path / "users" / "1" / "carpeinkem.db"
+    with sqlite3.connect(home) as db:
+        db.execute("ALTER TABLE events DROP COLUMN alert")
+        db.execute("INSERT INTO events (title, first_day, last_day, start_time, end_time, reminder) "
+                   "VALUES ('Kept', '2027-01-05', '2027-01-05', '08:00', '08:00', 'doctor')")
+    with sqlite3.connect(tmp_path / "accounts.db") as db:
+        db.execute("DROP TABLE phones")
+        db.execute("DELETE FROM meta WHERE key = 'push_key'")
+    app = create_app(tmp_path)
+    row, = app.accounts.store(app.accounts.all()[0]).own_rows()
+    assert (row["title"], row["reminder"], row["alert"]) == ("Kept", "doctor", 0)
+    assert app.accounts.push_key() == create_app(tmp_path).accounts.push_key()  # made once, then kept
+    assert app.test_client().post("/login", data={"password": "pw"}).status_code == 302
+
+
+def test_phone_app_files_need_no_password(app):
+    c = app.test_client()
+    assert "showNotification" in c.get("/sw.js").text and "javascript" in c.get("/sw.js").mimetype
+    icons = c.get("/manifest.webmanifest").json["icons"]
+    for icon in icons:
+        assert Image.open(io.BytesIO(c.get(icon["src"]).data)).size == tuple(map(int, icon["sizes"].split("x")))
 
 
 NOW = datetime(2026, 12, 30, 16, 45)  # a Wednesday

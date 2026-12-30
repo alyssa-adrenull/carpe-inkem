@@ -5,6 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Calendar{% endblock %} · Carpe Inkem</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <style>
 @font-face { font-family: Inter; font-weight: 400; src: url(/font/Inter-Regular.otf); }
 @font-face { font-family: Inter; font-weight: 600; src: url(/font/Inter-SemiBold.otf); }
@@ -13,6 +16,7 @@
 {% if look_dark %}@media (prefers-color-scheme: dark) { :root { {{ colors(look_dark) }} } }
 {% endif %}
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font: 16px/1.45 Inter, system-ui, sans-serif; color: var(--ink); background: var(--paper); zoom: {{ zoom }}; }
 main, header { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 header { display: flex; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }

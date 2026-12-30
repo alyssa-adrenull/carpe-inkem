@@ -8,6 +8,7 @@ import io
 import ipaddress
 import os
 import re
+import secrets
 import threading
 import time as clock
 from concurrent.futures import ThreadPoolExecutor
@@ -18,12 +19,12 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import holidays, palettes, quick, templates
+from . import alerts, holidays, palettes, push, quick, templates
 from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, make_image
 from .model import sort_events, week_start
-from .store import AHEAD, BACK, BIG_DAYS, DEFAULTS, REMINDERS, REPEATS, occurrences
+from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS, REPEATS, occurrences
 
 SCREENS = {
     "1600x1200 color6": "13.3 inch color, wide (reTerminal E1004)",
@@ -44,6 +45,10 @@ SITE_TEXT = {"normal": 1, "large": 1.15, "largest": 1.3}
 LIVE_SIDE = range(240, 3841)  # pixels, each way
 NIGHT = (22, 7)  # hours, when a live display can dim
 YEARS = range(1970, 2101)
+# What to call a device that gets alerts, by a word in what its browser says it is.
+DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
+           "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
+OPEN = ("login", "join", "font", "app_file", "manifest", "screen", "live_page", "live_picture", None)  # no sign-in needed
 
 
 def css_colors(theme: palettes.Theme) -> dict[str, str]:
@@ -71,6 +76,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
+    testing = threading.BoundedSemaphore(2)  # test alerts being sent at once
     started = clock.time_ns()  # an update can change how pictures are drawn
 
     # g.user is the account a request is for, g.store is that account's data, and g.shared the shared calendars it's in.
@@ -125,7 +131,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if event_id is None or source.path == target.path:
             target.save_event(values, event_id)
         else:
-            target.save_event({"reminder": source.own_row(event_id)["reminder"]} | values)
+            before = source.own_row(event_id)
+            target.save_event({"reminder": before["reminder"], "alert": before["alert"]} | values)
             source.delete_event(event_id)
 
     def scene(template: str | None = None, live: tuple[int, int, float] | None = None):
@@ -201,7 +208,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         # A form on some other website can't act as someone who's signed in here.
         if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             abort(403)
-        if request.endpoint in ("login", "font", "screen", "live_page", "live_picture", "join", None):
+        if request.endpoint in OPEN:
             return None
         account = accounts.get(session.get("user"))
         if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
@@ -288,12 +295,31 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.post("/logout")
     def logout():
+        if phone := this_phone():
+            accounts.remove_phone(g.user["id"], phone["id"])
         session.clear()
         return redirect(url_for("login"))
 
     @app.get("/font/<name>")
     def font(name):
         return send_from_directory(FONTS, name, max_age=86400 * 30)
+
+    # What lets a phone keep the site on its Home Screen and get alerts. Nothing here is private.
+
+    @app.get("/<any('sw.js', 'icon-192.png', 'icon-512.png', 'badge.png'):name>")
+    def app_file(name):
+        return send_from_directory(Path(__file__).parent / "web", name, max_age=0 if name == "sw.js" else 86400)
+
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        response = app.json.response({
+            "name": "Carpe Inkem", "short_name": "Carpe Inkem", "id": "/", "start_url": "/", "scope": "/", "display": "standalone",
+            "background_color": "#ffffff", "theme_color": "#ffffff",
+            "icons": [{"src": f"/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
+                      for n in (192, 512) for p in ("any", "maskable")],
+        })
+        response.mimetype = "application/manifest+json"
+        return response
 
     # The screen
 
@@ -491,8 +517,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values["title"] = f.get("title", "").strip() or (REMINDERS[kind] if kind != "other" else "")
                 times = sorted({t for t in form["times"] if t}) or [None]
                 rows = [read_event_form(values | ({"start_time": t, "all_day": ""} if t else {"all_day": "1"})) for t in times]
+                alert = f.get("alert", "0")
+                if alert not in map(str, ALERTS):
+                    raise ValueError("Pick when to be alerted.")
                 for row in rows:
-                    put_event(row | {"reminder": kind}, event_id)
+                    put_event(row | {"reminder": kind, "alert": int(alert)}, event_id)
                 return redirect(url_for("reminders"))
             except ValueError as error:  # everything typed stays on the page
                 flash(str(error))
@@ -506,12 +535,77 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "reminders.html", page="calendar", form=form, editing=event_id, saved=saved, kinds=REMINDERS,
             repeats=REPEATS, today=now, zone=zone().key, time=templates.View(now, [], clock=int(g.store.settings()["clock"])).time,
+            alerts=ALERTS, phones=len(accounts.phones(g.user["id"])),
         )
 
     @app.post("/reminders/<int:event_id>/delete")
     def delete_reminder(event_id):
         store_for(request.args.get("cal")).delete_event(event_id)
         return redirect(url_for("reminders"))
+
+    # Alerts for reminders
+
+    def this_phone() -> dict | None:
+        """The device this request comes from, if this person has alerts on there."""
+        token = request.cookies.get("phone")
+        return next((p for p in accounts.phones(g.user["id"]) if p["token"] == token), None)
+
+    @app.get("/alerts")
+    def alerts_page():
+        return render_template(
+            "alerts.html", page="calendar", s=g.store.settings(), phones=accounts.phones(g.user["id"]), here=this_phone(),
+            key=push.public_key(accounts.push_key()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+        )
+
+    @app.post("/alerts")
+    def add_phone():
+        f, response = request.form, redirect(url_for("alerts_page"))
+        moved, token = this_phone(), secrets.token_urlsafe(24)
+        if f.get("moved") and not moved:  # a browser's new address, after alerts were turned off
+            abort(404)
+        # A device that was in use keeps its cookie, so one that moves isn't listed twice.
+        token = moved["token"] if moved else token
+        agent = request.headers.get("User-Agent", "")
+        name = next((name for word, name in DEVICES.items() if word in agent), "Browser")
+        try:
+            accounts.add_phone(g.user["id"], token, f.get("endpoint", ""), f.get("p256dh", ""), f.get("auth", ""),
+                               request.host_url.rstrip("/"), name)
+        except ValueError as error:
+            flash(str(error))
+            return response
+        if not g.store.settings()["timezone"] and f.get("timezone"):
+            try:
+                ZoneInfo(f["timezone"])
+                g.store.save_settings(timezone=f["timezone"])
+            except Exception:
+                pass  # the calendar page asks for it
+        if not f.get("moved"):
+            flash("Alerts are on for this device. Send a test to see one.")
+        response.set_cookie("phone", token, max_age=86400 * 400, httponly=True, secure=https, samesite="Lax")
+        return response
+
+    @app.post("/alerts/<int:phone_id>/test")
+    def test_alert(phone_id):
+        phone = next((p for p in accounts.phones(g.user["id"]) if p["id"] == phone_id), None)
+        if phone and testing.acquire(blocking=False):
+            try:
+                result = push.send(accounts.push_key(), phone, {
+                    "title": "It works!", "body": "Your reminders will show up like this.", "tag": "test"})
+            finally:
+                testing.release()
+            if result == "gone":
+                accounts.remove_phone(g.user["id"], phone_id)
+            flash({"sent": f"Sent to {phone['name']}. It should show up within a minute.",
+                   "gone": f"{phone['name']} has stopped taking alerts, so it's off the list. Turn them on there again.",
+                   }.get(result, "That didn't go through. Try again in a few minutes."))
+        elif phone:
+            flash("Another test is being sent. Try again in a moment.")
+        return redirect(url_for("alerts_page"))
+
+    @app.post("/alerts/<int:phone_id>/delete")
+    def delete_phone(phone_id):
+        accounts.remove_phone(g.user["id"], phone_id)
+        return redirect(url_for("alerts_page"))
 
     @app.route("/big-days", methods=["GET", "POST"])
     @app.route("/big-days/<int:big_day_id>", methods=["GET", "POST"])
@@ -677,6 +771,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if f.get(kind) == "own":
                 picked = {k: f.get(k, "").lower() for k in palettes.OWN_COLORS}
                 values[colors] = {k: v for k, v in picked.items() if re.fullmatch("#[0-9a-f]{6}", v)}
+        if f.get("alert_text") in ("private", "full"):
+            values["alert_text"] = f["alert_text"]
         if f.get("site_text") in SITE_TEXT:
             values["site_text"] = f["site_text"]
         if f.get("screen") in SCREENS:
@@ -695,7 +791,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             except Exception:
                 flash("That time zone isn't one I know. Use a name like America/New_York.")
         g.store.save_settings(**values)
-        return redirect(url_for({"index": "index", "look": "look_page"}.get(f.get("back"), "screen_page")))
+        return redirect(url_for({"index": "index", "look": "look_page", "alerts": "alerts_page"}.get(f.get("back"), "screen_page")))
 
     @app.post("/links")
     def add_link():
@@ -750,7 +846,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 raise ValueError("That isn't your current password.")
             if request.form.get("password") != request.form.get("again"):
                 raise ValueError("The two new passwords don't match.")
-            accounts.set_password(g.user["id"], request.form.get("password", ""))
+            accounts.set_password(g.user["id"], request.form.get("password", ""), request.cookies.get("phone", ""))
             start_session(accounts.get(g.user["id"]))
             flash("Your password is changed. Other devices are signed out.")
         except ValueError as error:
@@ -851,7 +947,8 @@ def main() -> int:
         return 1
     try:
         app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https)
-        threading.Thread(target=keep_fresh, args=(app.accounts,), daemon=True).start()
+        for job in (keep_fresh, alerts.keep_sending):
+            threading.Thread(target=job, args=(app.accounts,), daemon=True).start()
     except ValueError as error:
         print(f"carpeinkem: {error}")
         return 1
