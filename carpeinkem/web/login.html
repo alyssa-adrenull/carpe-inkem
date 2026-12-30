@@ -8,4 +8,5 @@
   <label>Password <input type="password" name="password" autocomplete="current-password" required{% if not ask_name %} autofocus{% endif %}></label>
   <button class="main" style="justify-content:center">Sign in</button>
 </form>
+{% if can_mail %}<p class="note"><a href="{{ url_for('forgot') }}">Forgot password?</a></p>{% endif %}
 {% endblock %}

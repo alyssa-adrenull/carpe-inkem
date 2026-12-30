@@ -17,14 +17,16 @@ from pathlib import Path
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import push, vault
+from .mail import clean
 from .shared import Shared
 from .store import Connection, Store
 from .vault import sqlite3  # the kind that encrypts
 
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{1,29}")
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
 MIN_PASSWORD = 10
 INVITE_DAYS, RESET_DAYS = 7, 1
+EMAILED_HOURS = 1  # how long a link or code sent by email works
+MAX_CODE_TRIES = 5
 MAX_PHONES = 10  # per account
 # Checked when there's no such user, so a wrong name takes as long as a wrong password.
 _NOBODY = generate_password_hash(secrets.token_urlsafe())
@@ -54,6 +56,10 @@ class Accounts:
                     token TEXT NOT NULL UNIQUE, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
                     site TEXT NOT NULL, name TEXT NOT NULL, added REAL NOT NULL,
                     checked REAL NOT NULL);  -- alerts due up to then are dealt with
+                CREATE TABLE IF NOT EXISTS emails (  -- for password resets, only if someone adds one
+                    account INTEGER PRIMARY KEY REFERENCES accounts(id), email TEXT NOT NULL DEFAULT '',
+                    pending TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '',  -- not used until the code is typed in
+                    expires REAL NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0);
                 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """)
             db.execute("INSERT OR IGNORE INTO meta VALUES ('session_key', ?)", (secrets.token_urlsafe(32),))
@@ -112,8 +118,8 @@ class Accounts:
 
     def set_about(self, name: str, contact: str) -> None:
         name, contact = " ".join(name.split())[:80], contact.strip()
-        if contact and not (len(contact) <= 200 and EMAIL.fullmatch(contact)):
-            raise ValueError("That doesn't look like an email address.")
+        if contact:
+            clean(contact)
         with self.db() as db:
             db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", [("about_name", name), ("about_contact", contact)])
 
@@ -179,8 +185,66 @@ class Accounts:
         with self.db() as db:
             db.execute("DELETE FROM invites WHERE account = ?", (account["id"],))
             db.execute("DELETE FROM phones WHERE account = ?", (account["id"],))
+            db.execute("DELETE FROM emails WHERE account = ?", (account["id"],))
             db.execute("DELETE FROM accounts WHERE id = ? AND owner = 0", (account["id"],))
         shutil.rmtree(self.home(account), ignore_errors=True)
+
+    # Email addresses, for password resets. One only counts once its owner has typed in the code
+    # sent there, so a typo can't hand an account to a stranger.
+
+    def email(self, account_id: int) -> dict[str, str]:
+        with self.db() as db:
+            row = db.execute("SELECT * FROM emails WHERE account = ?", (account_id,)).fetchone()
+        if not row:
+            return {"email": "", "pending": ""}
+        waiting = row["expires"] > clock.time() and row["tries"] < MAX_CODE_TRIES
+        return {"email": row["email"], "pending": row["pending"] if waiting else ""}
+
+    def start_email(self, account_id: int, address: str) -> str:
+        """The code to send there. The address saved before stays until it's typed in."""
+        address, code = clean(address), f"{secrets.randbelow(10 ** 6):06}"
+        with self.db() as db:
+            db.execute("""INSERT INTO emails (account, pending, code, expires) VALUES (?, ?, ?, ?)
+                ON CONFLICT (account) DO UPDATE SET pending = excluded.pending, code = excluded.code, expires = excluded.expires, tries = 0""",
+                       (account_id, address, _hash(code), clock.time() + EMAILED_HOURS * 3600))
+        return code
+
+    def confirm_email(self, account_id: int, code: str) -> None:
+        with self.db() as db:
+            # Counted first, so many guesses at once can't slip past the limit.
+            db.execute("UPDATE emails SET tries = tries + 1 WHERE account = ?", (account_id,))
+            done = db.execute("""UPDATE emails SET email = pending, pending = '', code = '', expires = 0
+                WHERE account = ? AND pending != '' AND code = ? AND expires > ? AND tries <= ?""",
+                              (account_id, _hash("".join(code.split())), clock.time(), MAX_CODE_TRIES)).rowcount
+            if done:  # links sent to an earlier address stop working
+                db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
+        if not done:
+            raise ValueError("That code isn't right, or it's too old." if self.email(account_id)["pending"] else
+                             "That code no longer works. Add the address again to get a new one.")
+
+    def cancel_email(self, account_id: int) -> None:
+        """Forget an address that was never confirmed."""
+        with self.db() as db:
+            db.execute("UPDATE emails SET pending = '', code = '', expires = 0 WHERE account = ?", (account_id,))
+            db.execute("DELETE FROM emails WHERE account = ? AND email = ''", (account_id,))
+
+    def drop_stale_emails(self) -> None:
+        """Forget every address that wasn't confirmed in time."""
+        with self.db() as db:
+            db.execute("UPDATE emails SET pending = '', code = '' WHERE pending != '' AND expires < ?", (clock.time(),))
+            db.execute("DELETE FROM emails WHERE email = '' AND pending = ''")
+
+    def remove_email(self, account_id: int) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM emails WHERE account = ?", (account_id,))
+            db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
+
+    def with_email(self, address: str) -> list[dict]:
+        """Accounts with this confirmed address. A family can share one."""
+        address = address.strip().lower()
+        with self.db() as db:
+            found = db.execute("SELECT account, email FROM emails WHERE email != ''").fetchall()
+        return [a for a in (self.get(r["account"]) for r in found if r["email"].lower() == address) if a]
 
     # Phones and browsers that get alerts. Each has a token, kept in a cookie there.
 
@@ -210,14 +274,14 @@ class Accounts:
 
     # Links that let someone join, or set a new password. Only a hash is kept.
 
-    def make_link(self, account_id: int | None = None) -> str:
+    def make_link(self, account_id: int | None = None, emailed: bool = False) -> str:
         token = secrets.token_urlsafe(24)
-        days = INVITE_DAYS if account_id is None else RESET_DAYS
+        seconds = EMAILED_HOURS * 3600 if emailed else 86400 * (INVITE_DAYS if account_id is None else RESET_DAYS)
         with self.db() as db:
             db.execute("DELETE FROM invites WHERE expires < ?", (clock.time(),))
-            if account_id is not None:
+            if account_id is not None and not emailed:  # anyone can ask for an email, so that leaves other links alone
                 db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
-            db.execute("INSERT INTO invites VALUES (?, ?, ?)", (_hash(token), account_id, clock.time() + days * 86400))
+            db.execute("INSERT INTO invites VALUES (?, ?, ?)", (_hash(token), account_id, clock.time() + seconds))
         return token
 
     def open_invites(self) -> int:
@@ -255,6 +319,7 @@ class Accounts:
                     account_id = found["account"]
                     db.execute("UPDATE accounts SET password = ? WHERE id = ?", (hashed, account_id))
                     db.execute("DELETE FROM phones WHERE account = ?", (account_id,))
+                    db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
         except sqlite3.IntegrityError:
             raise ValueError("That user name is taken.") from None
         return self.get(account_id)
