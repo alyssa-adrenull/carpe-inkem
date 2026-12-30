@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import holidays, palettes, templates
+from . import holidays, palettes, quick, templates
 from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, make_image
@@ -334,7 +334,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     # The calendar
 
     @app.get("/")
-    def index():
+    def index(typed: str = ""):
+        """`typed` is what someone wrote in the quick add box, when it needs another look."""
         s, now = g.store.settings(), today()
         try:
             shown = date.fromisoformat(request.args.get("month", "") + "-01")
@@ -351,11 +352,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         rows = {id(e): row for e, row in found}
         by_day = {d: sort_events(e for e, _ in found if e.on(d) and not e.quiet) for d in days}
         clock_view = templates.View(now, [], clock=int(s["clock"]))
+        # An event that was just typed is shown once, so it can be changed or undone.
+        new = session.pop("added", None)
+        added = next((r for r in g.store.own_rows() if r["id"] == new), None) if new else None
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=clock_view.time,
             needs_timezone=not s["timezone"], links=g.store.links(), repeats=REPEATS, page="calendar",
-            holidays=holidays.COUNTRIES.get(s["holidays"]),
+            holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
+            added=added, added_when=added and quick.describe(added, now, clock_view.time),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
@@ -390,6 +395,36 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "start_time": start and start.strftime("%H:%M"), "end_time": end and end.strftime("%H:%M"),
             "repeat": repeat, "until": until and until.isoformat() if repeat != "none" else None,
         }
+
+    def read_typed() -> tuple[dict, dict | None, str]:
+        """The quick add box as form fields, as an event if it's ready to save, and what's unclear if it isn't."""
+        fields, problem = quick.read(request.form.get("text", ""), datetime.now(zone()).replace(tzinfo=None))
+        try:
+            return fields, None if problem else read_event_form(fields), problem
+        except ValueError as error:
+            return fields, None, str(error)
+
+    @app.post("/quick/read")
+    def quick_read():
+        """What the box understood so far. It's a POST so the words stay out of server logs."""
+        fields, event, problem = read_typed()
+        clock_view = templates.View(today(), [], clock=int(g.store.settings()["clock"]))
+        return {"fields": fields, "problem": problem, "title": fields["title"],
+                "when": quick.describe(event, today(), clock_view.time) if event else ""}
+
+    @app.route("/quick", methods=["GET", "POST"])
+    def quick_add():
+        if request.method == "GET":  # someone came back to the address
+            return redirect(url_for("index"))
+        _, event, _ = read_typed()
+        if not event:  # the box keeps the words, and says what's missing
+            return index(request.form.get("text", "")[:quick.LONGEST])
+        try:
+            session["added"] = g.store.save_event(event)
+        except ValueError as error:
+            flash(str(error))
+            return index(request.form.get("text", "")[:quick.LONGEST])
+        return redirect(url_for("index", month=event["first_day"][:7]))
 
     @app.post("/events")
     @app.post("/events/<int:event_id>")
