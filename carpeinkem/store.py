@@ -209,6 +209,14 @@ class Store:
             if db.execute("SELECT COUNT(*) FROM big_days").fetchone()[0] > MAX_BIG_DAYS:
                 raise ValueError(f"That's the most big days one calendar can hold ({MAX_BIG_DAYS}).")
 
+    def change_big_day(self, big_day_id: int, row: tuple[str, str, int, int, int, int]) -> None:
+        try:
+            with self.db() as db:
+                db.execute("""UPDATE big_days SET kind = ?, name = ?, year = ?, month = ?, day = ?, since = ?
+                    WHERE id = ?""", (*row, big_day_id))
+        except sqlite3.IntegrityError:
+            raise ValueError("That one is already saved.") from None
+
     def delete_big_day(self, big_day_id: int) -> None:
         with self.db() as db:
             db.execute("DELETE FROM big_days WHERE id = ?", (big_day_id,))
