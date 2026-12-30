@@ -18,11 +18,13 @@ from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from . import push
 from .store import Connection, Store
 
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{1,29}")
 MIN_PASSWORD = 10
 INVITE_DAYS, RESET_DAYS = 7, 1
+MAX_PHONES = 10  # per account
 # Checked when there's no such user, so a wrong name takes as long as a wrong password.
 _NOBODY = generate_password_hash(secrets.token_urlsafe())
 
@@ -43,9 +45,15 @@ class Accounts:
                     owner INTEGER NOT NULL DEFAULT 0, screen_key TEXT NOT NULL UNIQUE, joined REAL NOT NULL);
                 CREATE TABLE IF NOT EXISTS invites (
                     token TEXT PRIMARY KEY, account INTEGER REFERENCES accounts(id), expires REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS phones (  -- phones and browsers that get alerts
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, account INTEGER NOT NULL REFERENCES accounts(id),
+                    token TEXT NOT NULL UNIQUE, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+                    site TEXT NOT NULL, name TEXT NOT NULL, added REAL NOT NULL,
+                    checked REAL NOT NULL);  -- alerts due up to then are dealt with
                 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """)
             db.execute("INSERT OR IGNORE INTO meta VALUES ('session_key', ?)", (secrets.token_urlsafe(32),))
+            db.execute("INSERT OR IGNORE INTO meta VALUES ('push_key', ?)", (push.new_key(),))
         self.path.chmod(0o600)
         if not self.all():
             self._first_account(first_name, first_password)
@@ -80,9 +88,16 @@ class Accounts:
                 "INSERT INTO accounts (name, password, owner, screen_key, joined) VALUES (?, ?, ?, ?, ?)",
                 (name, password_hash, owner, key or secrets.token_urlsafe(24), clock.time())).lastrowid
 
-    def session_key(self) -> str:
+    def _meta(self, key: str) -> str:
         with self.db() as db:
-            return db.execute("SELECT value FROM meta WHERE key = 'session_key'").fetchone()[0]
+            return db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()[0]
+
+    def session_key(self) -> str:
+        return self._meta("session_key")
+
+    def push_key(self) -> str:
+        """Private. Phones only accept alerts signed with it, so a new one would turn everyone's off."""
+        return self._meta("push_key")
 
     def all(self) -> list[dict]:
         with self.db() as db:
@@ -127,11 +142,13 @@ class Accounts:
         except sqlite3.IntegrityError:
             raise ValueError("That user name is taken.") from None
 
-    def set_password(self, account_id: int, password: str) -> None:
+    def set_password(self, account_id: int, password: str, keep_phone: str = "") -> None:
+        """Signs out every other device, so alerts stop on those too."""
         self._check(None, password)
         with self.db() as db:
             db.execute("UPDATE accounts SET password = ? WHERE id = ?", (generate_password_hash(password), account_id))
             db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
+            db.execute("DELETE FROM phones WHERE account = ? AND token != ?", (account_id, keep_phone))
 
     def new_screen_key(self, account_id: int) -> None:
         with self.db() as db:
@@ -142,8 +159,35 @@ class Accounts:
             raise ValueError("The owner's account can't be deleted.")
         with self.db() as db:
             db.execute("DELETE FROM invites WHERE account = ?", (account["id"],))
+            db.execute("DELETE FROM phones WHERE account = ?", (account["id"],))
             db.execute("DELETE FROM accounts WHERE id = ? AND owner = 0", (account["id"],))
         shutil.rmtree(self.home(account), ignore_errors=True)
+
+    # Phones and browsers that get alerts. Each has a token, kept in a cookie there.
+
+    def phones(self, account_id: int | None = None) -> list[dict]:
+        with self.db() as db:
+            return [dict(r) for r in db.execute(
+                "SELECT * FROM phones WHERE ? IS NULL OR account = ? ORDER BY id", (account_id, account_id))]
+
+    def add_phone(self, account_id: int, token: str, endpoint: str, p256dh: str, auth: str, site: str, name: str) -> None:
+        """Replaces what was saved for the same device, whoever was signed in on it then."""
+        push.check(endpoint, p256dh, auth)
+        now = clock.time()
+        with self.db() as db:
+            db.execute("DELETE FROM phones WHERE token = ? OR endpoint = ?", (token, endpoint))
+            if db.execute("SELECT COUNT(*) FROM phones WHERE account = ?", (account_id,)).fetchone()[0] >= MAX_PHONES:
+                raise ValueError(f"Alerts can go to up to {MAX_PHONES} devices. Turn one off first.")
+            db.execute("""INSERT INTO phones (account, token, endpoint, p256dh, auth, site, name, added, checked)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", (account_id, token, endpoint, p256dh, auth, site, name, now, now))
+
+    def remove_phone(self, account_id: int, phone_id: int) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM phones WHERE account = ? AND id = ?", (account_id, phone_id))
+
+    def checked(self, phone_id: int, when: float) -> None:
+        with self.db() as db:
+            db.execute("UPDATE phones SET checked = ? WHERE id = ?", (when, phone_id))
 
     # Links that let someone join, or set a new password. Only a hash is kept.
 
@@ -191,6 +235,7 @@ class Accounts:
                 else:
                     account_id = found["account"]
                     db.execute("UPDATE accounts SET password = ? WHERE id = ?", (hashed, account_id))
+                    db.execute("DELETE FROM phones WHERE account = ?", (account_id,))
         except sqlite3.IntegrityError:
             raise ValueError("That user name is taken.") from None
         return self.get(account_id)

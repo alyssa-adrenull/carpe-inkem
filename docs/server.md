@@ -46,6 +46,12 @@ open sign-up. If they forget their password, make them a new password link on th
 
 You're keeping other people's private data at that point, so keep the server updated and backed up.
 
+## Phone alerts
+
+Nothing to set up. The server has to be able to reach the internet on port 443, which it already does for linked
+calendars. The key it signs alerts with is in `accounts.db`, so if you restore a backup, phones keep working. If that
+file is lost, everyone has to turn alerts on again.
+
 ## Later
 
 - **Update:** `git pull`, then run step 4 again. Everyone's events, settings and passwords stay.

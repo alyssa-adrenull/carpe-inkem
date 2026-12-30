@@ -10,6 +10,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
+- **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
@@ -42,6 +43,17 @@ They come from the [holidays](https://github.com/vacanza/holidays) library and a
 your machine, so nothing is looked up online. The US list is the federal holidays plus a few
 others, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
 not ones for a single state or region. Dates set by the moon can be estimates.
+
+## Alerts
+
+Open Reminders, then Alerts, on each phone or computer that should get them. An iPhone or iPad needs iOS 16.4 or
+newer, and the site on its Home Screen first; the page shows how. The site needs an `https://` address, as set up
+by the server steps.
+
+Alerts use Web Push, so they pass through the browser maker's service, such as Apple's or Google's. There's nothing
+to sign up for. The server makes its own signing key the first time it starts and keeps it with the accounts. Each
+alert is encrypted for the phone it goes to and always the same size, so those services can't read it. By default the
+alert only says the time, since a locked phone can be seen by others. Each person can choose to show everything.
 
 ## The screen
 
