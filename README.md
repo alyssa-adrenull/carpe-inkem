@@ -7,6 +7,8 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
+- **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
+- **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
@@ -30,6 +32,13 @@ Open http://127.0.0.1:8080 and sign in with that password. It's for the first ac
 Needs Python 3.11 or newer. Other settings: `CARPEINKEM_DATA` (where data is saved, `data` by
 default), `CARPEINKEM_HOST` (use `0.0.0.0` to reach it from other devices at home) and
 `CARPEINKEM_PORT`. For a server on the internet, follow [docs/server.md](docs/server.md).
+
+## Holidays
+
+They come from the [holidays](https://github.com/vacanza/holidays) library and are worked out on
+your machine, so nothing is looked up online. The US list is the federal holidays plus a few
+others, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
+not ones for a single state or region. Dates set by the moon can be estimates.
 
 ## The screen
 

@@ -35,7 +35,8 @@ It makes a password for the site and prints it at the end.
 
 ## 5. Set up the calendar
 
-Open your site, sign in and go to **Screen**. Link your calendars and pick a template.
+Open your site, sign in and go to **Screen**. Link your calendars, pick a template, and
+choose the country for holidays (it starts as the United States).
 
 ## Other people
 

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Big days{% endblock %}
+{% block style %}
+.new { display: grid; gap: 10px; max-width: 820px; margin-top: 18px; } .new button { justify-self: start; margin-top: 6px; }
+.big { display: grid; grid-template-columns: 170px minmax(0, 1fr) 140px 70px 84px; gap: 10px; }
+.big input, .big select { margin: 0 !important; }
+.list { list-style: none; padding: 0; max-width: 820px; }
+.list li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 4px 0; }
+.list span { width: 150px; flex: none; color: var(--quiet); } .list b { overflow-wrap: anywhere; } .list form { margin-left: auto; }
+main { padding-bottom: 60px; }
+@media (max-width: 720px) {
+  .big { grid-template-columns: minmax(0, 1fr) 64px 80px; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .big [name=kind] { grid-column: 1; } .big [name=name] { grid-column: 1 / -1; } .list span { width: 112px; }
+}
+{% endblock %}
+{% block body %}
+<h1>Big days</h1>
+<p class="note">Birthdays, anniversaries, weddings and anything else worth a spot on the wall. Fill in as many as you like and save them together. Birthdays and anniversaries come back every year.</p>
+<form method="post" class="new">
+  {% for kind, name, month, day, year in typed %}
+  <div class="big">
+    <select name="kind" aria-label="Kind">{% for k, label in [('birthday', 'Birthday'), ('anniversary', 'Anniversary'), ('wedding', 'Wedding'), ('yearly', 'Other, every year'), ('once', 'Other, once')] %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <input name="name" value="{{ name }}" maxlength="100" placeholder="Name" aria-label="Name" autocomplete="off">
+    <select name="month" aria-label="Month"><option value="">Month</option>{% for m in months[1:] %}<option value="{{ loop.index }}" {% if month == loop.index|string %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+    <input name="day" value="{{ day }}" inputmode="numeric" maxlength="2" placeholder="Day" aria-label="Day" autocomplete="off">
+    <input name="year" value="{{ year }}" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Year" autocomplete="off">
+  </div>
+  {% endfor %}
+  <button class="main">Save</button>
+</form>
+{% if saved %}
+<h2>Saved</h2>
+<ul class="list">
+  {% for b in saved %}
+  <li><span>{{ months[b.month] }} {{ b.day }}{% if b.year %}, {{ b.year }}{% endif %}</span> <b>{{ b.title }}</b>
+    <form method="post" action="{{ url_for('delete_big_day', big_day_id=b.id) }}"><button class="plain" aria-label="Remove {{ b.title }}">Remove</button></form></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<script>
+// Only days that happen once need a year. Hidden boxes are still sent, so the rows stay lined up.
+const once = {{ once|tojson }}, names = { birthday: 'Sam', anniversary: 'Sam & Jo', wedding: 'Sam & Jo', yearly: 'What is it?', once: 'What is it?' };
+document.querySelectorAll('.big').forEach(row => {
+  const box = name => row.querySelector(`[name=${name}]`), kind = box('kind');
+  const sync = () => {
+    box('year').style.visibility = once.includes(kind.value) ? '' : 'hidden';
+    box('name').placeholder = names[kind.value];
+  };
+  kind.onchange = sync; sync();
+});
+</script>
+{% endblock %}

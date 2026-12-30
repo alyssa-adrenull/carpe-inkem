@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from PIL import Image
 
-from carpeinkem import sources, store as store_module, templates
+from carpeinkem import holidays, sources, store as store_module, templates
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import PALETTES
@@ -205,6 +205,64 @@ def test_failed_link_keeps_last_copy_and_hides_the_address(app, client, monkeypa
     assert b"Couldn&#39;t update" in page or b"Couldn't update" in page
     assert b"secret123" not in page
     assert b"Late call" in client.get("/?month=2026-12").data
+
+
+def test_holidays_are_there_until_turned_off(app, client):
+    assert "Thanksgiving Day" in client.get("/?month=2027-11").text
+    names = {e.title: e.first_day for e in app.store.holiday_events(date(2027, 1, 1), date(2028, 1, 1))}
+    assert names["Easter Sunday"] == date(2027, 3, 28) and names["Independence Day"] == date(2027, 7, 4)
+    assert "Presidents' Day" in names and not any("observed" in n or n == "Groundhog Day" for n in names)
+    # Only the dates asked for, also across a new year.
+    titles = [e.title for e in app.store.holiday_events(date(2026, 12, 31), date(2027, 1, 2))]
+    assert titles == ["New Year's Eve", "New Year's Day"]
+    sam, *_ = join(app, client, "sam")
+    client.post("/settings", data={"holidays": "CA"})
+    assert "Canada Day" in client.get("/?month=2027-07").text and "Canada Day" not in sam.get("/?month=2027-07").text
+    client.post("/settings", data={"holidays": "XX"})
+    client.post("/settings", data={"clock": "24"})  # saving something else leaves them alone
+    assert app.store.settings()["holidays"] == "CA"
+    client.post("/settings", data={"holidays": ""})
+    assert "Canada Day" not in client.get("/?month=2027-07").text
+
+
+def test_every_country_works():
+    for country in holidays.COUNTRIES:
+        for year in (1970, 2027, 2100):
+            holidays.between(country, date(year, 1, 1), date(year, 12, 31))
+
+
+def test_big_days(app, client):
+    def add(*rows, c=client):
+        keys = ("kind", "name", "month", "day", "year")
+        return c.post("/big-days", data={k: [r[i] for r in rows] for i, k in enumerate(keys)})
+
+    blank = ("birthday", "", "", "", "")
+    assert add(("birthday", "<i>Sam</i>", "3", "5", ""), blank, ("anniversary", "Kim & Jo", "2", "29", ""),
+               ("wedding", "Lee", "6", "12", "2027"), ("once", "Graduation", "5", "20", "2027"),
+               ("yearly", "Moving day", "8", "1", ""), blank).status_code == 302
+    add(("wedding", "Lee", "6", "12", "2027"))
+    assert len(app.store.big_days()) == 5  # the same one isn't saved twice
+    assert "&lt;i&gt;Sam&lt;/i&gt;&#39;s birthday" in client.get("/?month=2027-03").text
+    found = sorted((e.first_day, e.title) for e in app.store.big_day_events(date(2027, 1, 1), date(2029, 1, 1)))
+    assert found == [
+        (date(2027, 2, 28), "Kim & Jo's anniversary"), (date(2027, 3, 5), "<i>Sam</i>'s birthday"),
+        (date(2027, 5, 20), "Graduation"), (date(2027, 6, 12), "Lee's wedding"), (date(2027, 8, 1), "Moving day"),
+        (date(2028, 2, 29), "Kim & Jo's anniversary"), (date(2028, 3, 5), "<i>Sam</i>'s birthday"),
+        (date(2028, 8, 1), "Moving day")]
+    # One mistake saves nothing, and keeps what was typed.
+    page = add(("birthday", "Alex", "4", "1", ""), ("birthday", "Max", "2", "30", "")).text
+    assert "Check the date for Max" in page and 'value="Alex"' in page
+    assert "Add the year for Max" in add(("wedding", "Max", "2", "3", "")).text
+    assert "needs a name" in add(("birthday", "", "4", "1", "")).text
+    assert "Use a year from" in add(("once", "Max", "4", "1", "20")).text
+    assert "Pick what kind" in add(("x", "Max", "4", "1", "")).text
+    assert len(app.store.big_days()) == 5
+    sam, store, *_ = join(app, client, "sam")
+    first = app.store.big_days()[0]["id"]
+    sam.post(f"/big-days/{first}/delete")
+    assert len(app.store.big_days()) == 5 and not store.big_days()
+    client.post(f"/big-days/{first}/delete")
+    assert len(app.store.big_days()) == 4
 
 
 def test_own_template_appears(app, client, tmp_path):

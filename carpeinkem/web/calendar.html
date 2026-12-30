@@ -14,8 +14,8 @@
 .now .num { background: var(--today); color: #fff; }
 .event { all: unset; box-sizing: border-box; display: block; width: 100%; font-size: 13px; line-height: 1.3; padding: 3px 4px 3px 7px; margin-top: 3px;
   border-left: 4px solid var(--c); overflow-wrap: anywhere; }
-button.event { cursor: pointer; border-radius: 0 4px 4px 0; } button.event:hover { background: var(--soft); }
-button.event:focus-visible { outline: 3px solid var(--c0); }
+button.event, a.event { cursor: pointer; border-radius: 0 4px 4px 0; } button.event:hover, a.event:hover { background: var(--soft); }
+button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--c0); }
 .event b { font-weight: 600; }
 .long { display: none; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
@@ -35,7 +35,7 @@ dialog form { display: grid; gap: 14px; }
   .num { grid-row: 1 / 40; align-self: start; padding: 7px; }
   .long { display: block; font-weight: 400; font-size: 13px; line-height: 1.2; }
   .bar { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; }
-  .bar h1 { width: 100%; } .bar .main { margin-left: auto; }
+  .bar h1 { width: 100%; } .bar .big, .bar .main { flex: 1 1 40%; justify-content: center; }
   .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
 }
 {% endblock %}
@@ -45,6 +45,7 @@ dialog form { display: grid; gap: 14px; }
   <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month">←</a>
   <a class="button" href="{{ url_for('index') }}">Today</a>
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month">→</a>
+  <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
   <button class="main" id="add">Add event</button>
 </div>
 <div class="grid">
@@ -54,13 +55,15 @@ dialog form { display: grid; gap: 14px; }
     <button class="num" data-day="{{ d }}" aria-label="Add an event on {{ d.strftime('%B') }} {{ d.day }}"><span class="long">{{ d.strftime('%a') }}</span> {{ d.day }}</button>
     {% for e in by_day[d] %}
     {% set row = rows[key(e)] %}
-    {% if row %}
+    {% if row and row.big_day %}
+    <a class="event" style="--c:var(--c0)" href="{{ url_for('big_days') }}">
+    {% elif row %}
     <button class="event" style="--c:var(--c0)" data-event="{{ row|tojson|forceescape }}">
     {% else %}
     <div class="event" style="--c:var(--c{{ e.calendar % 4 }})">
     {% endif %}
       {% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
-    {% if row %}</button>{% else %}</div>{% endif %}
+    {% if row and row.big_day %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
     {% endfor %}
   </div>
   {% endfor %}
@@ -68,6 +71,7 @@ dialog form { display: grid; gap: 14px; }
 <ul class="key">
   <li style="--c:var(--c0)">This calendar</li>
   {% for l in links %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
+  {% if holidays %}<li style="--c:var(--c3)">Holidays ({{ holidays }})</li>{% endif %}
 </ul>
 {% if beyond and links %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 
