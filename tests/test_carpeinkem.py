@@ -265,6 +265,42 @@ def test_big_days(app, client):
     assert len(app.store.big_days()) == 4
 
 
+def test_ages(app, client):
+    def add(kind, name, month, day, year):
+        return client.post("/big-days", data={"kind": kind, "name": name, "month": month, "day": day, "year": year})
+
+    def titles(year):
+        return [e.title for e in app.store.big_day_events(date(year, 1, 1), date(year + 1, 1, 1))]
+
+    add("birthday", "Sam", "3", "5", "")
+    assert titles(2027) == ["Sam's birthday"]
+    add("birthday", "Sam", "3", "5", "1997")  # fills in the year of the saved one
+    assert titles(2027) == ["Sam turns 30"] and titles(1997) == ["Sam's birthday"] and titles(1996) == []
+    add("birthday", "Sam", "3", "5", "")  # and leaving it out later doesn't lose it
+    assert titles(2028) == ["Sam turns 31"]
+    add("anniversary", "Kim & Jo", "2", "29", "2004")
+    assert [titles(y)[0] for y in (2015, 2025, 2026, 2027)] == [
+        f"Kim & Jo's {n} anniversary" for n in ("11th", "21st", "22nd", "23rd")]
+    assert "Check the date for Leap" in add("birthday", "Leap", "2", "29", "1999").text
+    for year in ("1899", str(today().year + 1)):
+        assert "use the year it started" in add("birthday", "Max", "3", "5", year).text
+    assert len(app.store.big_days()) == 2
+
+
+def test_big_days_saved_before_ages_are_kept(tmp_path):
+    with sqlite3.connect(tmp_path / "carpeinkem.db") as db:
+        db.executescript("""
+            CREATE TABLE big_days (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL,
+                year INTEGER NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL, UNIQUE (kind, name, year, month, day));
+            INSERT INTO big_days (kind, name, year, month, day) VALUES ('birthday', 'Sam', 0, 3, 5);
+        """)
+    for _ in range(2):
+        store = store_module.Store(tmp_path)
+        assert [e.title for e in store.big_day_events(date(2027, 1, 1), date(2028, 1, 1))] == ["Sam's birthday"]
+    store.add_big_days([("birthday", "Sam", 0, 3, 5, 1997)])
+    assert [e.title for e in store.big_day_events(date(2027, 1, 1), date(2028, 1, 1))] == ["Sam turns 30"]
+
+
 def test_reminders(app, client):
     def add(path="/reminders", c=client, **kw):
         return c.post(path, data={"reminder": "meeting", "title": "", "first_day": "2027-05-12", "times": [],

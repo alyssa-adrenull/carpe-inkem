@@ -66,6 +66,16 @@ def occurrences(first: date, repeat: str, start: date, end: date, until: date | 
         n += 1
 
 
+def counted(big_day: dict, years: int) -> str:
+    """The title in a year when we know how many years it has been."""
+    if years < 1:
+        return big_day["title"]
+    if big_day["kind"] == "birthday":
+        return f"{big_day['name']} turns {years}"
+    ending = "th" if years % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(years % 10, "th")
+    return f"{big_day['name']}'s {years}{ending} anniversary"
+
+
 class Store:
     def __init__(self, folder: Path):
         self.folder = folder
@@ -80,9 +90,10 @@ class Store:
                 CREATE TABLE IF NOT EXISTS links (
                     id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
                     events TEXT, fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
-                CREATE TABLE IF NOT EXISTS big_days (  -- year is 0 for every year
+                CREATE TABLE IF NOT EXISTS big_days (  -- year is 0 for every year, since is the first year or 0
                     id INTEGER PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL,
                     year INTEGER NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL,
+                    since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """)
@@ -90,14 +101,16 @@ class Store:
         self._upgrade()
 
     def _upgrade(self) -> None:
-        with self.db() as db:
-            def missing():
-                return "reminder" not in {r["name"] for r in db.execute("PRAGMA table_info(events)")}
+        for table, column, kind in (("events", "reminder", "TEXT NOT NULL DEFAULT ''"),
+                                    ("big_days", "since", "INTEGER NOT NULL DEFAULT 0")):
+            with self.db() as db:
+                def missing():
+                    return column not in {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}
 
-            if missing():
-                db.execute("BEGIN IMMEDIATE")  # two requests can get here at once
                 if missing():
-                    db.execute("ALTER TABLE events ADD COLUMN reminder TEXT NOT NULL DEFAULT ''")
+                    db.execute("BEGIN IMMEDIATE")  # two requests can get here at once
+                    if missing():
+                        db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
         # The first version kept each linked calendar's file instead of its events.
         with self.db() as db:
             columns = {r["name"] for r in db.execute("PRAGMA table_info(links)")}
@@ -175,10 +188,13 @@ class Store:
             rows = [dict(r) for r in db.execute("SELECT * FROM big_days ORDER BY year, month, day, name")]
         return [r | {"title": BIG_DAYS[r["kind"]][0].format(r["name"])} for r in rows]
 
-    def add_big_days(self, rows: list[tuple[str, str, int, int, int]]) -> None:
-        """Kind, name, year (0 for every year), month and day of each. Repeats of a saved one are skipped."""
+    def add_big_days(self, rows: list[tuple[str, str, int, int, int, int]]) -> None:
+        """Kind, name, year (0 for every year), month, day and first year (0 if unknown) of each.
+
+        One that's already saved isn't added twice, but gets the first year if there is one."""
         with self.db() as db:
-            db.executemany("INSERT OR IGNORE INTO big_days (kind, name, year, month, day) VALUES (?, ?, ?, ?, ?)", rows)
+            db.executemany("""INSERT INTO big_days (kind, name, year, month, day, since) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO UPDATE SET since = excluded.since WHERE excluded.since""", rows)
             if db.execute("SELECT COUNT(*) FROM big_days").fetchone()[0] > MAX_BIG_DAYS:
                 raise ValueError(f"That's the most big days one calendar can hold ({MAX_BIG_DAYS}).")
 
@@ -190,10 +206,11 @@ class Store:
         events = []
         for b in self.big_days():
             # Counted from a leap year, so February 29 is kept, and shown on the 28th in other years.
-            first = date(b["year"] or 1904, b["month"], b["day"])
+            first = date(b["year"] or b["since"] or 1904, b["month"], b["day"])
             for day in occurrences(first, "none" if b["year"] else "yearly", start, end):
                 midnight = datetime.combine(day, time())
-                events.append(Event(b["title"], midnight, midnight + timedelta(1), True))
+                title = counted(b, day.year - b["since"]) if b["since"] else b["title"]
+                events.append(Event(title, midnight, midnight + timedelta(1), True))
         return events
 
     def holiday_events(self, start: date, end: date) -> list[Event]:
