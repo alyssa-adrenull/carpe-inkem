@@ -1,6 +1,6 @@
 # Carpe Inkem
 
-A calendar for an e-ink screen on your wall. Add events from your phone or laptop, or link
+A calendar for a screen on your wall: e-ink, or a tablet, monitor or TV. Add events from your phone or laptop, or link
 your Google, Apple or Outlook calendar, and the screen shows them.
 
 ![The month, today beside it, and this week along the bottom](docs/screen-gray.png)
@@ -10,6 +10,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
+- **Tablets, monitors and TVs** too, with a full-screen page that updates itself.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
 Early days: the site and pictures work, but the code that runs on the screen itself isn't
@@ -37,6 +38,15 @@ The display downloads `/screen.png` with its key, in the `X-Screen-Key` header o
 It should send the last `ETag` back as `If-None-Match`. A `304` answer means nothing
 changed, so it can go back to sleep without redrawing. Add `turn=90` (or 180, 270) if the
 panel is mounted on its side.
+
+### Tablets, monitors and TVs
+
+On the Screen page, pick "Tablet, monitor or TV" and open the address it shows on that device.
+The page fits any shape of screen, checks for changes every minute, and can dim at night. Over HTTPS
+it also asks the device to stay awake. If yours still goes to sleep, change that in the device's settings.
+
+The key is after the `#` in the address, so it stays out of server logs. The page downloads `/display.png`
+with the key in `X-Screen-Key`, and its size as `w`, `h` and `ratio` (pixels per unit of size).
 
 ## Your own template
 

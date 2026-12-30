@@ -393,3 +393,70 @@ def test_first_version_data_carries_over(tmp_path):
         assert app.accounts.store(account).settings()["template"] == "month"
         assert app.test_client().get("/screen.png?key=oldkey").status_code == 200
     assert (tmp_path / "before-accounts.db").exists() and not (tmp_path / "carpeinkem.db").exists()
+
+
+def live(app, etag=None, key=None, **size):
+    headers = {"X-Screen-Key": key or app.accounts.all()[0]["screen_key"]} | ({"If-None-Match": etag} if etag else {})
+    return app.test_client().get("/display.png", query_string={"w": 1280, "h": 800, "ratio": 1} | size, headers=headers)
+
+
+def test_live_display_changes_only_with_the_calendar(app, client, monkeypatch):
+    first = live(app)
+    image = Image.open(io.BytesIO(first.data))
+    assert first.status_code == 200 and image.size == (1280, 800)
+    assert len(image.convert("RGB").getcolors(1 << 24)) > 16  # smooth edges in full color
+    with monkeypatch.context() as m:
+        m.setattr("carpeinkem.server.make_image", lambda *_: pytest.fail("drew a picture nobody needed"))
+        same = live(app, first.headers["ETag"])
+        assert same.status_code == 304 and not same.data and same.headers["X-Dim"] == "0"
+    client.post("/events", data=event())
+    changed = live(app, first.headers["ETag"])
+    assert changed.status_code == 200 and changed.data != first.data
+
+
+def test_live_display_needs_its_key_and_a_sensible_size(app, client):
+    page = app.test_client().get("/display")
+    key = app.accounts.all()[0]["screen_key"]
+    assert page.status_code == 200 and key not in page.text
+    assert client.get("/display.png?w=1280&h=800").status_code == 403  # signed in, but no key
+    assert app.test_client().get(f"/display.png?w=1280&h=800&key={key}").status_code == 403
+    assert live(app, key="wrong").status_code == 403
+    for bad in ({"w": 0}, {"w": "x"}, {"h": -5}, {"ratio": "nan"}, {"ratio": "inf"}, {"ratio": 8}, {"w": 99999, "ratio": .1}):
+        assert live(app, **bad).status_code == 400, bad
+    client.post("/screen-key")
+    assert live(app, key=key).status_code == 403
+
+
+@pytest.mark.parametrize("name", list(templates.available()))
+def test_templates_fit_live_displays(app, client, name):
+    client.post("/settings", data={"live_template": name, "live_text": "largest"})
+    for w, h, ratio in ((1920, 1080, 1), (1080, 1920, 1), (1920, 1080, 2), (1280, 800, 1), (768, 1024, 2), (390, 844, 3), (360, 240, 1), (2560, 600, 1)):
+        r = live(app, w=w, h=h, ratio=ratio)
+        assert r.status_code == 200 and Image.open(io.BytesIO(r.data)).size == (w * ratio, h * ratio)
+
+
+def test_choosing_a_live_display_leaves_eink_alone(app, client):
+    url = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+    before = app.test_client().get(url)
+    assert "Text size" not in client.get("/screen").text
+    client.post("/settings", data={"display": "live"})
+    client.post("/settings", data={"live_template": "week", "live_text": "large", "live_dim": "1"})
+    page = client.get("/screen").text
+    assert "Text size" in page and "/display#" in page
+    assert Image.open(io.BytesIO(client.get("/preview/week.png").data)).size == (1280, 720)
+    after = app.test_client().get(url, headers={"If-None-Match": before.headers["ETag"]})
+    assert after.status_code == 304
+    client.post("/settings", data={"display": "nonsense", "live_text": "huge"})
+    s = app.store.settings()
+    assert (s["display"], s["live_text"], s["template"]) == ("live", "large", "desk")
+
+
+def test_live_display_dims_at_night(app, client):
+    # Pick zones where it's the middle of the night and of the day right now.
+    now = datetime.now(ZoneInfo("UTC")).hour
+    zones = {(now + n) % 24: f"Etc/GMT{-n:+d}" for n in range(-12, 13)}
+    for hour, dim in ((3, "1"), (13, "0")):
+        client.post("/settings", data={"live_dim": "1", "timezone": zones[hour]})
+        assert live(app).headers["X-Dim"] == dim
+    client.post("/settings", data={"live_dim": "0", "timezone": zones[3]})
+    assert live(app).headers["X-Dim"] == "0"

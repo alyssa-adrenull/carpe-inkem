@@ -18,6 +18,8 @@ from .feed import expand_safely, to_events
 from .sources import download
 
 DEFAULTS = {
+    # The "live" settings are for tablets, monitors and TVs, and the rest of the screen ones for e-ink.
+    "display": "eink", "live_template": "desk", "live_text": "normal", "live_dim": False,
     "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
     "width": 1872, "height": 1404, "palette": "gray16",
 }

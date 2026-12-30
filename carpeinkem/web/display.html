@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Carpe Inkem</title>
+<style>
+@font-face { font-family: Inter; font-weight: 600; src: url(/font/Inter-SemiBold.otf); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color: #111; font: 600 16px/1.4 Inter, system-ui, sans-serif; }
+#picture { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+#night { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 2s; }
+.dim #night { opacity: .75; }
+#message { position: fixed; left: 0; right: 0; bottom: 0; text-align: center; }
+#message span { display: inline-block; margin: 16px; padding: 8px 14px; border-radius: 6px; background: #111; color: #fff; }
+#message.alone { top: 45%; }
+#full { position: fixed; right: 16px; bottom: 16px; min-height: 44px; padding: 8px 16px; font: inherit; border: 0; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
+.idle #full { opacity: 0; pointer-events: none; } .idle { cursor: none; }
+#full:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<img id="picture" alt="Your calendar" hidden>
+<div id="night"></div>
+<div id="message" class="alone" role="status"><span>Loading the calendar…</span></div>
+<button id="full" hidden>Full screen</button>
+<script>
+// Kept to older JavaScript, because TV browsers are often years behind.
+(function () {
+  var EVERY = 60 * 1000, LONGEST = 3840, SMALLEST = 240;
+  var picture = document.getElementById("picture"), message = document.getElementById("message"), full = document.getElementById("full");
+  var tag = null, tagSize = null, shownUrl = null, good = 0, busy = false, again = false;
+
+  function say(text) {
+    message.hidden = !text;
+    message.className = picture.hidden ? "alone" : "";
+    message.firstChild.textContent = text || "";
+  }
+
+  function size() {
+    var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    var ratio = Math.min(window.devicePixelRatio || 1, LONGEST / Math.max(w, h));
+    ratio = Math.max(ratio, SMALLEST / Math.min(w, h));
+    return "w=" + w + "&h=" + h + "&ratio=" + ratio.toFixed(4);
+  }
+
+  function failed() {
+    if (picture.hidden) say("Can't reach the calendar. Trying again every minute.");
+    else if (Date.now() - good > 10 * EVERY) say("Can't update. Showing the calendar from " + new Date(good).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + ".");
+  }
+
+  function update() {
+    if (busy) { again = true; return; }
+    var key = decodeURIComponent(location.hash.slice(1)), wanted = size();
+    if (!/^[\x21-\x7e]+$/.test(key)) { say("This address is incomplete. Copy all of it from the Screen page."); return; }
+    busy = true;
+    var headers = { "X-Screen-Key": key }, stop = window.AbortController ? new AbortController() : null;
+    if (tag && tagSize === wanted) headers["If-None-Match"] = tag;
+    var timer = setTimeout(function () { if (stop) stop.abort(); }, 50 * 1000);
+    fetch("/display.png?" + wanted, { headers: headers, cache: "no-store", credentials: "omit", signal: stop ? stop.signal : undefined })
+      .then(function (answer) {
+        if (answer.status === 403) {
+          tag = null;
+          picture.hidden = true;  // the owner made a new address, so stop showing the calendar
+          picture.removeAttribute("src");
+          say("This address no longer works. Get the new one from the Screen page.");
+          return;
+        }
+        if (answer.status !== 200 && answer.status !== 304) throw new Error(answer.status);
+        document.body.classList.toggle("dim", answer.headers.get("X-Dim") === "1");
+        if (answer.status === 304) { good = Date.now(); say(""); return; }
+        return answer.blob().then(function (blob) {
+          var old = shownUrl;
+          shownUrl = URL.createObjectURL(blob);
+          picture.src = shownUrl;
+          picture.hidden = false;
+          if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 5000);
+          tag = answer.headers.get("ETag");
+          tagSize = wanted;
+          good = Date.now();
+          say("");
+        });
+      })
+      .catch(failed)
+      .then(function () {
+        clearTimeout(timer);
+        busy = false;
+        if (again) { again = false; update(); }
+      });
+  }
+
+  // Keep the display awake, where the browser allows it.
+  var lock = null;
+  function stayAwake() {
+    if (!navigator.wakeLock || document.visibilityState !== "visible" || (lock && !lock.released)) return;
+    navigator.wakeLock.request("screen").then(function (l) { lock = l; }, function () {});
+  }
+
+  // Move the picture a hair now and then, so nothing burns in on an OLED screen.
+  var step = 0;
+  setInterval(function () {
+    step = (step + 1) % 4;
+    picture.style.transform = "translate(" + [0, 3, 3, 0][step] + "px," + [0, 0, 3, 3][step] + "px)";
+  }, 5 * EVERY);
+
+  var idle, resized;
+  function awake() {
+    document.body.classList.remove("idle");
+    clearTimeout(idle);
+    idle = setTimeout(function () { document.body.classList.add("idle"); full.blur(); }, 5000);
+  }
+  function fullChanged() { full.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; }
+  if (document.documentElement.requestFullscreen) {
+    full.hidden = false;
+    full.onclick = function () {
+      var done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (done) done.catch(function () {});
+      stayAwake();
+    };
+    document.addEventListener("fullscreenchange", fullChanged);
+  }
+  ["mousemove", "touchstart", "keydown", "focusin"].forEach(function (name) { document.addEventListener(name, awake); });
+  document.addEventListener("click", stayAwake);
+  document.addEventListener("visibilitychange", function () { stayAwake(); if (document.visibilityState === "visible") update(); });
+  window.addEventListener("online", update);
+  window.addEventListener("hashchange", function () { tag = null; update(); });
+  window.addEventListener("resize", function () { clearTimeout(resized); resized = setTimeout(update, 400); });
+  setInterval(update, EVERY);
+  awake();
+  stayAwake();
+  update();
+})();
+</script>
+</body>
+</html>
