@@ -44,6 +44,16 @@ document.getElementById('copy').onclick = async e => {
   </li>
   {% endfor %}
 </ul>
+{% macro when(t) %}{% set d = joined(t) %}{{ d.strftime('%b') }} {{ d.day }}, {{ d.year }} at {{ clock(d.time()) }}{% endmacro %}
+<h2 id="backups">Backups</h2>
+{% if not backups %}
+<p class="note">These are off. If this server broke, everyone's calendars would be lost. The <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/docs/server.md#backups">server guide</a> shows how to turn on daily backups.</p>
+{% else %}
+<p>{% if backups.worked %}Last backup: <b>{{ when(backups.worked) }}</b>{% else %}No backup has worked yet.{% endif %}</p>
+{% if backups.error %}<p class="flash">The last try, {{ when(backups.tried) }}, failed while {{ backups.error }}. It tries again every night. To see why, run <code>sudo journalctl -u carpeinkem-backup -n 30</code> on the server.</p>
+{% elif backups_stopped %}<p class="flash">Nothing has run since then. To try one now, run <code>sudo carpeinkem-backup now</code> on the server.</p>{% endif %}
+<p class="note">{% if backups.tested %}A test restore worked on {{ when(backups.tested) }}. {% endif %}Backups run every night and are kept for 30 days.</p>
+{% endif %}
 <h2 id="about">Who runs this site</h2>
 <p class="note">This shows on the <a href="{{ url_for('terms') }}">terms</a> and <a href="{{ url_for('privacy') }}">privacy</a> pages, which anyone can open without signing in. Read both, so you know what they say in your name.</p>
 <form method="post" action="{{ url_for('save_about') }}" class="stack">

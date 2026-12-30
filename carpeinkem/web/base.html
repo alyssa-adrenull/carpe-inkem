@@ -34,7 +34,7 @@ button:hover, .button:hover { background: var(--soft); } button.main:hover { bac
 label { display: block; font-weight: 600; font-size: 14px; }
 input:not([type=checkbox], [type=radio]), select { font: inherit; display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; padding: 8px 10px;
   border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
-.note a { color: inherit; }
+.note a, .flash a { color: inherit; }
 .note { color: var(--quiet); font-size: 14px; max-width: 65ch; }
 .flash { border-left: 4px solid var(--highlight); background: var(--soft); padding: 10px 14px; margin: 0 0 16px; }
 footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
@@ -57,6 +57,7 @@ footer a { color: var(--quiet); padding: 10px 0; }
 </header>
 {% endif %}
 <main>
+{% if page and backups_stopped %}<p class="flash" role="alert">Backups have stopped working. <a href="{{ url_for('people_page') }}#backups">See when the last one worked</a></p>{% endif %}
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>

@@ -3,7 +3,8 @@
 #
 #   sudo ./deploy/install.sh calendar.example.com
 #
-# It adds a user, a service, /opt/carpeinkem, /etc/carpeinkem.env and /var/lib/carpeinkem.
+# It adds a user, a service, /opt/carpeinkem, /etc/carpeinkem.env and /var/lib/carpeinkem, and the
+# carpeinkem-backup command, which does nothing until you set it up.
 # If another web server is already running, it leaves it alone and prints the
 # few lines to add to it. Run it again after an update; everyone's data and passwords stay.
 set -euo pipefail
@@ -63,6 +64,14 @@ ENV
 fi
 
 install -m 644 "$here/deploy/carpeinkem.service" /etc/systemd/system/carpeinkem.service
+# Backups stay off until someone runs: sudo carpeinkem-backup setup
+install -m 644 "$here/deploy/carpeinkem-backup.service" "$here/deploy/carpeinkem-backup.timer" /etc/systemd/system/
+install -d -m 755 /var/lib/carpeinkem-backup
+cat > /usr/local/bin/carpeinkem-backup <<'RUN'
+#!/bin/sh
+cd /opt/carpeinkem/app && exec /opt/carpeinkem/venv/bin/python -m carpeinkem.backup "$@"
+RUN
+chmod 755 /usr/local/bin/carpeinkem-backup
 systemctl daemon-reload
 systemctl enable -q carpeinkem
 systemctl restart carpeinkem

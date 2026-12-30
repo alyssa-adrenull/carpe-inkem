@@ -33,6 +33,10 @@
   <li><b>Alerts:</b> these pass through the company behind your browser, such as Apple, Google, Mozilla or Microsoft. Turning alerts on makes your browser register with that company, which can then tell which device gets an alert, when, and from which site. The words are encrypted, so it can't read them. They do show on your device, and unless you choose otherwise they only say the time.</li>
   <li><b>Weather:</b> <a href="https://open-meteo.com/">Open-Meteo</a> gets the words you type to find a place, and then the place itself, rounded to about a kilometer. Nothing from your calendar is sent. Their <a href="https://open-meteo.com/en/terms">terms</a> say they delete their logs after 90 days.</li>
 </ul>
+{% if backups %}
+<h2>Backups</h2>
+<p>Every night, a copy of everything the site has saved goes to <a href="https://www.backblaze.com/cloud-storage">Backblaze</a>, a storage company. It's encrypted on this server first, and Backblaze doesn't have the key, so it can't read any of it. It can see when backups are made and how big they are. Each backup is removed after about 30 days.</p>
+{% endif %}
 <p>Holidays, quick add and the lettering all come from this server.</p>
 
 <h2>Cookies</h2>
@@ -50,7 +54,7 @@
   <li>An event, reminder, big day, linked calendar or place you remove is taken off the site right away.</li>
   <li>Signing out or turning alerts off removes that device.</li>
   <li>Deleting your account removes your calendar, links, settings and devices. Events you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
-  <li>Until you delete them, things stay saved. If the person who runs this server keeps backups, deleted things can stay in those for a while.</li>
+  <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
 <h2>Questions and changes</h2>

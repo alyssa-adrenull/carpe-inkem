@@ -1,0 +1,32 @@
+[Unit]
+Description=Encrypted backup of Carpe Inkem to Backblaze
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/carpeinkem-backup.env
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/carpeinkem/app
+ExecStart=/opt/carpeinkem/venv/bin/python -m carpeinkem.backup backup
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=400M
+StateDirectory=carpeinkem-backup
+StateDirectoryMode=0755
+UMask=0077
+
+# It runs as root to read the settings, and can only write to the two data folders.
+ReadWritePaths=/var/lib/carpeinkem
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_SETUID CAP_SETGID
