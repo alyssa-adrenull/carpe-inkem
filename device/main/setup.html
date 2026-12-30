@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carpe Inkem setup</title>
+<style>
+  body { font: 17px/1.5 system-ui, sans-serif; color: #111; background: #fff; max-width: 480px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p { margin: 0 0 20px; }
+  label { display: block; font-weight: 600; margin: 18px 0 4px; }
+  input:not([type=checkbox]), select, button { font: inherit; box-sizing: border-box; width: 100%; min-height: 46px; padding: 8px 12px; border: 1.5px solid #767676; border-radius: 6px; background: #fff; color: #111; }
+  small { display: block; color: #505050; font-size: 14px; margin-top: 4px; }
+  .check { display: flex; gap: 10px; align-items: center; font-weight: 400; }
+  .check input { width: 22px; height: 22px; }
+  button { background: #111; color: #fff; border-color: #111; font-weight: 600; margin-top: 26px; }
+  #wrong { color: #a40000; font-weight: 600; margin: 16px 0 0; }
+</style>
+<main>
+<h1>Set up your screen</h1>
+<p>You need your Wi-Fi password, and the screen's address from the Screen page of your calendar site.</p>
+<form id="form">
+  <label for="pick">Wi-Fi network</label>
+  <select id="pick"></select>
+  <small>It has to be a 2.4 GHz network. Most homes have one.</small>
+  <div id="other" hidden><label for="ssid">Network name</label><input id="ssid" maxlength="32" autocapitalize="off" autocomplete="off"></div>
+  <label for="password">Wi-Fi password</label>
+  <input id="password" name="password" type="password" maxlength="64" autocomplete="off">
+  <label class="check"><input type="checkbox" id="show"> Show password</label>
+  <label for="address">The screen's address</label>
+  <input id="address" name="address" maxlength="390" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…/screen.png?key=…">
+  <small id="where">On your site, open Screen, then "Show address" near the bottom, and copy all of it.</small>
+  <label for="minutes">Look for changes</label>
+  <select id="minutes" name="minutes">
+    <option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option>
+    <option value="60">Every hour</option><option value="180">Every 3 hours</option>
+  </select>
+  <small>Less often makes the battery last longer. A press of any button checks right away.</small>
+  <label class="check"><input type="checkbox" id="flip" name="flip"> Turn the picture upside down</label>
+  <p id="wrong" role="alert"></p>
+  <button>Save</button>
+</form>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const other = () => $("other").hidden = $("pick").value !== "";
+  $("pick").onchange = other;
+  $("show").onchange = e => $("password").type = e.target.checked ? "text" : "password";
+  fetch("/state").then(r => r.json()).catch(() => ({ networks: [], minutes: 30 })).then(s => {
+    const names = s.ssid && !s.networks.includes(s.ssid) ? [s.ssid, ...s.networks] : s.networks;
+    for (const name of names) $("pick").add(new Option(name, name, false, name === s.ssid));
+    $("pick").add(new Option("Another network…", ""));
+    $("minutes").value = s.minutes;
+    $("flip").checked = s.flip;
+    if (s.ssid) {
+      $("password").placeholder = "Leave empty to keep the one you have";
+      $("where").textContent = "Leave this empty to keep the one you have.";
+    }
+    other();
+  });
+  $("form").onsubmit = async e => {
+    e.preventDefault();
+    const data = new URLSearchParams(new FormData(e.target));
+    data.set("ssid", $("pick").value || $("ssid").value);
+    let wrong = "The screen didn't answer. Join its Wi-Fi again and retry.";
+    try {
+      const r = await fetch("/save", { method: "POST", body: data });
+      if (r.ok) {
+        document.querySelector("main").innerHTML = "<h1>Saved</h1><p>Your calendar shows up on the screen in about a minute. If something's wrong, the screen says what. You can close this page.</p>";
+        return;
+      }
+      wrong = await r.text();
+    } catch {}
+    $("wrong").textContent = wrong;
+  };
+</script>
+</html>

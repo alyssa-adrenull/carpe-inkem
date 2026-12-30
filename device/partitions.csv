@@ -1,0 +1,5 @@
+# The settings come after the program, so installing a new version doesn't erase them.
+# Name,   Type, SubType, Offset,   Size
+phy_init, data, phy,     0x9000,   0x1000
+screen,   app,  factory, 0x10000,  0x300000
+nvs,      data, nvs,     0x310000, 0x10000
