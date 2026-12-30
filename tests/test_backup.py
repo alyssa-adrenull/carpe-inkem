@@ -1,6 +1,5 @@
 import io
 import json
-import sqlite3
 import time
 import urllib.error
 
@@ -61,7 +60,7 @@ def test_a_damaged_or_empty_backup_is_noticed(app, tmp_path):
         backup.check_data(tmp_path)
     path = tmp_path / "data" / "accounts.db"
     path.write_bytes(path.read_bytes()[:5000] + b"x" * 9000)
-    with pytest.raises((ValueError, sqlite3.DatabaseError)):
+    with pytest.raises(Exception, match="damaged|malformed|not a database|I/O"):
         backup.check_data(tmp_path / "data")
 
 
