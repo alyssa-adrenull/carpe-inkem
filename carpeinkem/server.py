@@ -11,6 +11,7 @@ import re
 import threading
 import time as clock
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -72,10 +73,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
     started = clock.time_ns()  # an update can change how pictures are drawn
 
-    # g.user is the account a request is for, and g.store is that account's data.
+    # g.user is the account a request is for, g.store is that account's data, and g.shared the shared calendars it's in.
 
     def use(account: dict) -> None:
         g.user, g.store = account, accounts.store(account)
+        g.shared = accounts.shared.of(account["id"])
 
     def stamp(account: dict) -> str:
         """Changes with the password, which signs out every other device."""
@@ -101,7 +103,30 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         found = g.store.own_events(start, end)
         found += [(e, {"big_day": True}) for e in g.store.big_day_events(start, end)]
         found += [(e, None) for e in g.store.holiday_events(start, end)]
+        for i, shared in enumerate(g.shared, len(g.store.links()) + 1):
+            found += [(replace(e, calendar=i), row) for e, row in accounts.shared.events(shared, start, end, zone())]
         return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
+
+    def in_shared(calendar_id: int) -> dict:
+        """A shared calendar, if this person is in it."""
+        return next((c for c in g.shared if c["id"] == calendar_id), None) or abort(404)
+
+    def store_for(calendar_id: str | None):
+        """Where events are kept: a shared calendar's number, or empty for the person's own."""
+        if not calendar_id:
+            return g.store
+        return accounts.shared.store(in_shared(int(calendar_id) if calendar_id.isdecimal() else 0))
+
+    def put_event(values: dict, event_id: int | None = None) -> None:
+        """Save to the calendar picked in the form. ?cal= in the address is the one the event is on now."""
+        now = request.args.get("cal", "")
+        to = request.form.get("calendar", now)
+        source, target = store_for(now), store_for(to)
+        if event_id is None or source.path == target.path:
+            target.save_event(values, event_id)
+        else:
+            target.save_event({"reminder": source.own_row(event_id)["reminder"]} | values)
+            source.delete_event(event_id)
 
     def extras(live: bool, keep: bool) -> dict:
         """The small things beside the events, if they're on."""
@@ -159,8 +184,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         ready = palettes.themes(palette)
         chosen = s[kind] if s[kind] in ready or s[kind] == "auto" or s[kind] == "own" and palettes.can_mix(palette) else "classic"
         shows = [["Your events"], [], [], []]  # what each of the four calendar colors is for
-        for i, link in enumerate(g.store.links(), 1):
-            shows[i % 4].append(link["name"])
+        for i, one in enumerate(g.store.links() + g.shared, 1):
+            shows[i % 4].append(one["name"])
         if s["holidays"]:
             shows[3].append("Holidays")
         # Colors picked before come back, and otherwise it starts from the theme in use.
@@ -364,7 +389,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=clock_view.time,
-            needs_timezone=not s["timezone"], links=g.store.links(), repeats=REPEATS, page="calendar",
+            needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
@@ -406,7 +431,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def save_event(event_id=None):
         try:
             values = read_event_form(request.form)
-            g.store.save_event(values, event_id)
+            put_event(values, event_id)
         except ValueError as error:
             flash(str(error))
             return redirect(url_for("index"))
@@ -414,15 +439,18 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.post("/events/<int:event_id>/delete")
     def delete_event(event_id):
-        g.store.delete_event(event_id)
+        store_for(request.args.get("cal")).delete_event(event_id)
         return redirect(url_for("index"))
 
     @app.route("/reminders", methods=["GET", "POST"])
     @app.route("/reminders/<int:event_id>", methods=["GET", "POST"])
     def reminders(event_id=None):
         """Reminders are events with a kind, so they show on the calendar and the screen like any other."""
-        saved = [r for r in g.store.own_rows() if r["reminder"]]
-        form = next((r | {"times": [r["start_time"]]} for r in saved if r["id"] == event_id), None)
+        saved = [r | {"calendar": ""} for r in g.store.own_rows() if r["reminder"]]
+        for c in g.shared:
+            saved += [r | {"calendar": str(c["id"]), "on": c} for r in accounts.shared.store(c).own_rows() if r["reminder"]]
+        form = next((r | {"times": [r["start_time"]]} for r in saved
+                     if r["id"] == event_id and r["calendar"] == request.args.get("cal", "")), None)
         if event_id is not None and not form:
             return redirect(url_for("reminders"))
         now = today()
@@ -439,24 +467,25 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 times = sorted({t for t in form["times"] if t}) or [None]
                 rows = [read_event_form(values | ({"start_time": t, "all_day": ""} if t else {"all_day": "1"})) for t in times]
                 for row in rows:
-                    g.store.save_event(row | {"reminder": kind}, event_id)
+                    put_event(row | {"reminder": kind}, event_id)
                 return redirect(url_for("reminders"))
             except ValueError as error:  # everything typed stays on the page
                 flash(str(error))
         for r in saved:
+            r["today"] = datetime.now(ZoneInfo(r["on"]["timezone"])).date() if "on" in r else now
             r["at"] = r["start_time"] and time.fromisoformat(r["start_time"])
             until = date.fromisoformat(r["until"]) if r["until"] else None
-            coming = occurrences(date.fromisoformat(r["first_day"]), r["repeat"], now, date(YEARS[-1] + 1, 1, 1), until)
+            coming = occurrences(date.fromisoformat(r["first_day"]), r["repeat"], r["today"], date(YEARS[-1] + 1, 1, 1), until)
             r["next"] = next(coming, None)
         saved.sort(key=lambda r: (r["next"] is None, r["next"] or now, r["start_time"] or "", r["title"]))
         return render_template(
             "reminders.html", page="calendar", form=form, editing=event_id, saved=saved, kinds=REMINDERS,
-            repeats=REPEATS, today=now, time=templates.View(now, [], clock=int(g.store.settings()["clock"])).time,
+            repeats=REPEATS, today=now, zone=zone().key, time=templates.View(now, [], clock=int(g.store.settings()["clock"])).time,
         )
 
     @app.post("/reminders/<int:event_id>/delete")
     def delete_reminder(event_id):
-        g.store.delete_event(event_id)
+        store_for(request.args.get("cal")).delete_event(event_id)
         return redirect(url_for("reminders"))
 
     @app.route("/big-days", methods=["GET", "POST"])
@@ -511,6 +540,73 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def delete_big_day(big_day_id):
         g.store.delete_big_day(big_day_id)
         return redirect(url_for("big_days"))
+
+    # Shared calendars
+
+    def managed(calendar_id: int) -> dict:
+        calendar = in_shared(calendar_id)
+        return calendar if calendar["manager"] == g.user["id"] else abort(403)
+
+    @app.route("/shared", methods=["GET", "POST"])
+    def shared_page():
+        typed = request.form.get("name", "")
+        if request.method == "POST":
+            try:
+                accounts.shared.create(g.user, typed, zone().key)
+                return redirect(url_for("shared_page"))
+            except ValueError as error:
+                flash(str(error))
+        return render_template(
+            "shared.html", page="shared", typed=typed, invitations=accounts.shared.of(g.user["id"], joined=False),
+            calendars=[c | {"people": accounts.shared.people(c)} for c in g.shared],
+        )
+
+    @app.post("/shared/<int:calendar_id>/invite")
+    def invite_to_shared(calendar_id):
+        try:
+            name = accounts.shared.invite(managed(calendar_id), request.form.get("name", ""))
+            flash(f"{name} is invited, and can join from the Shared page.")
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("shared_page"))
+
+    @app.post("/shared/<int:calendar_id>/accept")
+    def accept_shared(calendar_id):
+        try:
+            accounts.shared.accept(calendar_id, g.user["id"])
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("shared_page"))
+
+    @app.post("/shared/<int:calendar_id>/leave")
+    def leave_shared(calendar_id):
+        if any(c["id"] == calendar_id for c in g.shared + accounts.shared.of(g.user["id"], joined=False)):
+            accounts.shared.leave(calendar_id, g.user["id"])
+        return redirect(url_for("shared_page"))
+
+    @app.post("/shared/<int:calendar_id>/remove/<int:account_id>")
+    def remove_from_shared(calendar_id, account_id):
+        if managed(calendar_id)["manager"] != account_id:
+            accounts.shared.leave(calendar_id, account_id)
+        return redirect(url_for("shared_page"))
+
+    @app.post("/shared/<int:calendar_id>/change")
+    def change_shared(calendar_id):
+        try:
+            accounts.shared.change(managed(calendar_id), request.form.get("name", ""), request.form.get("timezone", ""))
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("shared_page"))
+
+    @app.post("/shared/<int:calendar_id>/delete")
+    def delete_shared(calendar_id):
+        calendar = managed(calendar_id)
+        if request.form.get("name", "").strip().lower() == calendar["name"].lower():
+            accounts.shared.delete(calendar_id)
+            flash(f"{calendar['name']} is deleted.")
+        else:
+            flash("Nothing was deleted, because the name didn't match.")
+        return redirect(url_for("shared_page"))
 
     # How the site looks
 

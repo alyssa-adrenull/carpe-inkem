@@ -10,7 +10,7 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>People</h1>
-<p class="note">Everyone gets a private calendar, with their own linked calendars and screen. You can't see each other's events.</p>
+<p class="note">Everyone gets a private calendar, with their own linked calendars and screen. You can't see each other's events, except on a calendar you <a href="{{ url_for('shared_page') }}">share</a>.</p>
 {% if link %}
 <div class="made" role="status">
   <label>{% if about %}Send this to {{ about.name }}. It sets a new password, works once and lasts a day.{% else %}Send this to one person. It works once and lasts {{ days }} days.{% endif %}
