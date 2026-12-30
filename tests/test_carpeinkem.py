@@ -12,7 +12,7 @@ from PIL import Image
 from carpeinkem import holidays, sources, store as store_module, templates
 from carpeinkem.cli import main, make_image
 from carpeinkem.model import Event, lay_out_row
-from carpeinkem.palettes import PALETTES
+from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
 from carpeinkem.server import create_app
 from carpeinkem.server import refresh_all
 from carpeinkem.store import occurrences
@@ -611,3 +611,66 @@ def test_live_display_dims_at_night(app, client):
         assert live(app).headers["X-Dim"] == dim
     client.post("/settings", data={"live_dim": "0", "timezone": zones[3]})
     assert live(app).headers["X-Dim"] == "0"
+
+
+@pytest.mark.parametrize("palette", list(PALETTES))
+def test_themes_can_be_read_and_shown(palette, tmp_path):
+    assert list(themes(palette))[0] == "classic"
+    for name, theme in themes(palette).items():
+        assert name in FULL  # so switching to another kind of screen keeps it, or falls back to Classic
+        assert contrast(theme.ink, theme.paper) >= 4.5
+        assert contrast(theme.strong, theme.paper) >= 3
+        assert all(contrast(text_on(c), c) >= 4.5 for c in (theme.highlight, *theme.accents))
+        for template in templates.available():
+            screen = {"width": 800, "height": 480, "palette": palette, "theme": name}
+            image = make_image({"template": template, "screen": screen}, tmp_path, date(2026, 12, 30)).convert("RGB")
+            assert image.getpixel((1, 1)) == theme.paper
+            if PALETTES[palette].exact:
+                assert {c for _, c in image.getcolors()} <= set(PALETTES[palette].colors)
+
+
+def test_own_theme_stays_readable():
+    dark = own_theme("full", {"paper": "#101010", "highlight": "#151515"})
+    assert dark.ink == (255, 255, 255) and dark.strong == dark.ink
+    # An e-ink panel gets the nearest color it has, and nonsense is left out.
+    six = own_theme("color6", {"paper": "#f0f010", "c0": "red;}"})
+    assert six.paper in PALETTES["color6"].colors and six.accents == themes("color6")["classic"].accents
+
+
+def test_theme_for_the_screen(app, client):
+    url = f"/screen.png?key={app.accounts.all()[0]['screen_key']}"
+    corner = lambda: Image.open(io.BytesIO(client.get(url).data)).convert("RGB").getpixel((1, 1))
+    assert "Make your own" not in client.get("/screen").text and 'value="ocean"' not in client.get("/screen").text
+    client.post("/settings", data={"theme": "night"})
+    assert corner() == (0, 0, 0)
+    client.post("/settings", data={"theme": "rose"})  # not for this screen, so it stays plain
+    assert corner() == (255, 255, 255)
+    client.post("/settings", data={"screen": "800x480 color6", "theme": "sunny"})
+    assert corner() == (240, 200, 0)
+    client.post("/settings", data={"theme": "own", "paper": to_hex((0, 60, 190)), "c0": "#fff"})
+    assert corner() == (0, 60, 190)
+    assert "Make your own (in use)" in client.get("/screen").text
+    # Tablets and TVs have a theme of their own, and the page behind the picture matches it.
+    key = {"X-Screen-Key": app.accounts.all()[0]["screen_key"]}
+    first = client.get("/display.png?w=800&h=480", headers=key)
+    assert first.headers["X-Paper"] == "#ffffff"
+    client.post("/settings", data={"live_theme": "ocean"})
+    after = client.get("/display.png?w=800&h=480", headers=key | {"If-None-Match": first.headers["ETag"]})
+    assert after.status_code == 200 and after.headers["X-Paper"] == to_hex(FULL["ocean"].paper)
+    assert corner() == (0, 60, 190)
+
+
+def test_look_of_the_site(app, client):
+    assert "--paper: #ffffff" in client.get("/").text
+    assert client.post("/settings", data={"site_theme": "ocean", "back": "look"}).location == "/look"
+    assert f"--paper: {to_hex(FULL['ocean'].paper)}" in client.get("/").text
+    client.post("/settings", data={"site_theme": "auto", "site_text": "large"})
+    page = client.get("/reminders").text
+    assert "prefers-color-scheme: dark" in page and "zoom: 1.15" in page
+    client.post("/settings", data={"site_theme": "own", "paper": "#222244", "highlight": "red}</style><script>"})
+    page = client.get("/").text
+    assert "--paper: #222244" in page and "--ink: #ffffff" in page and "red}" not in page
+    client.post("/settings", data={"site_theme": "nope", "site_text": "huge"})
+    assert client.get("/").text == page
+    sam = join(app, client, "sam")[0]
+    assert "--paper: #ffffff" in sam.get("/").text and "--paper: #ffffff" in app.test_client().get("/login").text

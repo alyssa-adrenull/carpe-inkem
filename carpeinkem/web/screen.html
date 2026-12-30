@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% import "_themes.html" as themes %}
 {% block title %}Screen{% endblock %}
 {% block style %}
 .now { display: block; width: 100%; max-width: 860px; border: 1.5px solid var(--ink); border-radius: 4px; }
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
 .choice { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px; }
 .choice:hover { border-color: var(--ink); } .choice[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
-.choice:focus-visible { outline: 3px solid var(--c0); }
+.choice:focus-visible { outline: 3px solid var(--focus); }
+{{ themes.style() }}
 .choice img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: var(--soft); display: block; margin-bottom: 8px; }
 .choice b { text-transform: capitalize; } .choice.kind b { text-transform: none; } .choice small { display: block; color: var(--quiet); font-size: 13px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
@@ -38,6 +40,11 @@ main { padding-bottom: 60px; }
   </button>
   {% endfor %}
 </form>
+
+<h2>Colors</h2>
+<p class="note">For the {{ 'display' if live else 'screen' }}. To change how this site looks, go to <a href="{{ url_for('look_page') }}">Look</a>.
+{% if not picker.can_mix %}The screen you picked doesn't show color. Pick a color screen in the settings below, or a tablet, monitor or TV above, and more themes show up here.{% endif %}</p>
+{{ themes.picker(picker, url_for('save_settings')) }}
 
 <h2>Linked calendars</h2>
 <p class="note">Events from these show here and on the screen. To change them, use the calendar app they come from.</p>

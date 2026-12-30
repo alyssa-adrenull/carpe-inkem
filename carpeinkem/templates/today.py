@@ -21,13 +21,13 @@ def render(c, v):
     if c.w >= c.h:
         side = round(c.w * .32)
         c.text(side / 2, u(34), f"{v.today:%A}", 24, "semibold", anchor="mm")
-        c.text(side / 2, u(118), v.today.day, 130, "bold", c.highlight, "mm")
+        c.text(side / 2, u(118), v.today.day, 130, "bold", c.strong, "mm")
         c.text(side / 2, u(200), f"{v.today:%B %Y}", 18, anchor="mm")
         mini_month(c, v, m, c.h - u(17) * 7 - m, side - 2 * m)
         c.line(side, m, side, c.h - m, width=u(1))
         x, y = side + m, m
     else:
-        c.text(m, u(88), v.today.day, 130, "bold", c.highlight, "lm")
+        c.text(m, u(88), v.today.day, 130, "bold", c.strong, "lm")
         c.text(m, u(160), f"{v.today:%A}", 24, "semibold")
         mini_month(c, v, c.w * .5, m, c.w * .5 - m, 21)
         c.text(c.w * .75, u(176), f"{v.today:%B %Y}", 14, anchor="mm")

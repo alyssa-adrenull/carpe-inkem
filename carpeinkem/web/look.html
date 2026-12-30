@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_themes.html" as themes %}
+{% block title %}Look{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.sizes { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .sizes button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+{{ themes.style() }}
+{% endblock %}
+{% block body %}
+<h1>Look</h1>
+<p class="note">Pick how this site looks for you, on every device you sign in on. Nobody else's changes. The colors on your wall are separate, on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
+
+<h2>Colors</h2>
+{{ themes.picker(picker, url_for('save_settings'), 'look', night) }}
+
+<h2>Text size</h2>
+<form method="post" action="{{ url_for('save_settings') }}" class="sizes">
+  <input type="hidden" name="back" value="look">
+  {% for size, scale in text_sizes.items() %}
+  <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize }}</button>
+  {% endfor %}
+</form>
+{% endblock %}

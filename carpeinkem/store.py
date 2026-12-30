@@ -23,6 +23,9 @@ DEFAULTS = {
     "display": "eink", "live_template": "desk", "live_text": "normal", "live_dim": False,
     "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
     "width": 1872, "height": 1404, "palette": "gray16",
+    # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
+    "theme": "classic", "theme_colors": {}, "live_theme": "classic", "live_colors": {},
+    "site_theme": "classic", "site_colors": {}, "site_text": "normal",
     "holidays": "US",  # a two-letter country code, or empty for none
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")

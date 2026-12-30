@@ -30,7 +30,7 @@ def render(c, v):
                     return
             x = round(m + col * (col_w + gap))
             if heading:
-                c.text(x, y, day_name(day, v.today), 15, "bold", c.highlight if day == v.today else (0, 0, 0))
+                c.text(x, y, day_name(day, v.today), 15, "bold", c.strong if day == v.today else None)
                 c.text(x + col_w, y, f"{day:%b} {day.day}", 13, anchor="ra")
                 c.line(x, y + u(20), round(x + col_w), y + u(20))
                 y += head_h

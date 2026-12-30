@@ -2,7 +2,7 @@
 from datetime import datetime, time, timedelta
 
 from carpeinkem.model import lay_out_row, week_start
-from carpeinkem.palettes import WHITE, text_on
+from carpeinkem.palettes import text_on
 
 
 def columns(events):
@@ -87,7 +87,7 @@ def render(c, v):
             y1 = y_at(e.end) - 1 if e.last_day == day and e.end.date() == day else bottom - 1
             y1 = max(y1, min(y0 + u(16), bottom - 1))
             y0 = min(y0, y1 - u(16))
-            c.rect(x0, y0, x1, y1, fill=WHITE, outline=c.accent(e.calendar), width=u(1), radius=u(2))
+            c.rect(x0, y0, x1, y1, fill=c.paper, outline=c.accent(e.calendar), width=u(1), radius=u(2))
             c.rect(x0, y0, x0 + u(3), y1, fill=c.accent(e.calendar))
             tx, room = x0 + u(6), x1 - x0 - u(8)
             lines = max(1, (y1 - y0 - u(2)) // u(13))

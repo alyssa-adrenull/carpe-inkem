@@ -3,7 +3,7 @@ import calendar
 from datetime import timedelta
 
 from carpeinkem.model import lay_out_row, week_start
-from carpeinkem.palettes import WHITE, text_on
+from carpeinkem.palettes import text_on
 
 
 def render(c, v):
@@ -55,7 +55,7 @@ def render(c, v):
         for i in range(7):
             for e, s in row.timed[i]:
                 x, y = xs[i] + u(3), slot_y(s)
-                c.rect(x, y, xs[i + 1] - u(2), y + line_h - u(2), fill=WHITE)
+                c.rect(x, y, xs[i + 1] - u(2), y + line_h - u(2), fill=c.paper)
                 c.rect(x, y + u(1), x + u(2), y + line_h - u(3), fill=c.accent(e.calendar))
                 time = v.time(e.start, short=True)
                 x += u(5)

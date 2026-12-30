@@ -1,0 +1,64 @@
+{# The color picker, shared by the Look and Screen pages. #}
+{% macro style() %}
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; max-width: 860px; }
+.theme { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; font-weight: 600; font-size: 15px; }
+.theme:hover { border-color: var(--ink); } .theme[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+.theme:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.theme[aria-pressed=true] .name::after { content: " ✓"; }
+.mini { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; height: 84px; padding: 10px; margin-bottom: 7px; border-radius: 5px; overflow: hidden;
+  background: var(--p); color: var(--k); box-shadow: inset 0 0 0 1px rgb(128 128 128 / .3); }
+.mini i { display: block; font: 700 30px/1 Inter, sans-serif; background: var(--h); color: var(--t); border-radius: 5px; padding: 6px 0; text-align: center; align-self: start; }
+.mini span { display: grid; gap: 6px; align-content: start; } .mini u { height: 11px; border-left: 4px solid var(--a); padding-left: 5px; text-decoration: none; }
+.mini u::before { content: ""; display: block; height: 4px; margin-top: 3.5px; border-radius: 2px; background: var(--k); opacity: .75; }
+.split { position: relative; } .split .mini + .mini { position: absolute; inset: 0; margin: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.mix { max-width: 860px; margin-top: 16px; } .mix form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 10px; align-items: start; }
+.mix form > .mini, .mix form > .wide { grid-column: 1 / -1; } .mix form > .mini { max-width: 260px; height: 104px; margin: 0; } .mix input[type=color] { padding: 4px; cursor: pointer; }
+.mix label { overflow-wrap: anywhere; display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+{% endmacro %}
+
+{% macro mini(c, id='') %}
+<div class="mini" {% if id %}id="{{ id }}"{% endif %} style="--p:{{ c.paper }};--k:{{ c.ink }};--h:{{ c.highlight }};--t:{{ c['on-highlight'] }}" aria-hidden="true"><i>14</i><span>{% for n in ('c0', 'c1', 'c2', 'c3') if c[n] %}<u style="--a:{{ c[n] }}"></u>{% endfor %}</span></div>
+{% endmacro %}
+
+{% macro picker(p, action, back='', night=None) %}
+<form method="post" action="{{ action }}" class="themes">
+  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  {% if night %}
+  <button class="theme" name="{{ p.kind }}" value="auto" aria-pressed="{{ 'true' if p.chosen == 'auto' else 'false' }}"><div class="split">{{ mini(p.css(p.ready.classic)) }}{{ mini(p.css(night)) }}</div><span class="name">Match my device</span></button>
+  {% endif %}
+  {% for key, theme in p.ready.items() %}
+  <button class="theme" name="{{ p.kind }}" value="{{ key }}" aria-pressed="{{ 'true' if key == p.chosen else 'false' }}">{{ mini(p.css(theme)) }}<span class="name">{{ theme.name }}</span></button>
+  {% endfor %}
+</form>
+{% if p.can_mix %}
+<details class="mix" {% if p.chosen == 'own' %}open{% endif %}>
+  <summary>Make your own{% if p.chosen == 'own' %} (in use){% endif %}</summary>
+  <form method="post" action="{{ action }}" id="mix">
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    {{ mini(p.own_css, 'mixed') }}
+    {% for key, label in p.labels.items() %}
+    <label>{{ label }}
+      {% if p.only %}<select name="{{ key }}">{% for name, value in p.only.items() %}<option value="{{ value }}" {% if value == p.own[key] %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      {% else %}<input type="color" name="{{ key }}" value="{{ p.own[key] }}">{% endif %}</label>
+    {% endfor %}
+    <p class="note wide" style="margin:0">Words turn black or white by themselves, so they stay easy to read.</p>
+    <button class="main wide" name="{{ p.kind }}" value="own" style="justify-self:start">Use these colors</button>
+  </form>
+</details>
+<script>
+(() => {
+  const f = document.getElementById('mix'), mini = document.getElementById('mixed'), marks = mini.querySelectorAll('u');
+  // Black or white, whichever reads better. The same rule as text_on in palettes.py.
+  const on = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .04 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b > .179 ? '#000' : '#fff';
+  };
+  f.oninput = () => {
+    const v = k => f.elements[k].value, set = (k, c) => mini.style.setProperty(k, c);
+    set('--p', v('paper')); set('--k', on(v('paper'))); set('--h', v('highlight')); set('--t', on(v('highlight')));
+    marks.forEach((m, i) => m.style.setProperty('--a', v('c' + i)));
+  };
+})();
+</script>
+{% endif %}
+{% endmacro %}

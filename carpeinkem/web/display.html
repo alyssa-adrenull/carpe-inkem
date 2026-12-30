@@ -70,6 +70,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
           return;
         }
         if (answer.status !== 200 && answer.status !== 304) throw new Error(answer.status);
+        document.documentElement.style.background = document.body.style.background = answer.headers.get("X-Paper") || "";
         document.body.classList.toggle("dim", answer.headers.get("X-Dim") === "1");
         if (answer.status === 304) { good = Date.now(); say(""); return; }
         return answer.blob().then(function (blob) {
