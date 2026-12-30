@@ -3,6 +3,7 @@ from datetime import datetime, time, timedelta
 
 from carpeinkem.model import lay_out_row, week_start
 from carpeinkem.palettes import text_on
+from carpeinkem.templates._extras import day_weather, icon, strip
 
 
 def columns(events):
@@ -36,6 +37,8 @@ def render(c, v):
     col = (c.w - m - gutter) / 7
     xs = [round(gutter + col * i) for i in range(8)]
 
+    # The weather goes beside the date, or under it when the columns are narrow.
+    beside = col / 2 - c.width("30", 24, "bold") / 2 >= u(30)
     for i, day in enumerate(days):
         mid = (xs[i] + xs[i + 1]) / 2
         fill = None
@@ -44,11 +47,18 @@ def render(c, v):
             fill = text_on(c.highlight)
         kwargs = {"fill": fill} if fill else {}
         c.text(mid, u(17), f"{day:%a}", 12, "semibold", anchor="mm", **kwargs)
+        w = v.weather.get(day) if day >= v.today else None
+        if w and beside:
+            x = xs[i + 1] - u(17)
+            icon(c, w.kind, x - u(10), u(19), 20, **kwargs)
+            c.text(x, u(40), f"{w.high}°", 12, "semibold", anchor="mm", **kwargs)
+        elif w:
+            day_weather(c, v, day, mid + (u(17) + c.width(f"{w.high}°", 11)) / 2, u(63), u(24) + c.width(f"{w.high}°", 11))
         c.text(mid, u(37), day.day, 24, "bold", anchor="mm", **kwargs)
     c.text(u(6), u(37), f"{v.today:%b}", 12, "semibold", anchor="lm")
 
     row = lay_out_row([e for e in v.events if e.is_bar], days, 3)
-    line_h, top = u(17), u(57)
+    line_h, top = u(17), u(57) if beside or not v.weather else u(74)
     for e, s, a, b in row.bars:
         c.bar(xs[a] + u(2), top + s * line_h, xs[b + 1] - u(2), top + (s + 1) * line_h - u(2), e.title, e.calendar)
     for i, n in enumerate(row.hidden):
@@ -61,6 +71,7 @@ def render(c, v):
     lo = min([v.options.get("from_hour", 8)] + [e.start.hour for e in timed])
     hi = max([v.options.get("to_hour", 18)] + [-(-(e.end - datetime.combine(e.first_day, time())).seconds // 3600) or 24 for e in timed])
     bottom = c.h - u(8)
+    bottom -= strip(c, v, xs[0], c.w - m, c.h - u(4), credit=bool(v.weather))
     hour_h = (bottom - top) / (hi - lo)
 
     def y_at(t):

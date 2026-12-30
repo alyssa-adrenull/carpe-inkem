@@ -1,6 +1,7 @@
 """Today in large type, with a small month and what is coming up."""
 from datetime import timedelta
 
+from carpeinkem.templates._extras import Footer, day_weather, strip, today_weather
 from carpeinkem.templates._parts import day_name, mini_month, when
 
 
@@ -23,7 +24,13 @@ def render(c, v):
         c.text(side / 2, u(34), f"{v.today:%A}", 24, "semibold", anchor="mm")
         c.text(side / 2, u(118), v.today.day, 130, "bold", c.strong, "mm")
         c.text(side / 2, u(200), f"{v.today:%B %Y}", 18, anchor="mm")
-        mini_month(c, v, m, c.h - u(17) * 7 - m, side - 2 * m)
+        mini = c.h - u(17) * 7 - m
+        mini_month(c, v, m, mini, side - 2 * m)
+        y = u(222)
+        used = today_weather(c, v, m, y, side - 2 * m)
+        y += used + u(10) if used else 0
+        footer = Footer(c, v, side - 2 * m).fit(mini - u(12) - y)
+        footer.draw(m, y + footer.height())
         c.line(side, m, side, c.h - m, width=u(1))
         x, y = side + m, m
     else:
@@ -33,7 +40,11 @@ def render(c, v):
         c.text(c.w * .75, u(176), f"{v.today:%B %Y}", 14, anchor="mm")
         c.line(m, u(202), c.w - m, u(202), width=u(1))
         x, y = m, u(218)
+        used = today_weather(c, v, x, y - u(6), c.w - 2 * m)
+        y += used + u(8) if used else 0
     right, bottom = c.w - m, c.h - m
+    if c.w < c.h:
+        bottom -= strip(c, v, m, right, bottom)
 
     todays = v.on(v.today)
     # Today gets most of the space; the days ahead get at least a few lines.
@@ -58,6 +69,7 @@ def render(c, v):
             continue
         c.line(x, y, right, y)
         c.text(x, y + u(8), day_name(day, v.today), 14, "bold")
+        day_weather(c, v, day, right, y + u(17), (right - x) // 2, 12)
         y += u(28)
         for i, e in enumerate(events):
             left = len(events) - i

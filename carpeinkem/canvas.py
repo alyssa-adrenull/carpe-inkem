@@ -23,7 +23,7 @@ def clean(text: str) -> str:
     kept = "".join(
         " " if c in "\r\n\t" else c
         for c in text
-        if c in "\r\n\t" or unicodedata.category(c) not in ("So", "Sk", "Cs", "Co", "Cn", "Cf", "Cc", "Me")
+        if c in "\r\n\t°" or unicodedata.category(c) not in ("So", "Sk", "Cs", "Co", "Cn", "Cf", "Cc", "Me")
         and not 0xFE00 <= ord(c) <= 0xFE0F
     )
     return " ".join(kept.split())
