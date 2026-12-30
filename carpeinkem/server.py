@@ -361,21 +361,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             once=[kind for kind, (_, yearly) in BIG_DAYS.items() if not yearly],
         )
 
-    def read_big_day(kind: str, name: str, month: str, day: str, year: str) -> tuple[str, str, int, int, int]:
+    def read_big_day(kind: str, name: str, month: str, day: str, year: str) -> tuple[str, str, int, int, int, int]:
         if kind not in BIG_DAYS:
             raise ValueError("Pick what kind of day it is.")
         if not name:
             raise ValueError("One of the days needs a name.")
-        yearly = BIG_DAYS[kind][1]
+        yearly, counts = BIG_DAYS[kind][1], kind in ("birthday", "anniversary") and year
         if not yearly and not year:
             raise ValueError(f"Add the year for {name}, since it happens once.")
         try:
-            found = date(2024 if yearly else int(year), int(month), int(day))  # 2024 has a February 29
+            found = date(int(year) if counts or not yearly else 2024, int(month), int(day))  # 2024 has a February 29
         except ValueError:
             raise ValueError(f"Check the date for {name}.") from None
-        if found.year not in YEARS:
+        if counts and not 1900 <= found.year <= today().year:
+            raise ValueError(f"For {name}, use the year it started, from 1900 to {today().year}, or leave it empty.")
+        if not yearly and found.year not in YEARS:
             raise ValueError(f"Use a year from {YEARS[0]} to {YEARS[-1]}.")
-        return kind, name, 0 if yearly else found.year, found.month, found.day
+        return kind, name, 0 if yearly else found.year, found.month, found.day, found.year if counts else 0
 
     @app.post("/big-days/<int:big_day_id>/delete")
     def delete_big_day(big_day_id):
