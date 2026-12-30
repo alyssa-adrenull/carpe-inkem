@@ -13,3 +13,8 @@
 .venv/
 __pycache__/
 .pytest_cache/
+
+# The screen program, once built
+/device/build/
+/device/sdkconfig
+/device/sdkconfig.old
