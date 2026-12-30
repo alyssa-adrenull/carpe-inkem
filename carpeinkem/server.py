@@ -21,7 +21,7 @@ from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS
 from .cli import WEEKDAYS, make_image
 from .model import sort_events, week_start
-from .store import AHEAD, BACK, BIG_DAYS, REPEATS
+from .store import AHEAD, BACK, BIG_DAYS, REMINDERS, REPEATS, occurrences
 
 SCREENS = {
     "1600x1200 color6": "13.3 inch color, wide (reTerminal E1004)",
@@ -242,7 +242,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         days = [start + timedelta(i) for i in range(count)]
         found = all_events(days[0], days[-1] + timedelta(1))
         rows = {id(e): row for e, row in found}
-        by_day = {d: sort_events(e for e, _ in found if e.on(d)) for d in days}
+        by_day = {d: sort_events(e for e, _ in found if e.on(d) and not e.quiet) for d in days}
         clock_view = templates.View(now, [], clock=int(s["clock"]))
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
@@ -252,8 +252,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
-    def read_event_form() -> dict:
-        f = request.form
+    def read_event_form(f) -> dict:
         title = f.get("title", "").strip()[:200]
         if not title:
             raise ValueError("Give the event a title.")
@@ -289,7 +288,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/events/<int:event_id>")
     def save_event(event_id=None):
         try:
-            values = read_event_form()
+            values = read_event_form(request.form)
             g.store.save_event(values, event_id)
         except ValueError as error:
             flash(str(error))
@@ -300,6 +299,48 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def delete_event(event_id):
         g.store.delete_event(event_id)
         return redirect(url_for("index"))
+
+    @app.route("/reminders", methods=["GET", "POST"])
+    @app.route("/reminders/<int:event_id>", methods=["GET", "POST"])
+    def reminders(event_id=None):
+        """Reminders are events with a kind, so they show on the calendar and the screen like any other."""
+        saved = [r for r in g.store.own_rows() if r["reminder"]]
+        form = next((r | {"times": [r["start_time"]]} for r in saved if r["id"] == event_id), None)
+        if event_id is not None and not form:
+            return redirect(url_for("reminders"))
+        now = today()
+        form = form or {"reminder": "meeting", "first_day": now.isoformat(), "repeat": "none", "times": []}
+        if request.method == "POST":
+            f = request.form
+            form = f.to_dict() | {"times": f.getlist("times")}
+            try:
+                kind = f.get("reminder")
+                if kind not in REMINDERS:
+                    raise ValueError("Pick what kind of reminder it is.")
+                values = f.to_dict() | {"last_day": "", "end_time": ""}
+                values["title"] = f.get("title", "").strip() or (REMINDERS[kind] if kind != "other" else "")
+                times = sorted({t for t in form["times"] if t}) or [None]
+                rows = [read_event_form(values | ({"start_time": t, "all_day": ""} if t else {"all_day": "1"})) for t in times]
+                for row in rows:
+                    g.store.save_event(row | {"reminder": kind}, event_id)
+                return redirect(url_for("reminders"))
+            except ValueError as error:  # everything typed stays on the page
+                flash(str(error))
+        for r in saved:
+            r["at"] = r["start_time"] and time.fromisoformat(r["start_time"])
+            until = date.fromisoformat(r["until"]) if r["until"] else None
+            coming = occurrences(date.fromisoformat(r["first_day"]), r["repeat"], now, date(YEARS[-1] + 1, 1, 1), until)
+            r["next"] = next(coming, None)
+        saved.sort(key=lambda r: (r["next"] is None, r["next"] or now, r["start_time"] or "", r["title"]))
+        return render_template(
+            "reminders.html", page="calendar", form=form, editing=event_id, saved=saved, kinds=REMINDERS,
+            repeats=REPEATS, today=now, time=templates.View(now, [], clock=int(g.store.settings()["clock"])).time,
+        )
+
+    @app.post("/reminders/<int:event_id>/delete")
+    def delete_reminder(event_id):
+        g.store.delete_event(event_id)
+        return redirect(url_for("reminders"))
 
     @app.route("/big-days", methods=["GET", "POST"])
     def big_days():

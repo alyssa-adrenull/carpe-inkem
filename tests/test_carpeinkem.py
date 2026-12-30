@@ -265,6 +265,63 @@ def test_big_days(app, client):
     assert len(app.store.big_days()) == 4
 
 
+def test_reminders(app, client):
+    def add(path="/reminders", c=client, **kw):
+        return c.post(path, data={"reminder": "meeting", "title": "", "first_day": "2027-05-12", "times": [],
+                                  "repeat": "none", "until": "", "location": ""} | kw)
+
+    assert add(reminder="medication", title="Vitamin D", times=["20:00", "08:00", ""], repeat="daily",
+               until="2027-05-13", location="With food").status_code == 302
+    add(reminder="doctor", times=["10:30"])
+    add(reminder="other", title="Renew passport")
+    found = sorted((e.start, e.title, e.all_day) for e, _ in app.store.own_events(date(2027, 5, 1), date(2027, 6, 1)))
+    assert found == [
+        (datetime(2027, 5, 12), "Renew passport", True), (datetime(2027, 5, 12, 8), "Vitamin D", False),
+        (datetime(2027, 5, 12, 10, 30), "Doctor visit", False), (datetime(2027, 5, 12, 20), "Vitamin D", False),
+        (datetime(2027, 5, 13, 8), "Vitamin D", False), (datetime(2027, 5, 13, 20), "Vitamin D", False)]
+    # Daily ones stay out of the month, but not off the screen.
+    month = client.get("/?month=2027-05").text
+    assert "Doctor visit" in month and "Vitamin D" not in month
+    page = client.get("/reminders").text
+    assert "Vitamin D" in page and "With food" in page
+    # Changing one from the calendar page keeps it a reminder.
+    row = next(r for r in app.store.own_rows() if r["title"] == "Doctor visit")
+    client.post(f"/events/{row['id']}", data=event(title="Dr. Lee"))
+    assert next(r for r in app.store.own_rows() if r["id"] == row["id"])["reminder"] == "doctor"
+    add(f"/reminders/{row['id']}", reminder="doctor", title="Dr. Kim", times=["11:00"])
+    assert "Dr. Kim" in client.get(f"/reminders/{row['id']}").text and len(app.store.own_rows()) == 4
+    assert "Give the event a title" in add(reminder="other").text
+    assert "Pick what kind" in add(reminder="x").text
+    assert 'value="Call"' in add(title="Call", first_day="").text and len(app.store.own_rows()) == 4
+    sam, store, *_ = join(app, client, "sam")
+    assert add(f"/reminders/{row['id']}", c=sam, title="Hacked").location == "/reminders" and not store.own_rows()
+    sam.post(f"/reminders/{row['id']}/delete")
+    assert len(app.store.own_rows()) == 4 and "Dr. Kim" not in sam.get("/reminders").text
+    client.post(f"/reminders/{row['id']}/delete")
+    assert len(app.store.own_rows()) == 3
+
+
+def test_an_installed_calendar_updates(tmp_path):
+    """The released version had accounts, but no reminders, big days or holidays."""
+    with sqlite3.connect(tmp_path / "carpeinkem.db") as db:
+        db.executescript("""
+            CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+                first_day TEXT NOT NULL, last_day TEXT NOT NULL, start_time TEXT, end_time TEXT,
+                repeat TEXT NOT NULL DEFAULT 'none', until TEXT);
+            CREATE TABLE links (id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, events TEXT,
+                fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
+            CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            INSERT INTO events (title, first_day, last_day) VALUES ('Kept', '2026-12-05', '2026-12-05');
+            INSERT INTO settings VALUES ('template', '"month"');
+        """)
+    for _ in range(2):
+        store = store_module.Store(tmp_path)
+        (kept, row), = store.own_events(date(2026, 12, 1), date(2027, 1, 1))
+        assert kept.title == "Kept" and row["reminder"] == "" and not kept.quiet
+        assert store.settings()["template"] == "month" and store.settings()["holidays"] == "US"
+        assert not store.big_days()
+
+
 def test_own_template_appears(app, client, tmp_path):
     (tmp_path / "templates").mkdir()
     (tmp_path / "templates" / "big_day.py").write_text(

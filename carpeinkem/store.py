@@ -25,6 +25,7 @@ DEFAULTS = {
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
+REMINDERS = {"meeting": "Meeting", "medication": "Medication", "doctor": "Doctor visit", "other": "Other"}
 # Each kind of big day: what the calendar calls it, and whether it comes back every year.
 BIG_DAYS = {
     "birthday": ("{}'s birthday", True), "anniversary": ("{}'s anniversary", True), "wedding": ("{}'s wedding", False),
@@ -69,7 +70,8 @@ class Store:
                 CREATE TABLE IF NOT EXISTS events (
                     id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
                     first_day TEXT NOT NULL, last_day TEXT NOT NULL,
-                    start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT);
+                    start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT,
+                    reminder TEXT NOT NULL DEFAULT '');  -- a kind from REMINDERS, or empty
                 CREATE TABLE IF NOT EXISTS links (
                     id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
                     events TEXT, fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
@@ -83,7 +85,15 @@ class Store:
         self._upgrade()
 
     def _upgrade(self) -> None:
-        """The first version kept each linked calendar's file instead of its events."""
+        with self.db() as db:
+            def missing():
+                return "reminder" not in {r["name"] for r in db.execute("PRAGMA table_info(events)")}
+
+            if missing():
+                db.execute("BEGIN IMMEDIATE")  # two requests can get here at once
+                if missing():
+                    db.execute("ALTER TABLE events ADD COLUMN reminder TEXT NOT NULL DEFAULT ''")
+        # The first version kept each linked calendar's file instead of its events.
         with self.db() as db:
             columns = {r["name"] for r in db.execute("PRAGMA table_info(links)")}
             if "events" in columns:
@@ -117,6 +127,8 @@ class Store:
 
     def save_event(self, values: dict, event_id: int | None = None) -> None:
         cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until")
+        if "reminder" in values:  # otherwise a reminder stays one
+            cols += ("reminder",)
         row = [values.get(c) for c in cols]
         with self.db() as db:
             if event_id is None:
@@ -147,7 +159,8 @@ class Store:
                 else:
                     s = datetime.combine(day, time())
                     e = datetime.combine(day + length + timedelta(1), time())
-                found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0), r))
+                found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0,
+                                    bool(r["reminder"]) and r["repeat"] == "daily"), r))
         return found
 
     # Big days and holidays

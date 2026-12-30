@@ -5,7 +5,8 @@
 .bar h1 { margin-right: auto; }
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid var(--ink); }
 .name { font-size: 13px; font-weight: 600; padding: 4px 6px; }
-.day { min-height: 112px; border-top: 1.5px solid var(--ink); padding: 4px 4px 8px; position: relative; }
+.day { min-height: 112px; border-top: 1.5px solid var(--ink); padding: 4px 4px 8px; position: relative; cursor: pointer; }
+.day:hover { background: #f8f8f6; } .day.out:hover { background: #e9e9e6; }
 .day + .day { border-left: 1px solid var(--line); }
 .day:nth-child(7n+1) { border-left: 0; }
 .day.out { background: var(--soft); }
@@ -35,7 +36,8 @@ dialog form { display: grid; gap: 14px; }
   .num { grid-row: 1 / 40; align-self: start; padding: 7px; }
   .long { display: block; font-weight: 400; font-size: 13px; line-height: 1.2; }
   .bar { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; }
-  .bar h1 { width: 100%; } .bar .big, .bar .main { flex: 1 1 40%; justify-content: center; }
+  .bar h1 { width: 100%; } .bar .button, .bar .main { flex: 1 1 auto; justify-content: center; padding: 8px 10px; }
+  .bar .now-link { flex-basis: 60%; } .bar .big, .bar .main { flex-basis: 30%; }
   .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
 }
 {% endblock %}
@@ -43,9 +45,10 @@ dialog form { display: grid; gap: 14px; }
 <div class="bar">
   <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
   <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month">←</a>
-  <a class="button" href="{{ url_for('index') }}">Today</a>
+  <a class="button now-link" href="{{ url_for('index') }}">Today</a>
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month">→</a>
   <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
+  <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
   <button class="main" id="add">Add event</button>
 </div>
 <div class="grid">
@@ -146,7 +149,9 @@ $('delete').onclick = e => {
 box.onclose = () => { delete $('delete').dataset.sure; $('delete').textContent = 'Delete'; };
 const now = document.querySelector('.day.now:not(.out)');
 if (now && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
-document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => open(null, b.dataset.day));
+document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick = e => {
+  if (!e.target.closest('button.event, a.event')) open(null, b.dataset.day);
+});
 document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => open(JSON.parse(b.dataset.event)));
 </script>
 {% endblock %}

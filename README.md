@@ -9,6 +9,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year.
+- **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.

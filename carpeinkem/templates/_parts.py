@@ -23,7 +23,7 @@ def mini_month(c, v, x, y, width, day_h=17):
             c.rect(cx - u(10), cy - h / 2, cx + u(10), cy + h / 2 - 1, fill=c.highlight, radius=u(3))
             c.text(cx, cy, day.day, 11, "bold", text_on(c.highlight), "mm")
         else:
-            c.text(cx, cy, day.day, 11, "bold" if v.on(day) else "regular", anchor="mm")
+            c.text(cx, cy, day.day, 11, "bold" if any(not e.quiet for e in v.on(day)) else "regular", anchor="mm")
     return y + h * (weeks + 1)
 
 
