@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
+{% block style %}
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.bar h1 { margin-right: auto; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid var(--ink); }
+.name { font-size: 13px; font-weight: 600; padding: 4px 6px; }
+.day { min-height: 112px; border-top: 1.5px solid var(--ink); padding: 4px 4px 8px; position: relative; }
+.day + .day { border-left: 1px solid var(--line); }
+.day:nth-child(7n+1) { border-left: 0; }
+.day.out { background: var(--soft); }
+.num { all: unset; box-sizing: border-box; cursor: pointer; font-weight: 600; font-size: 15px; min-width: 32px; padding: 3px 7px; border-radius: 5px; text-align: center; }
+.num:hover { background: var(--soft); } .num:focus-visible { outline: 3px solid var(--c0); }
+.now .num { background: var(--today); color: #fff; }
+.event { all: unset; box-sizing: border-box; display: block; width: 100%; font-size: 13px; line-height: 1.3; padding: 3px 4px 3px 7px; margin-top: 3px;
+  border-left: 4px solid var(--c); overflow-wrap: anywhere; }
+button.event { cursor: pointer; border-radius: 0 4px 4px 0; } button.event:hover { background: var(--soft); }
+button.event:focus-visible { outline: 3px solid var(--c0); }
+.event b { font-weight: 600; }
+.long { display: none; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
+.key li { border-left: 4px solid var(--c); padding-left: 7px; }
+dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100vw - 24px)); padding: 20px; }
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+dialog h2 { margin: 0 0 14px; }
+dialog form { display: grid; gap: 14px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 32px; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
+.actions { display: flex; gap: 8px; } .actions .main { margin-left: auto; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  .grid { display: block; border: 0; } .name { display: none; }
+  .day { min-height: 0; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 0 8px; padding: 6px 0; border-top: 1px solid var(--line); border-left: 0 !important; }
+  .day.out, .day.empty:not(.now) { display: none; }
+  .num { grid-row: 1 / 40; align-self: start; padding: 7px; }
+  .long { display: block; font-weight: 400; font-size: 13px; line-height: 1.2; }
+  .bar { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; }
+  .bar h1 { width: 100%; } .bar .main { margin-left: auto; }
+  .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
+}
+{% endblock %}
+{% block body %}
+<div class="bar">
+  <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
+  <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month">←</a>
+  <a class="button" href="{{ url_for('index') }}">Today</a>
+  <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month">→</a>
+  <button class="main" id="add">Add event</button>
+</div>
+<div class="grid">
+  {% for d in days[:7] %}<div class="name">{{ d.strftime('%a') }}</div>{% endfor %}
+  {% for d in days %}
+  <div class="day{{ ' out' if d.month != shown.month }}{{ ' now' if d == today }}{{ ' empty' if not by_day[d] }}">
+    <button class="num" data-day="{{ d }}" aria-label="Add an event on {{ d.strftime('%B') }} {{ d.day }}"><span class="long">{{ d.strftime('%a') }}</span> {{ d.day }}</button>
+    {% for e in by_day[d] %}
+    {% set row = rows[key(e)] %}
+    {% if row %}
+    <button class="event" style="--c:var(--c0)" data-event="{{ row|tojson|forceescape }}">
+    {% else %}
+    <div class="event" style="--c:var(--c{{ e.calendar % 4 }})">
+    {% endif %}
+      {% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
+    {% if row %}</button>{% else %}</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<ul class="key">
+  <li style="--c:var(--c0)">This calendar</li>
+  {% for l in links %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
+</ul>
+{% if beyond and links %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <h2 id="editor-title">Add event</h2>
+  <form method="post" id="form">
+    <label>Title <input name="title" required maxlength="200"></label>
+    <label class="check"><input type="checkbox" name="all_day" value="1"> All day</label>
+    <div class="two">
+      <label>Starts <input type="date" name="first_day" required></label>
+      <label class="timed">Time <input type="time" name="start_time"></label>
+    </div>
+    <div class="two">
+      <label>Ends <input type="date" name="last_day" required></label>
+      <label class="timed">Time <input type="time" name="end_time"></label>
+    </div>
+    <label>Place <input name="location" maxlength="200"></label>
+    <div class="two">
+      <label>Repeats <select name="repeat">
+        {% for r in repeats %}<option value="{{ r }}">{{ 'Never' if r == 'none' else r|capitalize }}</option>{% endfor %}
+      </select></label>
+      <label id="until">Until (optional) <input type="date" name="until"></label>
+    </div>
+    <p class="note" id="series" hidden>Changes apply to every repeat of this event.</p>
+    <div class="actions">
+      <button type="button" class="plain" id="delete" hidden>Delete</button>
+      <button type="button" id="cancel" style="margin-left:auto">Cancel</button>
+      <button class="main" style="margin-left:0">Save</button>
+    </div>
+  </form>
+  <form method="post" id="delete-form" hidden></form>
+</dialog>
+{% if needs_timezone %}
+<form method="post" action="{{ url_for('save_settings') }}" id="zone" hidden><input name="timezone"><input name="back" value="index"></form>
+{% endif %}
+<script>
+const $ = id => document.getElementById(id), form = $('form'), f = form.elements, box = $('editor');
+const zone = $('zone');
+if (zone) { zone.elements.timezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone; zone.submit(); }
+function sync() {
+  document.querySelectorAll('.timed').forEach(x => x.hidden = f.all_day.checked);
+  f.start_time.required = f.end_time.required = !f.all_day.checked;
+  $('until').hidden = f.repeat.value === 'none';
+  f.last_day.min = f.first_day.value;
+}
+function open(e, day) {
+  form.reset();
+  const base = '{{ url_for('save_event') }}';
+  form.action = e ? `${base}/${e.id}` : base;
+  $('delete-form').action = e ? `${base}/${e.id}/delete` : '';
+  $('editor-title').textContent = e ? 'Edit event' : 'Add event';
+  $('delete').hidden = !e;
+  $('series').hidden = !e || e.repeat === 'none';
+  const v = e || { first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' };
+  for (const k of ['title', 'location', 'first_day', 'last_day', 'start_time', 'end_time', 'repeat', 'until']) f[k].value = v[k] || '';
+  f.all_day.checked = !!e && !e.start_time;
+  sync(); box.showModal(); if (!e) f.title.focus();
+}
+let span = 0;
+const days = s => Date.parse(s + 'T00:00Z') / 864e5, iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+f.first_day.onfocus = () => span = days(f.last_day.value) - days(f.first_day.value) || 0;
+f.first_day.onchange = () => { if (f.first_day.value) f.last_day.value = iso(days(f.first_day.value) + span); sync(); };
+f.all_day.onchange = () => { if (!f.start_time.value) { f.start_time.value = '09:00'; f.end_time.value = '10:00'; } sync(); };
+f.repeat.onchange = sync;
+$('add').onclick = () => open(null, '{{ today if today.month == shown.month and today.year == shown.year else shown }}');
+$('cancel').onclick = () => box.close();
+$('delete').onclick = e => {
+  // Asks for a second press instead of a pop-up.
+  if (e.target.dataset.sure) return $('delete-form').submit();
+  e.target.dataset.sure = 1; e.target.textContent = 'Press again to delete';
+};
+box.onclose = () => { delete $('delete').dataset.sure; $('delete').textContent = 'Delete'; };
+const now = document.querySelector('.day.now:not(.out)');
+if (now && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
+document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => open(null, b.dataset.day));
+document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => open(JSON.parse(b.dataset.event)));
+</script>
+{% endblock %}

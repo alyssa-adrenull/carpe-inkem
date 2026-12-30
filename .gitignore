@@ -1,0 +1,15 @@
+# Private: events, calendar links, passwords and the screen's key
+/data/
+*.db
+*.env
+.env*
+/config.toml
+*.ics
+
+# Generated
+/*.png
+/previews/
+*.tar.gz
+.venv/
+__pycache__/
+.pytest_cache/

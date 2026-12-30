@@ -1,0 +1,395 @@
+import io
+import json
+import re
+import socket
+import sqlite3
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from PIL import Image
+
+from carpeinkem import sources, store as store_module, templates
+from carpeinkem.cli import main, make_image
+from carpeinkem.model import Event, lay_out_row
+from carpeinkem.palettes import PALETTES
+from carpeinkem.server import create_app
+from carpeinkem.server import refresh_all
+from carpeinkem.store import occurrences
+
+NY = ZoneInfo("America/New_York")
+ICS = b"""BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//t//t//EN
+BEGIN:VEVENT
+UID:1
+DTSTAMP:20260101T000000Z
+DTSTART:20261230T023000Z
+DTEND:20261230T033000Z
+SUMMARY:Late call
+END:VEVENT
+BEGIN:VEVENT
+UID:2
+DTSTAMP:20260101T000000Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20261227
+SUMMARY:Holiday
+END:VEVENT
+BEGIN:VEVENT
+UID:3
+DTSTAMP:20260101T000000Z
+DTSTART;TZID=America/New_York:20261201T090000
+DTEND;TZID=America/New_York:20261201T093000
+RRULE:FREQ=WEEKLY
+EXDATE;TZID=America/New_York:20261215T090000
+SUMMARY:Standup
+END:VEVENT
+BEGIN:VEVENT
+UID:4
+DTSTAMP:20260101T000000Z
+DTSTART:20261228T150000Z
+STATUS:CANCELLED
+SUMMARY:Off
+END:VEVENT
+END:VCALENDAR
+"""
+
+
+def test_ics_time_zones_repeats_and_cancellations():
+    events = sources.read_ics(ICS, date(2026, 12, 1), date(2027, 1, 1), NY)
+    by = {}
+    for e in events:
+        by.setdefault(e.title, []).append(e)
+    assert by["Late call"][0].start == datetime(2026, 12, 29, 21, 30)
+    assert (by["Holiday"][0].first_day, by["Holiday"][0].last_day) == (date(2026, 12, 24), date(2026, 12, 26))
+    assert sorted(e.start.day for e in by["Standup"]) == [1, 8, 22, 29]
+    assert "Off" not in by
+
+
+def test_repeats():
+    assert list(occurrences(date(2026, 1, 31), "monthly", date(2026, 2, 1), date(2026, 5, 1))) == [
+        date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30)]
+    assert list(occurrences(date(2024, 2, 29), "yearly", date(2027, 1, 1), date(2029, 1, 1))) == [
+        date(2027, 2, 28), date(2028, 2, 29)]
+    assert list(occurrences(date(2020, 1, 1), "weekly", date(2026, 12, 28), date(2027, 1, 10), date(2027, 1, 1))) == [
+        date(2026, 12, 30)]
+
+
+def test_every_event_is_shown_or_counted():
+    day = date(2026, 12, 30)
+    days = [day + timedelta(i) for i in range(7)]
+    events = [Event("bar", datetime(2026, 12, 29), datetime(2027, 1, 2), True)] + [
+        Event(str(i), datetime(2026, 12, 30, 8 + i), datetime(2026, 12, 30, 9 + i)) for i in range(6)]
+    row = lay_out_row(events, days, 3)
+    assert len(row.bars) + len(row.timed[0]) + row.hidden[0] == 7
+    assert row.hidden[1:] == [0] * 6
+
+
+@pytest.mark.parametrize("name", list(templates.available()))
+@pytest.mark.parametrize("size", [(1872, 1404), (1404, 1872), (1600, 1200), (1200, 1600), (800, 480), (480, 800)])
+@pytest.mark.parametrize("palette", ["bw", "gray4", "gray16", "color6"])
+def test_templates_only_use_screen_colors(name, size, palette, tmp_path):
+    config = {"template": name, "screen": {"width": size[0], "height": size[1], "palette": palette}}
+    image = make_image(config, tmp_path, date(2026, 12, 30))
+    assert image.size == size
+    used = {c for _, c in image.convert("RGB").getcolors()}
+    assert used <= set(PALETTES[palette].colors) and len(used) > 1
+
+
+@pytest.mark.parametrize("name", list(templates.available()))
+@pytest.mark.parametrize("day", [date(2026, 2, 28), date(2026, 8, 31), date(2024, 2, 29)])
+def test_templates_survive_awkward_days(name, day, tmp_path):
+    start = datetime.combine(day, datetime.min.time())
+    busy = [Event("A very long title " * 6, start + timedelta(hours=h % 24), start + timedelta(hours=h % 24 + 1), location="x" * 90)
+            for h in range(40)]
+    busy += [Event("\U0001f382", start - timedelta(3), start + timedelta(4), True) for _ in range(9)]
+    busy += [Event("overnight", start + timedelta(hours=23), start + timedelta(hours=30)), Event("zero", start, start)]
+    for events in (busy, []):
+        make_image({"template": name, "screen": {"width": 800, "height": 480}}, tmp_path, day, events)
+
+
+def test_cli_leaves_an_unchanged_picture_alone(tmp_path, capsys):
+    args = ["-c", str(tmp_path / "none.toml"), "-o", str(tmp_path / "a.png"), "--sample", "--date", "2026-12-30"]
+    assert main(args) == 0 and "Updated" in capsys.readouterr().out
+    assert main(args) == 0 and "No change" in capsys.readouterr().out
+    before = (tmp_path / "a.png").read_bytes()
+    assert main(args + ["-t", "nope"]) == 1
+    assert (tmp_path / "a.png").read_bytes() == before
+
+
+@pytest.fixture
+def app(tmp_path):
+    app = create_app(tmp_path, "pw")
+    app.store = app.accounts.store(app.accounts.all()[0])
+    app.store.save_settings(timezone="America/New_York")
+    return app
+
+
+@pytest.fixture
+def client(app):
+    c = app.test_client()
+    assert c.post("/login", data={"password": "pw"}).status_code == 302
+    return c
+
+
+def join(app, owner, name, password="long enough"):
+    """Join with a fresh invite. Returns a signed-in client, and the account's store."""
+    path = re.search(r'value="http://localhost(/join/[^"]+)"', owner.post("/people/invite").text)[1]
+    c = app.test_client()
+    assert c.post(path, data={"name": name, "password": password, "again": password}).location == "/"
+    account = next(a for a in app.accounts.all() if a["name"] == name)
+    return c, app.accounts.store(account), account, path
+
+
+def today():
+    return datetime.now(NY).date()
+
+
+def event(**kw):
+    d = today().isoformat()
+    return {"title": "Dentist", "first_day": d, "last_day": d, "start_time": "09:00", "end_time": "10:00", "repeat": "none"} | kw
+
+
+def test_site_needs_the_password(app):
+    c = app.test_client()
+    for path in ("/", "/screen", "/preview/desk.png", "/account", "/people"):
+        assert c.get(path).location == "/login"
+    assert c.post("/events", data=event()).location == "/login" and not app.store.own_rows()
+    assert c.get("/screen.png").status_code == 403
+    for _ in range(10):
+        assert c.post("/login", data={"password": "no"}).status_code == 200
+    assert c.post("/login", data={"password": "pw"}).status_code == 429
+    # Someone else guessing doesn't lock the owner out.
+    other = {"REMOTE_ADDR": "203.0.113.9"}
+    assert c.post("/login", data={"password": "pw"}, environ_overrides=other).status_code == 302
+
+
+def test_add_edit_delete(app, client):
+    client.post("/events", data=event(title="<b>Tea</b>"))
+    assert b"&lt;b&gt;Tea" in client.get("/").data
+    row = app.store.own_rows()[0]
+    client.post(f"/events/{row['id']}", data=event(title="Coffee", all_day="1"))
+    row = app.store.own_rows()[0]
+    assert (row["title"], row["start_time"]) == ("Coffee", None)
+    client.post("/events", data=event(end_time="08:00"))
+    assert len(app.store.own_rows()) == 1 and b"ends before it starts" in client.get("/").data
+    client.post(f"/events/{row['id']}/delete")
+    assert not app.store.own_rows()
+
+
+def test_screen_redraws_only_after_a_change(app, client):
+    url = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+    device = app.test_client()
+    first = device.get(url)
+    size = Image.open(io.BytesIO(first.data)).size
+    assert first.status_code == 200 and size == (1872, 1404)
+    same = device.get(url, headers={"If-None-Match": first.headers["ETag"]})
+    assert same.status_code == 304 and not same.data
+    client.post("/events", data=event())
+    changed = device.get(url, headers={"If-None-Match": first.headers["ETag"]})
+    assert changed.status_code == 200 and changed.headers["ETag"] != first.headers["ETag"]
+    assert Image.open(io.BytesIO(device.get(url + "&turn=90").data)).size == size[::-1]
+
+
+def test_failed_link_keeps_last_copy_and_hides_the_address(app, client, monkeypatch):
+    monkeypatch.setattr(store_module, "download", lambda *_: ICS)
+    client.post("/links", data={"name": "Google", "url": "https://example.com/secret123"})
+    assert b"Late call" in client.get("/?month=2026-12").data
+
+    def broken(*_):
+        raise OSError("could not open https://example.com/secret123")
+
+    monkeypatch.setattr(store_module, "download", broken)
+    refresh_all(app.accounts, max_age=0)
+    page = client.get("/screen").data
+    assert b"Couldn&#39;t update" in page or b"Couldn't update" in page
+    assert b"secret123" not in page
+    assert b"Late call" in client.get("/?month=2026-12").data
+
+
+def test_own_template_appears(app, client, tmp_path):
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "templates" / "big_day.py").write_text(
+        '"""The date, very large."""\ndef render(c, v):\n    c.text(c.w / 2, c.h / 2, v.today.day, 200, "bold", c.highlight, "mm")\n')
+    assert b"The date, very large." in client.get("/screen").data
+    client.post("/settings", data={"template": "big_day"})
+    assert app.store.settings()["template"] == "big_day"
+    assert client.get("/preview/big_day.png").status_code == 200
+
+
+def test_people_only_see_their_own_calendar(app, client, monkeypatch):
+    client.post("/events", data=event(title="Owner secret"))
+    monkeypatch.setattr(store_module, "download", lambda *_: ICS)
+    client.post("/links", data={"name": "OwnerLink", "url": "https://example.com/x"})
+    sam, store, account, path = join(app, client, "sam")
+
+    assert "Owner secret" not in sam.get("/").text and "OwnerLink" not in sam.get("/screen").text
+    assert app.accounts.all()[0]["screen_key"] not in sam.get("/screen").text
+    row, link = app.store.own_rows()[0], app.store.links()[0]
+    # Using the owner's numbers changes nothing of theirs.
+    sam.post(f"/events/{row['id']}", data=event(title="Hacked"))
+    sam.post(f"/events/{row['id']}/delete")
+    sam.post(f"/links/{link['id']}/delete")
+    sam.post("/settings", data={"template": "week"})
+    assert app.store.own_rows() == [row] and len(app.store.links()) == 1
+    assert app.store.settings()["template"] == "desk"
+
+    sam.post("/events", data=event(title="Sam secret"))
+    assert "Sam secret" not in client.get("/").text and "Sam secret" in sam.get("/").text
+    mine, theirs = (app.test_client().get("/screen.png?key=" + a["screen_key"]).data for a in app.accounts.all())
+    assert mine != theirs
+    # The invite worked once.
+    assert app.test_client().get(path).status_code == 404
+
+
+def test_only_the_owner_manages_people(app, client):
+    sam, _, account, _ = join(app, client, "sam")
+    for method, path in (("get", "/people"), ("post", "/people/invite"), ("post", "/people/cancel"),
+                         ("post", "/people/1/reset"), ("post", f"/people/{account['id']}/remove")):
+        assert getattr(sam, method)(path).status_code == 404
+    assert "/people" not in sam.get("/").text
+    client.post(f"/people/{account['id']}/remove", data={"name": "wrong"})
+    assert len(app.accounts.all()) == 2
+    home = app.accounts.home(account)
+    assert home.exists()
+    client.post(f"/people/{account['id']}/remove", data={"name": "sam"})
+    assert len(app.accounts.all()) == 1 and not home.exists()
+    assert sam.get("/").location == "/login"
+    client.post("/people/1/remove", data={"name": "owner"})
+    assert len(app.accounts.all()) == 1
+
+
+def test_joining_checks_names_passwords_and_age(app, client, monkeypatch):
+    join(app, client, "sam")
+    token = app.accounts.make_link()
+    c = app.test_client()
+
+    def attempt(name, password, again=None):
+        return c.post(f"/join/{token}", data={"name": name, "password": password, "again": again or password}).text
+
+    assert "is taken" in attempt("SAM", "long enough")
+    assert "at least 10" in attempt("kim", "short")
+    assert "User name is" in attempt("../x", "long enough") or "user name is" in attempt("../x", "long enough")
+    assert "match" in attempt("kim", "long enough", "different one")
+    assert len(app.accounts.all()) == 2
+    later = store_module.clock.time() + 8 * 86400
+    monkeypatch.setattr("carpeinkem.accounts.clock.time", lambda: later)
+    assert c.get(f"/join/{token}").status_code == 404
+
+
+def test_passwords(app, client):
+    sam, _, account, _ = join(app, client, "sam")
+    other = app.test_client()
+    assert "don&#39;t match" in other.post("/login", data={"name": "sam", "password": "wrong"}).text
+    assert other.post("/login", data={"name": "Sam ", "password": "long enough"}).location == "/"
+    # Changing it signs out other devices, not this one.
+    new = {"password": "even longer one", "again": "even longer one"}
+    sam.post("/account/password", data=new | {"current": "wrong"})
+    assert other.get("/").status_code == 200
+    sam.post("/account/password", data=new | {"current": "long enough"})
+    assert sam.get("/").status_code == 200 and other.get("/").location == "/login"
+    # A reset link from the owner sets a new one.
+    path = re.search(r'value="http://localhost(/join/[^"]+)"', client.post(f"/people/{account['id']}/reset").text)[1]
+    assert other.post(path, data={"password": "third password", "again": "third password"}).location == "/"
+    assert sam.get("/").location == "/login" and app.accounts.get(account["id"])["name"] == "sam"
+    assert "third password" not in json.dumps(app.accounts.all())
+
+
+def test_deleting_your_own_account(app, client):
+    sam, _, account, _ = join(app, client, "sam")
+    sam.post("/account/delete", data={"current": "no"})
+    assert len(app.accounts.all()) == 2
+    sam.post("/account/delete", data={"current": "long enough"})
+    assert len(app.accounts.all()) == 1 and not app.accounts.home(account).exists()
+    client.post("/account/delete", data={"current": "pw"})
+    assert len(app.accounts.all()) == 1
+
+
+def test_other_sites_cannot_post_here(app, client):
+    assert client.post("/events", data=event(), headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert client.post("/events", data=event(), headers={"Sec-Fetch-Site": "same-origin"}).status_code == 302
+
+
+def test_own_templates_are_only_for_the_owner(app, client, tmp_path):
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "templates" / "mine.py").write_text("def render(c, v): pass")
+    sam, store, *_ = join(app, client, "sam")
+    assert client.get("/preview/mine.png").status_code == 200
+    assert sam.get("/preview/mine.png").status_code == 404 and "mine" not in sam.get("/screen").text
+    sam.post("/settings", data={"template": "mine"})
+    assert store.settings()["template"] == "desk"
+
+
+def test_new_screen_address(app, client):
+    old = app.accounts.all()[0]["screen_key"]
+    client.post("/screen-key")
+    device = app.test_client()
+    assert device.get("/screen.png?key=" + old).status_code == 403
+    assert device.get("/screen.png?key=" + app.accounts.all()[0]["screen_key"]).status_code == 200
+
+
+@pytest.mark.parametrize("address", [
+    "127.0.0.1", "10.0.0.5", "169.254.169.254", "192.168.1.1", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "::ffff:127.0.0.1"])
+def test_links_cannot_reach_private_addresses(address, monkeypatch):
+    family = socket.AF_INET6 if ":" in address else socket.AF_INET
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(family, socket.SOCK_STREAM, 6, "", (address, 443))])
+    monkeypatch.setattr(socket.socket, "connect", lambda *a: pytest.fail("connected"))
+    with pytest.raises(ValueError, match="private address"):
+        sources.download("https://calendar.example.com/x.ics")
+
+
+def test_links_must_stay_on_https():
+    for url in ("http://example.com", "file:///etc/passwd", "ftp://example.com"):
+        with pytest.raises(ValueError):
+            sources.download(url)
+    with pytest.raises(ValueError):
+        sources._Redirects().redirect_request(None, None, 302, "", {}, "http://169.254.169.254/")
+
+
+def test_a_hostile_calendar_is_stopped(monkeypatch):
+    from carpeinkem import feed
+    monkeypatch.setattr(feed, "SECONDS", 3)
+    bomb = ICS.replace(b"FREQ=WEEKLY", b"FREQ=SECONDLY")
+    with pytest.raises(Exception):
+        feed.expand_safely(bomb, date(2026, 1, 1), date(2028, 1, 1))
+    assert feed.expand_safely(ICS, date(2026, 12, 1), date(2027, 1, 1))
+
+
+def test_limits(app, client, monkeypatch):
+    monkeypatch.setattr(store_module, "MAX_EVENTS", 1)
+    client.post("/events", data=event())
+    client.post("/events", data=event())
+    assert len(app.store.own_rows()) == 1 and "most events" in client.get("/").text
+    for bad in ({"first_day": "0001-01-01"}, {"repeat": "daily", "last_day": (today() + timedelta(9)).isoformat()}):
+        client.post("/events", data=event(**bad))
+    assert len(app.store.own_rows()) == 1
+    for month in ("0001-01", "9999-12", "x"):
+        assert client.get("/?month=" + month).status_code == 200
+
+
+def test_first_version_data_carries_over(tmp_path):
+    """The first release kept one calendar for the whole site, in data/carpeinkem.db."""
+    with sqlite3.connect(tmp_path / "carpeinkem.db") as db:
+        db.executescript("""
+            CREATE TABLE events (id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+                first_day TEXT NOT NULL, last_day TEXT NOT NULL, start_time TEXT, end_time TEXT,
+                repeat TEXT NOT NULL DEFAULT 'none', until TEXT);
+            CREATE TABLE links (id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, data BLOB,
+                fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
+            CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            INSERT INTO events (title, first_day, last_day) VALUES ('Kept', '2026-12-05', '2026-12-05');
+            INSERT INTO settings VALUES ('screen_key', '"oldkey"'), ('session_key', '"s"'), ('template', '"month"'),
+                ('timezone', '"America/New_York"');
+        """)
+        db.execute("INSERT INTO links (name, url, data, fetched) VALUES ('Google', 'https://example.com', ?, 5)", (ICS,))
+    for _ in range(2):  # the second start changes nothing more
+        app = create_app(tmp_path, "same password")
+        account, = app.accounts.all()
+        assert account["owner"] and account["screen_key"] == "oldkey"
+        c = app.test_client()
+        assert c.post("/login", data={"password": "same password"}).location == "/"
+        page = c.get("/?month=2026-12").text
+        assert "Kept" in page and "Late call" in page
+        assert app.accounts.store(account).settings()["template"] == "month"
+        assert app.test_client().get("/screen.png?key=oldkey").status_code == 200
+    assert (tmp_path / "before-accounts.db").exists() and not (tmp_path / "carpeinkem.db").exists()

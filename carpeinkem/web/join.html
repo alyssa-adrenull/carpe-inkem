@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Join{% endblock %}
+{% block style %}main { max-width: 400px; padding-top: 12vh; } form { margin-top: 20px; }{% endblock %}
+{% block body %}
+{% if not found %}
+<h1>This link has expired</h1>
+<p>Each link works once and for a short time. Ask whoever sent it for a new one, or <a href="{{ url_for('login') }}">sign in</a>.</p>
+{% else %}
+<h1>{{ 'New password' if person else 'Welcome' }}</h1>
+{% if person %}<p>Choose a new password for <b>{{ person.name }}</b>.</p>
+{% else %}<p>Pick a user name and password to get your own calendar.</p>{% endif %}
+<form method="post" class="stack">
+  {% if not person %}<label>User name <input name="name" value="{{ request.form.name }}" autocomplete="username" autocapitalize="none" required maxlength="30" autofocus></label>{% endif %}
+  <label>Password, at least {{ shortest }} characters <input type="password" name="password" autocomplete="new-password" minlength="{{ shortest }}" maxlength="200" required></label>
+  <label>Password again <input type="password" name="again" autocomplete="new-password" required></label>
+  <button class="main">{{ 'Save password' if person else 'Create my calendar' }}</button>
+</form>
+{% if not person %}<p class="note">Nobody else who signs in can see your calendar. The person who runs this server could read what's stored on it, including your calendar links.</p>{% endif %}
+{% endif %}
+{% endblock %}

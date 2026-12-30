@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block style %}
+.made { border: 1.5px solid var(--ink); border-radius: 8px; padding: 14px; max-width: 640px; margin: 16px 0; }
+.made input { margin-bottom: 10px; }
+.list { list-style: none; padding: 0; max-width: 640px; } .list li { border-top: 1px solid var(--line); padding: 12px 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .row form { margin-left: auto; }
+summary { cursor: pointer; font-size: 14px; color: var(--quiet); min-height: 32px; }
+main { padding-bottom: 60px; }
+{% endblock %}
+{% block body %}
+<h1>People</h1>
+<p class="note">Everyone gets a private calendar, with their own linked calendars and screen. You can't see each other's events.</p>
+{% if link %}
+<div class="made" role="status">
+  <label>{% if about %}Send this to {{ about.name }}. It sets a new password, works once and lasts a day.{% else %}Send this to one person. It works once and lasts {{ days }} days.{% endif %}
+  <input id="link" readonly value="{{ link }}"></label>
+  <button type="button" id="copy">Copy link</button>
+  <p class="note">It won't be shown again.</p>
+</div>
+<script>
+document.getElementById('copy').onclick = async e => {
+  const link = document.getElementById('link'); link.select();
+  try { await navigator.clipboard.writeText(link.value); e.target.textContent = 'Copied'; } catch { document.execCommand('copy'); }
+};
+</script>
+{% endif %}
+<form method="post" action="{{ url_for('invite') }}"><button class="main">Make an invite link</button></form>
+{% if people|length == 1 %}<p class="note">Once someone joins, signing in asks for a user name too. Yours is <b>{{ user.name }}</b>, and you can change it on the Account page.</p>{% endif %}
+{% if invites %}
+<form method="post" action="{{ url_for('cancel_invites') }}" class="row"><span class="note">{{ invites }} unused invite{{ 's' if invites > 1 }}.</span><button class="plain">Cancel {{ 'them all' if invites > 1 else 'it' }}</button></form>
+{% endif %}
+<ul class="list">
+  {% for p in people %}
+  <li><div class="row"><b>{{ p.name }}</b> <span class="note">{% if p.owner %}Owner{% else %}Joined {{ joined(p.joined).strftime('%b %d, %Y') }}{% endif %}</span>
+    {% if not p.owner %}<form method="post" action="{{ url_for('reset', account_id=p.id) }}"><button class="plain">New password link</button></form>{% endif %}</div>
+    {% if not p.owner %}
+    <details><summary>Delete {{ p.name }}</summary>
+      <form method="post" action="{{ url_for('remove', account_id=p.id) }}" class="stack">
+        <label>This deletes their calendar for good. Type {{ p.name }} to confirm. <input name="name" autocomplete="off" autocapitalize="none" required></label>
+        <button>Delete account</button>
+      </form></details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

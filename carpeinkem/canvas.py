@@ -1,0 +1,116 @@
+"""Drawing helpers for templates. All sizes are in units that scale with the screen."""
+from __future__ import annotations
+
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+from .palettes import BLACK, PALETTES, WHITE, text_on
+
+FONTS = Path(__file__).parent / "fonts"
+WEIGHTS = {"regular": "Inter-Regular.otf", "semibold": "Inter-SemiBold.otf", "bold": "Inter-Bold.otf"}
+
+
+@lru_cache(maxsize=256)
+def _font(weight: str, px: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONTS / WEIGHTS[weight]), px)
+
+
+def clean(text: str) -> str:
+    """Drop emoji and control characters, which the font would draw as empty boxes."""
+    kept = "".join(
+        " " if c in "\r\n\t" else c
+        for c in text
+        if c in "\r\n\t" or unicodedata.category(c) not in ("So", "Sk", "Cs", "Co", "Cn", "Cf", "Cc", "Me")
+        and not 0xFE00 <= ord(c) <= 0xFE0F
+    )
+    return " ".join(kept.split())
+
+
+class Canvas:
+    def __init__(self, width: int, height: int, palette: str = "bw", scale: float | None = None):
+        self.w, self.h = width, height
+        self.palette = PALETTES[palette]
+        # Bigger screens get bigger text, but also room for more events.
+        self.scale = scale or (min(width, height) / 480) ** 0.75
+        self.image = Image.new("RGB", (width, height), WHITE)
+        self.draw = ImageDraw.Draw(self.image)
+        self.draw.fontmode = "L" if self.palette.smooth else "1"
+
+    def u(self, units: float) -> int:
+        return max(1, round(units * self.scale)) if units > 0 else round(units * self.scale)
+
+    def accent(self, calendar: int):
+        return self.palette.accents[calendar % len(self.palette.accents)]
+
+    @property
+    def highlight(self):
+        """For "today": red where the panel has it, otherwise black."""
+        reds = [c for c in self.palette.colors if c[0] > 150 and c[1] < 60]
+        return reds[0] if reds else BLACK
+
+    # Text
+
+    def width(self, text: str, size: float, weight: str = "regular") -> int:
+        return round(_font(weight, self.u(size)).getlength(text))
+
+    def fit(self, text: str, size: float, weight: str, max_px: int) -> str:
+        if self.width(text, size, weight) <= max_px:
+            return text
+        while text and self.width(text + "…", size, weight) > max_px:
+            text = text[:-1].rstrip()
+        return text + "…" if text else ""
+
+    def wrap(self, text: str, size: float, weight: str, max_px: int, max_lines: int) -> list[str]:
+        words, lines = clean(text).split(), []
+        while words and len(lines) < max_lines:
+            line = words.pop(0)
+            if len(lines) == max_lines - 1:
+                line = " ".join([line, *words])
+                words = []
+            while words and self.width(f"{line} {words[0]}", size, weight) <= max_px:
+                line += " " + words.pop(0)
+            lines.append(self.fit(line, size, weight, max_px))
+        return lines
+
+    def text(self, x, y, text, size, weight="regular", fill=BLACK, anchor="la", max_px=None) -> None:
+        text = clean(str(text))
+        if max_px is not None:
+            text = self.fit(text, size, weight, max_px)
+        self.draw.text((round(x), round(y)), text, fill=fill, font=_font(weight, self.u(size)), anchor=anchor)
+
+    # Shapes
+
+    def rect(self, x0, y0, x1, y1, fill=None, outline=None, width=1, radius=0) -> None:
+        if x1 <= x0 or y1 <= y0:
+            return
+        self.draw.rounded_rectangle((x0, y0, x1, y1), radius, fill=fill, outline=outline, width=width)
+
+    def line(self, x0, y0, x1, y1, width=1, fill=BLACK) -> None:
+        self.draw.line((x0, y0, x1, y1), fill=fill, width=width)
+
+    def shade(self, x0, y0, x1, y1) -> None:
+        """A pale background: light gray, or sparse dots on panels without gray."""
+        if self.palette.light:
+            self.rect(x0, y0, x1, y1, fill=self.palette.light)
+            return
+        step = max(4, self.u(5))
+        for row, y in enumerate(range(y0 + step // 2, y1, step)):
+            for x in range(x0 + step // 2 + (row % 2) * step // 2, x1, step):
+                self.draw.point((x, y), fill=BLACK)
+
+    def bar(self, x0, y0, x1, y1, title, calendar, size=11) -> None:
+        """A filled bar for an all-day or multi-day event."""
+        fill = self.accent(calendar)
+        self.rect(x0, y0, x1, y1, fill=fill, radius=self.u(2))
+        pad = self.u(4)
+        self.text(x0 + pad, (y0 + y1) / 2, title, size, "semibold", text_on(fill), "lm", x1 - x0 - 2 * pad)
+
+    def finish(self) -> Image.Image:
+        """Snap every pixel to a color the panel can show."""
+        pal = Image.new("P", (1, 1))
+        flat = [v for c in self.palette.colors for v in c]
+        pal.putpalette(flat + list(self.palette.colors[0]) * (256 - len(self.palette.colors)))
+        return self.image.quantize(palette=pal, dither=Image.Dither.NONE)

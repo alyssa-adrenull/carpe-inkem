@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Screen{% endblock %}
+{% block style %}
+.now { display: block; width: 100%; max-width: 860px; border: 1.5px solid var(--ink); border-radius: 4px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.choice { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px; }
+.choice:hover { border-color: var(--ink); } .choice[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+.choice:focus-visible { outline: 3px solid var(--c0); }
+.choice img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: var(--soft); display: block; margin-bottom: 8px; }
+.choice b { text-transform: capitalize; } .choice small { display: block; color: var(--quiet); font-size: 13px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
+.links { list-style: none; padding: 0; max-width: 860px; } .links li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
+.links form { margin-left: auto; } details { margin: 10px 0; max-width: 65ch; } summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+code { font-size: 13px; overflow-wrap: anywhere; background: var(--soft); padding: 2px 5px; }
+main { padding-bottom: 60px; }
+{% endblock %}
+{% block body %}
+<h1 style="margin-bottom:14px">On the screen now</h1>
+<img class="now" src="{{ url_for('preview', name=s.template) }}?{{ stamp }}" width="{{ s.width }}" height="{{ s.height }}" style="height:auto{% if s.height > s.width %};max-width:480px{% endif %}" alt="What the e-ink screen shows">
+
+<h2>Template</h2>
+<form method="post" action="{{ url_for('save_settings') }}" class="choices">
+  {% for name, about in templates.items() %}
+  <button class="choice" name="template" value="{{ name }}" aria-pressed="{{ 'true' if name == s.template else 'false' }}">
+    <img src="{{ url_for('preview', name=name) }}?{{ stamp }}" alt="" loading="lazy">
+    <b>{{ name|replace('_', ' ') }}</b><small>{{ about }}</small>
+  </button>
+  {% endfor %}
+</form>
+
+<h2>Linked calendars</h2>
+<p class="note">Events from these show here and on the screen. To change them, use the calendar app they come from.</p>
+<ul class="links">
+  {% for l in links %}
+  <li><div><b>{{ l.name }}</b><br><span class="note">
+    {% if l.error %}Couldn't update ({{ l.error }}).{% if l.fetched %} Showing the copy from {{ ago(l.fetched).strftime('%b %d, %H:%M') }}.{% endif %}
+    {% elif not l.fetched %}Loading. This can take a minute.{% else %}Updated {{ ago(l.fetched).strftime('%b %d, %H:%M') }}{% endif %}</span></div>
+    <form method="post" action="{{ url_for('delete_link', link_id=l.id) }}"><button class="plain">Remove</button></form></li>
+  {% endfor %}
+</ul>
+<form method="post" action="{{ url_for('add_link') }}" class="fields">
+  <label>Name <input name="name" placeholder="Google" maxlength="60"></label>
+  <label>Calendar link <input name="url" required placeholder="https://…" autocomplete="off"></label>
+  <button style="justify-self:start">Link calendar</button>
+</form>
+<details><summary>Where to find the link</summary>
+<ul>
+<li><b>Google:</b> on a computer, open Google Calendar settings, pick the calendar under "Settings for my calendars", then "Integrate calendar". Copy the "Secret address in iCal format". Work accounts may have this turned off.</li>
+<li><b>Apple:</b> at icloud.com/calendar, open the calendar's information button, turn on "Public Calendar" and copy the link.</li>
+<li><b>Outlook:</b> in calendar settings, open "Shared calendars", publish the calendar and copy the ICS link.</li>
+</ul>
+<p class="note">Each link lets anyone who has it read that calendar, so treat it like a password.</p>
+</details>
+
+<h2>Settings</h2>
+<form method="post" action="{{ url_for('save_settings') }}" class="fields">
+  <label>Screen <select name="screen">{% for k, name in screens.items() %}<option value="{{ k }}" {% if k == current %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Week starts <select name="week_starts">{% for d in weekdays %}<option value="{{ d }}" {% if d == s.week_starts %}selected{% endif %}>{{ d|capitalize }}</option>{% endfor %}</select></label>
+  <label>Clock <select name="clock"><option value="12">12 hour</option><option value="24" {% if s.clock == 24 %}selected{% endif %}>24 hour</option></select></label>
+  <label>Time zone <input name="timezone" value="{{ s.timezone }}" placeholder="America/New_York"></label>
+  <button class="main" style="justify-self:start">Save settings</button>
+</form>
+
+<h2>For the display</h2>
+<p class="note">The e-ink screen downloads its picture from this address. Anyone who has it can see your calendar.</p>
+<details><summary>Show address</summary><p><code>{{ screen_url }}</code></p>
+<form method="post" action="{{ url_for('new_screen_key') }}"><button>Make a new address</button></form>
+<p class="note">Use this if someone else got hold of it. Your screen needs the new address too.</p></details>
+{% endblock %}

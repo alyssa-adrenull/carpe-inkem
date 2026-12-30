@@ -1,0 +1,34 @@
+[Unit]
+Description=Carpe Inkem, the calendar site for the e-ink screen
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=carpeinkem
+Group=carpeinkem
+WorkingDirectory=/opt/carpeinkem/app
+EnvironmentFile=/etc/carpeinkem.env
+ExecStart=/opt/carpeinkem/venv/bin/python -m carpeinkem.server
+Restart=on-failure
+RestartSec=5
+StateDirectory=carpeinkem
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=400M
+
+# The site can only write to its own data folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,503 @@
+"""The calendar site, and the picture the screen downloads from it."""
+from __future__ import annotations
+
+import calendar
+import hashlib
+import hmac
+import io
+import ipaddress
+import os
+import threading
+import time as clock
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
+
+from . import templates
+from .accounts import INVITE_DAYS, MIN_PASSWORD, Accounts
+from .canvas import FONTS
+from .cli import WEEKDAYS, make_image
+from .model import sort_events, week_start
+from .store import AHEAD, BACK, REPEATS
+
+SCREENS = {
+    "1600x1200 color6": "13.3 inch color, wide (reTerminal E1004)",
+    "1200x1600 color6": "13.3 inch color, tall (reTerminal E1004)",
+    "1600x1200 bw": "13.3 inch, black and white only, wide",
+    "1872x1404 gray16": "10.3 inch gray, wide (reTerminal E1003)",
+    "1404x1872 gray16": "10.3 inch gray, tall (reTerminal E1003)",
+    "800x480 gray4": "7.5 inch gray (reTerminal E1001)",
+    "800x480 color6": "7.3 inch color (reTerminal E1002)",
+}
+
+
+YEARS = range(1970, 2101)
+
+
+def create_app(folder: Path, password: str = "", https: bool = False, name: str = "owner") -> Flask:
+    """`password` and `name` are for the first account, and only used until it exists."""
+    accounts = Accounts(folder, password, name)
+    app = Flask(__name__, template_folder="web", static_folder=None)
+    app.accounts = accounts
+    app.secret_key = accounts.session_key()
+    app.config.update(
+        SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=https,
+        PERMANENT_SESSION_LIFETIME=timedelta(days=90), MAX_CONTENT_LENGTH=256 * 1024,
+    )
+    app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
+    guard, failures = threading.Lock(), {}  # wrong passwords, by address
+    loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
+
+    # g.user is the account a request is for, and g.store is that account's data.
+
+    def use(account: dict) -> None:
+        g.user, g.store = account, accounts.store(account)
+
+    def stamp(account: dict) -> str:
+        """Changes with the password, which signs out every other device."""
+        return hmac.new(app.secret_key.encode(), account["password"].encode(), "sha256").hexdigest()
+
+    def start_session(account: dict) -> None:
+        session.clear()
+        session.permanent = True
+        session.update(user=account["id"], ok=stamp(account))
+
+    def zone() -> ZoneInfo:
+        return ZoneInfo(g.store.settings()["timezone"] or "UTC")
+
+    def today() -> date:
+        return datetime.now(zone()).date()
+
+    def own_templates() -> Path | None:
+        """Template files are code, so only the owner's account gets the extra ones on the server."""
+        return folder / "templates" if g.user["owner"] else None
+
+    def all_events(start: date, end: date):
+        """Every event with the row it came from, or None when it is from a linked calendar."""
+        own = g.store.own_events(start, end)
+        return own + [(e, None) for e in g.store.linked_events(start, end, zone())]
+
+    def picture(template: str | None = None):
+        s, day = g.store.settings(), today()
+        events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
+        extra = own_templates()
+        config = {
+            "template": template or s["template"], "template_dir": extra and str(extra.resolve()),
+            "screen": {"width": s["width"], "height": s["height"], "palette": s["palette"]},
+            "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
+        }
+        return make_image(config, folder, day, events)
+
+    def png(image) -> Response:
+        buffer = io.BytesIO()
+        image.save(buffer, "PNG", optimize=True)
+        response = Response(buffer.getvalue(), mimetype="image/png")
+        response.set_etag(hashlib.sha256(buffer.getvalue()).hexdigest()[:32])
+        response.headers["Cache-Control"] = "private, no-cache"
+        return response.make_conditional(request)
+
+    @app.before_request
+    def check_request():
+        # A form on some other website can't act as someone who's signed in here.
+        if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+            abort(403)
+        if request.endpoint in ("login", "font", "screen", "join", None):
+            return None
+        account = accounts.get(session.get("user"))
+        if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
+            session.clear()
+            return redirect(url_for("login"))
+        use(account)
+        return None
+
+    def owner_only():
+        if not g.user["owner"]:
+            abort(404)
+
+    @app.after_request
+    def headers(response):
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.endpoint != "font":
+            response.headers.setdefault("Cache-Control", "private, no-store")
+        if https:
+            response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return response
+
+    def visitor() -> str:
+        """Who to count wrong passwords against. One IPv6 customer has a whole /64."""
+        ip = ipaddress.ip_address(request.remote_addr)
+        return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
+
+    def too_many(now: float) -> bool:
+        """Counted per address, so a stranger guessing can't lock anyone else out."""
+        for address in list(failures):
+            failures[address] = [t for t in failures[address] if t > now - 900]
+            if not failures[address]:
+                del failures[address]
+        return len(failures.get(visitor(), ())) >= 10
+
+    def confirm(name: str, given: str) -> dict | None:
+        """The account, if the password is right. Wrong ones are counted."""
+        with guard:
+            if too_many(clock.time()):
+                abort(429)
+            # Counted first, so many guesses at once can't slip past the limit.
+            failures.setdefault(visitor(), []).append(now := clock.time())
+        account = accounts.sign_in(name, given[:200])
+        if account:
+            with guard:
+                if now in failures.get(visitor(), ()):
+                    failures[visitor()].remove(now)
+        return account
+
+    @app.errorhandler(429)
+    def slow_down(_):
+        flash("Too many tries. Wait 15 minutes and try again.")
+        return render_template("login.html", ask_name=True), 429
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        everyone = accounts.all()
+        alone = len(everyone) == 1  # then the password says enough
+        if request.method == "POST":
+            name = everyone[0]["name"] if alone else request.form.get("name", "")
+            account = confirm(name, request.form.get("password", ""))
+            if account:
+                start_session(account)
+                return redirect(url_for("index"))
+            flash("That password isn't right." if alone else "That user name and password don't match.")
+        return render_template("login.html", ask_name=not alone)
+
+    @app.route("/join/<token>", methods=["GET", "POST"])
+    def join(token):
+        found = accounts.look_up(token)
+        if found and request.method == "POST":
+            try:
+                if request.form.get("password") != request.form.get("again"):
+                    raise ValueError("The two passwords don't match.")
+                account = accounts.use_link(token, request.form.get("name", ""), request.form.get("password", ""))
+                start_session(account)
+                return redirect(url_for("index"))
+            except ValueError as error:
+                flash(str(error))
+                found = accounts.look_up(token)
+        person = accounts.get(found["account"]) if found and found["account"] else None
+        return render_template("join.html", found=found, person=person, shortest=MIN_PASSWORD), 200 if found else 404
+
+    @app.post("/logout")
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
+
+    @app.get("/font/<name>")
+    def font(name):
+        return send_from_directory(FONTS, name, max_age=86400 * 30)
+
+    # The screen
+
+    @app.get("/screen.png")
+    def screen():
+        """What the display downloads. It sends back the last ETag and gets an
+        empty 304 answer when the picture is the same, so it can skip the redraw."""
+        account = accounts.by_screen_key(request.headers.get("X-Screen-Key") or request.args.get("key", ""))
+        if not account:
+            abort(403)
+        use(account)
+        image = picture()
+        turn = request.args.get("turn", "0")
+        if turn not in ("0", "90", "180", "270"):
+            abort(400)
+        if turn != "0":  # for a display hung on its side
+            image = image.rotate(-int(turn), expand=True)
+        return png(image)
+
+    @app.get("/preview/<name>.png")
+    def preview(name):
+        if name not in templates.available(own_templates()):
+            abort(404)
+        return png(picture(name))
+
+    # The calendar
+
+    @app.get("/")
+    def index():
+        s, now = g.store.settings(), today()
+        try:
+            shown = date.fromisoformat(request.args.get("month", "") + "-01")
+            if shown.year not in YEARS:
+                raise ValueError
+        except ValueError:
+            shown = now.replace(day=1)
+        first_weekday = WEEKDAYS.index(s["week_starts"])
+        last = shown.replace(day=calendar.monthrange(shown.year, shown.month)[1])
+        start = week_start(shown, first_weekday)
+        count = ((last - start).days // 7 + 1) * 7
+        days = [start + timedelta(i) for i in range(count)]
+        found = all_events(days[0], days[-1] + timedelta(1))
+        rows = {id(e): row for e, row in found}
+        by_day = {d: sort_events(e for e, _ in found if e.on(d)) for d in days}
+        clock_view = templates.View(now, [], clock=int(s["clock"]))
+        return render_template(
+            "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
+            earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=clock_view.time,
+            needs_timezone=not s["timezone"], links=g.store.links(), repeats=REPEATS, page="calendar",
+            beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
+        )
+
+    def read_event_form() -> dict:
+        f = request.form
+        title = f.get("title", "").strip()[:200]
+        if not title:
+            raise ValueError("Give the event a title.")
+        try:
+            first = date.fromisoformat(f.get("first_day", ""))
+            last = date.fromisoformat(f.get("last_day") or f["first_day"])
+            start = end = None
+            if not f.get("all_day"):
+                start = time.fromisoformat(f.get("start_time", ""))
+                end = time.fromisoformat(f.get("end_time") or f["start_time"])
+            until = date.fromisoformat(f["until"]) if f.get("until") else None
+        except ValueError:
+            raise ValueError("Check the dates and times.") from None
+        repeat = f.get("repeat", "none")
+        if repeat not in REPEATS:
+            raise ValueError("Pick how often it repeats.")
+        if any(d.year not in YEARS for d in (first, last, until or first)):
+            raise ValueError(f"Use a year from {YEARS[0]} to {YEARS[-1]}.")
+        if (last, end or time()) < (first, start or time()):
+            raise ValueError("The event ends before it starts.")
+        if (last - first).days > {"daily": 1, "weekly": 7, "monthly": 31, "yearly": 366}.get(repeat, 366):
+            raise ValueError("The event is longer than the time between its repeats." if repeat != "none" else "An event can last up to a year.")
+        if until and until < first:
+            raise ValueError("The event stops repeating before it starts.")
+        return {
+            "title": title, "location": f.get("location", "").strip()[:200],
+            "first_day": first.isoformat(), "last_day": last.isoformat(),
+            "start_time": start and start.strftime("%H:%M"), "end_time": end and end.strftime("%H:%M"),
+            "repeat": repeat, "until": until and until.isoformat() if repeat != "none" else None,
+        }
+
+    @app.post("/events")
+    @app.post("/events/<int:event_id>")
+    def save_event(event_id=None):
+        try:
+            values = read_event_form()
+            g.store.save_event(values, event_id)
+        except ValueError as error:
+            flash(str(error))
+            return redirect(url_for("index"))
+        return redirect(url_for("index", month=values["first_day"][:7]))
+
+    @app.post("/events/<int:event_id>/delete")
+    def delete_event(event_id):
+        g.store.delete_event(event_id)
+        return redirect(url_for("index"))
+
+    # Screen settings and linked calendars
+
+    @app.get("/screen")
+    def screen_page():
+        s, extra = g.store.settings(), own_templates()
+        current = f"{s['width']}x{s['height']} {s['palette']}"
+        return render_template(
+            "screen.html", s=s, page="screen", screens=SCREENS, current=current, weekdays=WEEKDAYS,
+            templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
+            links=g.store.links(), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+            screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
+        )
+
+    @app.post("/settings")
+    def save_settings():
+        f, values = request.form, {}
+        if f.get("template") in templates.available(own_templates()):
+            values["template"] = f["template"]
+        if f.get("screen") in SCREENS:
+            size, values["palette"] = f["screen"].split()
+            values["width"], values["height"] = map(int, size.split("x"))
+        if f.get("week_starts") in WEEKDAYS:
+            values["week_starts"] = f["week_starts"]
+        if f.get("clock") in ("12", "24"):
+            values["clock"] = int(f["clock"])
+        if f.get("timezone"):
+            try:
+                ZoneInfo(f["timezone"])
+                values["timezone"] = f["timezone"]
+            except Exception:
+                flash("That time zone isn't one I know. Use a name like America/New_York.")
+        g.store.save_settings(**values)
+        return redirect(url_for("index" if f.get("back") == "index" else "screen_page"))
+
+    @app.post("/links")
+    def add_link():
+        url, name = request.form.get("url", "").strip()[:2000], request.form.get("name", "").strip()[:60]
+        if not url.lower().startswith(("https://", "webcal://")):
+            flash("A calendar link starts with https:// or webcal://")
+            return redirect(url_for("screen_page"))
+        try:
+            link_id = g.store.add_link(name or "Calendar", url)
+        except ValueError as error:
+            flash(str(error))
+            return redirect(url_for("screen_page"))
+        if loading.acquire(blocking=False):  # otherwise the background round gets it
+            try:
+                g.store.refresh(max_age=60)
+            finally:
+                loading.release()
+            if any(link["id"] == link_id and link["error"] for link in g.store.links()):
+                flash("That link was saved, but no calendar could be read from it. Check that it's the iCal link.")
+        return redirect(url_for("screen_page"))
+
+    @app.post("/links/<int:link_id>/delete")
+    def delete_link(link_id):
+        g.store.delete_link(link_id)
+        return redirect(url_for("screen_page"))
+
+    @app.post("/screen-key")
+    def new_screen_key():
+        accounts.new_screen_key(g.user["id"])
+        flash("The screen has a new address. The old one no longer works.")
+        return redirect(url_for("screen_page"))
+
+    # Accounts
+
+    @app.get("/account")
+    def account_page():
+        return render_template("account.html", page="account", user=g.user, shortest=MIN_PASSWORD)
+
+    @app.post("/account/name")
+    def change_name():
+        try:
+            accounts.rename(g.user["id"], request.form.get("name", ""))
+            flash("Your user name is changed.")
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("account_page"))
+
+    @app.post("/account/password")
+    def change_password():
+        try:
+            if not confirm(g.user["name"], request.form.get("current", "")):
+                raise ValueError("That isn't your current password.")
+            if request.form.get("password") != request.form.get("again"):
+                raise ValueError("The two new passwords don't match.")
+            accounts.set_password(g.user["id"], request.form.get("password", ""))
+            start_session(accounts.get(g.user["id"]))
+            flash("Your password is changed. Other devices are signed out.")
+        except ValueError as error:
+            flash(str(error))
+        return redirect(url_for("account_page"))
+
+    @app.post("/account/delete")
+    def delete_account():
+        try:
+            if not confirm(g.user["name"], request.form.get("current", "")):
+                raise ValueError("That isn't your current password.")
+            accounts.remove(g.user)
+        except ValueError as error:
+            flash(str(error))
+            return redirect(url_for("account_page"))
+        session.clear()
+        flash("Your account and everything in it are deleted.")
+        return redirect(url_for("login"))
+
+    def people(link: str | None = None, about: dict | None = None):
+        return render_template(
+            "people.html", page="people", people=accounts.all(), link=link, about=about, user=g.user,
+            invites=accounts.open_invites(), days=INVITE_DAYS, joined=lambda t: datetime.fromtimestamp(t, zone()),
+        )
+
+    @app.get("/people")
+    def people_page():
+        owner_only()
+        return people()
+
+    @app.post("/people/invite")
+    def invite():
+        owner_only()
+        return people(url_for("join", token=accounts.make_link(), _external=True))
+
+    @app.post("/people/cancel")
+    def cancel_invites():
+        owner_only()
+        accounts.cancel_invites()
+        return redirect(url_for("people_page"))
+
+    def other(account_id: int) -> dict:
+        owner_only()
+        account = accounts.get(account_id)
+        if not account or account["owner"]:
+            abort(404)
+        return account
+
+    @app.post("/people/<int:account_id>/reset")
+    def reset(account_id):
+        account = other(account_id)
+        return people(url_for("join", token=accounts.make_link(account_id), _external=True), account)
+
+    @app.post("/people/<int:account_id>/remove")
+    def remove(account_id):
+        account = other(account_id)
+        if request.form.get("name", "").strip().lower() == account["name"]:
+            accounts.remove(account)
+            flash(f"{account['name']} and their calendar are deleted.")
+        else:
+            flash("Nothing was deleted, because the name didn't match.")
+        return redirect(url_for("people_page"))
+
+    return app
+
+
+def refresh_all(accounts: Accounts, max_age: float = 300) -> None:
+    """Download everyone's linked calendars again, a few people at a time."""
+
+    def one(account):
+        try:
+            accounts.store(account).refresh(max_age)
+        except Exception as error:  # such as an account deleted a moment ago
+            print(f"carpeinkem: couldn't refresh account {account['id']}: {type(error).__name__}")
+
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(one, accounts.all()))
+
+
+def keep_fresh(accounts: Accounts) -> None:
+    while True:
+        try:
+            refresh_all(accounts)
+        except Exception as error:
+            print(f"carpeinkem: {type(error).__name__} while refreshing calendars")
+        clock.sleep(30)
+
+
+def main() -> int:
+    from waitress import serve
+
+    folder = Path(os.environ.get("CARPEINKEM_DATA", "data"))
+    host, port = os.environ.get("CARPEINKEM_HOST", "127.0.0.1"), int(os.environ.get("CARPEINKEM_PORT", "8080"))
+    # Set when a web server on this machine handles HTTPS and passes requests on.
+    https = os.environ.get("CARPEINKEM_HTTPS") == "1"
+    if https and host != "127.0.0.1":
+        print("carpeinkem: CARPEINKEM_HTTPS=1 needs CARPEINKEM_HOST=127.0.0.1, so nothing can skip the HTTPS server")
+        return 1
+    try:
+        app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https)
+        threading.Thread(target=keep_fresh, args=(app.accounts,), daemon=True).start()
+    except ValueError as error:
+        print(f"carpeinkem: {error}")
+        return 1
+    print(f"Calendar site: http://{host}:{port}")
+    proxy = {
+        "trusted_proxy": "127.0.0.1", "trusted_proxy_count": 1, "clear_untrusted_proxy_headers": True,
+        "trusted_proxy_headers": {"x-forwarded-for", "x-forwarded-proto", "x-forwarded-host"},
+    } if https else {}
+    serve(app, host=host, port=port, ident="", threads=8, **proxy)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

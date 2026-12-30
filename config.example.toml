@@ -1,0 +1,22 @@
+# For making a picture from the command line, without the calendar site.
+output = "calendar.png"
+template = "desk"            # python -m carpeinkem --list shows them all
+# template_dir = "templates" # a folder with your own
+
+[screen]
+width = 1872
+height = 1404
+palette = "gray16"           # bw, gray4, gray16, bwr, bwy, bwry or color6
+# scale = 1.8                # bigger number, bigger text
+
+[calendar]
+timezone = "America/New_York"
+week_starts = "sunday"
+clock = 12
+
+[[source]]
+type = "sample"
+
+# [[source]]
+# type = "ics"
+# url_env = "GOOGLE_CALENDAR_LINK"  # keeps the private link out of this file
