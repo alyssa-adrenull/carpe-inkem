@@ -16,6 +16,7 @@
 {% if look_dark %}@media (prefers-color-scheme: dark) { :root { {{ colors(look_dark) }} } }
 {% endif %}
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font: 16px/1.45 Inter, system-ui, sans-serif; color: var(--ink); background: var(--paper); zoom: {{ zoom }}; }
 main, header { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 header { display: flex; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }

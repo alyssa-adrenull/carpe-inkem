@@ -94,7 +94,7 @@ def signature(key: str, service: str, site: str) -> str:
             parts = {"typ": "JWT", "alg": "ES256"}, {"aud": service, "exp": int(made) + 12 * 3600, "sub": site}
             text = ".".join(b64(json.dumps(p, separators=(",", ":")).encode()) for p in parts)
             r, s = decode_dss_signature(load_key(key).sign(text.encode(), ec.ECDSA(hashes.SHA256())))
-            header = f"vapid t={text}.{b64(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))}, k={public_key(key)}"
+            header = f"vapid t={text}.{b64(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))},k={public_key(key)}"
             _signed[key, service, site] = made, header
         return header
 

@@ -67,7 +67,7 @@ const blocked = "Alerts are blocked on this device. Allow notifications for this
 async function start() {
   if (!isSecureContext) return say('Alerts need a secure address, one that starts with https://.');
   if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
-    if (apple) $('iphone').hidden = false;
+    if (apple) { say('Alerts are off on this device.'); $('iphone').hidden = false; }
     else say("This browser can't get alerts. Try Chrome, Edge, Firefox or Safari.");
     return;
   }

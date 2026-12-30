@@ -742,7 +742,7 @@ def test_what_a_push_service_sees(monkeypatch):
     (url, short, headers), (_, long, _) = seen
     assert url == PHONE["endpoint"] and b"Vitamin" not in short and len(short) == len(long) <= 4096
     # The signature is checked the way the service would.
-    token, public = re.fullmatch(r"vapid t=(.+), k=(.+)", headers["Authorization"]).groups()
+    token, public = re.fullmatch(r"vapid t=(.+),k=(.+)", headers["Authorization"]).groups()
     signed, _, signature = token.rpartition(".")
     r, s = (int.from_bytes(push.unb64(signature)[i:i + 32], "big") for i in (0, 32))
     ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), push.unb64(public)).verify(
