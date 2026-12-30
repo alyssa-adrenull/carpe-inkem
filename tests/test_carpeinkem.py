@@ -674,3 +674,160 @@ def test_look_of_the_site(app, client):
     assert client.get("/").text == page
     sam = join(app, client, "sam")[0]
     assert "--paper: #ffffff" in sam.get("/").text and "--paper: #ffffff" in app.test_client().get("/login").text
+
+
+@pytest.fixture
+def household(app, client):
+    """The owner's shared calendar, with Sam in it. Kim has an account, but isn't in it."""
+    sam, sam_store, sam_account, _ = join(app, client, "sam")
+    kim, kim_store, kim_account, _ = join(app, client, "kim")
+    client.post("/shared", data={"name": "Household"})
+    client.post("/shared/1/invite", data={"name": " Sam "})
+    sam.post("/shared/1/accept")
+    sam_store.save_settings(timezone="America/New_York")
+    return sam, sam_store, sam_account, kim, kim_store, kim_account
+
+
+def shared_rows(app, number=1):
+    return app.accounts.shared.store({"id": number}).own_rows()
+
+
+def test_shared_events_show_for_everyone_in_it(app, client, household):
+    sam, sam_store, _, kim, *_ = household
+    keys = [a["screen_key"] for a in app.accounts.all()]
+
+    def screens():
+        return [app.test_client().get("/screen.png?key=" + k).headers["ETag"] for k in keys]
+
+    before = screens()
+    client.post("/events", data=event(title="Owner secret"))
+    sam.post("/events", data=event(title="Movie night", calendar="1"))
+    assert "Movie night" in client.get("/").text and "Movie night" in sam.get("/").text
+    assert "Movie night" not in kim.get("/").text and "Household" not in kim.get("/").text
+    assert "Owner secret" not in sam.get("/").text and not sam_store.own_rows()
+    after = screens()
+    assert [a != b for a, b in zip(before, after)] == [True, True, False]
+    # Anyone in it can change or delete what someone else added.
+    client.post("/events/1?cal=1", data=event(title="Game night", calendar="1"))
+    assert "Game night" in sam.get("/").text
+    client.post("/events/1/delete?cal=1")
+    assert not shared_rows(app) and [r["title"] for r in app.store.own_rows()] == ["Owner secret"]
+    # Changing one that's gone says so.
+    sam.post("/events/1?cal=1", data=event(title="Late", calendar="1"))
+    assert "isn&#39;t there anymore" in sam.get("/").text and not shared_rows(app)
+
+
+def test_people_outside_a_shared_calendar_cannot_touch_it(app, client, household):
+    sam, _, sam_account, kim, kim_store, kim_account = household
+    client.post("/events", data=event(title="Ours", calendar="1"))
+    kim.post("/events", data=event(title="Kim's"))
+    before = shared_rows(app)
+    for path, data in (("/events", event(calendar="1")), ("/events/1?cal=1", event()), ("/events/1?cal=1", event(calendar="")),
+                       ("/events/1?cal=", event(calendar="1")), ("/events/1/delete?cal=1", {}), ("/events/1?cal=x", event()),
+                       ("/reminders/1/delete?cal=1", {}), ("/shared/1/invite", {"name": "kim"}),
+                       ("/shared/1/change", {"name": "x", "timezone": "UTC"}), ("/shared/1/delete", {"name": "Household"}),
+                       (f"/shared/1/remove/{sam_account['id']}", {})):
+        assert kim.post(path, data=data).status_code == 404, path
+    kim.post("/shared/1/accept")  # without an invitation
+    kim.post("/shared/1/leave")
+    assert "Ours" not in kim.get("/").text and shared_rows(app) == before
+    assert [r["title"] for r in kim_store.own_rows()] == ["Kim's"]
+    # Being in it isn't enough to manage it.
+    for path in ("invite", "change", "delete", "remove/1"):
+        assert sam.post("/shared/1/" + path, data={"name": "Household", "timezone": "UTC"}).status_code == 403
+    # An invitation alone shows nothing, and saying no ends it.
+    client.post("/shared/1/invite", data={"name": "kim"})
+    assert "invited to a shared calendar" in kim.get("/").text and "Ours" not in kim.get("/").text
+    assert kim.post("/events", data=event(calendar="1")).status_code == 404
+    kim.post("/shared/1/leave")
+    assert "invited" not in kim.get("/").text and len(app.accounts.shared.people({"id": 1})) == 2
+
+
+def test_moving_events_between_calendars(app, client, household):
+    sam = household[0]
+    client.post("/reminders", data={"reminder": "doctor", "title": "Checkup", "first_day": today().isoformat(), "times": ["09:00"]})
+    client.post("/events/1", data=event(title="Checkup", calendar="1"))
+    assert not app.store.own_rows() and shared_rows(app)[0]["reminder"] == "doctor"
+    # It's still today's where the calendar is, wherever Sam is.
+    household[1].save_settings(timezone="Pacific/Kiritimati")
+    assert "today, 9 am (America/New_York)" in sam.get("/reminders").text
+    assert "Checkup" in sam.get("/reminders").text and "Checkup" in sam.get("/reminders/1?cal=1").text
+    assert sam.get("/reminders/1").status_code == 302  # that number on their own calendar
+    # A mistake or a full calendar loses nothing.
+    client.post("/events/1?cal=1", data=event(title="", calendar=""))
+    assert len(shared_rows(app)) == 1
+    client.post("/reminders/1?cal=1", data={"reminder": "doctor", "title": "Mine", "first_day": today().isoformat(), "times": [], "calendar": ""})
+    assert not shared_rows(app) and app.store.own_rows()[0]["title"] == "Mine"
+    client.post("/events/77", data=event(calendar="1"))
+    assert not shared_rows(app)
+
+
+def test_shared_events_across_time_zones(app, client, household):
+    sam, sam_store, *_ = household
+    sam_store.save_settings(timezone="Asia/Tokyo")
+    client.post("/events", data=event(title="Call", first_day="2027-01-05", last_day="2027-01-05", start_time="20:00", end_time="21:00", calendar="1"))
+    client.post("/events", data=event(title="Trip", first_day="2027-01-05", last_day="2027-01-05", all_day="1", calendar="1"))
+    calendar = app.accounts.shared.of(1)[0]
+
+    def seen(zone, day):
+        return {e.title: e.start for e, _ in app.accounts.shared.events(calendar, day, day + timedelta(1), ZoneInfo(zone))}
+
+    fifth, sixth = date(2027, 1, 5), date(2027, 1, 6)
+    assert seen("America/New_York", fifth) == {"Call": datetime(2027, 1, 5, 20), "Trip": datetime(2027, 1, 5)}
+    assert seen("Asia/Tokyo", fifth) == {"Trip": datetime(2027, 1, 5)}
+    assert seen("Asia/Tokyo", sixth) == {"Call": datetime(2027, 1, 6, 10)}
+    assert 'data-zone="America/New_York"' in sam.get("/").text and 'data-zone=""' in client.get("/").text
+
+
+def test_managing_a_shared_calendar(app, client, household):
+    sam, _, sam_account, kim, _, kim_account = household
+
+    def says(path, **data):
+        client.post(path, data=data)
+        return client.get("/shared").text
+
+    assert "Nobody here" in says("/shared/1/invite", name="nobody")
+    assert "already in" in says("/shared/1/invite", name="sam")
+    assert "time zone" in says("/shared/1/change", name="Home", timezone="Mars/Base")
+    assert "Home &amp; away" in says("/shared/1/change", name="Home & away", timezone="America/New_York")
+    assert "Give the calendar a name" in client.post("/shared", data={"name": " "}).text
+    client.post("/events", data=event(title="Stays", calendar="1"))
+    client.post("/shared/1/invite", data={"name": "kim"})
+    client.post(f"/shared/1/remove/{kim_account['id']}")
+    client.post("/shared/1/remove/1")  # not yourself
+    kim.post("/shared/1/accept")
+    assert "Stays" not in kim.get("/").text and "Stays" in client.get("/").text
+    # When the manager leaves, someone who joined takes over. The last one out deletes it.
+    client.post("/shared/1/leave")
+    assert "Stays" not in client.get("/").text and "Stays" in sam.get("/").text
+    assert app.accounts.shared.of(sam_account["id"])[0]["manager"] == sam_account["id"]
+    sam.post("/shared/1/delete", data={"name": "wrong"})
+    folder = app.accounts.shared.home(1)
+    assert folder.exists() and "Stays" in sam.get("/").text
+    sam.post("/account/delete", data={"current": "long enough"})
+    assert not folder.exists() and not app.accounts.shared.people({"id": 1})
+    # A new one never gets an old one's number.
+    client.post("/shared", data={"name": "Next"})
+    assert app.accounts.shared.of(1)[0]["id"] == 2
+    client.post("/shared/2/delete", data={"name": "next"})
+    assert not app.accounts.shared.of(1) and not app.accounts.shared.home(2).exists()
+
+
+def test_deleting_an_account_keeps_shared_calendars_for_the_others(app, client, household):
+    sam, _, sam_account, kim, *_ = household
+    sam.post("/shared", data={"name": "Book club"})
+    sam.post("/shared/2/invite", data={"name": "kim"})
+    kim.post("/shared/2/accept")
+    sam.post("/events", data=event(title="Chapter 3", calendar="2"))
+    client.post(f"/people/{sam_account['id']}/remove", data={"name": "sam"})
+    assert "Chapter 3" in kim.get("/").text and "Invite by user name" in kim.get("/shared").text
+    assert [p["name"] for p in app.accounts.shared.people({"id": 1})] == ["owner"]
+
+
+def test_limits_on_sharing(app, client, household, monkeypatch):
+    monkeypatch.setattr("carpeinkem.shared.MAX_CALENDARS", 1)
+    assert "up to 1 shared" in client.post("/shared", data={"name": "Second"}).text
+    assert len(app.accounts.shared.of(1)) == 1
+    monkeypatch.setattr("carpeinkem.shared.MAX_PEOPLE", 2)
+    client.post("/shared/1/invite", data={"name": "kim"})
+    assert "up to 2 people" in client.get("/shared").text and len(app.accounts.shared.people({"id": 1})) == 2
