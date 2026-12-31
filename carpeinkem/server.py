@@ -20,14 +20,15 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, google, holidays, looks, mail, palettes, push, quick, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, google, holidays, looks, mail, palettes, push, quick, repeats, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, known_zone, telling
 from .lists import Together
 from .model import month_grid, sort_events
-from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS, REPEATS, days_of
+from .repeats import REPEATS, days_of
+from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS
 
 SCREENS = {
     "1600x1200 color6": "13.3 inch color, wide (reTerminal E1004)",
@@ -647,7 +648,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
             earlier=earlier, later=later, time=show_time(),
-            needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
+            needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
             google_stopped=bool(client) and g.store.google.stopped(),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
@@ -692,6 +693,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             sheet_colors=css_colors(theme), strong=palettes.to_hex(theme.strong), rest={k: request.args.getlist(k) for k in ("paper", "shape", "colors", "some", "show")},
         )
 
+    def week_start() -> int:
+        return WEEKDAYS.index(g.store.settings()["week_starts"])
+
     def read_event_form(f) -> dict:
         title = f.get("title", "").strip()[:200]
         if not title:
@@ -706,14 +710,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             until = date.fromisoformat(f["until"]) if f.get("until") else None
         except ValueError:
             raise ValueError("Check the dates and times.") from None
-        repeat = f.get("repeat", "none")
-        if repeat not in REPEATS:
-            raise ValueError("Pick how often it repeats.")
         if any(d.year not in YEARS for d in (first, last, until or first)):
             raise ValueError(f"Use a year from {YEARS[0]} to {YEARS[-1]}.")
+        repeat, length = f.get("repeat", "none"), last - first
+        step, pattern, first = repeats.read(repeat, f.get("step", ""), f.get("pattern", ""), first, week_start())
+        last = first + length
         if (last, end or time()) < (first, start or time()):
             raise ValueError("The event ends before it starts.")
-        if (last - first).days > {"daily": 1, "weekly": 7, "monthly": 31, "yearly": 366}.get(repeat, 366):
+        if length.days > repeats.gap(repeat, step, pattern):
             raise ValueError("The event is longer than the time between its repeats." if repeat != "none" else "An event can last up to a year.")
         if until and until < first:
             raise ValueError("The event stops repeating before it starts.")
@@ -722,6 +726,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "first_day": first.isoformat(), "last_day": last.isoformat(),
             "start_time": start and start.strftime("%H:%M"), "end_time": end and end.strftime("%H:%M"),
             "repeat": repeat, "until": until and until.isoformat() if repeat != "none" else None,
+            "step": step, "pattern": pattern,
         }
 
     def read_typed() -> tuple[dict, dict | None, str]:
@@ -867,7 +872,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         saved.sort(key=lambda r: (r["next"] is None, r["next"] or now, r["start_time"] or "", r["title"]))
         return render_template(
             "reminders.html", page="calendar", form=form, editing=event_id, saved=saved, kinds=REMINDERS,
-            repeats=REPEATS, today=now, zone=zone().key, time=show_time(),
+            repeats=REPEATS, week_start=week_start(), words=repeats.words, today=now, zone=zone().key, time=show_time(),
             alerts=ALERTS, phones=len(accounts.phones(g.user["id"])),
         )
 

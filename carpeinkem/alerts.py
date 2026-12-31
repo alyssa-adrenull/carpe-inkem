@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 from . import backup, push
 from .accounts import Accounts
-from .store import days_of
+from .repeats import days_of
 from .templates import clock_words
 
 MORNING = time(9)  # when a reminder without a time alerts
