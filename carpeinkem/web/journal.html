@@ -17,6 +17,7 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 .list .on { font-weight: 700; color: var(--ink); }
 {% endblock %}
 {% block body %}
+{% include "_personal.html" %}
 <div class="top"><h1>One line a day</h1>
   {% if day.year > first or day.month > 1 or day.day > 1 %}<a class="button" href="{{ url_for('journal_page', day=day - one_day) }}" aria-label="The day before" data-press="ArrowLeft">←</a>{% endif %}
   <a class="button" href="{{ url_for('journal_page') }}" data-press="t">Today</a>

@@ -20,6 +20,7 @@ details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-h
 {% endblock %}
 {% block body %}
 {% set when = 'today' if day == today else day.strftime('%A, %B ') ~ day.day %}
+{% include "_personal.html" %}
 <div class="top"><h1>{% if day == today %}How is today?{% else %}How was {{ when }}?{% endif %}</h1>
   <a class="button" href="{{ url_for('year_page', year=day.year, _anchor='moods') }}">{{ day.year }} in color</a></div>
 <p class="note">Pick the color that fits the day. Only you see it here: it's never on your screens, shared calendars or alerts.</p>
