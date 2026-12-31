@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}What can I make?{% endblock %}
+{% block style %}
+{{ forms.which_style() }}
+main { padding-bottom: 60px; } main > * { max-width: 720px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 14px; } .top h1 { margin: 0 auto 0 0; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 0 18px; margin: 6px 0 10px; }
+.items label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: 16px; overflow-wrap: anywhere; min-width: 0; }
+.items input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#found { list-style: none; padding: 0; margin: 0; } #found li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; } #found li:last-child { border-bottom: 1px solid var(--line); }
+#found div { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } #found b { display: block; font-size: 18px; } #found .button { flex: none; } #found .note { display: block; }
+{% endblock %}
+{% block body %}
+<div class="top"><h1>What can I make?</h1><a class="button" href="{{ url_for('meals_page', cal=chosen.id or '') }}">Meal ideas</a></div>
+{{ forms.which('cook_page', 'cal', chosen, g.shared) }}
+{% if names %}
+<p style="margin:0">Check what you have, and your saved meals that fit show up below.</p>
+<div class="items" id="have">{% for key, name in names %}<label><input type="checkbox" value="{{ key }}"> <span>{{ name }}</span></label>{% endfor %}</div>
+<button type="button" id="clear" hidden>Clear all</button>
+<h2 id="title" hidden>How about</h2>
+<p class="sr" id="said" role="status"></p>
+<ul id="found">{% for m in meals %}<li hidden data-needs="{{ m.needs|tojson|forceescape }}"><div><b>{{ m.title }}</b><span class="note"></span></div><a class="button" href="{{ url_for('meals_page', cal=chosen.id or '', _anchor='meal-%d' % m.id) }}" aria-label="Plan {{ m.title }}">Plan it</a></li>{% endfor %}</ul>
+<noscript><p>This page needs JavaScript.</p></noscript>
+<script>
+// The checks stay in this tab, for the Meal ideas page too. They aren't sent anywhere.
+const place = 'have-{{ chosen.id or '' }}', boxes = [...document.querySelectorAll('#have input')], $ = id => document.getElementById(id), list = $('found'), meals = [...list.children];
+function show() {
+  const have = new Set(boxes.filter(b => b.checked).map(b => b.value));
+  try { sessionStorage.setItem(place, JSON.stringify([...have])); } catch {}
+  let full = 0;
+  for (const meal of meals) {
+    const needs = JSON.parse(meal.dataset.needs), missing = needs.filter(([key]) => !have.has(key));
+    meal.hidden = missing.length === needs.length;
+    meal.missing = missing.length; meal.got = needs.length - missing.length;
+    if (!missing.length) full++;
+    meal.querySelector('.note').textContent = missing.length ? 'You still need: ' + missing.map(([, name]) => name).join(', ') : 'You have everything!';
+  }
+  // The fewest things to get first, and then the one that uses most of what's there.
+  list.append(...meals.sort((a, b) => a.missing - b.missing || b.got - a.got));
+  const fit = meals.filter(m => !m.hidden).length;
+  $('title').hidden = !fit; $('clear').hidden = !have.size;
+  $('said').textContent = have.size ? `${fit} meal${fit === 1 ? ' uses' : 's use'} these. You have everything for ${full}.` : '';
+}
+function open() {
+  let have = [];
+  try { have = JSON.parse(sessionStorage.getItem(place)) || []; } catch {}
+  boxes.forEach(b => b.checked = have.includes(b.value));
+  show();
+}
+$('have').onchange = show;
+$('clear').onclick = () => { boxes.forEach(b => b.checked = false); show(); boxes[0].focus(); };
+addEventListener('pageshow', open);
+</script>
+{% else %}<p>Save some meals with their ingredients first. Then check what's in your kitchen here, and see which ones you can make.</p>
+<p><a class="button" href="{{ url_for('meals_page', cal=chosen.id or '') }}">Save a meal</a></p>{% endif %}
+{% endblock %}

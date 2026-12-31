@@ -196,8 +196,24 @@ an alert on any phone where they turned alerts on. Once a week the server also d
   the newest. It asks before it replaces anything, and moves the current data aside. Things people deleted since that backup come back.
 - **The server is gone:** install Carpe Inkem on a new one (steps 1 to 4), run `sudo carpeinkem-backup setup` with a Backblaze key for the same
   bucket, type the recovery key, and say yes to bringing back the newest backup. Everyone's passwords, screens and alerts keep working.
+- **Practice for that:** `sudo carpeinkem-backup practice`. See [below](#practice-getting-everything-back).
 - **See the recovery key again:** `sudo carpeinkem-backup key`
 - **Turn them off:** `sudo carpeinkem-backup off`
+
+### Practice getting everything back
+
+The weekly check uses the keys saved on the server. This one doesn't, so it also shows that the recovery key you saved is right.
+The real site keeps running, and its data isn't touched.
+
+1. In Backblaze, add an application key for the backup bucket only, with **Read Only** access. If the server were really gone,
+   you'd make a new key too, with Read and Write.
+2. Run `sudo carpeinkem-backup practice`. Paste the key, and then the recovery key from where you saved it, not from the server.
+3. It downloads the newest backup, unlocks it and starts a copy of the site from it that only the server can reach. Follow
+   what it prints to open the copy in your browser. Linked calendars show what they had at the time of the backup, and Google
+   calendars that people connected don't show. The copy can't send alerts or emails.
+4. Press Enter to remove the copy, and delete the key from step 1 in Backblaze.
+
+If you try a restore on a second server while the first is still running, both send everyone's alerts. Turn one of them off.
 
 ## Later
 

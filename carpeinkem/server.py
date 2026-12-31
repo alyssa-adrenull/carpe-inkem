@@ -95,9 +95,10 @@ def night_mode(settings: dict) -> str:
 
 
 def create_app(folder: Path, password: str = "", https: bool = False, name: str = "owner",
-               mailer: mail.Mailer | None = None, client: google.Client | None = None) -> Flask:
+               mailer: mail.Mailer | None = None, client: google.Client | None = None, practice: bool = False) -> Flask:
     """`password` and `name` are for the first account, and only used until it exists.
-    Without a `mailer`, nobody is offered a password reset by email, and without a `client`, nobody can connect Google."""
+    Without a `mailer`, nobody is offered a password reset by email, and without a `client`, nobody can connect Google.
+    `practice` marks every page of a copy that was made to try out a backup."""
     accounts = Accounts(folder, password, name)
     accounts.google = client
     app = Flask(__name__, template_folder="web", static_folder=None)
@@ -283,7 +284,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
-            "can_google": bool(client), "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
+            "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
     def theme_choices(kind: str) -> dict:
@@ -1536,9 +1537,11 @@ def main() -> int:
     if https and host != "127.0.0.1":
         print("carpeinkem: CARPEINKEM_HTTPS=1 needs CARPEINKEM_HOST=127.0.0.1, so nothing can skip the HTTPS server")
         return 1
+    practice = os.environ.get("CARPEINKEM_PRACTICE") == "1"  # a copy, which must not send what the real site also sends
     try:
-        app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https, mailer=mail.from_env(), client=google.from_env())
-        for job in (keep_fresh, alerts.keep_sending):
+        app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https, mailer=None if practice else mail.from_env(),
+                         client=None if practice else google.from_env(), practice=practice)
+        for job in () if practice else (keep_fresh, alerts.keep_sending):
             threading.Thread(target=job, args=(app.accounts,), daemon=True).start()
     except ValueError as error:
         print(f"carpeinkem: {error}")

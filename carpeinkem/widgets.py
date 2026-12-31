@@ -63,6 +63,23 @@ class Todo:
 
 
 @dataclass(frozen=True)
+class Idea:
+    """A saved meal to suggest for a night with no dinner."""
+    id: int
+    title: str
+    others: bool = False  # whether there's another one to suggest instead
+    cal: int | None = None  # the shared calendar it's saved on, or None for someone's own
+    items: int = 0  # how many ingredients it has
+
+
+@dataclass(frozen=True)
+class Dinners:
+    planned: dict[date, str]
+    idea: Idea | None = None  # for tonight, and only if nothing is planned
+    saved: tuple[Idea, ...] = ()  # the saved meals among what's planned for tonight
+
+
+@dataclass(frozen=True)
 class Habit:
     name: str
     week: tuple[bool, ...]  # each day of this week
@@ -194,11 +211,16 @@ def notes(c, v, items: list[str], w):
     return Block("Notes", [row(t) for t in items], 1) if items else None
 
 
-def dinner(c, v, days: dict[date, str], w):
-    coming = sorted(d for d in days if d > v.today)
-    if not days:
+def dinner(c, v, data: Dinners | None, w):
+    if not data:
         return None
-    rows = [join(words(c, w, days.get(v.today) or "Nothing planned", 16, "bold", most=3), c.u(5))]
+    days = data.planned
+    coming = sorted(d for d in days if d > v.today)
+    if data.idea and v.today not in days:  # in lighter letters than a plan, and as a question
+        tonight = words(c, w, "Nothing planned. How about", 11.5, most=2) + words(c, w, f"{data.idea.title}?", 16, most=3)
+    else:
+        tonight = words(c, w, days.get(v.today) or "Nothing planned", 16, "bold", most=3)
+    rows = [join(tonight, c.u(5))]
     for day in coming[:2]:
         name = f"{day:%a}: "
         rows.append(join(words(c, w, name + days[day], 11.5, most=1)))
