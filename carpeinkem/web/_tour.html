@@ -30,7 +30,7 @@
   <p>Welcome! This is your calendar. Want a quick look around? It's five stops and takes about a minute.</p>
 </template>
 <template data-step data-at="#quick" data-title="Pencil it in">
-  <p>Type something like <b>dentist Tuesday 3pm</b> and press Add. It lands on the right day by itself.</p>
+  <p>Type something like <b>dentist Tuesday 3pm</b> and press Add. It opens with the day and time filled in, ready to save.</p>
   <p>You can also pick any day to add an event there.</p>
 </template>
 <template data-step data-at="header a[href='{{ url_for('screen_page') }}']" data-title="The writing's on the wall">
@@ -95,7 +95,7 @@
   $('tour-back').onclick = () => show(at - 1);
   $('tour-skip').onclick = () => tour.close();
   $('tour-link').onclick = seen;
-  tour.onclose = () => { seen(); scrollTo(...began); };
+  tour.onclose = () => { seen(); document.querySelector('.setup')?.removeAttribute('hidden'); scrollTo(...began); };
   addEventListener('resize', () => { if (tour.open) place(); });
   addEventListener('scroll', () => { if (tour.open) place(); }, { passive: true });
   if (new URLSearchParams(location.search).has('tour')) history.replaceState(null, '', location.pathname);  // so a reload doesn't open it again

@@ -56,6 +56,11 @@ def test_setup_list_can_be_hidden_and_leaves_earlier_accounts_alone(app, client)
     assert "Set up your calendar." not in client.get("/").text and client.get("/start").status_code == 200
 
 
+def test_one_add_button_on_the_calendar(client):
+    page = client.get("/?month=2027-02").text
+    assert page.count(">Add</button>") == 1 and "<button type=\"button\" class=\"main\" id=\"add\"" in page  # so only Enter saves right away
+
+
 def test_parts_of_the_widgets_page_stay_open(client):
     opened = lambda: re.findall(r'class="part" id="(\w+)" open', client.get("/widgets").text)
     assert opened() == []
