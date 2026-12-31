@@ -47,6 +47,7 @@ PAGES = {
     "habits": Page("Habits", "A month of boxes to tick", 1, "month"),
     "periods": Page("Period calendar", "A year to mark by hand", 1, "year", saved=False),
     "todos": Page("To-dos", "A list with boxes to tick", 2),
+    "someday": Page("Someday", "Things to do that don't have a day yet", 2),
     "dinners": Page("Dinners and groceries", "The week's meals and a shopping list", 2, "week"),
     "meals": Page("Meal ideas", "Dinners to make again, with what's in them", 2),
     "reminders": Page("Reminders", "Appointments, medication and more", 2),
@@ -180,6 +181,10 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         rows = [["", t["title"], ", ".join(x for x in (t["who"] and f"{t['who']}'s turn", t["on"]) if x)] for t in found]
         return [table("To-dos", [BOX, Column("What"), Column("Who or when", 1.5)], rows, room=True)]
 
+    def someday(day, fill):
+        rows = [["", i["title"], ""] for i in g.store.someday.all()] if fill else []
+        return [table("Someday", [BOX, Column("What"), Column("Picked a day?", 1.5)], rows, room=True)]
+
     def dinners(day, fill):
         planned = g.together.dinners() if fill else {}
         return [{"kind": "dinners", "title": f"{day:%B} {day.day}", "sub": "Dinners and groceries", "days": [(d, planned.get(d, "")) for d in (day + timedelta(i) for i in range(7))],
@@ -234,7 +239,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
     make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
-            "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
+            "periods": periods, "todos": todos, "someday": someday, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
 
     @app.get("/paper")
     def paper_page():
