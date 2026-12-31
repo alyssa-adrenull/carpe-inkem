@@ -17,6 +17,11 @@
 <h2>Quotes, moon and sun</h2>
 <p>The quotes are from books in the public domain. The times of the moon and sun are worked out from formulas in <i>Astronomical Algorithms</i> by Jean Meeus.</p>
 
+{% if can_google %}
+<h2>Google Calendar</h2>
+<p>Google Calendar is a trademark of Google LLC. Carpe Inkem isn't made or endorsed by Google.</p>
+
+{% endif %}
 <h2>Lettering</h2>
 <p><a href="https://rsms.me/inter/">Inter</a>, copyright The Inter Project Authors, under the <a href="https://openfontlicense.org/">SIL Open Font License 1.1</a>.</p>
 
@@ -35,5 +40,5 @@
   <li><a href="https://github.com/dateutil/dateutil">python-dateutil</a> (Apache 2.0 and BSD 3-Clause), <a href="https://github.com/python-cffi/cffi">cffi</a> (MIT-0) and <a href="https://github.com/eliben/pycparser">pycparser</a> (BSD 3-Clause)</li>
 </ul>
 <p>Backups, where they're turned on, are made with <a href="https://restic.net/">restic</a> (BSD 2-Clause).</p>
-<p>The program on the e-ink screen is built with <a href="https://github.com/espressif/esp-idf">ESP-IDF</a>, by Espressif (Apache 2.0).</p>
+<p>The program on the e-ink screen is built with <a href="https://github.com/espressif/esp-idf">ESP-IDF</a>, by Espressif (Apache 2.0). The one for a monitor on a <a href="https://www.raspberrypi.com/">Raspberry Pi</a> uses Python and Pillow too.</p>
 {% endblock %}

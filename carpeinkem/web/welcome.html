@@ -13,7 +13,7 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .looks button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .looks i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgb(128 128 128 / .5); background: linear-gradient(135deg, var(--p) 50%, var(--h) 50%); }
 .what { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 36px; margin-top: 44px; }
-.what h2 { margin: 16px 0 4px; } .what p { margin: 0; }
+.what h2 { margin: 16px 0 4px; } .what p { margin: 0; } .what a { color: inherit; }
 .ask { margin: 52px 0 24px; padding: 24px; border-radius: 12px; background: var(--soft); } .ask h2 { margin: 0 0 6px; } .ask p { max-width: 60ch; margin: 0 0 14px; }
 .ask p:last-child { margin: 0; } .ask a:not(.button) { color: inherit; overflow-wrap: anywhere; }
 {% endblock %}
@@ -54,12 +54,15 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 })();
 </script>
 <div class="what">
-  <section><h2>Bring your own dates</h2><p>{% if can_google %}Connect Google Calendar and change your events from here, link an Apple or Outlook calendar, or start fresh.{% else %}Link your Google, Apple or Outlook calendar, or add events here.{% endif %} Type “dentist Tuesday 3pm” and it lands on the right day.</p></section>
-  <section><h2>Good to-do business with you</h2><p>To-dos, tonight's dinner, habit streaks, sticky notes, the weather and a photo of the day can sit beside your calendar.</p></section>
-  <section><h2>Better together</h2><p>Share a calendar with your household. Everyone can add to it, and your own events stay yours.</p></section>
+  <section><h2>Bring your own dates</h2><p>{% if can_google %}Connect Google Calendar to see and change your events from here, link an Apple or Outlook calendar, or start fresh.{% else %}Link your Google, Apple or Outlook calendar, or add events here.{% endif %} Type “dentist Tuesday 3pm” and it lands on the right day.{% if can_google %} <a href="{{ url_for('privacy') }}#google">What happens with your Google data</a>.{% endif %}</p></section>
+  <section><h2>Good to-do business with you</h2><p>To-dos, tonight's dinner, habit streaks, sticky notes, the weather and a photo of the day can sit beside your calendar. On a touch screen, tap things to check them off.</p></section>
+  <section><h2>Better together</h2><p>Share a calendar with your household, with its own to-dos, dinners and chores that take turns. Everyone can add to it, and your own events stay yours.</p></section>
+  <section><h2>Milk it</h2><p>The grocery list is on the wall while you cook and on your phone at the store. If you share it, someone else can remember the eggs.</p></section>
   <section><h2>A gentle reminder</h2><p>Birthdays come back every year with the right age, and your phone can speak up when something is due.</p></section>
-  <section><h2>Paper, but smarter</h2><p>E-ink looks like print and only uses power when it changes. Tablets, monitors and TVs get full color.</p></section>
-  <section><h2>No ads, no tracking</h2><p>What you save is encrypted on the server. The <a href="{{ url_for('privacy') }}" style="color:inherit">privacy page</a> says who can see what, in plain English.</p></section>
+  <section><h2>Paper, but smarter</h2><p>E-ink looks like print and only uses power when it changes. Tablets, monitors and TVs get full color, and can dim themselves at night.</p></section>
+  <section><h2>Dressed for the date</h2><p>Pick a color theme, light or dark, or mix your own. A garland goes up for holidays and birthdays, and finished to-dos get confetti.</p></section>
+  <section><h2>A year well seized</h2><p>Look back on any year: your busiest month, your best habit streaks and the big days you celebrated.</p></section>
+  <section><h2>No ads, no tracking</h2><p>What you save is encrypted on the server. The <a href="{{ url_for('privacy') }}">privacy page</a> says who can see what, in plain English.</p></section>
 </div>
 <section class="ask" id="invite">
   <h2>Pencil yourself in</h2>

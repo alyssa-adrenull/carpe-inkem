@@ -143,7 +143,13 @@ def new(**kw):
 def test_not_set_up_means_not_mentioned(tmp_path):
     c = sign_in(create_app(tmp_path, "pw"))
     assert "Connect Google" not in c.get("/screen").text and c.post("/google/connect").status_code == 404
-    assert "Google Calendar" not in c.get("/privacy").text
+    assert not any("Google Calendar" in c.get(path).text for path in ("/terms", "/privacy", "/credits"))
+
+
+def test_the_front_page_leads_to_what_happens_with_google_data(app):
+    visitor = app.test_client()
+    assert 'href="/privacy#google"' in visitor.get("/").text and 'id="google"' in visitor.get("/privacy").text
+    assert all("Google Calendar" in visitor.get(path).text for path in ("/terms", "/credits"))
 
 
 def test_connecting(app, client, fake):
