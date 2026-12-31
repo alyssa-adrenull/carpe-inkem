@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import google, holidays, journal, looks, moods, periods, trips, vault, weather, widgets
+from . import bills, checkins, google, holidays, journal, looks, moods, periods, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -42,6 +42,7 @@ DEFAULTS = {
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
     "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
     "folded": [],  # the widgets folded down to their heading on the Calendar page
+    "checkin": "", "checkin_asks": list(checkins.USUAL),  # wellbeing check-ins: a pace from checkins.PACES, or empty when they're off, and what they ask
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "mood_palette": "theme", "mood_colors": {},  # or one of moods.PALETTES, or "own" for the colors they mixed
     "mood_names": {},  # the words someone changed, by color, as in moods.NAMES
@@ -80,9 +81,11 @@ class Store:
         self.path = folder / "carpeinkem.db"
         self.lists = Lists(self.db)  # what the widgets show
         self.google = google.Google(self.db)
+        self.bills = bills.Bills(self.db)
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
         self.moods = moods.Moods(self.db)  # only for its owner's own pages
+        self.checkins = checkins.Checkins(self.db)  # this too
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -102,7 +105,7 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            """ + TABLES + google.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + trips.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + trips.TABLES + checkins.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
