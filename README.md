@@ -25,6 +25,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
+- **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
@@ -134,7 +135,7 @@ for people without an account. An event on the shared calendar can be for one pe
 column of whoever's turn it is, if the names match.
 
 People's own calendars stay out of it. Each person can choose to show the others when they're busy, or everything on their own
-calendar except reminders and big days. What someone sees in their own column is what the others see. To put it on a screen,
+calendar except reminders, big days, renewals and bills. What someone sees in their own column is what the others see. To put it on a screen,
 press the button on that page, or pick the `family` template on the Screen page.
 
 ### Find a time
@@ -172,7 +173,7 @@ the site doesn't look up routes or traffic. On a linked calendar it counts for e
 
 The morning summary is on the same page. It's off until someone turns it on, and goes to all their devices with alerts on,
 at the time they pick on their own clock. It either counts the day's plans or names them, and the page shows what today's would say.
-Daily medication is left out, since it has its own alerts, and other reminders only say "Reminder" unless their alerts may show everything.
+Daily medication is left out, since it has its own alerts, and other reminders, renewals and bills only say "Reminder" unless their alerts may show everything.
 
 ## The app
 

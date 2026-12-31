@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, looks, mail, memories, morning, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, bills, daily, holidays, lists, looks, mail, memories, morning, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.canvas import Canvas, _font, default_scale
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
@@ -1069,7 +1069,7 @@ def one_of_each(day, long=False):
         "photo": widgets.Photo("a", jpeg((300, 1400) if long else (800, 600))),
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
         "sky": sky.for_day(day, NY, {"lat": 40, "lon": -74}), "countdowns": [(text, 365)] * 3,
-        "past": [memories.Memory("A year ago this week", text)] * 3,
+        "past": [memories.Memory("A year ago this week", text)] * 3, "bills": [bills.Due(text, "Free trial ends Wed, Dec 30")] * 9,
         "word": max(daily.WORDS, key=lambda w: len(w[2])), "quote": max(daily.QUOTES, key=lambda q: len(q[0])), "pun": max(puns.PUNS, key=len),
         "zodiac": zodiac.Reading("Sagittarius", ("Two sentences of the longest kind. " * 6,) * 4),
     }
@@ -1308,6 +1308,7 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     client.post("/widgets/pick", data=pick(*((k, "beside") for k in widgets.WIDGETS)))
     client.post("/widgets/photos", data={"photo": (io.BytesIO(jpeg()), "a.jpg")}, content_type="multipart/form-data")
     client.post("/groceries", data={"items": "Eggs"})
+    bill(client, first_day=now.isoformat())
     client.post("/widgets/dinners", data={"day": [now.isoformat()], "title": ["Soup"]})
     app.store.add_big_days([("birthday", "Sam", 0, (now + timedelta(3)).month, (now + timedelta(3)).day, 0)])
     ago = memories.earlier(now, 12).isoformat()
@@ -3435,10 +3436,152 @@ def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
     places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 15 and all(client.get(path).status_code == 200 for path in places.values())
+    assert len(places) == 16 and all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text
     theirs = kim.get("/").text  # not the owner, and without a shared calendar
     assert "<dd>People</dd>" not in theirs and "<dd>Family</dd>" not in theirs
     assert 'id="keys' not in client.application.test_client().get("/privacy").text
+
+
+def bill(c, path="/bills", **kw):
+    return c.post(path, data={"kind": "subscription", "title": "Netflix", "first_day": "2027-05-20", "amount": "", "repeat": "monthly", "ahead": "7"} | kw)
+
+
+@pytest.mark.parametrize("typed, cents, written", [
+    ("", None, ""), ("15.49", 1549, "$15.49"), ("$1,200", 120000, "$1,200"), ("12,5 \u20ac", 1250, "12.50 \u20ac"), ("1.234,50", 123450, "$1,234.50"),
+    ("90 kr", 9000, "90 kr"), ("CHF 5", 500, "CHF 5"), ("0", 0, "$0"), ("1.200", 120000, "$1,200")])
+def test_reading_amounts(typed, cents, written):
+    found = bills.read_amount(typed, "$#")
+    assert found[0] == cents and bills.written(*found) == written
+
+
+@pytest.mark.parametrize("typed", ["lots", "-5", "1.2.3", "5#", "9999999999", "4111 1111 1111 1111", "5.", "$"])
+def test_amounts_that_are_not_one(typed):
+    with pytest.raises(ValueError):
+        bills.read_amount(typed, "$#")
+
+
+def test_what_renewals_and_bills_say():
+    day, today = date(2027, 5, 20), date(2027, 5, 12)
+    b = {"kind": "trial", "title": "App", "first_day": "2027-05-20", "repeat": "monthly", "step": 1, "pattern": "", "until": None, "handled": "", "paid": "", "cents": 1000, "money": "$#"}
+    assert bills.named(b, day) == "App free trial ends" and bills.named(b, date(2027, 6, 20)) == "App renews"
+    assert bills.what_happens(b, day, today) == "Free trial ends Thu, May 20" and bills.what_happens(b, date(2027, 6, 20), date(2027, 6, 19)) == "Renews tomorrow"
+    rent = b | {"kind": "bill", "handled": "2027-04-20"}
+    assert bills.upcoming(rent, date(2027, 6, 1)) == day and bills.what_happens(rent, day, date(2027, 6, 1)) == "Was due Thu, May 20"
+    rows = [b, rent, b | {"kind": "subscription", "repeat": "yearly", "cents": 12000}, b | {"kind": "bill", "repeat": "none"},
+            b | {"kind": "subscription", "money": "\u20ac#", "step": 3}, b | {"kind": "subscription", "until": "2027-05-01"}]
+    assert bills.total(rows, today) == {"now": {"month": "$20 and \u20ac3.33", "year": "$240 and \u20ac40"}, "trials": {"month": "$10", "year": "$120"}}
+
+
+def test_renewals_and_bills(app, client):
+    def saved():
+        return {b["title"]: b for b in app.store.bills.all()}
+
+    assert bill(client, amount="15.49").status_code == 302
+    bill(client, title="Rent", kind="bill", first_day="2027-05-31", amount="1200", ahead="3")
+    # It's on the calendar, without what it costs, and leads to its own page.
+    page = client.get("/?month=2027-06").text
+    assert "Netflix renews" in page and "Rent due" in page and "15.49" not in page and 'href="/bills"' in page
+    assert [e.first_day.day for e, _ in app.store.bills.events(date(2027, 5, 1), date(2027, 8, 1)) if "Rent" in e.title] == [31, 30, 31]
+    page = client.get("/bills").text
+    assert "$1,200 every month" in page and "$1,215.49" in page
+    for wrong in {"title": " "}, {"kind": "x"}, {"repeat": "daily"}, {"ahead": "2"}, {"amount": "lots"}, {"first_day": ""}:
+        page = bill(client, **{"title": "Keep me"} | wrong)
+        assert page.status_code == 200 and 'role="alert"' in page.text
+    assert set(saved()) == {"Netflix", "Rent"}
+    # Paying a day twice pays it once, and it can be undone.
+    path = f"/bills/{saved()['Rent']['id']}/paid"
+    for _ in range(2):
+        client.post(path, data={"day": "2027-05-31", "done": "1"})
+    assert bills.upcoming(saved()["Rent"], date(2027, 6, 15)) == date(2027, 6, 30)
+    assert "Rent paid" in client.get("/?month=2027-05").text
+    client.post(path, data={"day": "2027-05-31"})
+    assert bills.upcoming(saved()["Rent"], date(2027, 6, 15)) == date(2027, 5, 31)
+    client.post(path, data={"day": "2027-05-30", "done": "1"})  # not one of its days
+    assert client.post(path, data={"day": "x"}).status_code == 400
+    assert bills.upcoming(saved()["Rent"], date(2027, 6, 15)) == date(2027, 5, 31)
+    # Another name keeps what's paid.
+    client.post(path, data={"day": "2027-05-31", "done": "1"})
+    bill(client, f"/bills/{saved()['Rent']['id']}", title="Flat", kind="bill", first_day="2027-05-31", ahead="3")
+    assert saved()["Flat"]["paid"] == "2027-05-31" and "Rent" not in saved()
+    client.post(f"/bills/{saved()['Flat']['id']}/delete")
+    assert set(saved()) == {"Netflix"}
+    assert client.get("/bills/99").status_code == 302
+
+
+def test_bills_that_started_earlier_are_not_all_late(app, client):
+    now = today()
+    bill(client, title="Rent", kind="bill", first_day=(now - timedelta(400)).isoformat())
+    bill(client, title="Fine", kind="bill", first_day=(now - timedelta(4)).isoformat(), repeat="none")
+    rent, fine = app.store.bills.all()
+    assert bills.upcoming(rent, now) >= now and bills.upcoming(fine, now) == now - timedelta(4)
+    assert "Was due" in client.get("/bills").text
+
+
+def test_a_heads_up_that_is_too_late_says_so(app, client):
+    soon = (today() + timedelta(2)).isoformat()
+    bill(client, kind="trial", first_day=soon, ahead="7")
+    assert "too soon for the heads-up" in client.get("/bills").text
+    bill(client, title="Other", kind="trial", first_day=(today() + timedelta(9)).isoformat(), ahead="7")
+    assert "too soon for the heads-up" not in client.get("/bills").text
+
+
+def test_heads_up_alerts(app, client, sent):
+    bill(client, kind="trial", amount="9", ahead="3")
+    bill(client, title="Rent", kind="bill", first_day="2027-05-31", amount="1200", ahead="1")
+    bill(client, title="Quiet", ahead="-1")
+    client.post("/alerts", data=PHONE)
+    phone, = app.accounts.phones()
+
+    def alerted(month, day):
+        sent.clear()
+        app.accounts.checked(phone["id"], at(2027, month, day, 8, 59))
+        alerts.send_due(app.accounts, at(2027, month, day, 9, 0, 1))
+        return [(m["title"], m["body"], m.get("url")) for _, m in sent]
+
+    assert alerted(5, 17) == [("Reminder", "Thu, May 20", "/bills")]
+    client.post("/settings", data={"alert_text": "full", "back": "alerts"})
+    assert alerted(5, 17) == [("Netflix free trial ends", "Thu, May 20 \u00b7 $9", "/bills")]
+    assert alerted(6, 17) == [("Netflix renews", "Sun, Jun 20 \u00b7 $9", "/bills")]
+    assert alerted(5, 20) == []
+    # A bill comes up again on the day, unless it's paid.
+    assert alerted(5, 30) == [("Rent due", "Mon, May 31 \u00b7 $1,200", "/bills")]
+    assert alerted(5, 31) == [("Rent due", "Today \u00b7 $1,200", "/bills")]
+    client.post("/bills/2/paid", data={"day": "2027-05-31", "done": "1"})
+    assert alerted(5, 31) == [] and len(alerted(6, 29)) == 1
+
+
+def test_shared_bills(app, client, household, sent):
+    sam, sam_store, sam_account, kim, *_ = household
+    now = today()
+    bill(client, title="Water", kind="bill", first_day=now.isoformat(), calendar="1")
+    bill(client, title="Secret", first_day=now.isoformat())
+    page = sam.get("/bills").text
+    assert "Water" in page and "Secret" not in page and "Water" not in kim.get("/bills").text
+    assert "Water due" in sam.get("/").text and "Secret" not in sam.get("/family").text
+    assert kim.post("/bills/1/delete?cal=1").status_code == 404 and kim.post("/bills/1/paid?cal=1", data={"day": now.isoformat(), "done": "1"}).status_code == 404
+    assert bill(kim, calendar="1").status_code == 404
+    assert "Reminder" in morning.message(app.accounts, sam_account["id"], datetime.now(NY), "full")["body"]
+    sam.post("/bills/1/paid?cal=1", data={"day": now.isoformat(), "done": "1"})
+    assert "Water paid" in client.get("/").text
+    assert "Reminder" not in morning.message(app.accounts, sam_account["id"], datetime.now(NY), "full")["body"]
+    # Moving it to someone's own calendar keeps what's paid.
+    bill(sam, "/bills/1?cal=1", title="Water", kind="bill", first_day=now.isoformat(), calendar="")
+    assert not app.accounts.shared.store({"id": 1}).bills.all() and sam_store.bills.all()[0]["paid"] == now.isoformat()
+    assert "Water" not in client.get("/bills").text
+
+
+def test_bills_widget(app, client):
+    now = today()
+    bill(client, title="Rent", kind="bill", first_day=(now - timedelta(2)).isoformat(), repeat="none", amount="1200")
+    bill(client, first_day=(now + timedelta(7)).isoformat())
+    bill(client, title="Later", first_day=(now + timedelta(8)).isoformat())
+    client.post("/widgets/pick", data=pick(("bills", "beside")))
+    page = client.get("/").text
+    part = page[page.index('id="w-bills"'):].split("</section>")[0]
+    assert part.index("Rent") < part.index("Netflix") and "Was due" in part and "Later" not in part and "1,200" not in part
+    assert client.get("/preview/desk.png").status_code == 200
+    # They aren't something you did, so they stay out of the year in review.
+    assert "Netflix" not in client.get("/year").text

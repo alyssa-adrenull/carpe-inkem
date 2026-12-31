@@ -40,7 +40,7 @@ def message(accounts, account_id: int, now: datetime, says: str) -> dict:
     s, shared = store.settings(), accounts.shared.of(account_id)
     found = {}  # the same one on two calendars counts once
     for e, row in accounts.events(store, shared, day, day + timedelta(1), now.tzinfo):
-        if e.on(day) and not e.quiet:  # daily medication has its own alerts
+        if e.on(day) and not e.quiet and not (row and row.get("done")):  # daily medication has its own alerts, and paid bills are done
             found.setdefault((e.title, e.start, e.end), (e, row or {}))
     rows = {e: row for e, row in found.values()}
     holidays = [e.title for e in rows if e.calendar == HOLIDAYS]
@@ -49,8 +49,8 @@ def message(accounts, account_id: int, now: datetime, says: str) -> dict:
     def name(e) -> str:
         if e.private:
             return "Private event"
-        # Reminders can be about someone's health, so they stay hidden here unless their own alerts may say it.
-        return "Reminder" if rows[e].get("reminder") and s["alert_text"] != "full" else short(e.title)
+        # Reminders can be about someone's health, and bills about their money, so they stay hidden here unless their own alerts may say it.
+        return "Reminder" if (rows[e].get("reminder") or rows[e].get("bill")) and s["alert_text"] != "full" else short(e.title)
 
     def begins(e) -> str:
         return clock_words(e.start, int(s["clock"]))

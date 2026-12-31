@@ -58,7 +58,7 @@ main { padding-bottom: 60px; }
 </form>
 
 <h2>Your own column</h2>
-<p class="note">This decides what everyone in {{ calendar.name }} sees of yours, now and if they join later, here and on their screens. You see the same as they do. Your own reminders and big days never show here.</p>
+<p class="note">This decides what everyone in {{ calendar.name }} sees of yours, now and if they join later, here and on their screens. You see the same as they do. Your own reminders, big days, renewals and bills never show here.</p>
 <form method="post" action="{{ url_for('save_family_shows', calendar_id=calendar.id) }}">
   <fieldset class="pick" aria-label="What shows in your column">{% for k, name in shows.items() %}<label><input type="radio" name="shows" value="{{ k }}" {% if k == mine %}checked{% endif %}> {{ name }}</label>{% endfor %}</fieldset>
   <p class="note">“When I'm busy” shows only the times, without names or places. With that or “My own calendar”, others can also <a href="{{ url_for('find_page', calendar_id=calendar.id) }}">find a time</a> when you're free, which can show them what time it is where you are. “My own calendar” shows everything on it, with your linked{% if can_google %} and Google{% endif %} calendars.</p>
