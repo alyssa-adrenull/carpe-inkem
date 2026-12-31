@@ -20,7 +20,7 @@ section { max-width: 720px; scroll-margin-top: 12px; } section > h2 { margin-top
 .add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .add .grow { flex: 1 1 220px; } .add .some { flex: 0 1 190px; }
 textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 .meals { display: grid; gap: 8px; margin-bottom: 14px; } .meals label { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; }
-.meals input { margin: 0 !important; }
+.meals input { margin: 0 !important; } .meals a { justify-self: end; font-size: 14px; color: var(--quiet); padding: 10px 0; }
 .habit { border-top: 1px solid var(--line); padding: 10px 0; } .habit .row { display: flex; align-items: center; gap: 8px; }
 .habit b { margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 48px)); gap: 6px; }
@@ -89,10 +89,12 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 {{ forms.which('widgets_page', 'dinners', plan, g.shared, 'dinner') }}
 <form method="post" action="{{ url_for('save_dinners', cal=plan.id or '') }}">
   <div class="meals">
-  {% for d, meal in dinners %}<label>{{ 'Tonight' if d == today else d.strftime('%A') }} <input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="before" value="{{ meal }}"><input name="title" value="{{ meal }}" maxlength="100" autocomplete="off"></label>
+  {% for d, meal in dinners %}<label>{{ 'Tonight' if d == today else d.strftime('%A') }} <input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="before" value="{{ meal }}"><input name="title" value="{{ meal }}" maxlength="100" autocomplete="off" list="ideas"></label>
+  {% set idea = ideas.get(meal.casefold()) %}{% if idea %}<a href="{{ url_for('meals_page', cal=plan.id or '', _anchor='meal-%d' % idea.id) }}">Get what's in {{ meal }}</a>{% endif %}
   {% endfor %}
   </div>
-  <button class="main">Save dinners</button>
+  <datalist id="ideas">{% for m in ideas.values() %}<option value="{{ m.title }}"></option>{% endfor %}</datalist>
+  <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="main">Save dinners</button> <a class="button" href="{{ url_for('meals_page', cal=plan.id or '') }}">Meal ideas</a></div>
 </form>
 </section>
 
