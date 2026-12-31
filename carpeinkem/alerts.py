@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from . import backup, morning, push
+from . import backup, gifts, morning, push
 from .accounts import Accounts
 from .repeats import days_of
 from .templates import clock_words
@@ -76,10 +76,17 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
         except Exception as error:
             print(f"carpeinkem: couldn't make a morning summary for account {account_id}: {type(error).__name__}")
 
-    def one(phone, rows, settings, tz, extra):
+    def big_days(account_id, theirs, store, settings, tz):
+        """(when, alert) for big days that are close and have gift ideas. Trouble with it never holds up reminders either."""
+        try:
+            return [(when, gifts.message(days, settings["alert_text"])) for when, days in gifts.due(store, tz, min(map(since, theirs)), now)]
+        except Exception as error:
+            print(f"carpeinkem: couldn't check big days for account {account_id}: {type(error).__name__}")
+            return []
+
+    def one(phone, rows, settings, tz, extras):
         ready = [(when, message(when, reminders, settings, tz)) for when, reminders in due(rows, tz, since(phone), now)]
-        if extra and extra[0] > since(phone):
-            ready.append(extra)
+        ready += [extra for extra in extras if extra[0] > since(phone)]
         for when, words in sorted(ready, key=lambda x: x[0]):
             result = push.send(key, phone, words)
             if result == "gone":
@@ -99,8 +106,9 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 rows = [(r, tz) for r in store.own_rows()]
                 for c in accounts.shared.of(account_id):
                     rows += [(r, ZoneInfo(c["timezone"])) for r in accounts.shared.store(c).own_rows()]
-                extra = summary(account_id, theirs, settings, tz)
-                jobs += [pool.submit(one, phone, rows, settings, tz, extra) for phone in theirs]
+                morning_one = summary(account_id, theirs, settings, tz)
+                extras = ([morning_one] if morning_one else []) + big_days(account_id, theirs, store, settings, tz)
+                jobs += [pool.submit(one, phone, rows, settings, tz, extras) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago
                 print(f"carpeinkem: couldn't check account {account_id} for alerts: {type(error).__name__}")
         for job in jobs:

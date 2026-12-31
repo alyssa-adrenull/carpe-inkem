@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, find, google, holidays, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, gifts, google, holidays, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -717,7 +717,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             earlier=earlier, later=later, time=show_time(),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,
-            google_stopped=bool(client) and g.store.google.stopped(),
+            google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
@@ -1063,8 +1063,41 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.post("/big-days/<int:big_day_id>/delete")
     def delete_big_day(big_day_id):
+        if "sure" not in request.form and any(r["big_day"] == big_day_id for r in g.store.gifts.all()):
+            return redirect(url_for("gifts_page", remove=big_day_id))  # a year of ideas shouldn't go without asking
         g.store.delete_big_day(big_day_id)
         return redirect(url_for("big_days"))
+
+    @app.route("/gifts", methods=["GET", "POST"])
+    def gifts_page():
+        """The only page that shows gift ideas. See gifts.py for why."""
+        f = request.form
+        chosen, typed = f.get("day", request.args.get("day", type=int), type=int), f.get("idea", "")
+        days = gifts.by_day(g.store, today())
+        if request.method == "POST":
+            with telling():
+                if not any(d["id"] == chosen for d in days):
+                    raise ValueError("Pick which big day it's for.")
+                g.store.gifts.add(chosen, typed)
+                return redirect(url_for("gifts_page", day=chosen))
+        remove = request.args.get("remove", type=int)
+        return render_template("gifts.html", page="calendar", days=days, open=chosen, typed=typed, longest=gifts.LONGEST,
+                               removing=next((d for d in days if d["id"] == remove), None))
+
+    @app.post("/gifts/<int:gift_id>")
+    def change_gift(gift_id):
+        gift = next((r for r in g.store.gifts.all() if r["id"] == gift_id), None)
+        if not gift:
+            return redirect(url_for("gifts_page"))
+        what = request.form.get("do")
+        if what == "got":
+            day = next((d["next"] for d in gifts.by_day(g.store, today()) if d["id"] == gift["big_day"]), None)
+            g.store.gifts.mark(gift_id, day or today())
+        elif what == "undo":
+            g.store.gifts.mark(gift_id, None)
+        elif what == "remove":
+            g.store.gifts.remove(gift_id)
+        return redirect(url_for("gifts_page", day=gift["big_day"]))
 
     @app.get("/year")
     @app.get("/year/<int:year>")
