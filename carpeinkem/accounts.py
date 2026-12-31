@@ -6,17 +6,19 @@ the server itself: `python -m carpeinkem.accounts NAME`
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import secrets
 import shutil
 import sys
 import time as clock
+from datetime import datetime, timezone
 from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from . import push, vault
+from . import push, vault, zodiac
 from .mail import clean
 from .shared import Shared
 from .store import Connection, Store
@@ -122,6 +124,19 @@ class Accounts:
             clean(contact)
         with self.db() as db:
             db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", [("about_name", name), ("about_contact", contact)])
+
+    # Zodiac readings, the same ones for everyone.
+
+    def readings(self) -> dict:
+        with self.db() as db:
+            row = db.execute("SELECT value FROM meta WHERE key = 'readings'").fetchone()
+        return json.loads(row["value"]) if row else {}
+
+    def refresh_readings(self) -> None:
+        new = zodiac.refresh(self.readings(), datetime.now(timezone.utc))
+        if new:
+            with self.db() as db:
+                db.execute("INSERT OR REPLACE INTO meta VALUES ('readings', ?)", (json.dumps(new),))
 
     def all(self) -> list[dict]:
         with self.db() as db:

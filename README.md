@@ -14,7 +14,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Widgets** beside your calendar or along the bottom: to-dos, sticky notes, tonight's dinner, habit streaks, a photo, weather,
-  the moon and sun, countdowns, and a word, quote and pun of the day. Everyone picks their own.
+  the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
@@ -77,6 +77,10 @@ takes up no space. They change when you change something, or with the date, so t
 
 Photos are saved smaller and without the place or anything else phones add. If nginx is in front of the site, it needs
 `client_max_body_size 20m;`, as in [deploy/nginx.conf](deploy/nginx.conf). Caddy needs nothing.
+
+The zodiac readings come from [FreeHoroscopeAPI](https://freehoroscopeapi.com), free to use with the "Powered by" link that's on the
+credits page, so keep that there. The server downloads all the signs about once a day, and only if someone uses the widget.
+The sign comes from the birthday each person picks, which isn't sent anywhere.
 
 To add a widget, give it a name in `WIDGETS` and a drawing function in `BUILD`, both in `carpeinkem/widgets.py`, and say what it
 shows in `contents` in `carpeinkem/widget_pages.py`.

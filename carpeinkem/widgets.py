@@ -19,6 +19,7 @@ from .palettes import BLACK, contrast
 from .sky import Sky
 from .templates import View
 from .templates._extras import CREDIT, icon
+from .zodiac import Reading
 
 WIDGETS = {  # in the order they start out in
     "todos": ("To-dos", "Things to do, and chores that come back."),
@@ -31,6 +32,7 @@ WIDGETS = {  # in the order they start out in
     "countdowns": ("Countdowns", "Days until your next big days."),
     "word": ("Word of the day", "A good word and what it means."),
     "quote": ("Quote of the day", "A line from a classic book or play."),
+    "zodiac": ("Daily zodiac", "A reading for your sign, from your birthday."),
     "pun": ("Pun of the day", "Sorry in advance."),
 }
 SPOTS = {"beside": "In a column", "bottom": "Along the bottom", "in": "Tucked into the calendar"}
@@ -293,12 +295,21 @@ def quote(c, v, today: tuple[str, str], w):
     return Block("Quote of the day", [join(words(c, w, f"“{text}”", 12.5), c.u(3))] + words(c, w, who, 10, "semibold"))
 
 
+def zodiac(c, v, today: Reading | None, w):
+    if not today:
+        return None
+    # The first sentence always shows, and the others when there's room for all of one.
+    parts = [join(words(c, w, part, 12), c.u(4)) for part in today.parts]
+    first = join(words(c, w, today.sign, 16, "bold", most=1) + [parts[0]])
+    return Block("Your stars today", [first, *parts[1:]], 1, count=False)
+
+
 def pun(c, v, text: str, w):
     return Block("Pun of the day", words(c, w, text, 12.5)) if text else None
 
 
 BUILD = {"todos": todos, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
-         "countdowns": countdowns, "word": word, "quote": quote, "pun": pun}
+         "countdowns": countdowns, "word": word, "quote": quote, "zodiac": zodiac, "pun": pun}
 
 
 @dataclass

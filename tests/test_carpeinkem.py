@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, widgets
+from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -882,6 +882,7 @@ def one_of_each(day, long=False):
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
         "sky": sky.for_day(day, NY, {"lat": 40, "lon": -74}), "countdowns": [(text, 365)] * 3,
         "word": max(daily.WORDS, key=lambda w: len(w[2])), "quote": max(daily.QUOTES, key=lambda q: len(q[0])), "pun": max(puns.PUNS, key=len),
+        "zodiac": zodiac.Reading("Sagittarius", ("Two sentences of the longest kind. " * 6,) * 4),
     }
 
 
@@ -1070,6 +1071,78 @@ def test_moon_and_sun():
     assert (now.sunrise, now.sunset) == (datetime(2026, 12, 30, 7, 20), datetime(2026, 12, 30, 16, 38))
     assert sky.for_day(date(2026, 12, 21), utc, {"lat": 78, "lon": 15}).sun == "Down all day"
     assert sky.for_day(date(2026, 6, 21), utc, {"lat": 90, "lon": 0}).sun == "Up all day"
+
+
+def day_of_readings(url, text="{sign} on {day}. More for {sign}."):
+    """A download in the shape FreeHoroscopeAPI's have."""
+    day = url.removeprefix(zodiac.FEED)
+    rows = [{"sign": name, "horoscope": text.format(sign=name, day=day), "lucky_numbers": [1]} for name, _ in zodiac.SIGNS.values()]
+    return json.dumps({"data": {"date": day, "period": "daily", "horoscopes": rows}}).encode()
+
+
+def test_signs():
+    for born, sign in (("01-01", "capricorn"), ("01-19", "capricorn"), ("01-20", "aquarius"), ("02-29", "pisces"), ("03-20", "pisces"),
+                       ("03-21", "aries"), ("07-22", "cancer"), ("07-23", "leo"), ("12-21", "sagittarius"), ("12-22", "capricorn"), ("12-31", "capricorn")):
+        assert zodiac.sign_for(born) == sign
+    assert zodiac.clean_birthday("7", "4") == "07-04" and zodiac.clean_birthday("2", "29") == "02-29"
+    assert not any(zodiac.clean_birthday(*bad) for bad in (("", ""), ("2", "30"), ("13", "1"), ("x", "1"), ("7", "")))
+
+
+def test_readings_are_downloaded_once_a_day(monkeypatch):
+    asked, up = [], [True]
+
+    def download(url):
+        asked.append(url.removeprefix(zodiac.FEED))
+        if not up[0]:
+            raise OSError
+        return day_of_readings(url)
+
+    monkeypatch.setattr(zodiac, "download", download)
+    now = datetime(2026, 12, 31, 12, tzinfo=ZoneInfo("UTC"))
+    saved = zodiac.refresh({}, now)
+    assert asked == ["2026-12-31", "2027-01-01", "2027-01-02", "2026-12-30"] and saved["days"].keys() == set(asked)
+    assert zodiac.refresh(saved, now + timedelta(hours=11)) is None and len(asked) == 4
+    # A new day needs one more. When their site is down, what's here stays, and it waits before trying again.
+    up[0] = False
+    down = zodiac.refresh(saved, now + timedelta(hours=13))
+    assert down["days"].keys() == {"2026-12-31", "2027-01-01", "2027-01-02"} and asked[4:] == ["2027-01-03"]
+    up[0] = True
+    assert zodiac.refresh(down, now + timedelta(hours=13, minutes=20)) is None
+    later = zodiac.refresh(down, now + timedelta(hours=14))
+    assert asked[4:] == ["2027-01-03"] * 2
+    assert zodiac.reading_for("07-23", date(2027, 1, 3), later) == zodiac.Reading("Leo", ("Leo on 2027-01-03.", "More for Leo."))
+    # Without one of theirs, one of ours fills in.
+    assert zodiac.reading_for("07-23", date(2027, 2, 1), later).parts[0] in zodiac.OURS
+    assert len({zodiac.reading_for(f"{m:02}-10", date(2027, 2, 1), {}).parts for m in range(1, 13)}) == 12
+    good = day_of_readings("2027-01-01")
+    for bad in (b"", b"<html></html>", b"{}", good.replace(b"Leo", b"Lion"), good.replace(b'"date": "2027-01-01"', b'"date": "2026-01-01"'), day_of_readings("2027-01-01", " ")):
+        with pytest.raises(Exception):
+            zodiac.read_day(bad, "2027-01-01")
+
+
+def test_zodiac(app, client, monkeypatch):
+    asked = []
+    monkeypatch.setattr(zodiac, "download", lambda url: asked.append(url) or day_of_readings(url, "<b>{sign}"))
+    on = pick(("zodiac", "beside"))
+    client.post("/widgets/pick", data=on)
+    refresh_all(app.accounts)
+    assert "Pick your birthday too" in client.get("/widgets/pick").text and not asked  # nobody needs them yet
+    client.post("/widgets/pick", data=on | {"birth_month": "8", "birth_day": "1"})
+    refresh_all(app.accounts)
+    assert len(asked) == 4 and app.store.settings()["birthday"] == "08-01"
+    page = client.get("/widgets").text
+    assert "<b>Leo</b>" in page and "&lt;b&gt;Leo" in page
+    assert '<a href="https://freehoroscopeapi.com">Powered by FreeHoroscopeAPI</a>' in client.get("/credits").text  # their terms ask for it
+    assert "you're a Leo" in client.get("/widgets/pick").text.replace("&#39;", "'")
+    # Everyone shares the download, and gets their own sign.
+    sam = join(app, client, "sam")[0]
+    sam.post("/widgets/pick", data=on | {"birth_month": "3", "birth_day": "21"})
+    assert "<b>Aries</b>" in sam.get("/widgets").text and len(asked) == 4
+    before = client.get("/preview/desk.png").data
+    other = client.get("/widgets/preview.png", query_string=on | {"birth_month": "3", "birth_day": "21"}).data
+    assert other != before and app.store.settings()["birthday"] == "08-01"
+    client.post("/widgets/pick", data=on)  # taking the birthday out forgets it
+    assert app.store.settings()["birthday"] == "" and "Your stars today" not in client.get("/widgets").text
 
 
 def test_words_and_quotes():

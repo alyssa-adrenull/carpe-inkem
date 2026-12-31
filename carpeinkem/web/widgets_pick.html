@@ -8,7 +8,7 @@ main { padding-bottom: 60px; }
 .picks { list-style: none; padding: 0; margin: 0 0 16px; max-width: 860px; }
 .picks li { display: grid; grid-template-columns: minmax(0, 1fr) 230px 44px 44px; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
 .picks .about { display: block; color: var(--quiet); font-size: 14px; } .picks select { margin: 0; }
-.picks .move { width: 44px; padding: 0; justify-content: center; border-color: var(--line); } .picks .move:disabled { opacity: .3; cursor: default; }
+.picks .born { display: grid; grid-template-columns: 170px 90px; gap: 8px; margin-top: 6px; } .picks .move { width: 44px; padding: 0; justify-content: center; border-color: var(--line); } .picks .move:disabled { opacity: .3; cursor: default; }
 .picks .about a { white-space: nowrap; } .picks .is-off b { color: var(--quiet); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
 .links { list-style: none; padding: 0; max-width: 860px; } .links li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; } .links form { margin-left: auto; }
@@ -22,7 +22,7 @@ main { padding-bottom: 60px; }
   <button name="display" value="live" aria-pressed="{{ 'true' if live else 'false' }}">Tablet, monitor or TV</button>
 </form>
 {% set w, h = (1280, 720) if live else (s.width, s.height) %}
-<img class="now{{ ' tall' if h > w }}" id="preview" src="{{ url_for('preview_widgets', side=side) }}{% for k in order %}&amp;order={{ k }}&amp;spot_{{ k }}={{ on.get(k, '') }}{% endfor %}" width="{{ w }}" height="{{ h }}" alt="Your calendar with these widgets">
+<img class="now{{ ' tall' if h > w }}" id="preview" src="{{ url_for('preview_widgets', side=side) }}{% for k in order %}&amp;order={{ k }}&amp;spot_{{ k }}={{ on.get(k, '') }}{% endfor %}&amp;birth_month={{ born[0] }}&amp;birth_day={{ born[1] }}" width="{{ w }}" height="{{ h }}" alt="Your calendar with these widgets">
 <p class="flash" id="left-out" role="status" style="margin-top:14px" hidden></p>
 <form method="post" id="picker">
   <h2>Widgets</h2>
@@ -30,7 +30,10 @@ main { padding-bottom: 60px; }
   <ul class="picks">
     {% for k in order %}
     <li {% if k not in on %}class="is-off"{% endif %}><div><b>{{ widgets[k][0] }}</b><span class="about">{{ widgets[k][1] }}
-      {% if k in filled %}<a href="{{ url_for('widgets_page', _anchor=k) }}" style="color:inherit">Fill it in</a>{% elif k == 'countdowns' %}<a href="{{ url_for('big_days') }}" style="color:inherit">Your big days</a>{% elif k in ('weather', 'sky') and not s.weather_place %}<a href="#place" style="color:inherit">Pick a place</a>{% endif %}</span></div>
+      {% if k in filled %}<a href="{{ url_for('widgets_page', _anchor=k) }}" style="color:inherit">Fill it in</a>{% elif k == 'countdowns' %}<a href="{{ url_for('big_days') }}" style="color:inherit">Your big days</a>{% elif k in ('weather', 'sky') and not s.weather_place %}<a href="#place" style="color:inherit">Pick a place</a>{% endif %}</span>
+      {% if k == 'zodiac' %}<span class="about">Your birthday{% if sign %} (you're {{ 'an' if sign[0] == 'A' else 'a' }} {{ sign }}){% endif %}</span>
+      <span class="born"><select name="birth_month" aria-label="Month you were born"><option value="">Month</option>{% for m in months[1:] %}<option value="{{ loop.index }}" {% if loop.index == born[0] %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+      <select name="birth_day" aria-label="Day you were born"><option value="">Day</option>{% for d in range(1, 32) %}<option {% if d == born[1] %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></span>{% endif %}</div>
       <input type="hidden" name="order" value="{{ k }}">
       <select name="spot_{{ k }}" aria-label="Where {{ widgets[k][0] }} goes"><option value="">Off</option>{% for spot, name in spots.items() if spot != 'in' or k in tucked %}<option value="{{ spot }}" {% if on.get(k) == spot %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
       <button type="button" class="move" data-by="-1" aria-label="Move {{ widgets[k][0] }} up">↑</button>
@@ -92,7 +95,7 @@ async function preview() {
 function changed() {
   const rows = [...picker.querySelectorAll('.picks li')];
   rows.forEach((row, i) => {
-    row.classList.toggle('is-off', !row.querySelector('select').value);
+    row.classList.toggle('is-off', !row.querySelector('[name^=spot_]').value);
     row.querySelector('[data-by="-1"]').disabled = !i;
     row.querySelector('[data-by="1"]').disabled = i === rows.length - 1;
   });

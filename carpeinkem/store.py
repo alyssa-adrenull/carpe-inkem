@@ -31,6 +31,7 @@ DEFAULTS = {
     "holidays": "US",  # a two-letter country code, or empty for none
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
+    "birthday": "",  # month and day, "MM-DD", for the zodiac
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
@@ -269,6 +270,9 @@ class Store:
         """Whether a widget is on, on either type of display."""
         s = self.settings()
         return any(widget == k for live in (False, True) for k, _ in widgets.picks(s, live)["on"])
+
+    def wants_readings(self) -> bool:
+        return bool(self.settings()["birthday"]) and self.shows("zodiac")
 
     # Weather. A forecast is kept with the place it's for, so one for an old place is never shown.
 
