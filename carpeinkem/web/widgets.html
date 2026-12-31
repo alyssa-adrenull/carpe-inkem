@@ -2,6 +2,7 @@
 {% import "_forms.html" as forms %}
 {% block title %}Widgets{% endblock %}
 {% block style %}
+{{ forms.which_style() }}
 main { padding-bottom: 60px; }
 .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; } .top h1 { margin-right: auto; }
 .jump { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 8px 0 0; font-size: 15px; } .jump a { color: var(--quiet); padding: 9px 0; }
@@ -34,27 +35,32 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 {% macro off(name) %}{% if name not in on %}
 <form class="off" method="post" action="{{ url_for('show_widget', name=name) }}">This isn't on your {{ 'display' if live else 'e-ink screen' }} yet. <button>Show it there</button></form>
 {% endif %}{% endmacro %}
-{% macro remove(table, id, name) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
+{% macro remove(table, id, name, cal=None) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id, cal=cal) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
 {% block body %}
 <div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
-<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#photo">Photos</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#photo">Photos</a></nav>
 
 <section id="todos">
 <h2>To-dos and chores</h2>
 {{ off('todos') }}
 {% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
 {% macro item(t) %}
-<li><form method="post" action="{{ url_for('tick_todo', todo_id=t.id) }}"><button class="tick{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-label="{{ 'Done' if t.open else 'Not done' }}: {{ t.title }}"><span aria-hidden="true">✓</span></button></form>
-  <div class="what"><span {% if not t.open %}class="done-what"{% endif %}>{{ t.title }}</span>{% if t.every %}<span class="note">{{ every[t.every] }}{% if not t.open %}, back {{ t.back.strftime('%a, %b') }} {{ t.back.day }}{% endif %}</span>{% endif %}</div>
-  {{ remove('todos', t.id, t.title) }}</li>
+<li><form method="post" action="{{ url_for('tick_todo', todo_id=t.id, cal=t.cal) }}"><button class="tick{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-label="{{ 'Done' if t.open else 'Not done' }}: {{ t.title }}"><span aria-hidden="true">✓</span></button></form>
+  <div class="what"><span {% if not t.open %}class="done-what"{% endif %}>{{ t.title }}</span>{% if t.every or t.cal %}<span class="note">{% if t.who %}<b>{{ t.who }}{{ "'s turn" if t.open else ' is next' }}</b> · {% endif %}{% if t.every %}{{ every[t.every] }}{% if not t.open %}, back {{ t.back.strftime('%a, %b') }} {{ t.back.day }}{% endif %}{% endif %}{% if t.cal %}{{ ' · ' if t.every }}{{ t.on }}{% endif %}</span>{% endif %}</div>
+  {% if t.open and t.turns|length > 1 %}<form method="post" action="{{ url_for('skip_turn', todo_id=t.id, cal=t.cal) }}"><button class="plain" name="who" value="{{ t.who }}" aria-label="{{ t.title }}: let {{ t.turns[1] }} do it this time">Skip</button></form>{% endif %}
+  {{ remove('todos', t.id, t.title, t.cal) }}</li>
 {% endmacro %}
 {% if open %}<ul class="list">{% for t in open %}{{ item(t) }}{% endfor %}</ul>
 {% elif done %}<p>All done!</p>{% endif %}
 <form class="add" method="post" action="{{ url_for('add_todo') }}">
   <label class="grow">What <input name="title" required maxlength="200" autocomplete="off" placeholder="Water the plants"></label>
   <label class="some">Comes back <select name="every">{% for k, name in every.items() %}<option value="{{ k }}">{{ 'Never' if not k else name }}</option>{% endfor %}</select></label>
+  {% if g.shared %}<label class="some">Who sees it <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>{% endif %}
+  <label class="grow" id="turns">Take turns (optional) <input name="turns" maxlength="300" autocomplete="off" placeholder="Kim, Sam, Leo" list="everyone"></label>
+  <datalist id="everyone">{% for c in people if c.people|length > 1 %}<option value="{{ c.people|join(', ') }}">{{ c.name }}</option>{% endfor %}</datalist>
   <button class="main">Add</button>
 </form>
+<p class="note">For a chore that comes back, write who takes turns, in order. They don't need an account. Each time it's checked off, it's the next person's turn.{% if not g.shared %} To share to-dos, dinners and groceries with the people you live with, <a href="{{ url_for('shared_page') }}">make a shared calendar</a>.{% endif %}</p>
 {% if done %}
 <details><summary>Done ({{ done|length }})</summary>
 <ul class="list">{% for t in done %}{{ item(t) }}{% endfor %}</ul>
@@ -80,9 +86,10 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 <section id="dinner">
 <h2>Dinners this week</h2>
 {{ off('dinner') }}
-<form method="post" action="{{ url_for('save_dinners') }}">
+{{ forms.which('widgets_page', 'dinners', plan, g.shared, 'dinner') }}
+<form method="post" action="{{ url_for('save_dinners', cal=plan.id or '') }}">
   <div class="meals">
-  {% for d, meal in dinners %}<label>{{ 'Tonight' if d == today else d.strftime('%A') }} <input type="hidden" name="day" value="{{ d }}"><input name="title" value="{{ meal }}" maxlength="100" autocomplete="off"></label>
+  {% for d, meal in dinners %}<label>{{ 'Tonight' if d == today else d.strftime('%A') }} <input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="before" value="{{ meal }}"><input name="title" value="{{ meal }}" maxlength="100" autocomplete="off"></label>
   {% endfor %}
   </div>
   <button class="main">Save dinners</button>
@@ -133,6 +140,10 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 </section>
 {% include "_won.html" %}
 <script>
+// Only a chore that comes back has turns.
+const every = document.querySelector('[name=every]'), turns = document.getElementById('turns');
+(every.onchange = () => { turns.hidden = every.value === '0'; if (turns.hidden) turns.querySelector('input').value = ''; })();
+addEventListener('pageshow', () => every.onchange());
 // Makes photos smaller before they're sent, which is quicker on a phone. The server does it too, so this can fail.
 const add = document.getElementById('add-photos');
 if (add) add.onsubmit = async e => {

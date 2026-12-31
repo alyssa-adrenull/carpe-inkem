@@ -902,6 +902,7 @@ def one_of_each(day, long=False):
     text = "A very long title " * 9 if long else "Short"
     return {
         "todos": [widgets.Todo(1, text)] * (200 if long else 2), "notes": ["x" * 300, text, "\U0001f382"] if long else [text],
+        "groceries": [widgets.Todo("3-1", text)] * (200 if long else 2),
         "dinner": {day: text, day + timedelta(1): text}, "habits": [widgets.Habit(text, (True, False) * 3 + (True,), 1000)] * 20,
         "photo": widgets.Photo("a", jpeg((300, 1400) if long else (800, 600))),
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
@@ -1123,6 +1124,7 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     client.post("/settings", data={"display": "live"})
     client.post("/widgets/pick", data=pick(*((k, "beside") for k in widgets.WIDGETS)))
     client.post("/widgets/photos", data={"photo": (io.BytesIO(jpeg()), "a.jpg")}, content_type="multipart/form-data")
+    client.post("/groceries", data={"items": "Eggs"})
     client.post("/widgets/dinners", data={"day": [now.isoformat()], "title": ["Soup"]})
     app.store.add_big_days([("birthday", "Sam", 0, (now + timedelta(3)).month, (now + timedelta(3)).day, 0)])
     app.store.save_settings(birthday="08-01", weather_place={"name": "X", "lat": 40, "lon": -74}, forecast={
@@ -1729,6 +1731,129 @@ def test_limits_on_sharing(app, client, household, monkeypatch):
     assert "up to 2 people" in client.get("/shared").text and len(app.accounts.shared.people({"id": 1})) == 2
 
 
+def shared_lists(app, number=1):
+    return app.accounts.shared.store({"id": number}).lists
+
+
+def test_chores_take_turns(app, client):
+    mine, now = app.store.lists, today()
+    assert lists.read_turns(" Kim,  Sam and Leo & kim\n") == ["Kim", "Sam", "Leo"] and lists.read_turns("Sandy") == ["Sandy"]
+    client.post("/widgets/todos", data={"title": "Bins", "every": "0", "turns": "Kim, Sam"})
+    assert "how often it comes back" in client.get("/widgets").text and not mine.todos(now)
+    client.post("/widgets/todos", data={"title": "Bins", "every": "7", "turns": "Kim, Sam, Leo"})
+    assert "Kim&#39;s turn" in client.get("/widgets").text or "Kim's turn" in client.get("/widgets").text
+
+    def who(day=now):
+        return mine.todos(day)[0]["who"]
+
+    for _ in range(2):  # a second tap, or a second person, doesn't use up a turn
+        client.post("/widgets/todos/1", data={"done": "1"})
+        assert who() == "Sam" and not mine.todos(now)[0]["open"]
+    assert "Sam is next" in client.get("/widgets").text
+    for _ in range(2):
+        client.post("/widgets/todos/1", data={"done": "0"})
+        assert who() == "Kim" and mine.todos(now)[0]["open"]
+    mine.tick(1, True, now - timedelta(7))
+    assert who() == "Sam" and mine.todos(now)[0]["open"]  # it's back
+    mine.tick(1, True, now)
+    assert who() == "Leo"
+    mine.tick(1, False, now)
+    for _ in range(2):  # skipping someone who was skipped a moment ago does nothing
+        client.post("/widgets/todos/1/skip", data={"who": "Sam"})
+        assert who() == "Leo"
+
+
+def test_shared_todos(app, client, household):
+    sam, sam_store, _, kim, *_ = household
+    client.post("/widgets/todos", data={"title": "Own secret", "every": "0"})
+    client.post("/widgets/todos", data={"title": "Dishes", "every": "1", "calendar": "1", "turns": "owner, sam"})
+    sam.post("/widgets/todos", data={"title": "Lamp", "every": "0", "calendar": "1"})
+    page = sam.get("/widgets").text
+    assert "Dishes" in page and "Lamp" in page and "Own secret" not in page and "Dishes" not in kim.get("/widgets").text
+    # Both have a to-do with number 1, on a display too, and each is checked off on its own list.
+    for c in (client, sam):
+        c.post("/settings", data={"display": "live"})
+        c.post("/widgets/pick", data=pick(("todos", "beside")))
+    device, keys = app.test_client(), [{"X-Screen-Key": a["screen_key"]} for a in app.accounts.all()]
+    found = device.get("/display/lists", headers=keys[0]).json["todos"]
+    assert [(t["id"], t["name"]) for t in found] == [(1, "Own secret"), ("1-1", "Dishes (owner)"), ("1-2", "Lamp")]
+    assert {"todo,1", "todo,1-1", "todo,1-2"} <= {",".join(t.split(",")[:2]) for t in live(app).headers["X-Taps"].split(";")}
+    assert device.post("/display/check", data={"kind": "todo", "id": "1-1", "done": 1}, headers=keys[1]).status_code == 200
+    assert device.post("/display/check", data={"kind": "todo", "id": "1-2", "done": 1}, headers=keys[2]).status_code == 404
+    assert device.post("/display/check", data={"kind": "todo", "id": "1-", "done": 1}, headers=keys[0]).status_code == 400
+    assert [t["open"] for t in shared_lists(app).todos(today())] == [False, True] and app.store.lists.todos(today())[0]["open"]
+    client.post("/widgets/todos/2?cal=1", data={"done": "1", "back": "calendar"})
+    client.post("/widgets/todos/clear")
+    assert [t["title"] for t in shared_lists(app).todos(today())] == ["Dishes"]
+    assert "Dishes" in client.get("/").text
+    # Nobody else can touch them.
+    for path in ("/widgets/todos/1?cal=1", "/widgets/todos/1/skip?cal=1", "/widgets/todos/1/delete?cal=1", "/groceries?cal=1", "/groceries/1?cal=1",
+                 "/groceries/clear?cal=1", "/widgets/groceries/1/delete?cal=1", "/widgets/dinners?cal=1"):
+        assert kim.post(path, data={"items": "x", "who": "sam", "done": "1", "day": str(today()), "title": "x"}).status_code == 404, path
+    assert kim.post("/widgets/todos", data={"title": "x", "every": "0", "calendar": "1"}).status_code == 404
+    assert kim.get("/groceries?cal=1").status_code == 404 and kim.get("/widgets?dinners=1").status_code == 404
+    sam.post("/shared/1/leave")
+    assert "Dishes" not in sam.get("/widgets").text and "Dishes" in client.get("/widgets").text
+
+
+def test_shared_dinners(app, client, household):
+    sam, now = household[0], today()
+    days = [str(now + timedelta(i)) for i in range(7)]
+    client.post("/widgets/dinners", data={"day": days[:1], "title": ["Leftovers"]})
+    sam.post("/widgets/dinners?cal=1", data={"day": days, "title": ["Soup", "Tacos"] + [""] * 5})
+    assert "Leftovers, Soup" in client.get("/groceries").text and "Leftovers" not in sam.get("/groceries").text
+    assert 'value="Leftovers"' in client.get("/widgets").text and 'value="Soup"' in client.get("/widgets?dinners=1").text
+    assert 'value="Soup"' in sam.get("/widgets").text  # it opens the one used last
+    # Someone whose page is older only changes what they typed.
+    client.post("/widgets/dinners?cal=1", data={"day": days, "before": [""] * 7, "title": ["", "", "Pizza"] + [""] * 4})
+    assert list(shared_lists(app).dinners().values()) == ["Soup", "Tacos", "Pizza"]
+    client.post("/widgets/dinners?cal=1", data={"day": days[:1], "before": ["Soup"], "title": [""]})
+    assert list(shared_lists(app).dinners().values()) == ["Tacos", "Pizza"]
+
+
+def test_groceries(app, client, household):
+    sam, _, _, kim, *_ = household
+    now, ours = today(), shared_lists(app)
+    assert lists.read_groceries("Milk, eggs,bread\r\n 1,5 l  juice,,\n") == ["Milk", "eggs", "bread", "1,5 l juice"]
+    client.post("/groceries?cal=", data={"items": "Gift for Sam"})
+    client.post("/groceries?cal=1", data={"items": "Milk, <b>Eggs"})
+    page = sam.get("/groceries").text  # it opens the one with something on it
+    assert "&lt;b&gt;Eggs" in page and "Shared with owner" in page and "Gift" not in page and "Eggs" not in kim.get("/groceries").text
+    assert "Eggs" in client.get("/groceries").text and "Gift" in client.get("/groceries?cal=").text
+    assert sam.post("/groceries/1?cal=1", data={"done": "1"}).location == "/groceries?cal=1"
+    assert [(i["title"], bool(i["got"])) for i in ours.groceries(now)] == [("<b>Eggs", False), ("Milk", True)]
+    # What's there isn't added twice, and what someone got can be needed again.
+    sam.post("/groceries?cal=1", data={"items": "milk, <B>eggs, Tea, tea"})
+    assert [(i["title"], i["got"]) for i in ours.groceries(now)] == [("Milk", ""), ("<b>Eggs", ""), ("Tea", "")]
+    ours.get(1, now)
+    assert len(ours.groceries(now + timedelta(1))) == 3 and len(ours.groceries(now + timedelta(2))) == 2
+    assert len(ours._rows("SELECT * FROM groceries")) == 2  # not just hidden
+    ours.get(2, now)
+    client.post("/groceries/clear?cal=1")
+    assert [i["title"] for i in ours.groceries(now)] == ["Tea"]
+    client.post("/groceries?cal=1", data={"items": "\n".join(map(str, range(300)))})
+    assert "room for 200" in client.get("/groceries").text and len(ours.groceries(now)) == 1
+    # On a display, next to someone's own.
+    client.post("/settings", data={"display": "live"})
+    assert client.post("/widgets/show/groceries?cal=1").location == "/groceries?cal=1"
+    device, key = app.test_client(), {"X-Screen-Key": app.accounts.all()[0]["screen_key"]}
+    assert "item,1-3," in live(app).headers["X-Taps"]
+    found = device.post("/display/check", data={"kind": "item", "id": "1-3", "done": 1}, headers=key).json["items"]
+    assert [(i["name"], i["done"]) for i in found] == [("Gift for Sam", False), ("Tea", True)] and ours.groceries(now)[0]["got"]
+    client.post("/shared/1/delete", data={"name": "Household"})
+    assert "Gift" in client.get("/groceries").text and client.get("/groceries?cal=1").status_code == 404
+
+
+def test_todos_saved_before_turns_are_kept(tmp_path, app, client):
+    with app.store.db() as db:
+        db.execute("DROP TABLE todos")
+        db.execute("CREATE TABLE todos (id INTEGER PRIMARY KEY, title TEXT NOT NULL, every INTEGER NOT NULL DEFAULT 0, done TEXT NOT NULL DEFAULT '')")
+        db.execute("INSERT INTO todos (title, every) VALUES ('Plants', 7)")
+    client.post("/widgets/todos/1", data={"done": "1"})
+    row, = app.store.lists.todos(today())
+    assert row["title"] == "Plants" and not row["open"] and row["who"] == ""
+
+
 def test_quick_add_stays_private_next_to_shared_calendars(app, client, household):
     client.post("/quick", data={"text": "dentist tomorrow 3pm"})
     assert [r["title"] for r in app.store.own_rows()] == ["Dentist"] and not shared_rows(app)
@@ -2202,11 +2327,28 @@ def test_finishing_things_is_celebrated_once(app, client):
     client.post("/widgets/habits/1?done=1", data={"day": now.isoformat()})
     assert won() == ""
     client.post("/widgets/habits/1?done=1", data={"day": (now - timedelta(3)).isoformat()})
-    assert won() == "Read: 8 days in a row!" and list(mine.wins(now)) == ["habit1-7"]
+    assert won() == "Read: 8 days in a row!" and list(lists.Together(mine, [], None).wins(now)) == ["habit1-7"]
     assert live(app).headers["X-Won"] == ""  # that habit isn't on the display, so its address doesn't tell
     client.post("/settings", data={"confetti": "0"})
     tick(2)
     assert won() == "" and live(app).headers["X-Won"] == ""
+
+
+def test_shared_todos_count_for_the_confetti(app, client, household):
+    sam, sam_store, *_ = household
+    sam_store.save_settings(live_widgets={"side": "right", "on": [["todos", "beside"]]})
+    app.store.lists.add_todo("Milk", 0)
+    client.post("/widgets/todos", data={"calendar": "1", "title": "Bins", "every": "0"})
+    key = next(a["screen_key"] for a in app.accounts.all() if a["name"] == "sam")
+
+    def words(who):
+        return re.search(r'id="won"[^>]*data-words="([^"]*)"', who.get("/").text)[1]
+
+    client.post("/widgets/todos/1?cal=1", data={"done": "1"})
+    assert words(client) == ""  # there's still milk to get
+    assert live(app, key=key).headers["X-Won"] == "todos"  # but Sam has nothing left
+    client.post("/widgets/todos/1", data={"done": "1"})
+    assert words(client) and not words(sam)
 
 
 # Year in review

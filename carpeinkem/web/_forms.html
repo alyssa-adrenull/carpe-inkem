@@ -6,6 +6,13 @@
 <label>Calendar <select name="calendar"><option value="">Only you</option>{% for c in shared %}<option value="{{ c.id }}" data-zone="{{ c.timezone if c.timezone != zone }}" {% if c.id|string == chosen %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
 <p class="note wide" id="away" style="margin:0" hidden></p>
 {% endmacro %}
+
+{# Which list a page shows, for someone who shares any: `field` is where its number goes in the address. #}
+{% macro which(endpoint, field, chosen, shared, anchor=None) %}
+{% if shared %}<nav class="which" aria-label="Whose list">{% for c in [{'id': '', 'name': 'Only you'}] + shared %}<a class="button" href="{{ url_for(endpoint, _anchor=anchor, **{field: c.id}) }}"{% if c.id == (chosen.id or '') %} aria-current="true"{% endif %}>{{ c.name }}</a>{% endfor %}</nav>
+<p class="note" style="margin:0 0 12px">{% if not chosen.id %}Only you can see this one.{% elif chosen.people %}Shared with {{ chosen.people|join(', ') }}.{% else %}Nobody else has joined {{ chosen.name }} yet.{% endif %}</p>{% endif %}
+{% endmacro %}
+{% macro which_style() %}.which { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; } .which a { overflow-wrap: anywhere; } .which [aria-current] { background: var(--ink); color: var(--paper); }{% endmacro %}
 {% macro zone_script() %}
 function showZone(calendar) {
   if (!calendar) return;

@@ -23,6 +23,7 @@ from .zodiac import Reading
 
 WIDGETS = {  # in the order they start out in
     "todos": ("To-dos", "Things to do, and chores that come back."),
+    "groceries": ("Groceries", "What to get, to tick off at the store."),
     "notes": ("Sticky notes", "Write one on your phone and it shows up here."),
     "dinner": ("Tonight's dinner", "From the meals you fill in for the week."),
     "habits": ("Habit streaks", "This week, and how long you've kept it up."),
@@ -55,7 +56,7 @@ def clean_picks(side: str, on: list[tuple[str, str]]) -> dict:
 
 @dataclass(frozen=True)
 class Todo:
-    id: int
+    id: int | str  # Together's key
     title: str
 
 
@@ -89,7 +90,7 @@ class Block:
     count: bool = True  # say how many rows are missing
     beyond: int = 0  # how many more there are, past the rows
     picture: Image.Image | None = None  # a photo, instead of rows
-    opens: str = ""  # the list that tapping it opens, "todos" or "habits". A row can add a spot of its own on top.
+    opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries) or "habits". A row can add a spot of its own on top.
 
     def steps(self, c, w: int) -> list[int]:
         """The heights it can use, smallest first: one for each number of rows that makes sense."""
@@ -146,7 +147,8 @@ def join(rows, gap: int = 0):
     return sum(h for h, _ in rows) + gap, draw
 
 
-def todos(c, v, items: list[Todo], w):
+def _checklist(c, items: list[Todo], w, kind: str):
+    """A row with a box for each. The first ones only, which is more than there's room for."""
     def row(todo):
         box, left = c.u(10), c.u(17)
         lines = words(c, w - left, todo.title, 12.5, most=2) or words(c, w - left, "(no words)", 12.5)
@@ -154,13 +156,21 @@ def todos(c, v, items: list[Todo], w):
         def draw(x, y):
             c.rect(x, y + c.u(2), x + box, y + c.u(2) + box, outline=c.ink, width=c.u(1), radius=c.u(2))
             join(lines)[1](x + left, y)
-            c.taps.append(("todo", todo.id, x, y, w, high, 0))
+            c.taps.append((kind, todo.id, x, y, w, high, 0))
 
         high = join(lines)[0] + c.u(5)
         return high, draw
 
-    return Block("To do", [row(t) for t in items[:MOST_ROWS]] or words(c, w, "All done!", 13, "semibold"), 1,
-                 beyond=len(items[MOST_ROWS:]), opens="todos")
+    return {"rows": [row(t) for t in items[:MOST_ROWS]], "keep": 1, "beyond": len(items[MOST_ROWS:]), "opens": f"{kind}s"}
+
+
+def todos(c, v, items: list[Todo], w):
+    parts = _checklist(c, items, w, "todo")
+    return Block("To do", **parts | {"rows": parts["rows"] or words(c, w, "All done!", 13, "semibold")})
+
+
+def groceries(c, v, items: list[Todo], w):
+    return Block("Groceries", **_checklist(c, items, w, "item")) if items else None
 
 
 def notes(c, v, items: list[str], w):
@@ -323,7 +333,7 @@ def pun(c, v, text: str, w):
     return Block("Pun of the day", words(c, w, text, 12.5)) if text else None
 
 
-BUILD = {"todos": todos, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
+BUILD = {"todos": todos, "groceries": groceries, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
          "countdowns": countdowns, "word": word, "quote": quote, "zodiac": zodiac, "pun": pun}
 
 
