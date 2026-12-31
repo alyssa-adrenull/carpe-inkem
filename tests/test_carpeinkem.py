@@ -2969,6 +2969,38 @@ def test_print_page_with_colors_of_your_own(app, client):
     assert "--strong: #ffee00" not in text  # too pale for a heading on white
 
 
+def test_quick_tour_opens_by_itself_only_for_new_people(app, client, tmp_path):
+    opens = lambda c, path="/": 'id="tour"' in c.get(path).text
+    sam, sam_store, _, _ = join(app, client, "sam")
+    assert not opens(sam)  # the page sends the time zone first, and loads again
+    sam_store.save_settings(timezone="America/New_York")
+    assert opens(sam) and opens(sam)  # until it's finished or skipped
+    assert not opens(sam, "/?month=2026-12")
+    assert sam.post("/tour/seen").status_code == 204
+    assert not opens(sam)
+    assert "/?tour=1" in sam.get("/groceries").text and opens(sam, "/?tour=1")
+    # A new password isn't a new person.
+    link = re.search(r'value="http://localhost(/join/[^"]+)"', client.post("/people/2/reset").text)[1]
+    sam.post(link, data={"password": "another long one", "again": "another long one"})
+    assert not opens(sam)
+
+
+def test_quick_tour_leaves_earlier_accounts_alone(app, client):
+    with app.store.db() as db:  # as saved before there was a tour
+        db.execute("DELETE FROM settings WHERE key = 'tour'")
+    page = client.get("/").text
+    assert 'id="tour"' not in page and "/?tour=1" in page
+
+
+def test_quick_tour_points_at_things_that_are_there(client):
+    page = client.get("/?tour=1").text
+    spots = re.findall(r'data-at="([^"]+)"', page)
+    assert len(spots) == 5
+    for spot in spots:
+        assert ('id="quick"' if spot == "#quick" else re.search(r"href='([^']+)'", spot)[1].join(('<a href="', '"'))) in page
+    assert 'id="linked"' in client.get("/screen").text and 'href="/screen#linked"' in page
+
+
 def test_picked_colors_are_printed(app, client):
     client.post("/events", data=event(title="Rehearsal"))
     client.post("/look/calendars", data={"own": "own", "own-own": "#7b2ff7", "holidays": "teal"})

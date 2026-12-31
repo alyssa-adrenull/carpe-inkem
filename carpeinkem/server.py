@@ -713,7 +713,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             google_stopped=bool(client) and g.store.google.stopped(),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
+            # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
+            tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
         )
+
+    @app.post("/tour/seen")
+    def tour_seen():
+        g.store.save_settings(tour=False)
+        return "", 204
 
     @app.get("/print")
     def print_page():

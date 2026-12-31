@@ -38,6 +38,7 @@ DEFAULTS = {
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
+    "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
     "folded": [],  # the widgets folded down to their heading on the Calendar page
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "past_hidden": [],  # words that keep an event out of "On this day"
