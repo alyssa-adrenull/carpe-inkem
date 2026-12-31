@@ -298,8 +298,12 @@ def test_adding(app, client, fake):
         ({"repeat": "weekly", "step": "2", "pattern": "4,6"}, "FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,FR;WKST=SU")):
         client.post("/events", data=new(calendar=here, **form))
         assert fake.sent("POST")[2]["recurrence"] == ["RRULE:" + rule]
-    # One of ours moves there only once Google has it, and reminders stay.
+    # One of ours moves there only once Google has it, and reminders and events with an invite stay.
     client.post("/events", data=new(title="Ours"))
+    client.post("/events/1/invite", data={"host": "Aly"})
+    client.post("/events/1", data=new(title="Ours", calendar=here))
+    assert "Turn its invite off" in client.get("/").text and len(app.store.own_rows()) == 1
+    client.post("/events/1/invite/off")
     fake.down = True
     client.post("/events/1", data=new(title="Ours", calendar=here))
     assert "Google didn&#39;t answer" in client.get("/").text and len(app.store.own_rows()) == 1

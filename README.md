@@ -15,6 +15,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Password resets by email,** if you connect a [Postmark](https://postmarkapp.com/) account. Without one, the owner can make reset links.
 - **Two-step sign-in** for anyone who wants it: a code from an authenticator app as well as the password, with backup codes for a lost phone.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
+- **Party invites:** send a link to an event, and friends can reply without an account: coming, maybe or not, and how many. You see who's coming, and the replies are deleted 30 days after the event.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
 - **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
 - **Find a time:** pick a few people and see when they're all free, without seeing what they're doing. Only people who agreed are included.
