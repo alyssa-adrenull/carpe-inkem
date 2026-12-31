@@ -3,7 +3,7 @@
    button or link a key of its own, set data-press on it and list it below. The box that / goes to has data-type. #}
 {% set places = [('c', 'Calendar', url_for('index')), ('w', 'Widgets', url_for('widgets_page')), ('g', 'Groceries', url_for('groceries_page')),
   ('m', 'Meal ideas', url_for('meals_page')), ('b', 'Big days', url_for('big_days')), ('r', 'Reminders', url_for('reminders')),
-  ('n', 'Renewals and bills', url_for('bills_page')), ('y', 'Year in review', url_for('year_page')), ('s', 'Screen', url_for('screen_page')), ('h', 'Shared', url_for('shared_page')),
+  ('n', 'Renewals and bills', url_for('bills_page')), ('j', 'Journal', url_for('journal_page')), ('y', 'Year in review', url_for('year_page')), ('s', 'Screen', url_for('screen_page')), ('h', 'Shared', url_for('shared_page')),
   ('l', 'Look', url_for('look_page')), ('a', 'Account', url_for('account_page'))] %}
 {% if g.shared %}{% set places = places + [('f', 'Family', url_for('family_page'))] %}{% endif %}
 {% if g.user.owner %}{% set places = places + [('p', 'People', url_for('people_page'))] %}{% endif %}
@@ -23,7 +23,7 @@
     <section>
       <h3>Do something</h3>
       <dl>
-        <dt><kbd>/</kbd></dt><dd>Type an event, or a grocery on that page</dd>
+        <dt><kbd>/</kbd></dt><dd>Type an event, or a grocery or journal line on those pages</dd>
         <dt><kbd>n</kbd></dt><dd>New event, with every detail</dd>
         <dt><kbd>t</kbd></dt><dd>Today</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Earlier or later</dd>

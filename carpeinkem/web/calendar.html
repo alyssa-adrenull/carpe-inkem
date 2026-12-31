@@ -140,6 +140,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month" data-press="ArrowRight">→</a>
   <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
   <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
+  <a class="button big" href="{{ url_for('journal_page') }}">Journal</a>
   {% if g.shared %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
   {% if review %}<a class="button big review" href="{{ url_for('year_page') }}">{{ review }} in review</a>{% endif %}
   <button id="add" data-press="n">Add event</button>
