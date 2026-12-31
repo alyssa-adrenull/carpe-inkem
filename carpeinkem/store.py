@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, checkins, google, holidays, journal, looks, periods, small_wins, trips, vault, weather, widgets
+from . import bills, checkins, gifts, google, holidays, journal, looks, periods, small_wins, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -80,6 +80,7 @@ class Store:
         self.lists = Lists(self.db)  # what the widgets show
         self.google = google.Google(self.db)
         self.bills = bills.Bills(self.db)
+        self.gifts = gifts.Gifts(self.db)
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
         self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
@@ -115,7 +116,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES + trips.TABLES + checkins.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES + trips.TABLES + checkins.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
@@ -284,7 +285,7 @@ class Store:
                 raise ValueError(f"That's the most big days one calendar can hold ({MAX_BIG_DAYS}).")
 
     @staticmethod
-    def _big_day_dates(b: dict, start: date, end: date):
+    def big_day_dates(b: dict, start: date, end: date):
         """When a big day is in [start, end), and its title each time."""
         # Counted from a leap year, so February 29 is kept, and shown on the 28th in other years.
         first = date(b["year"] or b["since"] or 1904, b["month"], b["day"])
@@ -299,7 +300,7 @@ class Store:
         found = []
         for b in self.big_days():
             ahead = timedelta(366 if b["year"] else 61)
-            for day, title in self._big_day_dates(b, today + timedelta(1), today + ahead):
+            for day, title in self.big_day_dates(b, today + timedelta(1), today + ahead):
                 found.append(((day - today).days, title, bool(b["year"])))
         found.sort()
         shown = found[:most]
@@ -319,6 +320,7 @@ class Store:
     def delete_big_day(self, big_day_id: int) -> None:
         with self.db() as db:
             db.execute("DELETE FROM big_days WHERE id = ?", (big_day_id,))
+            db.execute("DELETE FROM gifts WHERE big_day = ?", (big_day_id,))  # the next big day can get the same number
 
     def big_day_events(self, start: date, end: date, once: bool = False) -> list[Event]:
         """`once` leaves out the ones that come back every year."""
@@ -326,7 +328,7 @@ class Store:
         for b in self.big_days():
             if once and not b["year"]:
                 continue
-            for day, title in self._big_day_dates(b, start, end):
+            for day, title in self.big_day_dates(b, start, end):
                 midnight = datetime.combine(day, time())
                 events.append(Event(title, midnight, midnight + timedelta(1), True))
         return events
@@ -339,7 +341,7 @@ class Store:
         s = self.settings()
         if not s["dress_up"]:
             return None
-        found = [(b["kind"], b["name"]) for b in self.big_days() if any(self._big_day_dates(b, day, day + timedelta(1)))]
+        found = [(b["kind"], b["name"]) for b in self.big_days() if any(self.big_day_dates(b, day, day + timedelta(1)))]
         if s["birthday"] and "birthday" not in dict(found):  # their own, which has no name with it
             month, born = map(int, s["birthday"].split("-"))
             if any(occurrences(date(1904, month, born), "yearly", day, day + timedelta(1))):

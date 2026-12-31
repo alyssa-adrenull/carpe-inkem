@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Gift ideas{% endblock %}
+{% block style %}
+.new { display: grid; grid-template-columns: 260px minmax(0, 1fr) auto; gap: 10px; align-items: end; max-width: 820px; margin: 18px 0 28px; }
+.for { border-top: 1px solid var(--line); max-width: 820px; }
+.for summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 52px; padding: 8px 0; cursor: pointer; }
+.for summary::before { content: "›"; font-weight: 700; width: 12px; } .for[open] summary::before { transform: rotate(90deg); }
+.for summary::-webkit-details-marker { display: none; }
+.for summary b { overflow-wrap: anywhere; } .for summary span { color: var(--quiet); } .for .count { margin-left: auto; }
+.for h3 { font-size: 14px; margin: 14px 0 0; color: var(--quiet); }
+.list { list-style: none; padding: 0; margin: 0 0 14px 24px; }
+.list li { display: flex; align-items: center; gap: 8px; min-height: 48px; } .list div { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list a { color: inherit; }
+.list form, .list button { flex: none; } .over { max-width: 820px; } .over .actions { display: flex; gap: 8px; }
+main { padding-bottom: 60px; }
+@media (max-width: 720px) { .new { grid-template-columns: minmax(0, 1fr); } .new button { justify-self: start; } .list { margin-left: 0; } }
+{% endblock %}
+{% macro act(gift, words, what, main=False) %}<form method="post" action="{{ url_for('change_gift', gift_id=gift.id) }}"><button name="do" value="{{ what }}" {% if not main %}class="plain"{% endif %} aria-label="{{ words }}: {{ gift.idea }}">{{ words }}</button></form>{% endmacro %}
+{% macro idea(gift) %}{{ gift.idea|urlize(60, target='_blank', rel='noopener noreferrer') }}{% endmacro %}
+{% macro when(d) %}{% if not d.next %}Over{% elif d.days == 0 %}Today{% elif d.days == 1 %}Tomorrow{% elif d.days <= 60 %}In {{ d.days }} days{% else %}{{ d.next.strftime('%B') }} {{ d.next.day }}{% endif %}{% endmacro %}
+{% block body %}
+<h1>Gift ideas</h1>
+<p class="note">Heard someone say “I've always wanted one of those”? Jot it down on their <a href="{{ url_for('big_days') }}">big day</a>. Two weeks before, your Calendar page points you back here, and so does your phone if you have <a href="{{ url_for('alerts_page') }}">alerts</a> on.</p>
+<p class="note">Nobody you share a calendar with can see these, and they never show on your screens or in an alert. The list stays folded, in case someone is looking over your shoulder.</p>
+{% if removing %}
+<div class="flash over" role="alert">
+  <p>Remove {{ removing.title }}? What you saved here for it goes too.</p>
+  <form method="post" class="actions" action="{{ url_for('delete_big_day', big_day_id=removing.id) }}"><button class="main" name="sure" value="1">Remove it all</button> <a class="button" href="{{ url_for('big_days') }}">Keep it</a></form>
+</div>
+{% endif %}
+{% if days %}
+<form method="post" class="new">
+  <label>For <select name="day" required><option value="">Pick a big day</option>{% for d in days %}<option value="{{ d.id }}" {% if d.id == open %}selected{% endif %}>{{ d.title }}</option>{% endfor %}</select></label>
+  <label>Idea <input name="idea" value="{{ typed }}" required maxlength="{{ longest }}" placeholder="A thing, a hint or a link" autocomplete="off"></label>
+  <button class="main">Save</button>
+</form>
+{% for d in days if d.ideas or d.got or d.given or d.id == open %}
+<details class="for" {% if d.id == open %}open{% endif %}>
+  <summary><b>{{ d.title }}</b> <span>{{ when(d) }}</span> <span class="count">{% if d.got %}Got something{% elif d.ideas %}{{ d.ideas|length }} idea{{ '' if d.ideas|length == 1 else 's' }}{% endif %}</span></summary>
+  {% if not (d.ideas or d.got or d.given) %}<p class="note">Nothing yet.</p>{% endif %}
+  {% if d.got %}<h3>Got it</h3><ul class="list">{% for x in d.got %}<li><div>✓ {{ idea(x) }}</div>{{ act(x, 'Undo', 'undo') }}{{ act(x, 'Remove', 'remove') }}</li>{% endfor %}</ul>{% endif %}
+  {% if d.ideas %}{% if d.got %}<h3>Other ideas</h3>{% endif %}<ul class="list">{% for x in d.ideas %}<li><div>{{ idea(x) }}</div>{{ act(x, 'Got it', 'got', True) }}{{ act(x, 'Remove', 'remove') }}</li>{% endfor %}</ul>{% endif %}
+  {% if d.given %}<h3>Given before</h3><ul class="list">{% for x in d.given %}<li><div>{{ x.got[:4] }}: {{ idea(x) }}</div>{{ act(x, 'Remove', 'remove') }}</li>{% endfor %}</ul>{% endif %}
+</details>
+{% else %}
+<p>No ideas yet. The first one's a gift.</p>
+{% endfor %}
+{% else %}
+<p>Ideas go with a birthday, an anniversary or any other big day, so add one of those first.</p>
+<p><a class="button" href="{{ url_for('big_days') }}">Add a big day</a></p>
+{% endif %}
+{% endblock %}

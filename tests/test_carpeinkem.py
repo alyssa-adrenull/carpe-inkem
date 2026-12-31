@@ -2335,8 +2335,8 @@ def test_groceries(app, client, household):
     client.post("/groceries?cal=", data={"items": "Gift for Sam"})
     client.post("/groceries?cal=1", data={"items": "Milk, <b>Eggs"})
     page = sam.get("/groceries").text  # it opens the one with something on it
-    assert "&lt;b&gt;Eggs" in page and "Shared with owner" in page and "Gift" not in page and "Eggs" not in kim.get("/groceries").text
-    assert "Eggs" in client.get("/groceries").text and "Gift" in client.get("/groceries?cal=").text
+    assert "&lt;b&gt;Eggs" in page and "Shared with owner" in page and "Gift for Sam" not in page and "Eggs" not in kim.get("/groceries").text
+    assert "Eggs" in client.get("/groceries").text and "Gift for Sam" in client.get("/groceries?cal=").text
     assert sam.post("/groceries/1?cal=1", data={"done": "1"}).location == "/groceries?cal=1"
     assert [(i["title"], bool(i["got"])) for i in ours.groceries(now)] == [("<b>Eggs", False), ("Milk", True)]
     # What's there isn't added twice, and what someone got can be needed again.
@@ -2358,7 +2358,7 @@ def test_groceries(app, client, household):
     found = device.post("/display/check", data={"kind": "item", "id": "1-3", "done": 1}, headers=key).json["items"]
     assert [(i["name"], i["done"]) for i in found] == [("Gift for Sam", False), ("Tea", True)] and ours.groceries(now)[0]["got"]
     client.post("/shared/1/delete", data={"name": "Household"})
-    assert "Gift" in client.get("/groceries").text and client.get("/groceries?cal=1").status_code == 404
+    assert "Gift for Sam" in client.get("/groceries").text and client.get("/groceries?cal=1").status_code == 404
 
 
 def test_todos_saved_before_turns_are_kept(tmp_path, app, client):
@@ -3436,7 +3436,7 @@ def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
     places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 17 and all(client.get(path).status_code == 200 for path in places.values())
+    assert len(places) == 18 and all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text
