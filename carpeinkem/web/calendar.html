@@ -165,13 +165,15 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     {% set row = rows[key(e)] %}
     {% if row and row.big_day %}
     <a class="event" style="--c:var(--cal0)" href="{{ url_for('big_days') }}">
+    {% elif row and row.bill %}
+    <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" href="{{ url_for('bills_page') }}">
     {% elif row %}
     <button class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" data-event="{{ row|tojson|forceescape }}">
     {% else %}
     <div class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})">
     {% endif %}
       {% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
-    {% if row and row.big_day %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
+    {% if row and (row.big_day or row.bill) %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
     {% endfor %}
   </div>
   {% endfor %}

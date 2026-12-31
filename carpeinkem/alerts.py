@@ -31,6 +31,10 @@ def due(rows: list[tuple[dict, ZoneInfo]], tz: ZoneInfo, after: float, now: floa
         for day in days_of(r, start + timedelta(days), end + timedelta(days + 2)):
             when = datetime.combine(day - timedelta(days), at, zone).timestamp() - minutes * 60
             if after < when <= now:
+                if "says" in r:  # renewals and bills, as in Bills.alerts
+                    if not (words := r["says"](day)):
+                        continue
+                    r = r | {"title": words}
                 found.setdefault(when, []).append((r, datetime.combine(day, at, zone).astimezone(tz)))
     return sorted(found.items())
 
@@ -55,7 +59,8 @@ def message(when: float, reminders: list[tuple[dict, datetime]], settings: dict,
         body = "\n".join(f"{at(r, begins)}: {r['title'][:60]}" for r, begins in reminders[:5])
         if len(reminders) > 5:
             body += f"\nand {len(reminders) - 5} more"
-    return {"title": title, "body": body, "tag": f"reminder-{int(when)}"}
+    opens = {"url": "/bills"} if all(r["reminder"] == "bill" for r, _ in reminders) else {}  # otherwise the reminders
+    return {"title": title, "body": body, "tag": f"reminder-{int(when)}"} | opens
 
 
 def send_due(accounts: Accounts, now: float | None = None) -> None:
@@ -96,9 +101,10 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 store = accounts.store({"id": account_id})
                 settings = store.settings()
                 tz = ZoneInfo(settings["timezone"] or "UTC")
-                rows = [(r, tz) for r in store.own_rows()]
+                rows = [(r, tz) for r in store.own_rows() + store.bills.alerts()]
                 for c in accounts.shared.of(account_id):
-                    rows += [(r, ZoneInfo(c["timezone"])) for r in accounts.shared.store(c).own_rows()]
+                    theirs_too = accounts.shared.store(c)
+                    rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts()]
                 extra = summary(account_id, theirs, settings, tz)
                 jobs += [pool.submit(one, phone, rows, settings, tz, extra) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago

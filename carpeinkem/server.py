@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, find, google, holidays, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, family, find, google, holidays, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -172,12 +172,17 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def past() -> memories.Past:
         """What "On this day" picks from: everything that's kept, and years back for events that were added here."""
         first, kept, end = date(YEARS[0], 1, 1), today() - BACK, today() + AHEAD
-        found = [(e, row) for e, row in all_events(kept, end) if not (row and row.get("big_day"))]
+        found = [(e, row) for e, row in all_events(kept, end) if not (row and (row.get("big_day") or row.get("bill")))]
         found += g.store.own_events(first, kept, once=True)
         for shared in g.shared:
             found += accounts.shared.events(shared, first, kept, zone(), once=True)
         found += [(e, None) for e in g.store.big_day_events(first, today(), once=True)]
         return memories.Past(found, g.store.settings()["past_hidden"], {e.title for e in g.store.holiday_events(kept, end)})
+
+    def due() -> list[bills.Due]:
+        """The renewals and bills that are close, soonest first."""
+        found = [d for store in (g.store, *map(accounts.shared.store, g.shared)) for d in store.bills.close(today())]
+        return [one for _, one in sorted(found, key=lambda x: (x[0], x[1].title))]
 
     def in_shared(calendar_id: int) -> dict:
         """A shared calendar, if this person is in it."""
@@ -244,7 +249,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         look["calendars"] = color_places()
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
-        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, keep, picks)
+        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, keep, picks)
         name = template or s["live_template" if live else "template"]
         if name == "family" and (calendar := accounts.family.chosen(g.shared, s)):
             holiday = g.store.holiday_events(day, day + timedelta(family.AHEAD + 1))
@@ -1076,7 +1081,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(404)
         start, end = date(year, 1, 1), date(year + 1, 1, 1)
         big, holiday = g.store.big_day_events(start, end), g.store.holiday_events(start, end)
-        events = [e for e, row in all_events(start, end) if not (row and row.get("big_day"))]
+        events = [e for e, row in all_events(start, end) if not (row and (row.get("big_day") or row.get("bill")))]
         habits = [(name, days) for _, name, days in g.store.lists.habit_days()]
         kept = date.today() - BACK
         return render_template(
@@ -1145,10 +1150,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past)
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
+    bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
 
     # How the site looks
 
