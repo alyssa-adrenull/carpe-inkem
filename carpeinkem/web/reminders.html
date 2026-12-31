@@ -9,6 +9,7 @@
 .list div { margin-right: auto; overflow-wrap: anywhere; } .list .note { display: block; }
 .list .button { border-color: transparent; padding: 8px; }
 main { padding-bottom: 60px; }
+{{ forms.repeating_style() }}
 {% endblock %}
 {% block body %}
 <h1>{{ 'Change reminder' if editing else 'Reminders' }}</h1>
@@ -23,8 +24,7 @@ main { padding-bottom: 60px; }
   {% if not editing %}
   {% for i in (1, 2) %}<label class="more">Also at <input type="time" name="times" value="{{ (form.times + ['', '', ''])[i] or '' }}"></label>{% endfor %}
   {% endif %}
-  <label>Repeats <select name="repeat">{{ forms.options(repeats, form.repeat) }}</select></label>
-  <label id="until">Until (optional) <input type="date" name="until" value="{{ form.until or '' }}"></label>
+  {{ forms.repeating(repeats, week_start, form) }}
   <label>Alert <select name="alert">{{ forms.options(alerts, form.alert|default(10)) }}</select></label>
   <label class="wide">Place or note (optional) <input name="location" value="{{ form.location or '' }}" maxlength="200"></label>
   <div class="wide actions"><button class="main">Save</button>{% if editing %} <a class="button" href="{{ url_for('reminders') }}">Cancel</a>{% endif %}</div>
@@ -34,7 +34,7 @@ main { padding-bottom: 60px; }
 <ul class="list">
   {% for r in saved %}
   <li><div><b>{{ r.title }}</b>
-    <span class="note">{% if r.title != kinds[r.reminder] %}{{ kinds[r.reminder] }} · {% endif %}{% if not r.next %}Over{% else %}{% if r.repeat != 'none' %}{{ r.repeat|capitalize }}, next {% endif %}{{ 'today' if r.next == r.today else r.next.strftime('%a %b ') ~ r.next.day ~ ('' if r.next.year == today.year else r.next.strftime(', %Y')) }}{% endif %}{% if r.next and r.at %}, {{ time(r.at) }}{% endif %}{% if r.on and r.next and r.at and r.on.timezone != zone %} ({{ r.on.timezone }}){% endif %}{% if r.location %} · {{ r.location }}{% endif %}{% if r.on %} · Shared on {{ r.on.name }}{% endif %}</span></div>
+    <span class="note">{% if r.title != kinds[r.reminder] %}{{ kinds[r.reminder] }} · {% endif %}{% if not r.next %}Over{% else %}{% if r.repeat != 'none' %}{% set how = words(r) %}{{ how[0]|upper }}{{ how[1:] }}, next {% endif %}{{ 'today' if r.next == r.today else r.next.strftime('%a %b ') ~ r.next.day ~ ('' if r.next.year == today.year else r.next.strftime(', %Y')) }}{% endif %}{% if r.next and r.at %}, {{ time(r.at) }}{% endif %}{% if r.on and r.next and r.at and r.on.timezone != zone %} ({{ r.on.timezone }}){% endif %}{% if r.location %} · {{ r.location }}{% endif %}{% if r.on %} · Shared on {{ r.on.name }}{% endif %}</span></div>
     <a class="button" href="{{ url_for('reminders', event_id=r.id, cal=r.calendar or none) }}" aria-label="Change {{ r.title }}">Change</a>
     <form method="post" action="{{ url_for('delete_reminder', event_id=r.id, cal=r.calendar or none) }}"><button class="plain" aria-label="Remove {{ r.title }}">Remove</button></form></li>
   {% endfor %}
@@ -42,15 +42,16 @@ main { padding-bottom: 60px; }
 {% endif %}
 <script>
 {{ forms.zone_script() }}const f = document.querySelector('.new').elements;
+{{ forms.repeating_script() }}
 const hints = { meeting: 'Meeting', medication: 'Medication', doctor: 'Doctor visit', other: 'What is it?' };
 function sync() {
   f.title.placeholder = hints[f.reminder.value];
   f.title.required = f.reminder.value === 'other';
-  document.getElementById('until').style.visibility = f.repeat.value === 'none' ? 'hidden' : '';
+  showRepeat();
   showZone(f.calendar);
   document.querySelectorAll('.more').forEach(x => x.hidden = f.reminder.value !== 'medication' && !x.firstElementChild.value);
 }
 f.reminder.onchange = () => { f.repeat.value = f.reminder.value === 'medication' ? 'daily' : 'none'; f.alert.value = { meeting: 10, doctor: 60 }[f.reminder.value] || 0; sync(); };
-f.repeat.onchange = sync; if (f.calendar) f.calendar.onchange = sync; sync();
+f.repeat.onchange = f.first_day.onchange = sync; if (f.calendar) f.calendar.onchange = sync; sync();
 </script>
 {% endblock %}

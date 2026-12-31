@@ -5,7 +5,6 @@ to reach another person's events.
 """
 from __future__ import annotations
 
-import calendar
 import json
 import time as clock
 from contextlib import closing
@@ -16,6 +15,7 @@ from . import google, holidays, looks, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
+from .repeats import days_of, occurrences
 from .sources import download
 from .vault import sqlite3  # the kind that encrypts
 
@@ -41,7 +41,6 @@ DEFAULTS = {
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
-REPEATS = {"none": "Never", "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly", "yearly": "Yearly"}
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
 ALERTS = {0: "At the time", 10: "10 minutes before", 30: "30 minutes before", 60: "1 hour before",
           120: "2 hours before", 1440: "1 day before", -1: "No alert"}  # minutes before
@@ -54,38 +53,6 @@ BIG_DAYS = {
 GONE = "That event isn't there anymore, so nothing was changed."
 # How far each side of today linked calendars are kept.
 BACK, AHEAD = timedelta(days=400), timedelta(days=800)
-
-
-def occurrences(first: date, repeat: str, start: date, end: date, until: date | None = None):
-    """Start dates of a repeating event in [start, end). The 31st falls back to a shorter month's last day."""
-    n = 0
-    if repeat in ("daily", "weekly") and first < start:
-        n = (start - first).days // (1 if repeat == "daily" else 7)
-    elif repeat in ("monthly", "yearly") and first < start:
-        months = (start.year - first.year) * 12 + start.month - first.month
-        n = max(0, months // (1 if repeat == "monthly" else 12) - 1)
-    while True:
-        if repeat in ("daily", "weekly"):
-            day = first + timedelta(days=n * (1 if repeat == "daily" else 7))
-        elif repeat in ("monthly", "yearly"):
-            months = first.month - 1 + n * (1 if repeat == "monthly" else 12)
-            year, month = first.year + months // 12, months % 12 + 1
-            day = date(year, month, min(first.day, calendar.monthrange(year, month)[1]))
-        else:
-            day = first
-        if day >= end or (until and day > until):
-            return
-        if day >= start:
-            yield day
-        if repeat == "none":
-            return
-        n += 1
-
-
-def days_of(row: dict, start: date, end: date):
-    """The days in [start, end) that a saved event starts on."""
-    until = date.fromisoformat(row["until"]) if row["until"] else None
-    return occurrences(date.fromisoformat(row["first_day"]), row["repeat"], start, end, until)
 
 
 def counted(big_day: dict, years: int) -> str:
@@ -112,6 +79,7 @@ class Store:
                     start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT,
                     reminder TEXT NOT NULL DEFAULT '',  -- a kind from REMINDERS, or empty
                     alert INTEGER NOT NULL DEFAULT 0,  -- one of ALERTS, for reminders
+                    step INTEGER NOT NULL DEFAULT 1, pattern TEXT NOT NULL DEFAULT '',  -- see repeats.py
                     who TEXT NOT NULL DEFAULT '');  -- on a shared calendar, a list of the people it's for from family.py, or empty for everyone
                 CREATE TABLE IF NOT EXISTS links (
                     id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
@@ -129,6 +97,8 @@ class Store:
     def _upgrade(self) -> None:
         for table, column, kind in (("events", "reminder", "TEXT NOT NULL DEFAULT ''"),
                                     ("events", "alert", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("events", "step", "INTEGER NOT NULL DEFAULT 1"),
+                                    ("events", "pattern", "TEXT NOT NULL DEFAULT ''"),
                                     ("events", "who", "TEXT NOT NULL DEFAULT ''"),
                                     ("big_days", "since", "INTEGER NOT NULL DEFAULT 0"),
                                     ("todos", "turns", "TEXT NOT NULL DEFAULT ''")):
@@ -174,7 +144,8 @@ class Store:
 
     def save_event(self, values: dict, event_id: int | None = None) -> int:
         """Add an event, or change the one with this number. Returns its number."""
-        cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until")
+        cols = ("title", "location", "first_day", "last_day", "start_time", "end_time", "repeat", "until", "step", "pattern")
+        values = {"step": 1, "pattern": ""} | values
         if "reminder" in values:  # otherwise a reminder stays one
             cols += ("reminder", "alert")
             values = {"alert": 0} | values
@@ -218,7 +189,7 @@ class Store:
                     s = datetime.combine(day, time())
                     e = datetime.combine(day + length + timedelta(1), time())
                 found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0,
-                                    bool(r["reminder"]) and r["repeat"] == "daily"), r))
+                                    bool(r["reminder"]) and r["repeat"] == "daily" and r["step"] == 1), r))
         return found
 
     # Big days and holidays
