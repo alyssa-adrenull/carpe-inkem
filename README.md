@@ -70,7 +70,8 @@ not ones for a single state or region. Dates set by the moon can be estimates.
 
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
 turned on, put in a column or along the bottom, and moved up or down. The picture there follows along before anything is saved.
-E-ink and other displays each have their own picks.
+E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
+check off to-dos and habits there too.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
 takes up no space. They change when you change something, or with the date, so they're easy on an e-ink battery.

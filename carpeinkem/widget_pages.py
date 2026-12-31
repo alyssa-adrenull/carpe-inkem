@@ -1,14 +1,37 @@
 """The Widgets pages: one to use them every day, and one to pick which are on and where they go."""
 from __future__ import annotations
 
+import base64
 import calendar
+import io
 import threading
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 
 from flask import Response, abort, flash, g, redirect, render_template, request, url_for
+from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from . import daily, lists, puns, sky, weather, widgets, zodiac
+from .templates._extras import _mask
+
+
+def shape(mask: Image.Image) -> str:
+    """One of the screen's little drawings, for a page to fill in with a color of its own."""
+    image, buffer = Image.new("LA", mask.size), io.BytesIO()
+    image.putalpha(mask)
+    image.save(buffer, "PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+@lru_cache(maxsize=16)
+def weather_icon(kind: str) -> str:
+    return shape(_mask(kind, 96, True))
+
+
+@lru_cache(maxsize=16)
+def moon(angle: int, south: bool) -> str:
+    return shape(widgets._moon(angle, 92, south))
 
 
 def contents(store, now: datetime, zone, live: bool, readings, keep: bool = False,
@@ -47,14 +70,16 @@ def contents(store, now: datetime, zone, live: bool, readings, keep: bool = Fals
     return tucked, placed | {"side": picks["side"]}
 
 
-def register(app, accounts, today, zone, scene, draw, png, loading, use_key) -> None:
-    """The last few are what server.create_app uses for its own pages."""
+def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
+    """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page."""
     shrinking = threading.BoundedSemaphore(1)  # photos take a lot of memory for a moment
 
     def is_live() -> bool:
         return g.store.settings()["display"] == "live"
 
     def back(part: str):
+        if request.form.get("back") == "calendar":
+            return redirect(url_for("index", month=request.form.get("month") or None, _anchor=f"w-{part}"))
         return redirect(url_for("widgets_page", _anchor=part))
 
     def text(field: str, most: int, what: str) -> str:
@@ -62,6 +87,29 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key) -> 
         if not typed:
             raise ValueError(what)
         return typed
+
+    def on_calendar() -> dict | None:
+        """The widgets on someone's screen, in the same places around the Calendar page. Nothing if none has anything to show."""
+        now, mine = today(), g.store.lists
+        tucked, placed = contents(g.store, datetime.now(zone()), zone(), is_live(), accounts.readings)
+
+        def ready(items):
+            for name, data in items:
+                if name == "todos":  # ones done today stay, so a wrong click is easy to undo
+                    data = [t for t in mine.todos(now) if t["open"] or t["done"] == now.isoformat()]
+                    yield name, sorted(data, key=lambda t: not t["open"])
+                elif name == "photo" and data:
+                    yield name, mine.photo_id_for(now)
+                elif data and (name != "weather" or now in data):
+                    yield name, data
+
+        # What's tucked into the calendar on the screen goes in the column: the weather on top, and the rest at the end.
+        top = [(k, v) for k, v in tucked.items() if k == "weather"]
+        end = [(k, v) for k, v in tucked.items() if k != "weather"]
+        column, row = list(ready([*top, *placed["beside"], *end])), list(ready(placed["bottom"]))
+        if not column and not row:
+            return None
+        return {"column": column, "row": row, "side": placed["side"], "icon": weather_icon, "moon": moon, "one_day": timedelta(1), "live": is_live()}
 
     # Using them
 
@@ -304,3 +352,5 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key) -> 
                     accounts.refresh_readings()
             finally:
                 loading.release()
+
+    return on_calendar
