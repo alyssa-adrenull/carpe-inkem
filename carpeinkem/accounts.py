@@ -185,6 +185,13 @@ class Accounts:
             found += store.google.events(start, end, zone, links + len(shared) + 1)
         return found + [(e, None) for e in store.linked_events(start, end, zone)]
 
+    def trips(self, account_id: int, store: Store, shared: list[dict]) -> dict[tuple[int, str], int]:
+        """Someone's minutes of travel, by shared calendar (0 for everything else) and what each is saved under."""
+        found = {(0, trip): minutes for trip, minutes in store.trips(account_id).items()}
+        for c in shared:
+            found |= {(c["id"], trip): minutes for trip, minutes in self.shared.store(c).trips(account_id).items()}
+        return found
+
     def sign_in(self, name: str, password: str) -> dict | None:
         account = self._one("name", name.strip().lower())
         good = check_password_hash(account["password"] if account else _NOBODY, password)

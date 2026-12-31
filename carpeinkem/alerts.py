@@ -1,4 +1,4 @@
-"""Working out which reminders are due, and sending them to the phones that asked."""
+"""Working out which reminders are due and when it's time to leave, and sending them to the phones that asked."""
 from __future__ import annotations
 
 import time as clock
@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from . import backup, morning, push
+from . import backup, morning, push, trips
 from .accounts import Accounts
 from .repeats import days_of
 from .templates import clock_words
@@ -73,18 +73,24 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
     def since(phone):
         return max(phone["checked"], now - LATE)
 
-    def summary(account_id, theirs, settings, tz):
-        """(when, the morning summary) if one is due on any of these phones. Trouble with it never holds up reminders."""
-        try:
-            when = morning.due(settings, tz, min(map(since, theirs)), now)
-            return when and (when, morning.message(accounts, account_id, datetime.fromtimestamp(when + 1, tz), settings["morning"]))
-        except Exception as error:
-            print(f"carpeinkem: couldn't make a morning summary for account {account_id}: {type(error).__name__}")
+    def summary(account_id, settings, tz, after):
+        when = morning.due(settings, tz, after, now)
+        return [(when, morning.message(accounts, account_id, datetime.fromtimestamp(when + 1, tz), settings["morning"]))] if when else []
 
-    def one(phone, rows, settings, tz, extra):
+    def leaving(account_id, store, shared, settings, tz, after):
+        return [(when, trips.message(when, some, settings, tz)) for when, some in trips.due(accounts, account_id, store, shared, tz, after, now)]
+
+    def extra(what, make, account_id, *args):
+        """[(when, message)] for what is due on any of someone's phones. Trouble with it never holds up reminders."""
+        try:
+            return make(account_id, *args)
+        except Exception as error:
+            print(f"carpeinkem: couldn't make {what} for account {account_id}: {type(error).__name__}")
+            return []
+
+    def one(phone, rows, settings, tz, extras):
         ready = [(when, message(when, reminders, settings, tz)) for when, reminders in due(rows, tz, since(phone), now)]
-        if extra and extra[0] > since(phone):
-            ready.append(extra)
+        ready += [x for x in extras if x[0] > since(phone)]
         for when, words in sorted(ready, key=lambda x: x[0]):
             result = push.send(key, phone, words)
             if result == "gone":
@@ -102,11 +108,13 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 settings = store.settings()
                 tz = ZoneInfo(settings["timezone"] or "UTC")
                 rows = [(r, tz) for r in store.own_rows() + store.bills.alerts()]
-                for c in accounts.shared.of(account_id):
+                shared, after = accounts.shared.of(account_id), min(map(since, theirs))
+                for c in shared:
                     theirs_too = accounts.shared.store(c)
                     rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts()]
-                extra = summary(account_id, theirs, settings, tz)
-                jobs += [pool.submit(one, phone, rows, settings, tz, extra) for phone in theirs]
+                extras = extra("a morning summary", summary, account_id, settings, tz, after)
+                extras += extra("a time to leave", leaving, account_id, store, shared, settings, tz, after)
+                jobs += [pool.submit(one, phone, rows, settings, tz, extras) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago
                 print(f"carpeinkem: couldn't check account {account_id} for alerts: {type(error).__name__}")
         for job in jobs:

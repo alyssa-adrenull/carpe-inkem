@@ -11,12 +11,13 @@ from __future__ import annotations
 import json
 import os
 import time as clock
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 from http.client import HTTPException, HTTPSConnection
 from urllib.parse import quote, unquote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
-from . import repeats
+from . import repeats, trips
 from .feed import to_events
 from .forms import known_zone
 from .model import Event
@@ -346,6 +347,7 @@ class Google:
                             bool(c.get("primary"))))
             marks = ", ".join("?" * len(calendars))
             db.execute(f"DELETE FROM google_calendars WHERE account = ? AND google_id NOT IN ({marks})", (account_id, *(c["id"] for c in calendars)))
+            db.execute(trips.TIDY_GOOGLE)
             db.execute("UPDATE google_accounts SET listed = ? WHERE id = ?", (clock.time(), account_id))
 
     def show(self, account_id: int, calendar_ids: set[int]) -> None:
@@ -363,6 +365,7 @@ class Google:
             which = (account_id, account_id)
             tokens = [r["refresh"] for r in db.execute("SELECT refresh FROM google_accounts WHERE ? IS NULL OR id = ?", which)]
             db.execute("DELETE FROM google_calendars WHERE ? IS NULL OR account = ?", which)
+            db.execute(trips.TIDY_GOOGLE)
             db.execute("DELETE FROM google_accounts WHERE ? IS NULL OR id = ?", which)
         for token in tokens if client else ():
             client.revoke(token)
@@ -413,6 +416,7 @@ class Google:
                 for event in to_events([e["row"]], start, end, tz, i):
                     row = as_form(event) | {"google": c["id"], "id": e["id"], "updated": e["updated"], "series": e["series"],
                                             "guests": e["guests"], "repeat": "none"}
+                    event = replace(event, trip=trips.in_google(c["id"], e["id"], e["series"]))
                     found.append((event, row if c["writable"] and e["change"] else None))
         return found
 
@@ -421,13 +425,15 @@ class Google:
     def _touched(self, c: dict) -> None:
         self._run("UPDATE google_calendars SET edits = edits + 1, tried = 0 WHERE id = ?", c["id"])
 
-    def add(self, client: Client, calendar_id: int, values: dict, tz: ZoneInfo) -> None:
+    def add(self, client: Client, calendar_id: int, values: dict, tz: ZoneInfo) -> str:
+        """Returns the id Google gives it."""
         c, account = self._calendar(calendar_id)
         when = {k: {n: v for n, v in t.items() if v} for k, t in times(values, tz).items()}
         recurrence = rule(values, tz)
-        self._ask(client, account, "POST", self._path(c), body={
+        made = self._ask(client, account, "POST", self._path(c), body={
             "summary": values["title"], "location": values["location"]} | when | ({"recurrence": recurrence} if recurrence else {}))
         self._touched(c)
+        return str(made.get("id", ""))
 
     def _event(self, client: Client, account: dict, c: dict, event_id: str) -> dict:
         item = self._ask(client, account, "GET", self._path(c, event_id), {"maxAttendees": 1, "fields": FIELDS + ",recurrence"})
@@ -468,6 +474,8 @@ class Google:
             item = self._event(client, account, c, event_id)
             which = item.get("recurringEventId") if every else None
             self._ask(client, account, "DELETE", self._path(c, which or item["id"]), {"sendUpdates": "all" if tell else "none"})
+            if which or not item.get("recurringEventId"):  # otherwise the other repeats still need it
+                self._run("DELETE FROM trips WHERE event = ?", trips.in_google(c["id"], which or item["id"]))
         finally:
             self._touched(c)
 

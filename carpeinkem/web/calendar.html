@@ -213,6 +213,9 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
       <label class="timed">Time <input type="time" name="end_time"></label>
     </div>
     <label>Place <input name="location" maxlength="200"></label>
+    <div class="timed"><label>Travel time in minutes (optional) <input type="number" name="travel" min="0" max="1440" inputmode="numeric" placeholder="None"></label>
+      <p class="note leave" style="margin:4px 0 0" role="status"></p></div>
+    <input type="hidden" name="trip">
     <div class="two" id="repeats">
       {{ forms.repeating(repeats, week_start) }}
     </div>
@@ -231,6 +234,17 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   </form>
   <form method="post" id="delete-form" hidden><input name="every"><input name="tell"></form>
 </dialog>
+<dialog id="trip" aria-labelledby="trip-title">
+  <h2 id="trip-title"></h2>
+  <form method="post" action="{{ url_for('save_travel') }}" id="trip-form">
+    <input type="hidden" name="trip"><input type="hidden" name="start_time"><input type="hidden" name="month" value="{{ shown.strftime('%Y-%m') }}">
+    <p id="trip-when" style="margin:0;overflow-wrap:anywhere"></p>
+    <label>Travel time in minutes <input type="number" name="travel" min="0" max="1440" inputmode="numeric" placeholder="None"></label>
+    <p class="note leave" style="margin:0" role="status"></p>
+    <p class="note" style="margin:0">This event is from a calendar that can't be changed here, but you can still get an alert when it's time to leave. <span id="trip-all"></span></p>
+    <div class="actions"><button type="button" id="trip-close" style="margin-left:auto">Cancel</button><button class="main" style="margin-left:0">Save</button></div>
+  </form>
+</dialog>
 <dialog id="big" aria-label="Widget"><div class="widgets-in" id="big-widget"></div><div class="actions"><button type="button" class="main" id="big-close">Close</button></div></dialog>
 <dialog id="day" aria-labelledby="day-title">
   <h2 id="day-title"></h2>
@@ -248,12 +262,33 @@ if (zone) { zone.elements.timezone.value = Intl.DateTimeFormat().resolvedOptions
 function sync() {
   document.querySelectorAll('.timed').forEach(x => x.hidden = f.all_day.checked);
   f.start_time.required = f.end_time.required = !f.all_day.checked;
-  showRepeat();
+  f.travel.disabled = f.all_day.checked;
+  showRepeat(); showLeave(f);
   f.last_day.min = f.first_day.value;
   showZone(f.calendar);
   document.querySelectorAll('.for').forEach(x => x.hidden = x.disabled = x.dataset.cal !== f.calendar.value);
 }
+// Says when they'd have to leave, while someone types a travel time.
+const clockTime = minutes => new Date(minutes * 6e4).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hourCycle: '{{ 'h12' if clock == 12 else 'h23' }}' });
+function showLeave(fields) {
+  const [hour, minute] = (fields.start_time.value || '').split(':').map(Number), away = Number(fields.travel.value), note = fields.travel.closest('form').querySelector('.leave');
+  if (!away || !(hour >= 0) || !fields.travel.validity.valid) return note.textContent = '';
+  const leave = hour * 60 + minute - away;
+  note.textContent = `Leave at ${clockTime((leave + 2880) % 1440)}${leave < 0 ? ' the day before' : ''}. Only you get the alert.`;
+  {% if not phones %}note.insertAdjacentHTML('beforeend', ' To get it, <a href="{{ url_for('alerts_page') }}" style="color:inherit">turn on alerts</a> first.');{% endif %}
+}
+const trip = $('trip-form').elements;
+trip.travel.oninput = () => showLeave(trip);
+$('trip-close').onclick = () => $('trip').close();
+function openTrip(e) {
+  $('trip-title').textContent = e.title;
+  $('trip-when').textContent = `${new Date(e.first_day + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${clockTime(e.start_time.split(':')[0] * 60 + +e.start_time.split(':')[1])}${e.location ? ' · ' + e.location : ''}`;
+  $('trip-all').textContent = e.trip[0] === 'l' ? 'It counts for every event with this name and place on that calendar.' : 'If it repeats, it counts for every repeat.';
+  trip.trip.value = e.trip; trip.start_time.value = e.start_time; trip.travel.value = e.travel || '';
+  showLeave(trip); $('trip').showModal();
+}
 function open(e, day, typed) {  // typed is what the quick add box understood
+  if (e && e.fixed) return openTrip(e);
   form.reset();
   const base = '{{ url_for('save_event') }}';
   const on = e && e.cal ? `?cal=${e.cal}` : '';
@@ -269,7 +304,7 @@ function open(e, day, typed) {  // typed is what the quick add box understood
   if (f.calendar) f.calendar.value = e && e.cal || '';
   const marked = JSON.parse(e && e.who || '[]');
   document.querySelectorAll('.for [name=who]').forEach(x => x.checked = marked.includes(x.value) && x.closest('.for').dataset.cal === String(e.cal));
-  f.back.value = '';
+  f.back.value = ''; f.trip.value = e && e.trip || ''; f.travel.value = e && e.travel || '';
   f.all_day.checked = !!(e || typed) && !v.start_time;
   // Google's events stay where they are, and keep the way they repeat.
   const google = !!(e && e.google);
@@ -286,6 +321,7 @@ f.first_day.onfocus = () => span = days(f.last_day.value) - days(f.first_day.val
 f.first_day.onchange = () => { if (f.first_day.value) f.last_day.value = iso(days(f.first_day.value) + span); sync(); };
 f.all_day.onchange = () => { if (!f.start_time.value) { f.start_time.value = '09:00'; f.end_time.value = '10:00'; } sync(); };
 f.repeat.onchange = sync;
+f.travel.oninput = f.start_time.oninput = () => showLeave(f);
 if (f.calendar) f.calendar.onchange = sync;
 if (f.every) f.every.onchange = () => box.onclose();  // so a second press can't delete more than the first one said
 $('add').onclick = () => open(null, '{{ today if today.month == shown.month and today.year == shown.year else shown }}');

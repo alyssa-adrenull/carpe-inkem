@@ -13,7 +13,7 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>{{ 'Change reminder' if editing else 'Reminders' }}</h1>
-<p class="note">Meetings, medication, doctor visits and anything else to remember. They show on the calendar and the screen. Daily ones show in today and the week, but not in the month, so they don't fill it up.</p>
+<p class="note">Meetings, medication, doctor visits and anything else to remember. They show on the calendar and the screen. Daily ones show in today and the week, but not in the month, so they don't fill it up. Add a travel time to get another alert when it's time to leave. Only you get that one.</p>
 <p><a class="button" href="{{ url_for('alerts_page') }}">{% if phones %}Alerts: on for {{ phones }} device{{ '' if phones == 1 else 's' }}{% else %}Get alerts on your phone{% endif %}</a> <a class="button" href="{{ url_for('bills_page') }}">Renewals and bills</a></p>
 <form method="post" class="new">
   <label>Kind <select name="reminder">{{ forms.options(kinds, form.reminder) }}</select></label>
@@ -26,6 +26,7 @@ main { padding-bottom: 60px; }
   {% endif %}
   {{ forms.repeating(repeats, week_start, form) }}
   <label>Alert <select name="alert">{{ forms.options(alerts, form.alert|default(10)) }}</select></label>
+  <label id="travel">Travel time in minutes (optional) <input type="number" name="travel" min="0" max="1440" inputmode="numeric" value="{{ form.travel or '' }}"></label>
   <label class="wide">Place or note (optional) <input name="location" value="{{ form.location or '' }}" maxlength="200"></label>
   <div class="wide actions"><button class="main">Save</button>{% if editing %} <a class="button" href="{{ url_for('reminders') }}">Cancel</a>{% endif %}</div>
 </form>
@@ -49,6 +50,7 @@ function sync() {
   f.title.required = f.reminder.value === 'other';
   showRepeat();
   showZone(f.calendar);
+  document.getElementById('travel').hidden = f.reminder.value === 'medication' && !f.travel.value;
   document.querySelectorAll('.more').forEach(x => x.hidden = f.reminder.value !== 'medication' && !x.firstElementChild.value);
 }
 f.reminder.onchange = () => { f.repeat.value = f.reminder.value === 'medication' ? 'daily' : 'none'; f.alert.value = { meeting: 10, doctor: 60 }[f.reminder.value] || 0; sync(); };

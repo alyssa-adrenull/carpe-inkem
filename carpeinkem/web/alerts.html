@@ -12,7 +12,7 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Alerts</h1>
-<p class="note">Get an alert on your phone when one of your <a href="{{ url_for('reminders') }}">reminders</a> is due, before one of your <a href="{{ url_for('bills_page') }}">renewals and bills</a>, including ones on calendars you share, and a <a href="#morning">morning summary</a> if you like. Turn alerts on separately on each phone or computer you want alerted.</p>
+<p class="note">Get an alert on your phone when one of your <a href="{{ url_for('reminders') }}">reminders</a> is due, before one of your <a href="{{ url_for('bills_page') }}">renewals and bills</a>, including ones on calendars you share, when it's time to leave for something, and a <a href="#morning">morning summary</a> if you like. Turn alerts on separately on each phone or computer you want alerted.</p>
 
 <div id="here">
   <p id="status">{% if here %}Alerts are on for this device.{% else %}Alerts are off on this device.{% endif %}</p>
@@ -57,13 +57,16 @@ main { padding-bottom: 60px; }
 </form>
 {% if here and s.morning != 'off' %}<form method="post" action="{{ url_for('test_alert', phone_id=here.id) }}"><button class="plain" name="morning" value="1">Send today's to this device now</button></form>{% endif %}
 
-<h2>What reminders and heads-ups say</h2>
+<h2 id="leave">Time to leave</h2>
+<p class="note">Add a travel time to an event on your <a href="{{ url_for('index') }}">calendar</a>, and you get an alert when it's time to go. It works for shared{{ ', Google' if g.google }} and linked calendars too, and only you get the alert. The travel time is the one you type: the site doesn't look up traffic.</p>
+
+<h2>What these alerts say</h2>
 <form method="post" action="{{ url_for('save_settings') }}">
   <input type="hidden" name="back" value="alerts">
   <label class="choice"><input type="radio" name="alert_text" value="private" {% if s.alert_text != 'full' %}checked{% endif %}>
-    <span>Just the time <span class="note">“Reminder, 8 am”. Nobody who sees your phone learns what it's for. Tap it to see.</span></span></label>
+    <span>Just the time <span class="note">“Reminder, 8 am”. Nobody who sees your phone learns what it's for. “Time to leave” only adds when you have to be there.</span></span></label>
   <label class="choice"><input type="radio" name="alert_text" value="full" {% if s.alert_text == 'full' %}checked{% endif %}>
-    <span>Everything <span class="note">The name, time and note, such as “Vitamin D, 8 am · With food”, and what a bill or renewal costs. This can show on a locked phone.</span></span></label>
+    <span>Everything <span class="note">The name, time and note, such as “Vitamin D, 8 am · With food” or “Time to leave for Dentist”, and what a bill or renewal costs. Events marked private in a linked calendar stay unnamed. This can show on a locked phone.</span></span></label>
   <button>Save</button>
 </form>
 

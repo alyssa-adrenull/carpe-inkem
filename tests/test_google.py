@@ -124,10 +124,11 @@ def client(app, fake):
 
 
 def row(c, title, path=MONTH):
-    """What the edit form gets for an event, or None if it can't be opened."""
+    """What the edit form gets for an event, or None if it can't be changed."""
     found = re.search(rf'<(button|div) class="event"[^>]*?(?:data-event="([^"]*)")?>\s*(?:<b>[^<]*</b> )?{re.escape(title)}\s*<', c.get(path).text)
     assert found, title
-    return json.loads(html.unescape(found[2])) if found[2] else None
+    r = json.loads(html.unescape(found[2])) if found[2] else {"fixed": True}
+    return None if r.get("fixed") else r
 
 
 def save(c, r, **changes):
