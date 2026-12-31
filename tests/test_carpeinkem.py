@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, looks, mail, memories, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, daily, holidays, lists, looks, mail, memories, morning, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, HUES, PALETTES, SHADES, contrast, fitted, other_shade, own_theme, pick_theme, text_on, themes, to_hex
@@ -1600,6 +1600,114 @@ def test_reminders_alert_once_when_due(app, client, sent):
     assert len(alerted(2027, 5, 16, 8)) == 1 and not app.accounts.phones()
 
 
+def test_the_morning_summary(app, client, sent, monkeypatch):
+    def add(title, **kw):
+        client.post("/events", data=event(title=title, first_day="2027-05-12", last_day="2027-05-12") | kw)
+
+    def remind(kind, title, **kw):
+        client.post("/reminders", data={"reminder": kind, "title": title, "first_day": "2027-05-12", "times": ["07:30"],
+                                        "repeat": "none", "until": "", "location": "", "alert": "-1"} | kw)
+
+    def summaries(*when):
+        sent.clear()
+        alerts.send_due(app.accounts, at(*when))
+        return [m["body"].splitlines() for _, m in sent if m["tag"] == "morning"]
+
+    def rewind(*when):
+        app.accounts.checked(app.accounts.phones()[0]["id"], at(*when))
+
+    add("Lunch with Kim", start_time="12:00", end_time="13:00")
+    add("Pottery", start_time="09:00", end_time="10:00")
+    add("Trip", all_day="1", last_day="2027-05-13")
+    remind("doctor", "Dr. Lee", times=["15:30"])
+    remind("medication", "Iron", repeat="daily")
+    client.post("/alerts", data=PHONE)
+    app.store.lists.save_dinners({date(2027, 5, 12): "Tacos"}, date(2027, 5, 12))
+    monkeypatch.setattr(store_module.Store, "weather", lambda *_: {date(2027, 5, 12): weather.Weather("rain", "Showers", 61, 48, 70)})
+    pun = puns.for_day(date(2027, 5, 12))
+    rest = ["Showers, 61° / 48°, 70% chance of rain", "Dinner: Tacos", pun]
+    rewind(2027, 5, 12, 6, 59)
+    assert summaries(2027, 5, 12, 7) == []  # off until someone wants it
+    client.post("/settings", data={"morning": "private", "morning_at": "07:00", "back": "alerts"})
+    rewind(2027, 5, 12, 6, 58)
+    assert summaries(2027, 5, 12, 6, 59) == []
+    assert summaries(2027, 5, 12, 7) == [["4 things today, the first at 9 am", *rest]]
+    assert sent[0][1]["title"] == "Wednesday, May 12" and sent[0][1]["url"] == "/"
+    assert summaries(2027, 5, 12, 7, 1) == []
+    client.post("/settings", data={"morning": "full", "morning_at": "07:00", "back": "alerts"})
+    rewind(2027, 5, 12, 6, 59)
+    assert summaries(2027, 5, 12, 7) == [["Trip", "9 am: Pottery", "12 pm: Lunch with Kim", "3:30 pm: Reminder", *rest]]
+    client.post("/settings", data={"alert_text": "full", "back": "alerts"})
+    rewind(2027, 5, 12, 6, 59)
+    assert "3:30 pm: Dr. Lee" in summaries(2027, 5, 12, 7)[0]
+    # A day with less, and one with more than fits.
+    assert summaries(2027, 5, 13, 7)[0][0] == "Trip" and summaries(2027, 5, 14, 7)[0][0] == "Nothing planned today"
+    assert summaries(2027, 12, 25, 7)[0][:2] == ["Christmas Day", "Nothing planned today"]
+    for i in range(4):
+        add(f"Extra {i}", start_time="20:00", end_time="21:00")
+    rewind(2027, 5, 12, 6, 59)
+    assert "and 3 more" in summaries(2027, 5, 12, 7)[0]
+    # It goes by the person's own clock, and a time that makes no sense changes nothing.
+    client.post("/settings", data={"morning": "full", "morning_at": "nope", "back": "alerts"})
+    app.store.save_settings(timezone="America/Los_Angeles")
+    rewind(2027, 5, 14, 6, 59)
+    assert summaries(2027, 5, 14, 7) == [] and len(summaries(2027, 5, 14, 10)) == 1
+    client.post("/settings", data={"morning": "off", "morning_at": "07:00", "back": "alerts"})
+    assert summaries(2027, 5, 15, 10) == []
+
+
+def test_the_morning_summary_hides_what_is_private(app, client):
+    now = datetime(2027, 5, 12, 7, tzinfo=NY)
+    rows = [(Event("Therapy", datetime(2027, 5, 12, 9), datetime(2027, 5, 12, 10), private=True), None)] * 2
+    app.accounts.events = lambda *_: rows
+    counted, named = (morning.message(app.accounts, 1, now, says)["body"] for says in ("private", "full"))
+    assert counted.startswith("1 thing today, at 9 am\n") and named.startswith("9 am: Private event\n")
+
+
+def test_the_morning_summary_and_reminders_dont_hold_each_other_up(app, client, sent, monkeypatch):
+    client.post("/reminders", data={"reminder": "other", "title": "Bins", "first_day": "2027-05-12", "times": ["07:00"],
+                                    "repeat": "none", "until": "", "location": "", "alert": "0"})
+    client.post("/alerts", data=PHONE)
+    phone, = app.accounts.phones()
+    app.store.save_settings(morning="private")
+
+    def tags(*when):
+        sent.clear()
+        alerts.send_due(app.accounts, at(*when))
+        return [m["tag"].split("-")[0] for _, m in sent]
+
+    app.accounts.checked(phone["id"], at(2027, 5, 12, 6, 59))
+    monkeypatch.setattr(push, "send", lambda key, phone, m: sent.append((0, m)) or ("sent" if m["tag"] == "morning" else "later"))
+    assert tags(2027, 5, 12, 7) == ["morning", "reminder"] and tags(2027, 5, 12, 7, 1) == ["reminder"]
+    app.accounts.checked(phone["id"], at(2027, 5, 12, 6, 59))
+    monkeypatch.setattr(morning, "message", lambda *_: 1 / 0)
+    assert tags(2027, 5, 12, 7) == ["reminder"]
+
+
+def test_the_morning_summary_on_the_alerts_page(app, client, sent, household):
+    sam = household[0]
+    client.post("/events?cal=1", data=event(title="Movie night"))
+    page = sam.get("/alerts").text
+    assert "Movie night" in page and "1 thing today, at 9 am" in page and "turn alerts on first" in page and "this device now" not in page
+    sam.post("/alerts", data=PHONE)
+    sam.post("/settings", data={"morning": "full", "morning_at": "06:15", "back": "alerts"})
+    assert 'value="06:15"' in sam.get("/alerts").text
+    sam.post(f"/alerts/{app.accounts.phones()[0]['id']}/test", data={"morning": "1"})
+    assert "Movie night" in sent[0][1]["body"]
+
+
+def test_the_morning_summary_keeps_the_weather_coming(app, client, monkeypatch):
+    asked = forecast(monkeypatch)
+    client.post("/weather/place", data=PLACE)
+    app.store.save_settings(widgets={"on": [], "side": "right"}, live_widgets={"on": [], "side": "right"}, forecast=None)
+    before = len(asked)
+    app.store.refresh_weather()
+    assert len(asked) == before
+    app.store.save_settings(morning="private")
+    app.store.refresh_weather()
+    assert len(asked) == before + 1
+
+
 def test_alerts_when_the_clocks_change(app):
     def when(day, start, alert):
         row = {"reminder": "meeting", "alert": alert, "first_day": day, "start_time": start, "repeat": "none", "until": None}
@@ -3076,3 +3184,105 @@ def test_picked_colors_are_printed(app, client):
     sheet = client.get("/print").text.split(".sheet {", 1)[1]
     assert "--cal0: #7b2ff7;" in sheet.split("}")[0] and f"--cal1: {to_hex(FULL['light']['classic'].hues[HUES.index('teal')])};" in sheet.split("}")[0]
     assert re.search(r'class="event" style="--c:var\(--cal0\)"><b>[^<]*</b> Rehearsal', sheet) and '--c:var(--cal1)">Holidays<' in sheet
+
+
+# Find a time
+
+
+def free(page):
+    """The times on the page, by day."""
+    found = re.findall(r'<h3 class="date">([^<]+)</h3>|<b>([^<]+ to [^<]+)</b>', page.split("free</h2>")[1])
+    days = {}
+    for day, when in found:
+        if day:
+            days[day] = now = []
+        else:
+            now.append(when)
+    return days
+
+
+def test_find_a_time_only_uses_people_who_agreed(app, client, household):
+    sam, _, _, kim, *_ = household
+    client.post("/shared/1/invite", data={"name": "kim"})
+    client.post("/family/1/names", data={"names": "Leo"})
+    day = today() + timedelta(1)
+    named = f"{day:%A}, {day:%B} {day.day}"
+    on = {"first_day": day.isoformat(), "last_day": day.isoformat()}
+    sam.post("/events", data=event(title="Therapy", location="Elm Street", start_time="10:00", end_time="12:00", **on))
+    client.post("/events", data=event(title="Mine", start_time="13:00", end_time="14:00", **on))
+    look = f"/find/1?length=60&day={day}&days=7&from=09:00&until=17:00"
+    everyone = look + "&who=a1&who=a2&who=a3&who=n1"
+
+    page = client.get(everyone).text
+    assert free(page)[named] == ["9 am to 1 pm", "2 pm to 5 pm"]  # asking for Sam anyway changes nothing
+    assert "Sam: hasn&#39;t turned on" in page and "Kim: hasn&#39;t joined yet" in page
+    assert "<b>Not included:</b> Sam, Kim," in page and "Included: you, Leo." in page
+    # Their own always count for themselves, and that shares nothing.
+    page = sam.get(everyone).text
+    assert free(page)[named] == ["9 am to 10 am", "12 pm to 5 pm"] and "<b>Not included:</b> Owner, Kim," in page
+
+    assert sam.post("/family/1/mine", data={"shows": "busy", "back": "find"}).location == "/find/1"
+    page = client.get(everyone).text
+    assert free(page)[named] == ["9 am to 10 am", "12 pm to 1 pm", "2 pm to 5 pm"] and "<b>Not included:</b> Kim," in page
+    assert not any(w in page for w in ("Therapy", "Elm Street", "Mine"))
+    assert free(client.get(look + "&who=a2").text)[named] == ["9 am to 10 am", "12 pm to 5 pm"]
+    assert "Pick someone first" in client.get(look).text
+    for shows in ("", "out"):
+        sam.post("/family/1/mine", data={"shows": shows})
+        assert free(client.get(everyone).text)[named] == ["9 am to 1 pm", "2 pm to 5 pm"]
+    assert kim.get("/find/1").status_code == 404 and client.get("/find/9").status_code == 404
+    assert client.get("/find/1?length=x&day=2020-01-01&days=x&from=x&until=x&on=x").status_code == 200
+
+
+def test_find_a_time_with_shared_events(app, client, household):
+    sam = household[0]
+    sam.post("/family/1/mine", data={"shows": "busy"})
+    client.post("/family/1/names", data={"names": "Leo"})
+    day = today() + timedelta(1)
+    on = {"first_day": day.isoformat(), "last_day": day.isoformat(), "calendar": "1", "for": "1"}
+    client.post("/events", data=event(title="Soccer", start_time="10:00", end_time="11:00", who=["n1"], **on))
+    client.post("/events", data=event(title="Dinner", start_time="15:00", end_time="16:00", **on))
+    client.post("/events", data=event(title="Fair", all_day="1", **on))
+
+    def times(*who, more=""):
+        page = client.get(f"/find/1?length=60&day={day}&days=7&from=09:00&until=17:00{more}" + "".join("&who=" + w for w in who)).text
+        return page, next(iter(free(page).values()))
+
+    assert times("a1", "a2")[1] == ["9 am to 3 pm", "4 pm to 5 pm"]
+    page, found = times("a1", "n1")
+    assert found == ["9 am to 10 am", "11 am to 3 pm", "4 pm to 5 pm"]
+    assert f"add={day}&amp;last={day}&amp;at=11:00&amp;to=12:00&amp;cal=1&amp;who=a1&amp;who=n1" in page
+    page, _ = times("a1", "a2", "n1")
+    assert "to=12:00&amp;cal=1\"" in page  # for everyone
+    days = {d.split(",")[0] for d in free(client.get("/find/1?length=60&days=7&on=weekend&who=a1").text)}
+    assert days <= {"Saturday", "Sunday"}
+
+
+def test_find_a_time_across_time_zones(app, client, household):
+    sam, sam_store, *_ = household
+    sam_store.save_settings(timezone="America/Los_Angeles")
+    sam.post("/family/1/mine", data={"shows": "busy"})
+    with app.accounts.db() as db:  # events on it are written on another clock again
+        db.execute("UPDATE shared SET timezone = 'Europe/London'")
+    day = date(2027, 1, 12) if today() < date(2027, 1, 12) else today() + timedelta(1)
+    sam.post("/events", data=event(title="Gym", first_day=day.isoformat(), last_day=day.isoformat(), start_time="10:00", end_time="11:00"))
+    page = client.get(f"/find/1?length=60&day={day}&days=7&from=09:00&until=17:00&who=a1&who=a2").text
+    assert next(iter(free(page).values())) == ["12 pm to 1 pm", "2 pm to 5 pm"]
+    assert "9 am to 10 am for Sam" in page and "at=17:00&amp;to=18:00" in page
+    # Late for one of them can be the day before for the other.
+    sam_store.save_settings(timezone="Asia/Tokyo")
+    page = client.get(f"/find/1?length=60&day={day}&days=7&from=08:00&until=22:00&who=a1&who=a2").text
+    assert f"<b>6 pm to 10 pm</b><small>{day + timedelta(1):%A} 8 am to 12 pm for Sam" in page
+
+
+def test_find_a_time_hours():
+    from carpeinkem.find import awake, both, quarter, without
+    at = lambda h, d=4: datetime(2027, 1, d, h)
+    utc = ZoneInfo("UTC")
+    assert awake(utc, date(2027, 1, 4), 2, range(7), time(22), time(2)) == [(at(22), at(2, 5)), (at(22, 5), at(2, 6))]
+    assert awake(utc, date(2027, 1, 4), 3, range(7), time(), time()) == [(at(0), at(0, 7))]  # all day, in one piece
+    assert awake(NY, date(2027, 3, 13), 2, range(7), time(9), time(10)) == [
+        (datetime(2027, 3, 13, 14), datetime(2027, 3, 13, 15)), (datetime(2027, 3, 14, 13), datetime(2027, 3, 14, 14))]
+    assert both([(at(9), at(12))], [(at(8), at(10)), (at(11), at(13)), (at(14), at(15))]) == [(at(9), at(10)), (at(11), at(12))]
+    assert without([(at(9), at(17))], [(at(8), at(10)), (at(12), at(13)), (at(16), at(18))]) == [(at(10), at(12)), (at(13), at(16))]
+    assert quarter(datetime(2027, 1, 4, 9, 0, 1)) == datetime(2027, 1, 4, 9, 15) and quarter(at(9)) == at(9)
