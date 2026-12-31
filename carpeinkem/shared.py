@@ -37,8 +37,13 @@ class Shared:
                     manager INTEGER NOT NULL, timezone TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS members (  -- joined is 0 until they accept
                     calendar INTEGER NOT NULL, account INTEGER NOT NULL, joined REAL NOT NULL DEFAULT 0,
+                    shows TEXT NOT NULL DEFAULT '',  -- one of family.SHOWS
                     PRIMARY KEY (calendar, account));
+                CREATE TABLE IF NOT EXISTS relatives (  -- names in the family view of people without an account
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, calendar INTEGER NOT NULL, name TEXT NOT NULL);
             """)
+            if "shows" not in {r["name"] for r in db.execute("PRAGMA table_info(members)")}:
+                db.execute("ALTER TABLE members ADD COLUMN shows TEXT NOT NULL DEFAULT ''")
 
     def home(self, calendar_id: int) -> Path:
         return self.folder / str(calendar_id)
@@ -84,7 +89,7 @@ class Shared:
         with self.db() as db:
             made = db.execute("INSERT INTO shared (name, manager, timezone) VALUES (?, ?, ?)",
                               (name, account["id"], timezone)).lastrowid
-            db.execute("INSERT INTO members VALUES (?, ?, ?)", (made, account["id"], clock.time()))
+            db.execute("INSERT INTO members (calendar, account, joined) VALUES (?, ?, ?)", (made, account["id"], clock.time()))
             self._room(db, account["id"])
             self.home(made).mkdir(parents=True, exist_ok=True, mode=0o700)
         return made
@@ -130,6 +135,7 @@ class Shared:
     def delete(self, calendar_id: int) -> None:
         with self.db() as db:
             db.execute("DELETE FROM members WHERE calendar = ?", (calendar_id,))
+            db.execute("DELETE FROM relatives WHERE calendar = ?", (calendar_id,))
             db.execute("DELETE FROM shared WHERE id = ?", (calendar_id,))
         shutil.rmtree(self.home(calendar_id), ignore_errors=True)
 
