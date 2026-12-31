@@ -31,7 +31,8 @@ def in_google(calendar_id: int, event_id: str, series: bool = False) -> str:
 
 
 def in_link(link_id: int, title: str, location: str) -> str:
-    return f"l{link_id}:{hashlib.sha256(f'{title}\0{location}'.encode()).hexdigest()[:32]}"
+    name = hashlib.sha256(f"{title}\0{location}".encode()).hexdigest()[:32]
+    return f"l{link_id}:{name}"
 
 
 def read(form) -> int | None:
