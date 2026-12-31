@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, widgets, zodiac
+from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -157,7 +157,7 @@ def event(**kw):
 
 def test_site_needs_the_password(app):
     c = app.test_client()
-    for path in ("/", "/screen", "/preview/desk.png", "/account", "/people"):
+    for path in ("/screen", "/preview/desk.png", "/account", "/people"):
         assert c.get(path).location == "/login"
     assert c.post("/events", data=event()).location == "/login" and not app.store.own_rows()
     assert c.get("/screen.png").status_code == 403
@@ -435,7 +435,7 @@ def test_only_the_owner_manages_people(app, client):
     assert home.exists()
     client.post(f"/people/{account['id']}/remove", data={"name": "sam"})
     assert len(app.accounts.all()) == 1 and not home.exists()
-    assert sam.get("/").location == "/login"
+    assert sam.get("/screen").location == "/login"
     client.post("/people/1/remove", data={"name": "owner"})
     assert len(app.accounts.all()) == 1
 
@@ -468,11 +468,11 @@ def test_passwords(app, client):
     sam.post("/account/password", data=new | {"current": "wrong"})
     assert other.get("/").status_code == 200
     sam.post("/account/password", data=new | {"current": "long enough"})
-    assert sam.get("/").status_code == 200 and other.get("/").location == "/login"
+    assert sam.get("/").status_code == 200 and other.get("/screen").location == "/login"
     # A reset link from the owner sets a new one.
     path = re.search(r'value="http://localhost(/join/[^"]+)"', client.post(f"/people/{account['id']}/reset").text)[1]
     assert other.post(path, data={"password": "third password", "again": "third password"}).location == "/"
-    assert sam.get("/").location == "/login" and app.accounts.get(account["id"])["name"] == "sam"
+    assert sam.get("/screen").location == "/login" and app.accounts.get(account["id"])["name"] == "sam"
     assert "third password" not in json.dumps(app.accounts.all())
 
 
@@ -1846,6 +1846,30 @@ def test_terms_privacy_and_credits_are_open_to_anyone(app, client):
     assert "you agree to the" in visitor.get(invite).text
 
 
+def test_visitors_get_a_welcome_page_with_nothing_private(app, client):
+    client.post("/events", data=event(title="Owner secret"))
+    visitor = app.test_client()
+    page = visitor.get("/")
+    assert page.status_code == 200 and "Seize the page" in page.text and "Set-Cookie" not in page.headers
+    assert "Owner secret" not in page.text and "Sign out" not in page.text and "mailto:" not in page.text
+    assert "Owner secret" in client.get("/").text and "Seize the page" not in client.get("/").text
+    client.post("/people/about", data={"name": "Kim", "contact": "help@example.com"})
+    assert "mailto:help@example.com?subject=" in visitor.get("/").text
+
+
+def test_the_sample_calendar_is_only_drawn_so_many_ways(app):
+    visitor, now = app.test_client(), datetime.now(ZoneInfo("UTC")).date()
+    welcome.sample_png.cache_clear()
+    first = visitor.get(f"/sample/wide/ocean.png?day={now}")
+    assert Image.open(io.BytesIO(first.data)).size == welcome.SHAPES["wide"][:2]
+    for day in ("", "nope", now + timedelta(300), now - timedelta(2)):
+        assert visitor.get(f"/sample/wide/ocean.png?day={day}").data == first.data
+    assert welcome.sample_png.cache_info().currsize == 1
+    assert visitor.get(f"/sample/wide/ocean.png?day={now + timedelta(1)}").data != first.data
+    assert visitor.get("/sample/wide/ocean.png", headers={"If-None-Match": first.headers["ETag"]}).status_code == 304
+    assert visitor.get("/sample/wide/own.png").status_code == visitor.get("/sample/huge/ocean.png").status_code == 404
+
+
 def test_owner_sets_who_runs_the_site(app, client):
     visitor, sam = app.test_client(), join(app, client, "sam")[0]
     assert "ask the person who invited you" in visitor.get("/terms").text
@@ -1956,7 +1980,7 @@ def test_reset_by_email(posted):
     visitor = posted.test_client()
     assert "New password" in visitor.get(path).text
     assert visitor.post(path, data={"password": "brand new one", "again": "brand new one"}).location == "/"
-    assert visitor.get("/").status_code == 200 and owner.get("/").location == "/login"
+    assert visitor.get("/").status_code == 200 and owner.get("/screen").location == "/login"
     assert posted.test_client().get(path).status_code == 404
     assert posted.accounts.sign_in("owner", "brand new one") and not posted.accounts.sign_in("owner", "pw")
 

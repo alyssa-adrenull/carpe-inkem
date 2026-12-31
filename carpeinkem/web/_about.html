@@ -1,7 +1,7 @@
 {# Shared by the terms, privacy and credits pages. #}
 {% macro style() %}main { padding-bottom: 20px; {% if not page %}padding-top: 32px; {% endif %}} main > p, main > ul { max-width: 65ch; } main li { margin: 6px 0; } main > ul { padding-left: 22px; } main a { color: inherit; } main > p.home { margin: 0 0 20px; }{% endmacro %}
 {% macro top() %}
-{% if not page %}<p class="home"><a href="{{ url_for('login') }}">Carpe Inkem</a></p>{% endif %}
+{% if not page %}<p class="home"><a href="{{ url_for('index') }}">Carpe Inkem</a></p>{% endif %}
 {% if owner and not (about.name and about.contact) %}<p class="flash">Only you see this: add your name and a contact email on the <a href="{{ url_for('people_page') }}#about">People</a> page, so people know who runs this site.</p>{% endif %}
 {% endmacro %}
 {% macro contact() %}{% if about.contact %}write to <a href="mailto:{{ about.contact }}">{{ about.contact }}</a>{% else %}ask the person who invited you{% endif %}{% endmacro %}

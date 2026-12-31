@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Seize the page{% endblock %}
+{% block head %}<meta name="description" content="A calendar for your wall, on an e-ink screen, a tablet or a TV. Add things from your phone and they show up there.">{% endblock %}
+{% block style %}
+nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; } nav b { font-size: 18px; }
+.hello { padding: 36px 0 28px; } .hello h1 { font-size: clamp(40px, 8vw, 68px); line-height: 1.05; letter-spacing: -.035em; }
+.hello p { font-size: 19px; max-width: 34em; margin: 16px 0 22px; } .go { display: flex; flex-wrap: wrap; gap: 10px; }
+.button.main { background: var(--ink); color: var(--paper); } .button.main:hover { background: var(--pressed); }
+.wall { margin: 0; } .wall img { display: block; width: 100%; height: auto; border: 10px solid #1b1b1b; border-radius: 12px; background: #fff; }
+.wall figcaption { margin-top: 12px; }
+.looks { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.looks button { gap: 8px; padding: 6px 14px 6px 8px; border-color: var(--line); font-size: 14px; }
+.looks button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.looks i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgb(128 128 128 / .5); background: linear-gradient(135deg, var(--p) 50%, var(--h) 50%); }
+.what { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 36px; margin-top: 44px; }
+.what h2 { margin: 16px 0 4px; } .what p { margin: 0; }
+.ask { margin: 52px 0 24px; padding: 24px; border-radius: 12px; background: var(--soft); } .ask h2 { margin: 0 0 6px; } .ask p { max-width: 60ch; margin: 0 0 14px; }
+.ask p:last-child { margin: 0; } .ask a:not(.button) { color: inherit; overflow-wrap: anywhere; }
+{% endblock %}
+{% block body %}
+<script>if (matchMedia('(display-mode: standalone)').matches) location.replace({{ url_for('login')|tojson }});  // opened from a Home Screen</script>
+<nav><b>Carpe Inkem</b> <a class="button" href="{{ url_for('login') }}">Sign in</a></nav>
+<div class="hello">
+  <h1>Seize the page.</h1>
+  <p>Carpe Inkem is a calendar for your wall, on an e-ink screen, a tablet or a TV. Add things from your phone, and they show up where everyone can see them.</p>
+  <div class="go"><a class="button main" href="#invite">Ask for an invite</a></div>
+</div>
+<figure class="wall">
+  <picture>
+    <source media="(max-width: 640px)" width="{{ shapes.tall[0] }}" height="{{ shapes.tall[1] }}" srcset="{{ url_for('sample_picture', shape='tall', look='classic', day=day) }}">
+    <img id="sample" width="{{ shapes.wide[0] }}" height="{{ shapes.wide[1] }}" src="{{ url_for('sample_picture', shape='wide', look='classic', day=day) }}"
+      alt="A sample calendar: this month, today's events beside it, this week along the bottom, and a column with to-dos, dinner and habits.">
+  </picture>
+  <figcaption class="note">A sample, with made-up plans. Any resemblance to your own Tuesday is a coincidence.</figcaption>
+</figure>
+<div class="looks" id="looks" role="group" aria-label="Try another look" hidden>
+  {% for key, name in looks.items() %}<button type="button" data-look="{{ key }}" aria-pressed="{{ 'true' if key == 'classic' else 'false' }}"><i style="--p:{{ swatches[key].paper }};--h:{{ swatches[key].highlight }}" aria-hidden="true"></i>{{ name }}</button>
+  {% endfor %}
+</div>
+<script>
+(() => {
+  const img = document.getElementById('sample'), source = img.previousElementSibling, looks = document.getElementById('looks');
+  const now = new Date(), two = n => String(n).padStart(2, '0');
+  const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;  // the server only knows its own
+  const show = look => { source.srcset = `/sample/tall/${look}.png?day=${day}`; img.src = `/sample/wide/${look}.png?day=${day}`; };
+  if (day !== '{{ day }}') show('classic');
+  looks.hidden = false;
+  looks.onclick = e => {
+    const picked = e.target.closest('button');
+    if (!picked) return;
+    for (const b of looks.children) b.setAttribute('aria-pressed', b === picked);
+    show(picked.dataset.look);
+  };
+})();
+</script>
+<div class="what">
+  <section><h2>Bring your own dates</h2><p>Link your Google, Apple or Outlook calendar, or add events here. Type “dentist Tuesday 3pm” and it lands on the right day.</p></section>
+  <section><h2>Good to-do business with you</h2><p>To-dos, tonight's dinner, habit streaks, sticky notes, the weather and a photo of the day can sit beside your calendar.</p></section>
+  <section><h2>Better together</h2><p>Share a calendar with your household. Everyone can add to it, and your own events stay yours.</p></section>
+  <section><h2>A gentle reminder</h2><p>Birthdays come back every year with the right age, and your phone can speak up when something is due.</p></section>
+  <section><h2>Paper, but smarter</h2><p>E-ink looks like print and only uses power when it changes. Tablets, monitors and TVs get full color.</p></section>
+  <section><h2>No ads, no tracking</h2><p>What you save is encrypted on the server. The <a href="{{ url_for('privacy') }}" style="color:inherit">privacy page</a> says who can see what, in plain English.</p></section>
+</div>
+<section class="ask" id="invite">
+  <h2>Pencil yourself in</h2>
+  {% if about.contact %}
+  <p>This site is by invitation. To ask for one, write to <a href="mailto:{{ about.contact }}?subject=Carpe%20Inkem%20invite">{{ about.contact }}</a> and say hello.</p>
+  <p><a class="button" href="mailto:{{ about.contact }}?subject=Carpe%20Inkem%20invite">Write an email</a></p>
+  {% else %}
+  <p>This site is by invitation. If you know {{ about.name or 'the person who runs it' }}, ask them for one.</p>
+  {% endif %}
+  <p class="note">Already have an invite? Open the link you were sent. Good with computers? Carpe Inkem is free and open source, so you can <a href="https://github.com/alyssa-adrenull/carpeinkem">run your own</a>.</p>
+</section>
+{% endblock %}

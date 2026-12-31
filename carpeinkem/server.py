@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, backup, holidays, mail, palettes, push, quick, templates, weather, widget_pages
+from . import alerts, backup, holidays, mail, palettes, push, quick, templates, weather, welcome, widget_pages
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -54,7 +54,7 @@ CHOICES = {  # settings that are one of a few words
 # What to call a device that gets alerts, by a word in what its browser says it is.
 DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
+OPEN = ("login", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -235,8 +235,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
             if request.endpoint in ABOUT:
                 return None
-            session.clear()
-            return redirect(url_for("login"))
+            if session:  # or a visitor who never had a cookie gets one that clears it
+                session.clear()
+            return welcome_page() if request.endpoint == "index" else redirect(url_for("login"))
         use(account)
         return None
 
@@ -403,6 +404,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         })
         response.mimetype = "application/manifest+json"
         return response
+
+    welcome_page = welcome.register(app, accounts, css_colors)
 
     # Terms, privacy and credits. What the privacy page says has to stay true to the code.
 
@@ -973,7 +976,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         owner_only()
         with telling():
             accounts.set_about(request.form.get("name", ""), request.form.get("contact", ""))
-            flash("Saved. The terms and privacy pages show it now.")
+            flash("Saved. The welcome, terms and privacy pages show it now.")
         return redirect(url_for("people_page"))
 
     @app.post("/people/invite")

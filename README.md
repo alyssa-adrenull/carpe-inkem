@@ -7,6 +7,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type.
+- **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
 - **Password resets by email,** if you connect a [Postmark](https://postmarkapp.com/) account. Without one, the owner can make reset links.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
