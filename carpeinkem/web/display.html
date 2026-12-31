@@ -40,8 +40,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
 #code { font-size: 64px; line-height: 1.3; letter-spacing: .06em; white-space: nowrap; } #pair .small { font-size: 16px; color: #555; }
 @media (max-width: 480px) { #code { font-size: 48px; } }
 @media (max-height: 460px) { #qr, #pair .small { display: none; } #pair { font-size: 16px; } #code { font-size: 40px; } }
-#full { position: fixed; right: 16px; bottom: 16px; min-height: 44px; padding: 8px 16px; font: inherit; border: 0; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
-.idle #full { opacity: 0; pointer-events: none; } .idle, .idle #taps button { cursor: none; }
+#bar { position: fixed; left: 0; top: 0; display: flex; flex-wrap: wrap; justify-content: center; box-sizing: border-box; width: max-content; max-width: calc(100% - 32px); padding: 4px; border-radius: 10px; background: #111; box-shadow: 0 0 0 1px rgba(255, 255, 255, .3); }
+#bar button { min-height: 44px; padding: 8px 16px; font: inherit; border: 0; border-radius: 6px; background: none; color: #fff; cursor: pointer; }
+#views { display: contents; } #views button { text-transform: capitalize; } #views [aria-pressed=true] { background: #fff; color: #111; }
+#bar button:focus-visible { outline-color: #8ab4ff; outline-offset: -3px; }
+.idle #bar { opacity: 0; pointer-events: none; transition: opacity .4s; } .idle, .idle #taps button { cursor: none; }
 button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
 [hidden] { display: none !important; }
 </style>
@@ -51,7 +54,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
 <div id="taps"></div>
 <div id="message" class="alone" role="status"><span>Loading the calendar…</span></div>
 <div id="pair" role="status" hidden><div id="qr" aria-hidden="true"></div><p>To show your calendar here, open <b id="where"></b> on your phone or computer and type in</p><p id="code"></p><p class="small">Pick “Tablet, monitor or TV” there if you haven't yet.</p></div>
-<button id="full" hidden>Full screen</button>
+<div id="bar" hidden><div id="views" role="group" aria-label="Calendar view"></div><button id="full" hidden>Full screen</button></div>
 <div id="list" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"><button id="close">Close</button><h1 id="heading"></h1><div id="rows"></div></div></div>
 <div id="toast" role="status" hidden><div><span></span><button>Undo</button></div></div>
 <div id="night"></div>
@@ -130,8 +133,43 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     pairBox.hidden = true;
   }
 
+  // Switching between views. The site says which there are. A pick is only for this screen, which remembers it until
+  // someone picks a template on the site.
+  var bar = document.getElementById("bar"), viewsBox = document.getElementById("views");
+  var views = "", view = "", since = "", switching = false;
+  try { view = localStorage.getItem("view") || ""; since = localStorage.getItem("view-since") || ""; } catch (e) {}
+
+  function keepView() {
+    try { localStorage.setItem("view", view); localStorage.setItem("view-since", since); } catch (e) {}
+  }
+
+  function mark() {
+    [].forEach.call(viewsBox.children, function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === view ? "true" : "false"); });
+  }
+
+  function offer(names) {
+    if (names === views) return;
+    views = names;
+    viewsBox.textContent = "";
+    names.split(",").filter(Boolean).forEach(function (name) {
+      var b = add(viewsBox, "button", "", decodeURIComponent(name).replace(/_/g, " "));
+      b.setAttribute("data-view", name);
+      b.onclick = function () {
+        if (Date.now() - tapped < 600 || view === name) return;  // that tap was only to bring the buttons back
+        view = name;
+        switching = true;
+        keepView();
+        mark();
+        update();
+      };
+    });
+    place();
+  }
+
   function failed() {
     light();
+    if (switching) tell("Couldn't switch yet. Trying again every minute.");
+    switching = false;
     if (!pairBox.hidden) return;
     if (picture.hidden) say("Can't reach the calendar. Trying again every minute.");
     else if (Date.now() - good > 10 * EVERY) say("Can't update. Showing the calendar from " + new Date(good).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + ".");
@@ -139,7 +177,8 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
 
   function update() {
     if (busy) { again = true; return; }
-    var wanted = size(), headers = keyed();
+    var asked = view, headers = keyed();
+    var wanted = size() + (view ? "&view=" + view + "&since=" + encodeURIComponent(since) : "");
     busy = true;
     var stop = window.AbortController ? new AbortController() : null;
     if (tag && tagSize === wanted) headers["If-None-Match"] = tag;
@@ -154,6 +193,10 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
           picture.removeAttribute("src");
           taps = [];
           won = null;
+          view = since = "";
+          switching = false;
+          keepView();
+          offer("");
           place();
           close();
           document.documentElement.style.background = document.body.style.background = "#fff";
@@ -162,6 +205,14 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
         }
         if (answer.status !== 200 && answer.status !== 304) throw new Error(answer.status);
         paired();
+        since = answer.headers.get("X-View-Since") || "";
+        if (view === asked) {  // or another was picked while this one was on its way
+          view = answer.headers.get("X-View") || "";
+          switching = false;
+        }
+        keepView();
+        offer(answer.headers.get("X-Views") || "");
+        mark();
         var paper = answer.headers.get("X-Paper") || "#ffffff";
         document.documentElement.style.background = document.body.style.background = sheet.style.background = paper;
         sheet.style.color = parseInt(paper.slice(1, 3), 16) * .3 + parseInt(paper.slice(3, 5), 16) * .59 + parseInt(paper.slice(5, 7), 16) * .11 > 128 ? "#111" : "#fff";
@@ -261,13 +312,23 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     });
     label();
     if (focused >= 0 && tapsBox.children[focused]) tapsBox.children[focused].focus();
-    // Keep the full screen button off them, in the first corner that's free.
-    var bw = 190, bh = 76, corner = [["right", "bottom"], ["left", "bottom"], ["right", "top"], ["left", "top"]].filter(function (c) {
-      var x = c[0] === "left" ? 0 : w - bw, y = c[1] === "top" ? 0 : h - bh;
-      return !spots.some(function (s) { return s[0] < x + bw && s[0] + s[2] > x && s[1] < y + bh && s[1] + s[3] > y; });
-    })[0] || ["right", "bottom"];
-    full.style.left = full.style.right = full.style.top = full.style.bottom = "auto";
-    full.style[corner[0]] = full.style[corner[1]] = "16px";
+    // Keep the buttons off them: along the bottom, or the top, or else as low as they fit.
+    bar.hidden = full.hidden && !viewsBox.firstChild;
+    var bw = bar.offsetWidth, bh = bar.offsetHeight, across = [(w - bw) / 2, 16, w - bw - 16], low = h - bh - 16, places = [], y;
+    for (y = low; y >= 16; y -= 16) places.push(y);
+    places.splice(1, 0, 16);
+    var free = null;
+    places.some(function (y) {
+      return across.some(function (x) {
+        var taken = spots.some(function (s) { return s[0] < x + bw + 8 && s[0] + s[2] > x - 8 && s[1] < y + bh + 8 && s[1] + s[3] > y - 8; });
+        if (!taken) free = [x, y];
+        return !taken;
+      });
+    });
+    free = free || [across[0], low];
+    bar.style.left = free[0] + "px";
+    bar.style.top = free[1] + "px";
+    toast.style.bottom = message.style.bottom = !bar.hidden && free[1] === low ? bh + 16 + "px" : "";
   }
   picture.onload = place;
 
@@ -392,12 +453,12 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     picture.style.transform = tapsBox.style.transform = "translate(" + [0, 3, 3, 0][step] + "px," + [0, 0, 3, 3][step] + "px)";
   }, 5 * EVERY);
 
-  // The button and the mouse pointer hide after a few seconds, until someone moves the mouse, taps or presses a key.
+  // The buttons and the mouse pointer hide after a few seconds, until someone moves the mouse, taps or presses a key.
   var idle, resized, mouse = null, tapped = 0;
   function awake() {
     document.body.classList.remove("idle");
     clearTimeout(idle);
-    idle = setTimeout(function () { document.body.classList.add("idle"); full.blur(); }, 3000);
+    idle = setTimeout(function () { document.body.classList.add("idle"); if (bar.contains(document.activeElement)) document.activeElement.blur(); }, 3000);
   }
   function moved(e) {
     // Browsers also report a "move" when the page changes under a mouse that's lying still.
@@ -412,7 +473,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     wake();
     awake();
   }
-  function fullChanged() { full.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; }
+  function fullChanged() { full.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; place(); }
   if (document.documentElement.requestFullscreen) {
     full.hidden = false;
     full.onclick = function () {
@@ -423,6 +484,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     };
     document.addEventListener("fullscreenchange", fullChanged);
   }
+  place();
   document.addEventListener("mousemove", moved);
   document.addEventListener("touchstart", touched);
   document.addEventListener("mousedown", function () {  // also comes after a touch, when it's awake already

@@ -21,7 +21,7 @@ from .vault import sqlite3  # the kind that encrypts
 
 DEFAULTS = {
     # The "live" settings are for tablets, monitors and TVs, and the rest of the screen ones for e-ink.
-    "display": "eink", "live_template": "desk", "live_text": "normal", "live_dim": "bright",
+    "display": "eink", "live_template": "desk", "live_picked": 0, "live_text": "normal", "live_dim": "bright",
     "live_night_from": "22:00", "live_night_until": "07:00",  # when live_dim counts, on the person's clock
     "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
     "width": 1872, "height": 1404, "palette": "gray16",
@@ -143,6 +143,8 @@ class Store:
             return DEFAULTS | {k: json.loads(v) for k, v in db.execute("SELECT key, value FROM settings")}
 
     def save_settings(self, **values) -> None:
+        if "live_template" in values:
+            values["live_picked"] = clock.time()  # replaces what was picked on a display itself
         with self.db() as db:
             db.executemany("INSERT OR REPLACE INTO settings VALUES (?, ?)",
                            [(k, json.dumps(v)) for k, v in values.items()])

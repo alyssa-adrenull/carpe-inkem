@@ -630,6 +630,25 @@ def test_live_display_changes_only_with_the_calendar(app, client, monkeypatch):
     assert changed.status_code == 200 and changed.data != first.data
 
 
+def test_a_live_display_switches_its_own_view(app, client):
+    first = live(app)
+    assert first.headers["X-View"] == "desk" and first.headers["X-Views"].split(",") == ["agenda", "desk", "month", "today", "week"]
+    since = first.headers["X-View-Since"]
+    week = live(app, view="week", since=since)
+    assert week.headers["X-View"] == "week" and week.data != first.data
+    assert live(app, week.headers["ETag"], view="week", since=since).status_code == 304
+    assert live(app).headers["X-View"] == app.store.settings()["live_template"] == "desk"  # other displays stay as they are
+    for name in ("nonsense", "../desk", "_parts", "family"):
+        assert live(app, view=name, since=since).headers["X-View"] == "desk"
+    client.post("/settings", data={"live_text": "large"})
+    assert live(app, view="week", since=since).headers["X-View"] == "week"
+    client.post("/settings", data={"live_template": "desk"})  # picking on the site wins, even the same one
+    after = live(app, view="week", since=since)
+    assert after.headers["X-View"] == "desk" and after.headers["X-View-Since"] != since
+    client.post("/shared", data={"name": "Home"})
+    assert "family" in live(app).headers["X-Views"].split(",")
+
+
 def test_live_display_needs_its_key_and_a_sensible_size(app, client):
     page = app.test_client().get("/display")
     key = app.accounts.all()[0]["screen_key"]
