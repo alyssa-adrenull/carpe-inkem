@@ -17,10 +17,10 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, google, holidays, looks, mail, memories, palettes, push, quick, repeats, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, google, holidays, looks, mail, memories, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -61,10 +61,10 @@ CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"),
     "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
 }
-# What to call a device that gets alerts, by a word in what its browser says it is.
-DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
+# What to call a device, by a word in what its browser says it is.
+DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -110,6 +110,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
+    pairing = {}  # screens that asked for a code to show, by address
     wrong_codes = {}  # for two-step sign-in, by account
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
     testing = threading.BoundedSemaphore(2)  # test alerts being sent at once
@@ -332,6 +333,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def headers(response):
         response.headers["Referrer-Policy"] = "same-origin"
         response.headers["X-Frame-Options"] = "DENY"
+        if "screen_cookie" in g:
+            keep_key(response, g.screen_cookie)
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.endpoint != "font":
             response.headers.setdefault("Cache-Control", "private, no-store")
@@ -557,15 +560,32 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     # The screen
 
-    def use_key(key: str = "") -> None:
-        """Lets in a display that sends its key, or gives one in its address where that's allowed."""
-        use(accounts.by_screen_key(request.headers.get("X-Screen-Key") or key) or abort(403))
+    def use_key(eink: bool = False) -> None:
+        """Lets in a screen, by the key that its kind has: in a cookie, a header, or an e-ink screen's address."""
+        given = request.headers.get("X-Screen-Key") or (request.args.get("key", "") if eink else "")
+        if given:
+            screen = accounts.screens.find(given, screens.EINK if eink else screens.PI)
+        else:
+            screen = None if eink else accounts.screens.find(request.cookies.get("screen", ""), screens.PAIRED)
+        use((accounts.get(screen["account"]) if screen else accounts.by_shared_key(given)) or abort(403))
+        if screen and accounts.screens.saw(screen) and screen["kind"] == screens.PAIRED:
+            g.screen_cookie = request.cookies["screen"]  # browsers drop one that isn't renewed
+
+    def keep_key(response, key: str):
+        """In a cookie, which pages can't read and which isn't in any address."""
+        response.set_cookie("screen", key, max_age=400 * 86400, secure=https, httponly=True, samesite="Strict")
+        return response
+
+    def device() -> str:
+        """What to call the device that a request comes from."""
+        agent = request.headers.get("User-Agent", "")
+        return next((name for word, name in DEVICES.items() if word in agent), "Browser")
 
     @app.get("/screen.png")
     def screen():
         """What the display downloads. It sends back the last ETag and gets an
         empty 304 answer when the picture is the same, so it can skip the redraw."""
-        use_key(request.args.get("key", ""))
+        use_key(eink=True)
         image = picture(None, None, True)
         turn = request.args.get("turn", "0")
         if turn not in ("0", "90", "180", "270"):
@@ -576,9 +596,22 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/display")
     def live_page():
-        """The page a tablet, monitor or TV keeps open. Its key is after the # in the address,
-        which browsers don't send, so the page itself holds nothing private."""
+        """The page a tablet, monitor or TV keeps open. It holds nothing private until the screen is paired."""
         return render_template("display.html")
+
+    @app.post("/display/pair")
+    def live_pair():
+        """A code for a screen to show. Its key works once someone types that in on their Screen page."""
+        if not allow(pairing, visitor(), 30, 900):
+            return Response(status=429)
+        try:
+            key, code = accounts.screens.start_pairing(device())
+        except ValueError:
+            return Response(status=503)
+        # The QR code only opens the page. With the code in it, a link could trick someone into letting in a stranger's screen.
+        where = url_for("screen_page", _external=True)
+        return keep_key(jsonify(code=code, seconds=screens.PAIR_MINUTES * 60, where=where.split("//")[1],
+                                qr=twostep.picture(where + "#screens")), key)
 
     @app.get("/display.png")
     def live_picture():
@@ -913,11 +946,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(404)
         # A device that was in use keeps its cookie, so one that moves isn't listed twice.
         token = moved["token"] if moved else token
-        agent = request.headers.get("User-Agent", "")
-        name = next((name for word, name in DEVICES.items() if word in agent), "Browser")
         try:
             accounts.add_phone(g.user["id"], token, f.get("endpoint", ""), f.get("p256dh", ""), f.get("auth", ""),
-                               request.host_url.rstrip("/"), name)
+                               request.host_url.rstrip("/"), device())
         except ValueError as error:
             flash(str(error))
             return response
@@ -1096,7 +1127,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     # Screen settings and linked calendars
 
     @app.get("/screen")
-    def screen_page():
+    def screen_page(new: dict | None = None):
         s, extra = g.store.settings(), own_templates()
         current = f"{s['width']}x{s['height']} {s['palette']}"
         return render_template(
@@ -1109,8 +1140,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
             links=g.store.links(), google_accounts=g.store.google.accounts() if client else [],
             doubles=g.store.google.doubles(g.store.links()) if client else [], stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
-            screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
-            live_url=url_for("live_page", _external=True, _anchor=g.user["screen_key"]),
+            own_screens=accounts.screens.of(g.user["id"]), new=new, shared_key=not g.user["screen_key"].startswith(screens.OFF),
         )
 
     @app.post("/settings")
@@ -1183,11 +1213,61 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.delete_link(link_id)
         return redirect(url_for("screen_page"))
 
-    @app.post("/screen-key")
-    def new_screen_key():
-        accounts.new_screen_key(g.user["id"])
-        flash("Your screens have new addresses. The old ones no longer work.")
-        return redirect(url_for("screen_page"))
+    # Connecting screens
+
+    def to_screens():
+        return redirect(url_for("screen_page", _anchor="screens"))
+
+    @app.post("/screens/pair")
+    def pair_screen():
+        """Lets in the tablet, monitor or TV that shows this code."""
+        code, name = request.form.get("code", "")[:20], request.form.get("name", "")
+        with telling():
+            called = guess(lambda: accounts.screens.pair(g.user["id"], code, name))
+            if not called:
+                raise ValueError("No screen is showing that code. Check it, or wait for the screen to show a new one.")
+            flash(f"“{called}” is connected. Your calendar shows there in a few seconds.")
+        return to_screens()
+
+    @app.post("/screens/here")
+    def screen_here():
+        """Makes this browser one of the screens, without a code."""
+        found = accounts.screens.find(request.cookies.get("screen", ""), screens.PAIRED)
+        response = redirect(url_for("live_page"))
+        if not found or found["account"] != g.user["id"]:
+            try:
+                keep_key(response, accounts.screens.add(g.user["id"], screens.PAIRED, device()))
+            except ValueError as error:
+                flash(str(error))
+                return to_screens()
+        return response
+
+    @app.post("/screens/add")
+    def add_screen():
+        """An address for an e-ink screen or a Raspberry Pi. It's on the answer to this and never again."""
+        kind = request.form.get("kind")
+        if kind not in (screens.EINK, screens.PI):
+            abort(400)
+        name = request.form.get("name", "").strip() or ("E-ink screen" if kind == screens.EINK else "Raspberry Pi")
+        try:
+            key = accounts.screens.add(g.user["id"], kind, name)
+        except ValueError as error:
+            flash(str(error))
+            return to_screens()
+        return screen_page({"name": name[:40], "address": url_for("screen", key=key, _external=True) if kind == screens.EINK
+                            else url_for("live_page", _external=True, _anchor=key)})
+
+    @app.post("/screens/<int:screen_id>/remove")
+    def remove_screen(screen_id):
+        accounts.screens.remove(g.user["id"], screen_id)
+        flash("That screen is removed. It stops showing your calendar the next time it checks.")
+        return to_screens()
+
+    @app.post("/screens/shared-address/off")
+    def shared_address_off():
+        accounts.shared_key_off(g.user["id"])
+        flash("The old address no longer works.")
+        return to_screens()
 
     # Accounts
 

@@ -90,8 +90,8 @@ def test_the_sites_picture_reaches_the_glass(device, tmp_path):
     app = create_app(tmp_path, "correct horse")
     site = app.test_client()
     site.post("/login", data={"name": "owner", "password": "correct horse"})
-    page = site.get("/screen").get_data(as_text=True)
-    address = page.split("<code>")[1].split("</code>")[0]
+    page = site.post("/screens/add", data={"kind": "eink"}).get_data(as_text=True)
+    address = page.split('id="address" readonly value="')[1].split('"')[0]
     settings = Settings()
     assert device.parse_address(address.encode(), c.byref(settings))
     assert "?" not in settings.url.decode()

@@ -536,12 +536,11 @@ def test_own_templates_are_only_for_the_owner(app, client, tmp_path):
     assert store.settings()["template"] == "desk"
 
 
-def test_new_screen_address(app, client):
+def test_turning_off_the_shared_address(app, client):
     old = app.accounts.all()[0]["screen_key"]
-    client.post("/screen-key")
-    device = app.test_client()
-    assert device.get("/screen.png?key=" + old).status_code == 403
-    assert device.get("/screen.png?key=" + app.accounts.all()[0]["screen_key"]).status_code == 200
+    client.post("/screens/shared-address/off")
+    for key in (old, app.accounts.all()[0]["screen_key"]):
+        assert app.test_client().get("/screen.png?key=" + key).status_code == 403
 
 
 @pytest.mark.parametrize("address", [
@@ -640,7 +639,7 @@ def test_live_display_needs_its_key_and_a_sensible_size(app, client):
     assert live(app, key="wrong").status_code == 403
     for bad in ({"w": 0}, {"w": "x"}, {"h": -5}, {"ratio": "nan"}, {"ratio": "inf"}, {"ratio": 8}, {"w": 99999, "ratio": .1}):
         assert live(app, **bad).status_code == 400, bad
-    client.post("/screen-key")
+    client.post("/screens/shared-address/off")
     assert live(app, key=key).status_code == 403
 
 
@@ -659,7 +658,7 @@ def test_choosing_a_live_display_leaves_eink_alone(app, client):
     client.post("/settings", data={"display": "live"})
     client.post("/settings", data={"live_template": "week", "live_text": "large", "live_dim": "dim"})
     page = client.get("/screen").text
-    assert "Text size" in page and "/display#" in page
+    assert "Text size" in page and "Code on the screen" in page
     assert Image.open(io.BytesIO(client.get("/preview/week.png").data)).size == (1280, 720)
     after = app.test_client().get(url, headers={"If-None-Match": before.headers["ETag"]})
     assert after.status_code == 304

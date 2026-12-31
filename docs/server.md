@@ -99,7 +99,7 @@ A new Postmark account can only send to addresses on your own domain until Postm
 
 Nothing to set up on the server. Anyone can turn it on for themselves on the **Account** page. After that, signing in takes a code from an
 authenticator app as well as the password, and so does a link to a new password. Turn it on for the owner's account at least,
-since that one can let people in. Screens use their own address and don't need a code.
+since that one can let people in. Screens have their own keys and don't need a code.
 
 The codes depend on the time, so the server's clock has to be right. `timedatectl` should say it's synchronized.
 

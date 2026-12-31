@@ -153,26 +153,28 @@ alert only says the time, since a locked phone can be seen by others. Each perso
 For a reTerminal E1003, follow [device/README.md](device/README.md). To make another screen
 work, this is what it needs to do.
 
-The display downloads `/screen.png` with its key, in the `X-Screen-Key` header or `?key=`.
+On the Screen page, under "Your screens", make an address for it. Each screen has its own, shown once, and can be removed there
+without touching the others. The display downloads `/screen.png` with its key, in the `X-Screen-Key` header or `?key=`.
 It should send the last `ETag` back as `If-None-Match`. A `304` answer means nothing
 changed, so it can go back to sleep without redrawing. Add `turn=90` (or 180, 270) if the
 panel is mounted on its side.
 
 ### Tablets, monitors and TVs
 
-On the Screen page, pick "Tablet, monitor or TV" and open the address it shows on that device.
-The page fits any shape of screen, checks for changes every minute. Over HTTPS
+Open `/display` on your site in that device's browser. It shows a short code. On the Screen page, where you're signed in, pick
+"Tablet, monitor or TV" and type the code in under "Your screens". The device's key is kept in a cookie there, so there's no
+address that someone could copy. You can remove each device on the same page. The page fits any shape of screen, checks for changes every minute. Over HTTPS
 it also asks the device to stay awake. If yours still goes to sleep, change that in the device's settings.
 
 **Night mode**, on the same page, turns the display down in the evening and back up in the morning. You pick the hours, and whether
 it gets dim, very dim or black. A touch, a key or the mouse brightens it for a minute. A web page can't turn off a screen's own
 light, so on most tablets and TVs black still glows a little in a dark room. E-ink screens don't glow, so they don't have it.
 
-The key is after the `#` in the address, so it stays out of server logs. The page downloads `/display.png`
-with the key in `X-Screen-Key`, and its size as `w`, `h` and `ratio` (pixels per unit of size).
+The page downloads `/display.png` with its cookie. A program without a browser, such as the Raspberry Pi's, gets an address with
+a key after the `#`, and sends that in `X-Screen-Key`. Both send the picture's size as `w`, `h` and `ratio` (pixels per unit of size).
 
 With a touch screen or a mouse, tap a to-do, a grocery or a habit's name on the display to check it off. Tap the heading, an earlier day's box
-or "+1 more" to open the whole list. So the display's address lets people do that too, if you've put those widgets on it.
+or "+1 more" to open the whole list. So anyone who can touch the display can do that, if you've put those widgets on it.
 E-ink screens only show a picture, so there you check things off on the Widgets page.
 
 For a monitor with no computer of its own, a small Raspberry Pi can show the same picture without a browser.
