@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Invite to {{ event.title }}{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 { overflow-wrap: anywhere; } h1 + p { margin: 6px 0 0; overflow-wrap: anywhere; }
+textarea { font: inherit; display: block; width: 100%; min-height: 96px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+form.stack { max-width: 480px; margin-top: 20px; }
+.made { border: 1.5px solid var(--ink); border-radius: 8px; padding: 14px; max-width: 640px; margin: 20px 0; } .made .note { margin: 10px 0 0; }
+.do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.totals { font-size: 20px; margin: 0 0 8px; } .totals b { font-weight: 700; } .totals span + span::before { content: "· "; }
+.list { list-style: none; padding: 0; margin: 0 0 20px; max-width: 640px; } .list li { display: flex; gap: 12px; align-items: flex-start; border-top: 1px solid var(--line); padding: 8px 0; }
+.list div { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-top: 6px; } .list p { margin: 2px 0 0; white-space: pre-line; } .new { background: var(--highlight); color: var(--on-highlight); border-radius: 4px; padding: 1px 6px; font-size: 13px; font-weight: 600; }
+summary { cursor: pointer; min-height: 32px; } details { max-width: 640px; }
+{% endblock %}
+{% block body %}
+<p style="margin:0 0 8px"><a href="{{ url_for('index', month=month) }}" style="color:inherit">Back to the calendar</a></p>
+<h1>{{ event.title }}</h1>
+<p>{{ when }}{% if event.location %}<br>{{ event.location }}{% endif %}</p>
+{% macro fields(button) %}
+<form method="post" class="stack">
+  <label>From <input name="host" value="{{ form.host }}" maxlength="60" required></label>
+  <label>A note for your guests, if you like <textarea name="note" maxlength="1000" placeholder="Bring a snack to share">{{ form.note }}</textarea></label>
+  <button class="main">{{ button }}</button>
+</form>
+{% endmacro %}
+{% if not party %}
+<p>Make a link to send to people. They can say whether they're coming, and don't need an account.</p>
+{{ fields('Make the invite') }}
+<p class="note">Anyone with the link sees the event's name, date, time and place, who it's from, and your note. They don't see anything else on your calendar, or who else replied.{% if cal %} Everyone on this shared calendar can see the replies and change the invite.{% endif %}</p>
+{% else %}
+{% if not party.over %}
+<div class="made">
+  <label>Send this link to your guests <input id="link" readonly value="{{ link }}"></label>
+  <div class="do"><button type="button" class="main" id="copy">Copy link</button><button type="button" id="share" hidden>Share</button><a class="button" href="{{ link }}" target="_blank" rel="noopener">See what they see</a></div>
+  <p class="note">Anyone who has it can open the invite and reply, so send it only to people you want to come. If you change the event, the invite shows it, but guests aren't told.</p>
+</div>
+<script>
+{
+  const link = document.getElementById('link'), share = document.getElementById('share');
+  document.getElementById('copy').onclick = async e => {
+    link.select();
+    try { await navigator.clipboard.writeText(link.value); e.target.textContent = 'Copied'; } catch { document.execCommand('copy'); }
+  };
+  share.hidden = !navigator.share;
+  share.onclick = () => navigator.share({ title: {{ event.title|tojson }}, url: link.value }).catch(() => {});
+}
+</script>
+{% endif %}
+<h2>Replies</h2>
+{% if replies %}
+<p class="totals"><span><b>{{ count.yes }}</b> coming </span><span><b>{{ count.maybe }}</b> maybe </span><span><b>{{ count.no }}</b> can't make it</span></p>
+<ul class="list">
+  {% for r in replies %}
+  <li><div><b>{{ r.name }}</b>{% if r.people > 1 %} and {{ r.people - 1 }} more{% endif %}{% if not r.seen %} <span class="new">New</span>{% endif %} <span class="note">{{ {'yes': 'Coming', 'maybe': 'Maybe', 'no': "Can't make it"}[r.answer] }}</span>{% if r.words %}<p>{{ r.words }}</p>{% endif %}</div>
+    <form method="post" action="{{ url_for('remove_reply', event_id=event.id, reply_id=r.id, cal=cal) }}"><button class="plain" aria-label="Remove the reply from {{ r.name }}">Remove</button></form></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>{{ 'Nobody replied.' if party.over else 'Nobody has replied yet. New replies show at the top of your calendar.' }}</p>
+{% endif %}
+{% if not party.over %}
+<details{% if request.method == 'POST' %} open{% endif %}><summary>Change what the invite says</summary>
+{{ fields('Save') }}
+<p class="note">To change the name, time or place, change the event on your calendar.</p></details>
+{% endif %}
+<details><summary>Turn the invite off</summary>
+  <p class="note">The link stops working and the replies are deleted. The event stays on your calendar. This happens by itself {{ kept }} days after the event.</p>
+  <form method="post" action="{{ url_for('party_off', event_id=event.id, cal=cal) }}"><button>Turn it off</button></form></details>
+{% endif %}
+{% endblock %}

@@ -25,6 +25,7 @@ from . import push, screens, vault, zodiac
 from .family import Family
 from .mail import clean
 from .model import Event
+from .parties import Parties
 from .shared import Shared
 from .store import Connection, Store
 from .twostep import TwoStep
@@ -75,6 +76,7 @@ class Accounts:
             db.execute("INSERT OR IGNORE INTO meta VALUES ('push_key', ?)", (push.new_key(),))
         self.path.chmod(0o600)
         self.shared, self.family = Shared(self), Family(self)
+        self.parties = Parties(self)
         self.two_step = TwoStep(self.db)
         self.screens = screens.Screens(self.db)
         if not self.all():

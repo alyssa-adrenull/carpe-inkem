@@ -239,7 +239,7 @@ def test_failed_link_keeps_last_copy_and_hides_the_address(app, client, monkeypa
 
     monkeypatch.setattr(store_module, "download", broken)
     refresh_all(app.accounts, max_age=0)
-    page = client.get("/screen").data
+    page = client.get("/settings").data
     assert b"Couldn&#39;t update" in page or b"Couldn't update" in page
     assert b"secret123" not in page
     assert b"Late call" in client.get("/?month=2026-12").data
@@ -2335,8 +2335,8 @@ def test_groceries(app, client, household):
     client.post("/groceries?cal=", data={"items": "Gift for Sam"})
     client.post("/groceries?cal=1", data={"items": "Milk, <b>Eggs"})
     page = sam.get("/groceries").text  # it opens the one with something on it
-    assert "&lt;b&gt;Eggs" in page and "Shared with owner" in page and "Gift" not in page and "Eggs" not in kim.get("/groceries").text
-    assert "Eggs" in client.get("/groceries").text and "Gift" in client.get("/groceries?cal=").text
+    assert "&lt;b&gt;Eggs" in page and "Shared with owner" in page and "Gift for Sam" not in page and "Eggs" not in kim.get("/groceries").text
+    assert "Eggs" in client.get("/groceries").text and "Gift for Sam" in client.get("/groceries?cal=").text
     assert sam.post("/groceries/1?cal=1", data={"done": "1"}).location == "/groceries?cal=1"
     assert [(i["title"], bool(i["got"])) for i in ours.groceries(now)] == [("<b>Eggs", False), ("Milk", True)]
     # What's there isn't added twice, and what someone got can be needed again.
@@ -2358,7 +2358,7 @@ def test_groceries(app, client, household):
     found = device.post("/display/check", data={"kind": "item", "id": "1-3", "done": 1}, headers=key).json["items"]
     assert [(i["name"], i["done"]) for i in found] == [("Gift for Sam", False), ("Tea", True)] and ours.groceries(now)[0]["got"]
     client.post("/shared/1/delete", data={"name": "Household"})
-    assert "Gift" in client.get("/groceries").text and client.get("/groceries?cal=1").status_code == 404
+    assert "Gift for Sam" in client.get("/groceries").text and client.get("/groceries?cal=1").status_code == 404
 
 
 def test_todos_saved_before_turns_are_kept(tmp_path, app, client):
@@ -3319,7 +3319,7 @@ def test_quick_tour_points_at_things_that_are_there(client):
     assert len(spots) == 5
     for spot in spots:
         assert ('id="quick"' if spot == "#quick" else re.search(r"href='([^']+)'", spot)[1].join(('<a href="', '"'))) in page
-    assert 'id="linked"' in client.get("/screen").text and 'href="/screen#linked"' in page
+    assert 'href="/start"' in page and client.get("/start").status_code == 200
 
 
 def test_picked_colors_are_printed(app, client):
@@ -3436,7 +3436,7 @@ def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
     places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 15 and all(client.get(path).status_code == 200 for path in places.values())
+    assert len(places) == 19 and all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text

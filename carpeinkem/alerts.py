@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from . import backup, morning, push, trips
+from . import backup, gifts, morning, push, trips
 from .accounts import Accounts
 from .repeats import days_of
 from .templates import clock_words
@@ -80,6 +80,9 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
     def leaving(account_id, store, shared, settings, tz, after):
         return [(when, trips.message(when, some, settings, tz)) for when, some in trips.due(accounts, account_id, store, shared, tz, after, now)]
 
+    def big_days(account_id, store, settings, tz, after):
+        return [(when, gifts.message(days, settings["alert_text"])) for when, days in gifts.due(store, tz, after, now)]
+
     def extra(what, make, account_id, *args):
         """[(when, message)] for what is due on any of someone's phones. Trouble with it never holds up reminders."""
         try:
@@ -114,6 +117,7 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                     rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts()]
                 extras = extra("a morning summary", summary, account_id, settings, tz, after)
                 extras += extra("a time to leave", leaving, account_id, store, shared, settings, tz, after)
+                extras += extra("a big day alert", big_days, account_id, store, settings, tz, after)
                 jobs += [pool.submit(one, phone, rows, settings, tz, extras) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago
                 print(f"carpeinkem: couldn't check account {account_id} for alerts: {type(error).__name__}")

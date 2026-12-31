@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, family, find, google, holidays, journal, looks, mail, memories, morning, pages, palettes, push, quick, repeats, screens, sky, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, morning, pages, palettes, parties, push, quick, repeats, screens, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -65,7 +65,7 @@ CHOICES = {  # settings that are one of a few words
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -112,6 +112,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
+    replying = {}  # replies to invites, by address
     pairing = {}  # screens that asked for a code to show, by address
     wrong_codes = {}  # for two-step sign-in, by account
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
@@ -202,6 +203,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if to.startswith("g"):
             return put_in_google(values, int(to[1:]) if to[1:].isdecimal() else 0, source, event_id)
         target = store_for(to)
+        if event_id is not None and values["repeat"] != "none" and accounts.parties.has(source, event_id):
+            raise ValueError("People are invited to this event, so it can't repeat. Turn its invite off first.")
         if "for" in request.form:  # sent with the names, since none of them ticked sends nothing
             values = values | {"who": accounts.family.mark(in_shared(int(to)), request.form.getlist("who")) if to else ""}
         travelers = {}
@@ -210,6 +213,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         else:
             before = source.own_row(event_id)
             saved = target.save_event({"reminder": before["reminder"], "alert": before["alert"]} | values)
+            accounts.parties.move(source, event_id, target, saved, int(to or 0), g.user["id"])
             # Travel times move along, for whoever is on the other calendar too.
             there = {g.user["id"]} | {p["id"] for p in (accounts.shared.people(in_shared(int(to))) if to else ()) if p["joined"]}
             travelers = {k: v for k, v in source.travelers(event_id).items() if k in there}
@@ -223,6 +227,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(404)
         if values.get("reminder") or event_id is not None and source.own_row(event_id)["reminder"]:
             raise ValueError("Reminders stay on Carpe Inkem, so it can alert you.")
+        if event_id is not None and accounts.parties.has(source, event_id):
+            raise ValueError("People are invited to this event, so it stays on Carpe Inkem. Turn its invite off first to move it.")
         minutes = trips.read(request.form)
         if minutes is None and event_id is not None:
             minutes = source.travelers(event_id).get(g.user["id"])
@@ -743,8 +749,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,
-            google_stopped=bool(client) and g.store.google.stopped(),
-            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
+            invites=accounts.parties.summaries(g.store, g.shared),
+            google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
+            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
@@ -889,6 +896,93 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def delete_event(event_id):
         store_for(request.args.get("cal")).delete_event(event_id)
         return redirect(url_for("index"))
+
+    # Invites to an event. Everyone who can change the event can see and change its invite.
+
+    def invited_event(event_id: int) -> tuple:
+        """The event in the address, as (its store, its row, its time zone, the number of its shared calendar or 0)."""
+        cal = request.args.get("cal", "")
+        store = store_for(cal)
+        return store, store.own_row(event_id), ZoneInfo(in_shared(int(cal))["timezone"]) if cal else zone(), int(cal or 0)
+
+    def when_words(event: dict, there: ZoneInfo, hours: int) -> str:
+        when = quick.describe(event | {"location": ""}, datetime.now(there).date(), lambda t: templates.clock_words(t, hours))
+        return when + (f" ({there.key.split('/')[-1].replace('_', ' ')} time)" if event["start_time"] else "")
+
+    @app.route("/events/<int:event_id>/invite", methods=["GET", "POST"])
+    def party_page(event_id):
+        with telling():
+            store, event, there, cal = invited_event(event_id)
+            here = url_for("party_page", event_id=event_id, cal=cal or None)
+            party, typed = accounts.parties.of_event(store, event_id, there, bool(cal)), None
+            if not party:
+                parties.check_event(event, there)
+            if request.method == "POST":
+                typed = request.form
+                with telling():  # what was typed stays on the page
+                    accounts.parties.save(store, event_id, cal, g.user["id"], typed.get("host", ""), typed.get("note", ""),
+                                          int(g.store.settings()["clock"]))
+                    if party:
+                        flash("Saved. The invite shows it now.")
+                    return redirect(here)
+            replies = accounts.parties.replies(party) if party else []
+            return render_template(
+                "party.html", page="calendar", event=event, party=party, when=when_words(event, there, int(g.store.settings()["clock"])),
+                form=typed or party or {"host": g.user["name"], "note": ""}, cal=cal or None, month=event["first_day"][:7], replies=replies, answers=parties.ANSWERS,
+                count={a: sum(r["people"] for r in replies if r["answer"] == a) for a in parties.ANSWERS}, kept=parties.KEPT_DAYS,
+                link=party and url_for("invitation", token=party["token"], _external=True))
+        return redirect(url_for("index"))
+
+    @app.post("/events/<int:event_id>/invite/off")
+    def party_off(event_id):
+        with telling():
+            store, event, *_ = invited_event(event_id)
+            accounts.parties.end(store, event_id)
+            flash(f"The invite to {event['title']} is off, and its replies are deleted. The event is still on your calendar.")
+            return redirect(url_for("index", month=event["first_day"][:7]))
+        return redirect(url_for("index"))
+
+    @app.post("/events/<int:event_id>/invite/<int:reply_id>/remove")
+    def remove_reply(event_id, reply_id):
+        accounts.parties.remove_reply(store_for(request.args.get("cal")), event_id, reply_id)
+        return redirect(url_for("party_page", event_id=event_id, cal=request.args.get("cal")))
+
+    @app.route("/party/<token>", methods=["GET", "POST"])
+    def invitation(token):
+        """What a guest sees. They have no account, so nothing here may use g.user, and messages go straight on the page
+        because flash() would give them a cookie."""
+        party = accounts.parties.find(token)
+        if not party:
+            return render_template("invitation.html", party=None), 404
+        guest, problem, status = request.cookies.get("guest", "")[:100], "", 200
+        path = url_for("invitation", token=token)
+        if request.method == "POST" and not party["over"]:
+            try:
+                if not allow(replying, visitor(), 30, 900):
+                    status = 429
+                    raise ValueError("That's a lot of replies from one place. Wait 15 minutes and try again.")
+                response = redirect(path)
+                if "take_back" in request.form:
+                    accounts.parties.take_back(party, guest)
+                    response.delete_cookie("guest", path=path, secure=https, httponly=True, samesite="Lax")
+                    return response
+                guest = accounts.parties.reply(party, guest, parties.read_reply(request.form))
+                left = parties.ends(party["event"], party["zone"]).timestamp() - clock.time()
+                response.set_cookie("guest", guest, max_age=int(left) + parties.KEPT_DAYS * 86400, path=path, secure=https, httponly=True, samesite="Lax")
+                return response
+            except ValueError as error:
+                problem, status = str(error), status if status != 200 else 400
+        mine = accounts.parties.reply_of(party, guest) if guest else None
+        return render_template(
+            "invitation.html", party=party, event=party["event"], when=when_words(party["event"], party["zone"], party["clock"]),
+            mine=mine, form=request.form if problem else mine or {}, problem=problem, answers=parties.ANSWERS,
+            most=parties.MAX_PEOPLE, kept=parties.KEPT_DAYS), status
+
+    @app.get("/party/<token>/event.ics")
+    def invitation_file(token):
+        party = accounts.parties.find(token) or abort(404)
+        return Response(parties.calendar_file(party, url_for("invitation", token=token, _external=True)), mimetype="text/calendar",
+                        headers={"Content-Disposition": 'attachment; filename="event.ics"'})
 
     # Google calendars
 
@@ -1106,8 +1200,41 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.post("/big-days/<int:big_day_id>/delete")
     def delete_big_day(big_day_id):
+        if "sure" not in request.form and any(r["big_day"] == big_day_id for r in g.store.gifts.all()):
+            return redirect(url_for("gifts_page", remove=big_day_id))  # a year of ideas shouldn't go without asking
         g.store.delete_big_day(big_day_id)
         return redirect(url_for("big_days"))
+
+    @app.route("/gifts", methods=["GET", "POST"])
+    def gifts_page():
+        """The only page that shows gift ideas. See gifts.py for why."""
+        f = request.form
+        chosen, typed = f.get("day", request.args.get("day", type=int), type=int), f.get("idea", "")
+        days = gifts.by_day(g.store, today())
+        if request.method == "POST":
+            with telling():
+                if not any(d["id"] == chosen for d in days):
+                    raise ValueError("Pick which big day it's for.")
+                g.store.gifts.add(chosen, typed)
+                return redirect(url_for("gifts_page", day=chosen))
+        remove = request.args.get("remove", type=int)
+        return render_template("gifts.html", page="calendar", days=days, open=chosen, typed=typed, longest=gifts.LONGEST,
+                               removing=next((d for d in days if d["id"] == remove), None))
+
+    @app.post("/gifts/<int:gift_id>")
+    def change_gift(gift_id):
+        gift = next((r for r in g.store.gifts.all() if r["id"] == gift_id), None)
+        if not gift:
+            return redirect(url_for("gifts_page"))
+        what = request.form.get("do")
+        if what == "got":
+            day = next((d["next"] for d in gifts.by_day(g.store, today()) if d["id"] == gift["big_day"]), None)
+            g.store.gifts.mark(gift_id, day or today())
+        elif what == "undo":
+            g.store.gifts.mark(gift_id, None)
+        elif what == "remove":
+            g.store.gifts.remove(gift_id)
+        return redirect(url_for("gifts_page", day=gift["big_day"]))
 
     @app.get("/year")
     @app.get("/year/<int:year>")
@@ -1124,7 +1251,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         kept = date.today() - BACK
         return render_template(
             "year.html", page="year", today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)]), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
         )
@@ -1204,6 +1331,62 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         flash("Period tracking is off, and everything on its page is deleted.")
         return redirect(url_for("account_page", _anchor="periods"))
 
+    # Wellbeing check-ins. No other page may show an answer: see checkins.py.
+
+    @app.get("/checkin")
+    def checkin_page():
+        s, now = g.store.settings(), today()
+        pace, days = s["checkin"], [now - timedelta(n) for n in reversed(range(checkins.DAYS_BACK + 1))]
+        day = g.store.checkins.day_for(pace, now, week_start())
+        if pace == "day" and "day" in request.args:
+            day = next((d for d in days if d.isoformat() == request.args["day"]), now)
+        return render_template(
+            "checkin.html", page="checkin", pace=pace, picked=s["checkin_asks"], all=checkins.ASKS, paces=checkins.PACES, today=now, day=day, days=days,
+            answers=g.store.checkins.answers(pace, day), done=g.store.checkins.done(pace, days[0], now),
+            back=g.store.checkins.look_back(now, week_start()) if pace else None)
+
+    def checkin_day() -> tuple[str, date]:
+        """The check-in that was sent. The page may have been open since yesterday, so it says which one it was for."""
+        now, pace = today(), g.store.settings()["checkin"]
+        try:
+            day = date.fromisoformat(request.form.get("day", ""))
+        except ValueError:
+            abort(400)
+        if not pace or not now - timedelta(checkins.DAYS_BACK + 1) <= day <= now:
+            abort(400)
+        if request.form.get("pace") != pace:  # changed on another device since
+            abort(409)
+        return pace, g.store.checkins.day_for(pace, day, week_start())
+
+    @app.post("/checkin")
+    def save_checkin():
+        pace, day = checkin_day()
+        with telling():
+            g.store.checkins.save(pace, day, request.form)
+            flash("Checked in. Thanks for asking yourself." if pace == "week" or day == today() else f"Saved for {day:%A}.")
+        return redirect(url_for("checkin_page", day=day if pace == "day" and day != today() else None))
+
+    @app.post("/checkin/remove")
+    def remove_checkin():
+        pace, day = checkin_day()
+        g.store.checkins.remove(pace, day)
+        flash("That check-in is deleted.")
+        return redirect(url_for("checkin_page", day=day if pace == "day" and day != today() else None))
+
+    @app.post("/checkin/settings")
+    def checkin_settings():
+        with telling():
+            pace, asks = checkins.read_picks(request.form.get("pace", ""), request.form.getlist("ask"))
+            g.store.save_settings(checkin=pace, checkin_asks=asks)
+        return redirect(url_for("checkin_page"))
+
+    @app.post("/checkin/off")
+    def checkin_off():
+        g.store.checkins.clear()
+        g.store.save_settings(checkin="", checkin_asks=list(checkins.USUAL))
+        flash("Check-ins are off, and your answers are deleted.")
+        return redirect(url_for("account_page", _anchor="checkins"))
+
     # Shared calendars
 
     def managed(calendar_id: int) -> dict:
@@ -1269,6 +1452,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     find.register(app, accounts, in_shared, today, zone, show_time)
     setup_left, finish_step = start.register(app, accounts, client, WEEKDAYS)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
+    small_wins.register(app, today, YEARS[0])
 
     # How the site looks
 
@@ -1480,7 +1664,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/account")
     def account_page():
-        return render_template("account.html", page="account", periods=bool(g.store.periods.saved()), user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
+        return render_template("account.html", page="account", checkin=g.store.settings()["checkin"], periods=bool(g.store.periods.saved()), user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
                                codes_left=accounts.two_step.codes_left(g.user["id"]), **accounts.email(g.user["id"]))
 
     @app.post("/account/name")
@@ -1663,8 +1847,12 @@ def refresh_all(accounts: Accounts, max_age: float = 300) -> None:
 
 
 def keep_fresh(accounts: Accounts) -> None:
+    tidied = 0.0
     while True:
         try:
+            if clock.time() - tidied > 3600:
+                tidied = clock.time()
+                accounts.parties.tidy()
             accounts.drop_stale_emails()
             accounts.two_step.drop_unfinished()
             refresh_all(accounts)

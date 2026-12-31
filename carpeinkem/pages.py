@@ -26,6 +26,7 @@ GROUPS = {
     "Plan": [
         Page("Calendar", "The month, and everything on it.", "index", "c"),
         Page("Big days", "Birthdays, anniversaries and weddings, several at a time.", "big_days", "b"),
+        Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t"),
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),
         Page("Renewals and bills", "Subscriptions, free trials and bills, before they're due.", "bills_page", "n"),
         Page("Print a month", "One sheet of paper for the fridge.", "print_page"),
@@ -41,12 +42,14 @@ GROUPS = {
     ],
     "Just for you": [
         Page("Journal", "One line a day.", "journal_page", "j"),
+        Page("Small wins", "The good things, however small.", "small_wins_page", "i"),
+        Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
         Page("Year in review", "The days you seized.", "year_page", "y"),
     ],
     "Set up": [
         Page("Setup list", "What's done, and what you could still do.", "start_page"),
-        Page("Settings", "Linked calendars, time zone, clock and holidays.", "settings_page", "t"),
+        Page("Settings", "Linked calendars, time zone, clock and holidays.", "settings_page", "e"),
         Page("Screen", "Put your calendar on a tablet, TV or e-ink screen.", "screen_page", "s"),
         Page("Widgets", "Choose what shows beside your calendar.", "widgets_page", "w"),
         Page("Phone alerts", "Reminders, time to leave and a morning summary.", "alerts_page"),

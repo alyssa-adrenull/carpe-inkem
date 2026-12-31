@@ -15,6 +15,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Password resets by email,** if you connect a [Postmark](https://postmarkapp.com/) account. Without one, the owner can make reset links.
 - **Two-step sign-in** for anyone who wants it: a code from an authenticator app as well as the password, with backup codes for a lost phone.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
+- **Party invites:** send a link to an event, and friends can reply without an account: coming, maybe or not, and how many. You see who's coming, and the replies are deleted 30 days after the event.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
 - **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
 - **Find a time:** pick a few people and see when they're all free, without seeing what they're doing. Only people who agreed are included.
@@ -24,6 +25,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Dinner suggestions:** a night with nothing planned gets one of your saved meals as an idea. Take it, ask for another, or say no thanks. It skips what you've had in the last week, and it isn't a plan until you say so.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, in Settings.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
+- **Gift ideas:** jot them down on someone's big day all year, and get them back two weeks before, on your Calendar page and your phone. Only you can see them, and only on their own page, so a shared screen can't spoil the surprise.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, a photo, weather,
@@ -31,7 +33,9 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **One line a day:** a tiny journal, with what you wrote on the same day in earlier years. Star a line to put it in your year in review. It never shows on screens, shared calendars, alerts or printed months.
-- **Year in review:** the days you seized, your busiest month, best habit streaks, big days and favorite journal lines, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
+- **Small wins:** jot down little things that went well, as many a day as you like, and get reminded of an old one when you need it. They stay on their own page, and the year in review only counts them.
+- **Year in review:** the days you seized, your busiest month, best habit streaks, big days, small wins and favorite journal lines, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
+- **Wellbeing check-ins,** only for people who turn them on: a few questions about things like sleep, energy and stress, answered from 1 to 5 every day or once a week, and a look back at the last twelve weeks. Only that person sees the answers, on that page alone.
 - **Period tracking,** only for people who turn it on: a page with past periods and when to expect the next one. The dates are locked in the browser with a passphrase the server never gets, so not even whoever runs it can read what's saved. A recovery code sets a new passphrase. It never shows on the calendar, screens, shared calendars or alerts. It needs https.
 - **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
 - **Keyboard shortcuts:** `/` to type an event, `n` for a new one, `t` for today, arrows for the month before or after, and `g` then a letter for every page. `?` shows them all, and can turn them off.
