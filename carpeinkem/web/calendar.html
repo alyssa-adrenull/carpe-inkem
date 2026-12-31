@@ -120,6 +120,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% endblock %}
 {% block body %}
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
+{% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('screen_page') }}#google">Connect it again</a></p>{% endif %}
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
 <div class="around"><div class="cal">
 <div class="bar">
@@ -165,11 +166,11 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   {% endfor %}
 </div>
 <ul class="key">
-  <li style="--c:var(--c0)">{{ 'Only you' if g.shared else 'This calendar' }}</li>
-  {% for l in links + g.shared %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
+  <li style="--c:var(--c0)">{{ 'Only you' if g.shared or g.google else 'This calendar' }}</li>
+  {% for l in links + g.shared + g.google %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
   {% if holidays %}<li style="--c:var(--c3)">Holidays ({{ holidays }})</li>{% endif %}
 </ul>
-{% if beyond and links %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
+{% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
 {% macro choose() %}<p class="choose">From your {{ 'display' if around.live else 'e-ink screen' }}. <a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
 </div>
@@ -181,7 +182,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <h2 id="editor-title">Add event</h2>
   <form method="post" id="form">
     <label>Title <input name="title" required maxlength="200"></label>
-    {% if g.shared %}{{ forms.calendars(g.shared, zone) }}{% endif %}
+    {% if g.shared or g.google %}<div id="which">{{ forms.calendars(g.shared, zone, google=g.google) }}</div>{% endif %}
     <label class="check"><input type="checkbox" name="all_day" value="1"> All day</label>
     <div class="two">
       <label>Starts <input type="date" name="first_day" required></label>
@@ -192,20 +193,26 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
       <label class="timed">Time <input type="time" name="end_time"></label>
     </div>
     <label>Place <input name="location" maxlength="200"></label>
-    <div class="two">
+    <div class="two" id="repeats">
       <label>Repeats <select name="repeat">
         {{ forms.options(repeats) }}
       </select></label>
       <label id="until">Until (optional) <input type="date" name="until"></label>
     </div>
     <p class="note" id="series" hidden>Changes apply to every repeat of this event.</p>
+    {% if g.google %}
+    <input type="hidden" name="updated">
+    <label id="every">This event repeats <select name="every"><option value="">Change only this one</option><option value="1">Change every repeat</option></select></label>
+    <label class="check" id="tell"><input type="checkbox" name="tell" value="1"> Email the guests about it</label>
+    <p class="note" id="in-google">This event is in Google Calendar, and changes there too.</p>
+    {% endif %}
     <div class="actions">
       <button type="button" class="plain" id="delete" hidden>Delete</button>
       <button type="button" id="cancel" style="margin-left:auto">Cancel</button>
       <button class="main" style="margin-left:0">Save</button>
     </div>
   </form>
-  <form method="post" id="delete-form" hidden></form>
+  <form method="post" id="delete-form" hidden><input name="every"><input name="tell"></form>
 </dialog>
 <dialog id="day" aria-labelledby="day-title">
   <h2 id="day-title"></h2>
@@ -231,8 +238,9 @@ function open(e, day, typed) {  // typed is what the quick add box understood
   form.reset();
   const base = '{{ url_for('save_event') }}';
   const on = e && e.cal ? `?cal=${e.cal}` : '';
-  form.action = e ? `${base}/${e.id}${on}` : base;
-  $('delete-form').action = e ? `${base}/${e.id}/delete${on}` : '';
+  const at = !e ? base : e.google ? `/google/events/${e.google}/${encodeURIComponent(e.id)}` : `${base}/${e.id}`;
+  form.action = at + on;
+  $('delete-form').action = e ? `${at}/delete${on}` : '';
   $('editor-title').textContent = e ? 'Edit event' : 'Add event';
   $('delete').hidden = !e;
   $('series').hidden = !e || e.repeat === 'none';
@@ -240,6 +248,13 @@ function open(e, day, typed) {  // typed is what the quick add box understood
   for (const k of ['title', 'location', 'first_day', 'last_day', 'start_time', 'end_time', 'repeat', 'until']) f[k].value = v[k] || '';
   if (f.calendar) f.calendar.value = e && e.cal || '';
   f.all_day.checked = !!(e || typed) && !v.start_time;
+  // Google's events stay where they are, and keep the way they repeat.
+  const google = !!(e && e.google);
+  for (const id of ['which', 'repeats']) if ($(id)) $(id).hidden = google;
+  if ($('in-google')) {
+    $('in-google').hidden = !google; $('every').hidden = !(google && e.series); $('tell').hidden = !(google && e.guests);
+    f.updated.value = google ? e.updated : ''; f.tell.checked = google && e.guests;
+  }
   sync(); box.showModal(); if (!e && !v.title) f.title.focus();
 }
 let span = 0;
@@ -249,12 +264,17 @@ f.first_day.onchange = () => { if (f.first_day.value) f.last_day.value = iso(day
 f.all_day.onchange = () => { if (!f.start_time.value) { f.start_time.value = '09:00'; f.end_time.value = '10:00'; } sync(); };
 f.repeat.onchange = sync;
 if (f.calendar) f.calendar.onchange = sync;
+if (f.every) f.every.onchange = () => box.onclose();  // so a second press can't delete more than the first one said
 $('add').onclick = () => open(null, '{{ today if today.month == shown.month and today.year == shown.year else shown }}');
 $('cancel').onclick = () => box.close();
 $('delete').onclick = e => {
   // Asks for a second press instead of a pop-up.
-  if (e.target.dataset.sure) return $('delete-form').submit();
-  e.target.dataset.sure = 1; e.target.textContent = 'Press again to delete';
+  const gone = $('delete-form'), every = f.every && f.every.value;
+  if (e.target.dataset.sure) {
+    if (f.every) { gone.elements.every.value = every; gone.elements.tell.value = f.tell.checked ? 1 : ''; }
+    return gone.submit();
+  }
+  e.target.dataset.sure = 1; e.target.textContent = every ? 'Press again to delete every repeat' : 'Press again to delete';
 };
 box.onclose = () => { delete $('delete').dataset.sure; $('delete').textContent = 'Delete'; };
 

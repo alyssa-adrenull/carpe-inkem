@@ -54,7 +54,7 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 })();
 </script>
 <div class="what">
-  <section><h2>Bring your own dates</h2><p>Link your Google, Apple or Outlook calendar, or add events here. Type “dentist Tuesday 3pm” and it lands on the right day.</p></section>
+  <section><h2>Bring your own dates</h2><p>{% if can_google %}Connect Google Calendar and change your events from here, link an Apple or Outlook calendar, or start fresh.{% else %}Link your Google, Apple or Outlook calendar, or add events here.{% endif %} Type “dentist Tuesday 3pm” and it lands on the right day.</p></section>
   <section><h2>Good to-do business with you</h2><p>To-dos, tonight's dinner, habit streaks, sticky notes, the weather and a photo of the day can sit beside your calendar.</p></section>
   <section><h2>Better together</h2><p>Share a calendar with your household. Everyone can add to it, and your own events stay yours.</p></section>
   <section><h2>A gentle reminder</h2><p>Birthdays come back every year with the right age, and your phone can speak up when something is due.</p></section>
