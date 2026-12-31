@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
 {% from "_widgets.html" import answers, check %}
+{% import "_moods.html" as moods %}
 {% block title %}Widgets{% endblock %}
 {% block style %}
 {{ forms.which_style() }}
 main { padding-bottom: 60px; }
+{{ moods.style(mood_colors()) }}
 .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; } .top h1 { margin-right: auto; }
 .jump { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 8px 0 0; font-size: 15px; } .jump a { color: var(--quiet); padding: 9px 0; }
 section { max-width: 720px; scroll-margin-top: 12px; } section > h2 { margin-top: 36px; }
@@ -44,7 +46,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 {% macro remove(table, id, name, cal=None) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id, cal=cal) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
 {% block body %}
 <div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
-<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#past">On this day</a><a href="#photo">Photos</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a><a href="#mood">Mood</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#past">On this day</a><a href="#photo">Photos</a></nav>
 
 <section id="todos">
 <h2>To-dos and chores</h2>
@@ -125,6 +127,13 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
   <label class="grow">A habit to keep up <input name="name" required maxlength="60" autocomplete="off" placeholder="Read for ten minutes"></label>
   <button class="main">Add</button>
 </form>
+</section>
+
+<section id="mood">
+<h2>Mood</h2>
+<p class="note">How is today? Only you can see this, so it never shows on your {{ 'display' if live else 'e-ink screen' }}.</p>
+{{ moods.picker(today, mood_names, mood_called, mood, 'widgets') }}
+<p style="margin:14px 0 0"><a class="button" href="{{ url_for('moods_page') }}">Other days and words</a></p>
 </section>
 
 {% if stars %}

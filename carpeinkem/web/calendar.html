@@ -185,6 +185,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <ul class="key">
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
+  <li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>
   <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}

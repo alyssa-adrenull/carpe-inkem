@@ -3436,13 +3436,89 @@ def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
     places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 18 and all(client.get(path).status_code == 200 for path in places.values())
+    assert len(places) == 19 and all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text
     theirs = kim.get("/").text  # not the owner, and without a shared calendar
     assert "<dd>People</dd>" not in theirs and "<dd>Family</dd>" not in theirs
     assert 'id="keys' not in client.application.test_client().get("/privacy").text
+
+
+# Moods
+
+
+def test_moods(app, client, household):
+    now, kim = today(), household[3]
+    before = now - timedelta(1)
+
+    def pick(color, day=now, **more):
+        return client.post("/moods", data={"day": str(day), "color": color} | more)
+
+    assert 'href="/moods"' in client.get("/").text and "Pick today" in client.get(f"/year/{now.year}").text
+    assert pick("yellow").location == "/moods" and pick("blue", before).location == f"/moods?day={before}"
+    assert pick("green", back="widgets").location == "/widgets#mood"  # a day has one color, so this replaces the first
+    assert app.store.moods.between(before, now) == {before: "blue", now: "green"}
+    assert re.search(r'value="green"[^>]*aria-pressed="true"', client.get("/widgets").text)
+    assert re.search(r'value="blue"[^>]*aria-pressed="true"', client.get(f"/moods?day={before}").text)
+
+    # Neither a color nor a day that can't be is saved.
+    for color, day in ("plaid", now), ("red", now + timedelta(1)), ("red", "1969-12-31"), ("red", "soon"):
+        assert pick(color, day).status_code == 400
+    assert client.get("/moods?day=soon").status_code == client.get(f"/moods?day={now + timedelta(1)}").status_code == 400
+    assert client.get("/moods?day=1970-01-05").status_code == 200
+
+    # Someone's own words, and a color they don't use anymore keeps its days.
+    assert "at least one" in client.post("/moods/look", data={}, follow_redirects=True).text
+    client.post("/moods/look", data={"green": "<b>Zen</b>", "blue": "", "red": "Grr"})
+    page = client.get(f"/year/{now.year}").text
+    assert "&lt;b&gt;Zen&lt;/b&gt; <span>1 day</span>" in page and "<b>Zen" not in page
+    page = client.get("/moods").text
+    assert 'value="red"' in page and 'value="blue"' not in page
+
+    # Nobody else sees any of it, also with a shared calendar's number in the address.
+    assert 'class="has"' not in kim.get("/moods").text and 'aria-pressed="true"' not in household[0].get("/moods?cal=1").text
+    assert app.test_client().get("/moods").location == "/login"
+
+    pick("")
+    assert app.store.moods.between(before, now) == {before: "blue"}
+    client.post("/moods/clear")
+    assert not app.store.moods.any()
+
+
+def test_mood_palettes(app, client):
+    from carpeinkem.moods import NAMES, PALETTES
+
+    assert all(len(set(colors.values())) == len(NAMES) == len(HUES) for _, colors in PALETTES.values()) and set(NAMES) == set(HUES)
+
+    def save(palette, **more):
+        return client.post("/moods/look", data=NAMES | {"palette": palette} | more, follow_redirects=True).text
+
+    client.post("/moods", data={"day": str(today()), "color": "yellow"})
+    pastel = PALETTES["pastel"][1]["yellow"]
+    save("pastel")
+    for path in "/moods", "/widgets", "/year":
+        assert f"--m-yellow: {pastel}; --on-yellow: #000000" in client.get(f"/year/{today().year}" if path == "/year" else path).text
+
+    mixed = {f"color-{c}": "#102030" for c in NAMES}
+    assert "--m-yellow: #102030; --on-yellow: #ffffff" in save("own", **mixed)
+    for bad in "red", "#12345", "#102030;}", "":  # these go in the page's style
+        assert "a color, so nothing" in save("own", **mixed | {"color-red": bad})
+    assert app.store.settings()["mood_colors"]["red"] == "#102030"
+    save("bright")  # trying another one keeps what they mixed
+    assert app.store.settings()["mood_colors"]["red"] == "#102030" and "--m-yellow: #ffd400" in client.get("/moods").text
+    assert client.post("/moods/look", data=NAMES | {"palette": "plaid"}).status_code == 400
+
+
+def test_a_year_in_color():
+    from carpeinkem.moods import NAMES, in_color
+
+    days = {date(2026, 1, 2): "blue", date(2026, 1, 3): "yellow", date(2026, 3, 1): "yellow", date(2026, 3, 2): "teal"}
+    r = in_color(2026, date(2026, 3, 5), days, NAMES)
+    assert r["total"] == 4 and r["counts"] == [("yellow", "Happy", 2), ("teal", "Color 5", 1), ("blue", "Sad", 1)]
+    january, march = r["months"][0], r["months"][2]
+    assert january["says"] == "Happy 1, Sad 1" and r["months"][1]["says"] == "nothing picked" and len(r["months"][1]["days"]) == 28
+    assert january["days"][1] == {"color": "blue", "ahead": False, "says": "January 2: Sad"} and march["days"][5]["ahead"]
 
 
 def bill(c, path="/bills", **kw):

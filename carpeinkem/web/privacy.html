@@ -27,6 +27,7 @@
   <li><b>Renewals and bills:</b> the name, price, dates and heads-up you pick for each, and the last one you marked as paid. The site doesn't connect to your bank or pay anything, and doesn't need card or account numbers.</li>
   <li><b>Travel times:</b> how many minutes away an event is, if you add that. Only you see yours, also on a shared calendar. They're only used to work out when to alert you, and nothing looks up where you are or the way there.</li>
   <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients and when you last had them, which suggested dinners you turned down, habits with the days you ticked, photos, which widgets you've folded away, and the words you hide from “On this day”. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
+  <li><b>Moods,</b> only if you pick any: the color you gave each day, and the palette and words you chose. They show only to you, on the Moods and Widgets pages and in your year in review, and never on screens, shared calendars, alerts or printed months. They aren't locked the way period tracking is, so the person who runs this server could read them.</li>
   <li><b>Your journal,</b> if you write in it: each line, its day, and whether you starred it.</li>
   <li><b>Your small wins,</b> if you write any down: what each says and its day.</li>
   <li><b>Wellbeing check-ins,</b> only if you turn them on: how often you want one, which questions you picked, and your answers, from 1 to 5, with their dates. See <a href="#checkins">Wellbeing check-ins</a>.</li>
@@ -124,13 +125,14 @@
   <li>An event, reminder, big day, renewal or bill, journal line, small win, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
   <li>Removing a big day also deletes the gift ideas you saved for it. The site asks first.</li>
   <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.</li>
+  <li>You can take the color off one day, or delete all of your moods at once, on the Moods page.</li>
   <li>Turning off an invite deletes it with all its replies right away, and so does deleting its event. Otherwise that happens by itself within a few hours, once 30 days have passed since the event.</li>
   <li>Turning off wellbeing check-ins deletes every answer, and turning off period tracking deletes everything on its page.</li>
   <li>Your email address goes when you remove it on the Account page. One you never confirm is deleted after about an hour.</li>
   <li>Turning off two-step sign-in deletes its key and backup codes. A setup you don't finish is deleted after about an hour.</li>
   <li>Removing a screen deletes what's saved about it.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, invites with their replies, {% if can_google %}Google connection, {% endif %}journal, small wins, widgets, photos, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in. Events, invites, renewals, bills, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, invites with their replies, {% if can_google %}Google connection, {% endif %}journal, small wins, widgets, photos, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in. Events, invites, renewals, bills, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
