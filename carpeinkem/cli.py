@@ -41,7 +41,7 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     palette = screen.get("palette", "gray16")
     theme = pick_theme(palette, screen.get("theme", "classic"), screen.get("own_colors"), screen.get("shade", ""))
     if screen.get("calendars"):
-        theme = replace(theme, accents=for_calendars(palette, theme, screen["calendars"]))
+        theme = replace(theme, calendars=for_calendars(palette, theme, screen["calendars"]))
     canvas = Canvas(
         int(screen.get("width", 1872)), int(screen.get("height", 1404)),
         palette, screen.get("scale"), theme,

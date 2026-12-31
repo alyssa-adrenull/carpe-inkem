@@ -66,6 +66,7 @@ class Theme:
     highlight: RGB  # today
     accents: tuple[RGB, ...]  # one per calendar, repeating. The last one is for holidays.
     light: RGB | None = None  # a pale fill, or None for sparse dots
+    calendars: tuple[RGB, ...] = ()  # the color of each of someone's calendars, or empty to go by the accents
     hues: tuple[RGB, ...] = ()  # what each of HUES looks like in it, or empty for whatever Classic makes of them
 
     @property

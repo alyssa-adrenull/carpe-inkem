@@ -2700,6 +2700,6 @@ def test_print_page_with_colors_of_your_own(app, client):
 def test_picked_colors_are_printed(app, client):
     client.post("/events", data=event(title="Rehearsal"))
     client.post("/look/calendars", data={"own": "own", "own-own": "#7b2ff7", "holidays": "teal"})
-    sheet = client.get("/print").text.split(".sheet {")[1]
+    sheet = client.get("/print").text.split(".sheet {", 1)[1]
     assert "--cal0: #7b2ff7;" in sheet.split("}")[0] and f"--cal1: {to_hex(FULL['light']['classic'].hues[HUES.index('teal')])};" in sheet.split("}")[0]
     assert re.search(r'class="event" style="--c:var\(--cal0\)"><b>[^<]*</b> Rehearsal', sheet) and '--c:var(--cal1)">Holidays<' in sheet
