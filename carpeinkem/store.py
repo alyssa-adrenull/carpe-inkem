@@ -11,7 +11,7 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import google, holidays, looks, periods, vault, weather, widgets
+from . import google, holidays, looks, moods, periods, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -42,6 +42,7 @@ DEFAULTS = {
     "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
     "folded": [],  # the widgets folded down to their heading on the Calendar page
     "birthday": "",  # month and day, "MM-DD", for the zodiac
+    "mood_names": {},  # the words someone changed, by color, as in moods.NAMES
     "past_hidden": [],  # words that keep an event out of "On this day"
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
@@ -78,6 +79,7 @@ class Store:
         self.lists = Lists(self.db)  # what the widgets show
         self.google = google.Google(self.db)
         self.periods = periods.Periods(self.db)  # only for its own page
+        self.moods = moods.Moods(self.db)  # only for its owner's own pages
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -97,7 +99,7 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            """ + TABLES + google.TABLES + periods.TABLES)
+            """ + TABLES + google.TABLES + periods.TABLES + moods.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

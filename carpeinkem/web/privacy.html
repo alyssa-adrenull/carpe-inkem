@@ -19,6 +19,7 @@
   <li><b>Two-step sign-in,</b> only if you turn it on: the key your authenticator app uses to make codes, and your backup codes in a scrambled form that can't be read back. No company is involved, and the site learns nothing about your phone.</li>
   <li><b>What you add:</b> events, reminders and big days, with their names, dates, times and places. Reminders and birthdays can say a lot about you and others, such as which medication someone takes. You decide what to write, and “Morning pills” works as well as the real name.</li>
   <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients and when you last had them, which suggested dinners you turned down, habits with the days you ticked, photos, which widgets you've folded away, and the words you hide from “On this day”. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
+  <li><b>Moods,</b> only if you pick any: the color you gave each day, and your own words for the colors. They show only to you, on the Moods and Widgets pages and in your year in review, and never on screens, shared calendars, alerts or printed months. They aren't locked the way period tracking is, so the person who runs this server could read them.</li>
   <li><b>Period tracking,</b> only if you turn it on: the first and last day of each period you add, locked so that only you can read them. See <a href="#periods">Period tracking</a>.</li>
   <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places, and whether they're marked private.</li>
   {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, whether it's marked private, and whether it has guests, but not who they are or the description.</li>
@@ -99,12 +100,13 @@
 <ul>
   <li>An event, reminder, big day, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
   <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.</li>
+  <li>You can take the color off one day, or delete all of your moods at once, on the Moods page.</li>
   <li>Turning off period tracking deletes everything on its page.</li>
   <li>Your email address goes when you remove it on the Account page. One you never confirm is deleted after about an hour.</li>
   <li>Turning off two-step sign-in deletes its key and backup codes. A setup you don't finish is deleted after about an hour.</li>
   <li>Removing a screen deletes what's saved about it.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}widgets, photos, period tracking, settings, screens, devices, email address and two-step sign-in. Events, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}widgets, photos, moods, period tracking, settings, screens, devices, email address and two-step sign-in. Events, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
