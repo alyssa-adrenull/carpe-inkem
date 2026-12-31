@@ -58,7 +58,7 @@ document.querySelector('.cals').oninput = e => {
 </form>
 
 <h2 id="festive">Holidays and celebrations</h2>
-<p class="note">These are for this site and for what's on your wall. The holidays are the ones for the country you picked on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
+<p class="note">These are for this site and for what's on your wall. The holidays are the ones for the country you picked in <a href="{{ url_for('settings_page') }}#dates">Settings</a>.</p>
 <form method="post" action="{{ url_for('save_settings') }}" class="stack" style="max-width:520px">
   <input type="hidden" name="back" value="look">
   <label>Dress up for holidays and birthdays <select name="dress_up"><option value="1">Yes, hang up a garland</option><option value="0" {% if not s.dress_up %}selected{% endif %}>No, keep it plain</option></select></label>

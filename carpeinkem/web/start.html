@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Set up your calendar{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.steps { list-style: none; margin: 20px 0 0; padding: 0; max-width: 720px; }
+.steps > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 12px; border-top: 1px solid var(--line); padding: 16px 0; }
+.mark { width: 30px; height: 30px; border: 2px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; line-height: 1; } .done .mark { background: var(--ink); color: var(--paper); }
+.steps h2 { font-size: 18px; margin: 2px 0 4px; } .steps .note { margin: 0; } .done h2 { font-weight: 600; }
+.go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; } .go:empty { display: none; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; align-items: end; margin-top: 12px; }
+{% endblock %}
+{% block body %}
+<h1>Set up your calendar</h1>
+<p class="note">Do these in any order, and skip what you don't need. Your calendar already works without them. You can come back here from <a href="{{ url_for('more_page') }}">More</a>.</p>
+{% for title, some in steps %}
+{% if title %}<h2>{{ title }}</h2>{% endif %}
+<ol class="steps">
+  {% for s in some %}
+  <li id="{{ s.key }}" {% if s.done or s.skipped %}class="done"{% endif %}>
+    <span class="mark" aria-hidden="true">{{ '✓' if s.done else '–' if s.skipped else loop.index }}</span>
+    <div>
+      <h2>{{ s.name }}{% if s.done %} <span class="note">(done)</span>{% elif s.skipped %} <span class="note">(skipped)</span>{% endif %}</h2>
+      <p class="note">{{ s.about }}</p>
+      {% if s.key == 'dates' %}
+      <form method="post" action="{{ url_for('save_settings') }}" class="fields" id="dates-form">
+        <input type="hidden" name="back" value="start">
+        {{ forms.dates(settings, countries, weekdays, zones) }}
+        <button class="main" style="justify-self:start">{{ 'Save' if s.done else 'Looks right' }}</button>
+      </form>
+      {% if not settings.timezone %}<script>document.querySelector('#dates-form [name=timezone]').value = Intl.DateTimeFormat().resolvedOptions().timeZone;</script>{% endif %}
+      {% else %}
+      <div class="go">
+        {% for name, url, kind in s.links %}
+        {% if kind %}<form method="post" action="{{ url_for('save_settings') }}"><input type="hidden" name="back" value="screens"><button name="display" value="{{ kind }}">{{ name }}</button></form>
+        {% else %}<a class="button" href="{{ url }}">{{ name }}</a>{% endif %}
+        {% endfor %}
+        {% if not s.done and not s.skipped %}<form method="post" action="{{ url_for('skip_step') }}"><button class="plain" name="step" value="{{ s.key }}" aria-label="Skip: {{ s.name }}">Skip</button></form>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endfor %}
+<p><a class="button" href="{{ url_for('index') }}">Go to my calendar</a></p>
+{% endblock %}

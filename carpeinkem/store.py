@@ -41,7 +41,10 @@ DEFAULTS = {
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
     "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
+    "setup": False,  # whether the Calendar page still points at the setup list, also only for new accounts
+    "steps": [],  # the ones in the setup list that were skipped or checked
     "folded": [],  # the widgets folded down to their heading on the Calendar page
+    "widgets_open": [],  # the parts of the Widgets page left open, by the name in their address
     "checkin": "", "checkin_asks": list(checkins.USUAL),  # wellbeing check-ins: a pace from checkins.PACES, or empty when they're off, and what they ask
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "mood_palette": "theme", "mood_colors": {},  # or one of moods.PALETTES, or "own" for the colors they mixed
