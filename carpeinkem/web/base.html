@@ -7,6 +7,9 @@
 <title>{% block title %}Calendar{% endblock %} · Carpe Inkem</title>
 {% block head %}{% endblock %}
 <link rel="manifest" href="/manifest.webmanifest">
+{% if look_dark %}<meta name="theme-color" content="{{ look_dark.paper }}" media="(prefers-color-scheme: dark)">
+{% endif %}
+<meta name="theme-color" content="{{ look.paper }}">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <style>
@@ -42,8 +45,13 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: fl
 footer a { color: var(--quiet); padding: 10px 0; }
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
 @media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 14px; font-size: 15px; } header form { display: none; } }
+@media (display-mode: standalone) { .get-app { display: none; } }
 {% block style %}{% endblock %}
 </style>
+<script>
+const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it has the page for when there's no connection
+</script>
 </head>
 <body>
 {% if page %}
@@ -64,6 +72,6 @@ footer a { color: var(--quiet); padding: 10px 0; }
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
-<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a>{% endif %}<a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
+<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
 </body>
 </html>

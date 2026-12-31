@@ -403,6 +403,15 @@ if (from.has('edit') || from.has('add')) {
   history.replaceState(null, '', `?month=${from.get('month')}`);  // so a reload doesn't open it again
 }
 
+// The app has no reload button, and a phone can bring back the page from yesterday. So load it again after a while away,
+// unless something is half typed or open.
+let left = 0, typing = false;
+addEventListener('input', () => { typing = true; });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) left = Date.now();
+  else if (inApp && left && Date.now() - left > 10 * 60 * 1000 && !typing && !document.querySelector('dialog[open]')) location.reload();
+});
+
 // Make everything fit the window. A crowded day gets one line for each event, and then "+2 more".
 const fills = matchMedia('(min-width: 721px) and (min-height: 560px)');
 const tooTall = x => x.scrollHeight > x.clientHeight + 1;
