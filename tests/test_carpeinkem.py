@@ -2481,3 +2481,103 @@ def test_year_in_review_page(app, client):
     assert client.get("/year").status_code == 200
     assert client.get(f"/year/{now.year + 1}").status_code == client.get("/year/1").status_code == 404
     assert app.test_client().get(page).location == "/login"
+
+
+def test_family_view_keeps_private_events_private(app, client, household):
+    sam, sam_store, _, kim, *_ = household
+    day = today()
+    sam.post("/events", data=event(title="Therapy", location="Elm Street"))
+    sam.post("/reminders", data={"reminder": "medication", "title": "Pills", "first_day": day.isoformat(), "times": ["09:30"]})
+    sam.post("/big-days", data={"kind": "yearly", "name": "Secret day", "month": day.month, "day": day.day, "year": ""})
+    client.post("/events", data=event(title="Owner's own"))
+    client.post("/settings", data={"template": "family", "holidays": ""})
+    screen = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+
+    def seen():
+        """The page for both of them, and the owner's screen."""
+        return client.get("/family").text, sam.get("/family").text, app.test_client().get(screen).data
+
+    private = seen()
+    for page in private[:2]:  # not even their own, so nobody thinks the others see it
+        assert not any(w in page for w in ("Therapy", "Elm Street", "Pills", "Secret day", "Owner&#39;s own", "Busy"))
+        assert ">Sam</h2>" in page and ">Owner</h2>" in page
+
+    sam.post("/family/1/mine", data={"shows": "busy"})
+    busy = seen()
+    assert "<b>Busy</b>" in busy[0] and "9 am to 10 am" in busy[0] and busy[2] != private[2]
+    assert not any(w in busy[0] for w in ("Therapy", "Elm Street", "Pills", "Secret day"))
+    sam.post("/family/1/mine", data={"shows": "all"})
+    full = seen()[0]
+    assert "Therapy" in full and "Elm Street" in full and "Pills" not in full and "Secret day" not in full
+    # It's only for this calendar, and leaving or turning it off ends it.
+    sam.post("/shared", data={"name": "Work"})
+    client_in_work = sam.post("/shared/2/invite", data={"name": "owner"}) and client.post("/shared/2/accept")
+    assert client_in_work and "Therapy" not in client.get("/family?cal=2").text
+    sam.post("/family/1/mine", data={"shows": ""})
+    assert seen()[2] == private[2]
+    sam.post("/family/1/mine", data={"shows": "all"})
+    sam.post("/shared/1/leave")
+    client.post("/shared/1/invite", data={"name": "sam"})
+    sam.post("/shared/1/accept")
+    assert "Therapy" not in client.get("/family?cal=1").text
+    assert sam.post("/family/1/mine", data={"shows": "x"}).status_code == 400
+
+    for path in ("names", "names/1/remove", "mine", "screen"):
+        assert kim.post("/family/1/" + path, data={"names": "X", "shows": "all"}).status_code == 404
+    page = kim.get("/family?cal=1").text
+    assert "make one first" in page and "Household" not in page and "Sam" not in page
+    kim.post("/shared", data={"name": "Kim's"})
+    assert kim.get("/family?cal=1").status_code == 404
+
+
+def test_family_columns(app, client, household):
+    sam = household[0]
+    calendar, family = {"id": 1, "timezone": NY.key}, app.accounts.family
+
+    def columns():
+        found = family.columns(calendar, today(), today() + timedelta(1), NY, today(), [])
+        return {c["name"]: ([e.title for e, _ in c["items"]], c["chores"]) for c in found}
+
+    client.post("/family/1/names", data={"names": "Leo, Mia"})
+    assert "leo already has a column" in client.post("/family/1/names", data={"names": "leo"}, follow_redirects=True).text
+    leo, mia = (p["key"] for p in family.people(calendar) if not p["account"])
+    client.post("/events", data=event(title="Soccer", calendar="1") | {"for": "1", "who": [leo, "a2", "n99"]})
+    client.post("/events", data=event(title="Pizza", calendar="1") | {"for": "1"})
+    app.accounts.shared.store(calendar).lists.add_todo("Dishes", 1, ["mia", "leo"])
+    found = columns()
+    assert found["Everyone"][0] == ["Pizza"] and found["Leo"][0] == found["Sam"][0] == ["Soccer"] and found["Owner"][0] == []
+    assert "Dishes" in found["Mia"][1] and not found["Leo"][1]
+    # A change that doesn't send who it's for keeps it, unticking everyone clears it, and so does taking it off the calendar.
+    sam.post("/events/1?cal=1", data=event(title="Football", calendar="1"))
+    assert columns()["Leo"][0] == ["Football"]
+    answer = sam.post("/events/1?cal=1", data=event(title="Football", calendar="1", back="family") | {"for": "1", "who": [mia]})
+    assert answer.location == f"/family?cal=1&day={today()}" and columns()["Mia"][0] == ["Football"]
+    # Someone who's gone leaves their events to everyone.
+    client.post(f"/family/1/names/{mia[1:]}/remove")
+    assert "Mia" not in columns() and sorted(columns()["Everyone"][0]) == ["Football", "Pizza"]
+    sam.post("/family/1/mine", data={"shows": "out"})
+    assert "Sam" not in columns()
+    client.post("/family/1/screen")
+    assert app.store.settings()["template"] == "family"
+
+
+def test_family_times_across_time_zones(app, client, household):
+    sam, sam_store, *_ = household
+    sam_store.save_settings(timezone="America/Los_Angeles")
+    sam.post("/events", data=event(title="Gym"))
+    sam.post("/events", data=event(title="Swim", start_time="09:30", end_time="11:00"))
+    sam.post("/family/1/mine", data={"shows": "busy"})
+    page = client.get("/family").text
+    assert "12 pm to 2 pm" in page and page.count("<b>Busy</b>") == 1
+
+
+@pytest.mark.parametrize("size", [(1872, 1404), (1404, 1872), (800, 480), (360, 240)])
+@pytest.mark.parametrize("people", [1, 5, 40])
+def test_family_template_fits(size, people, tmp_path):
+    from carpeinkem.family import Column
+    day = date(2026, 12, 31)
+    noon = datetime(2026, 12, 31, 12)
+    events = tuple(Event("A long title " * 5, noon + timedelta(hours=h), noon + timedelta(hours=h + 1), location="Somewhere far") for h in range(0, 90, 4))
+    columns = (Column("Everyone", (), everyone=True), *(Column(f"Person {i}", events[i % 9:], ("Dishes",) * (i % 4), i) for i in range(people)))
+    config = {"template": "family", "screen": {"width": size[0], "height": size[1]}, "extras": {"family": columns}}
+    assert make_image(config, tmp_path, day, []).size == size

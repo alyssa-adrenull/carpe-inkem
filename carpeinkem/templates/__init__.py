@@ -39,6 +39,7 @@ class View:
     weather: dict[date, Weather] = field(default_factory=dict)  # empty when it's off, as are the next two
     countdowns: list[tuple[str, int]] = field(default_factory=list)  # big days and how many days away, soonest first
     pun: str = ""
+    family: tuple = ()  # a Column from family.py for everyone and then each person, only for the family template
 
     def on(self, day: date) -> list[Event]:
         return sort_events(e for e in self.events if e.on(day))

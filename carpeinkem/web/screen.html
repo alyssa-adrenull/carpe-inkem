@@ -44,6 +44,8 @@ main { padding-bottom: 60px; }
   {% endfor %}
 </form>
 
+{% if shown == 'family' %}<p class="note">{% if g.shared %}<a href="{{ url_for('family_page') }}">Choose who's in the family view</a>, and what shows in your own column.{% else %}The family view needs a shared calendar. <a href="{{ url_for('shared_page') }}">Make one</a>, and add everyone's names there.{% endif %}</p>{% endif %}
+
 <h2>Colors</h2>
 <p class="note">For the {{ 'display' if live else 'screen' }}. To change how this site looks, go to <a href="{{ url_for('look_page') }}">Look</a>.
 {% if not picker.can_mix %}The screen you picked doesn't show color. Pick a color screen in the settings below, or a tablet, monitor or TV above, and more colors show up here. {% endif %}
