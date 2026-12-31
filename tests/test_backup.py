@@ -2,6 +2,7 @@ import io
 import json
 import time
 import urllib.error
+from types import SimpleNamespace
 
 import pytest
 
@@ -137,6 +138,46 @@ def test_the_backblaze_key_is_checked_first(monkeypatch):
     monkeypatch.setattr(backup, "b2", refuse)
     with pytest.raises(backup.Stop, match="didn't accept"):
         backup.look_up_bucket("id", "key")
+
+
+def test_a_practice_run_needs_only_a_key_that_reads(monkeypatch):
+    asked = {"buckets": [{"id": "1", "name": "mine"}], "capabilities": ["listFiles", "readFiles"], "namePrefix": None}
+    monkeypatch.setattr(backup, "b2", lambda url, headers, body=None: {"files": [], "buckets": [{"bucketType": "allPrivate"}]} | {
+        "accountId": "a", "authorizationToken": "t", "apiInfo": {"storageApi": {"apiUrl": "", "s3ApiUrl": "", "allowed": asked}}})
+    assert backup.look_up_bucket("id", "key", backup.READS)["name"] == "mine"
+    asked["capabilities"] = ["writeFiles"]
+    with pytest.raises(backup.Stop, match="Read Only"):
+        backup.look_up_bucket("id", "key", backup.READS)
+
+
+def test_restored_files_go_to_this_servers_user(tmp_path, monkeypatch):
+    """On a new server, the site's user can have another number than on the one that made the backup."""
+    (tmp_path / "data" / "users").mkdir(parents=True)
+    (tmp_path / "data" / "accounts.db").touch()
+    given = []
+    monkeypatch.setattr(backup.pwd, "getpwnam", lambda name: SimpleNamespace(pw_uid=12, pw_gid=34) if name == backup.SITE_USER else None)
+    monkeypatch.setattr(backup.os, "chown", lambda path, user, group, follow_symlinks: given.append((path, user, group, follow_symlinks)))
+    backup.give_to_site(tmp_path / "data")
+    assert {g[0] for g in given} == {str(tmp_path / "data" / p) for p in ("", "users", "accounts.db")}
+    assert {g[1:] for g in given} == {(12, 34, False)}
+
+
+def test_a_practice_copy_says_so_and_sends_nothing(tmp_path, monkeypatch):
+    from carpeinkem import server
+
+    started = []
+    monkeypatch.setenv("CARPEINKEM_DATA", str(tmp_path / "data"))
+    monkeypatch.setenv("CARPEINKEM_PASSWORD", "first password")
+    monkeypatch.setenv("CARPEINKEM_POSTMARK_TOKEN", "token")
+    monkeypatch.setenv("CARPEINKEM_MAIL_FROM", "site@calendar.test")
+    monkeypatch.setenv("CARPEINKEM_URL", "https://calendar.test")
+    monkeypatch.setattr(server.threading, "Thread", lambda **job: started.append(job["target"]) or type("T", (), {"start": lambda self: None})())
+    pages = []
+    monkeypatch.setattr("waitress.serve", lambda app, **_: pages.append(app.test_client().get("/login").text))
+    assert server.main() == 0 and started and "practice copy" not in pages[0] and "Forgot" in pages[0]
+    started.clear()
+    monkeypatch.setenv("CARPEINKEM_PRACTICE", "1")
+    assert server.main() == 0 and not started and "practice copy" in pages[1] and "Forgot" not in pages[1]
 
 
 def test_a_failed_backup_says_where_it_failed(monkeypatch):
