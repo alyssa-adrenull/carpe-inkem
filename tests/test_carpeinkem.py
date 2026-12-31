@@ -3,7 +3,7 @@ import json
 import re
 import socket
 import sqlite3
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -13,11 +13,11 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, widgets, zodiac
+from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
-from carpeinkem.server import create_app
+from carpeinkem.server import create_app, night_left
 from carpeinkem.server import refresh_all
 from carpeinkem.store import occurrences
 
@@ -157,7 +157,7 @@ def event(**kw):
 
 def test_site_needs_the_password(app):
     c = app.test_client()
-    for path in ("/", "/screen", "/preview/desk.png", "/account", "/people"):
+    for path in ("/screen", "/preview/desk.png", "/account", "/people"):
         assert c.get(path).location == "/login"
     assert c.post("/events", data=event()).location == "/login" and not app.store.own_rows()
     assert c.get("/screen.png").status_code == 403
@@ -435,7 +435,7 @@ def test_only_the_owner_manages_people(app, client):
     assert home.exists()
     client.post(f"/people/{account['id']}/remove", data={"name": "sam"})
     assert len(app.accounts.all()) == 1 and not home.exists()
-    assert sam.get("/").location == "/login"
+    assert sam.get("/screen").location == "/login"
     client.post("/people/1/remove", data={"name": "owner"})
     assert len(app.accounts.all()) == 1
 
@@ -468,11 +468,11 @@ def test_passwords(app, client):
     sam.post("/account/password", data=new | {"current": "wrong"})
     assert other.get("/").status_code == 200
     sam.post("/account/password", data=new | {"current": "long enough"})
-    assert sam.get("/").status_code == 200 and other.get("/").location == "/login"
+    assert sam.get("/").status_code == 200 and other.get("/screen").location == "/login"
     # A reset link from the owner sets a new one.
     path = re.search(r'value="http://localhost(/join/[^"]+)"', client.post(f"/people/{account['id']}/reset").text)[1]
     assert other.post(path, data={"password": "third password", "again": "third password"}).location == "/"
-    assert sam.get("/").location == "/login" and app.accounts.get(account["id"])["name"] == "sam"
+    assert sam.get("/screen").location == "/login" and app.accounts.get(account["id"])["name"] == "sam"
     assert "third password" not in json.dumps(app.accounts.all())
 
 
@@ -590,7 +590,7 @@ def test_live_display_changes_only_with_the_calendar(app, client, monkeypatch):
     with monkeypatch.context() as m:
         m.setattr("carpeinkem.server.draw", lambda *_: pytest.fail("drew a picture nobody needed"))
         same = live(app, first.headers["ETag"])
-        assert same.status_code == 304 and not same.data and same.headers["X-Dim"] == "0"
+        assert same.status_code == 304 and not same.data and same.headers["X-Brightness"] == "100"
     client.post("/events", data=event())
     changed = live(app, first.headers["ETag"])
     assert changed.status_code == 200 and changed.data != first.data
@@ -622,7 +622,7 @@ def test_choosing_a_live_display_leaves_eink_alone(app, client):
     before = app.test_client().get(url)
     assert "Text size" not in client.get("/screen").text
     client.post("/settings", data={"display": "live"})
-    client.post("/settings", data={"live_template": "week", "live_text": "large", "live_dim": "1"})
+    client.post("/settings", data={"live_template": "week", "live_text": "large", "live_dim": "dim"})
     page = client.get("/screen").text
     assert "Text size" in page and "/display#" in page
     assert Image.open(io.BytesIO(client.get("/preview/week.png").data)).size == (1280, 720)
@@ -633,15 +633,40 @@ def test_choosing_a_live_display_leaves_eink_alone(app, client):
     assert (s["display"], s["live_text"], s["template"]) == ("live", "large", "desk")
 
 
-def test_live_display_dims_at_night(app, client):
-    # Pick zones where it's the middle of the night and of the day right now.
-    now = datetime.now(ZoneInfo("UTC")).hour
-    zones = {(now + n) % 24: f"Etc/GMT{-n:+d}" for n in range(-12, 13)}
-    for hour, dim in ((3, "1"), (13, "0")):
-        client.post("/settings", data={"live_dim": "1", "timezone": zones[hour]})
-        assert live(app).headers["X-Dim"] == dim
-    client.post("/settings", data={"live_dim": "0", "timezone": zones[3]})
-    assert live(app).headers["X-Dim"] == "0"
+def test_night_mode(app, client):
+    now = datetime.now(NY)
+    around = {"live_night_from": f"{now - timedelta(hours=1):%H:%M}", "live_night_until": f"{now + timedelta(hours=2):%H:%M}"}
+    client.post("/settings", data={"display": "live", "timezone": "America/New_York"} | around)
+    assert live(app).headers["X-Brightness"] == "100"  # off until someone turns it on
+    for mode, brightness in (("dim", "25"), ("low", "10"), ("black", "0")):
+        client.post("/settings", data={"live_dim": mode})
+        first = live(app)
+        for r in (first, live(app, first.headers["ETag"])):
+            assert (r.headers["X-Brightness"], r.headers["X-Dim"]) == (brightness, "1")
+            assert 59 * 60 <= int(r.headers["X-Night-Left"]) <= 180 * 60  # two hours, or one off if the clocks change
+    client.post("/settings", data={"live_night_from": around["live_night_until"], "live_night_until": around["live_night_from"]})
+    day = live(app).headers
+    assert (day["X-Brightness"], day["X-Night-Left"], day["X-Dim"]) == ("100", "0", "0")
+    app.store.save_settings(live_dim=True, **around)  # how it was saved before there was a choice
+    assert live(app).headers["X-Brightness"] == "25"
+    assert '<option value="dim" selected>' in client.get("/screen").text
+
+
+def test_night_mode_needs_two_different_times(app, client):
+    for start, end in (("23:00", "23:00"), ("", "07:00"), ("late", "07:00")):
+        client.post("/settings", data={"live_night_from": start, "live_night_until": end})
+        assert "Night mode" in client.get("/").text
+        s = app.store.settings()
+        assert (s["live_night_from"], s["live_night_until"]) == ("22:00", "07:00")
+
+
+def test_how_long_the_night_lasts():
+    def left(start, end, *now):
+        return night_left(datetime(*now, tzinfo=NY), time.fromisoformat(start), time.fromisoformat(end)) / 3600
+
+    assert [left("22:00", "07:00", 2026, 12, 30, h) for h in (21, 22, 23, 0, 6, 7)] == [0, 9, 8, 7, 1, 0]
+    assert [left("01:00", "06:00", 2026, 12, 30, h) for h in (0, 1, 5, 6)] == [0, 5, 1, 0]
+    assert left("22:00", "07:00", 2026, 3, 7, 22) == 8 and left("22:00", "07:00", 2026, 10, 31, 22) == 10  # the clocks change
 
 
 @pytest.mark.parametrize("palette", list(PALETTES))
@@ -1721,6 +1746,30 @@ def test_terms_privacy_and_credits_are_open_to_anyone(app, client):
     assert "you agree to the" in visitor.get(invite).text
 
 
+def test_visitors_get_a_welcome_page_with_nothing_private(app, client):
+    client.post("/events", data=event(title="Owner secret"))
+    visitor = app.test_client()
+    page = visitor.get("/")
+    assert page.status_code == 200 and "Seize the page" in page.text and "Set-Cookie" not in page.headers
+    assert "Owner secret" not in page.text and "Sign out" not in page.text and "mailto:" not in page.text
+    assert "Owner secret" in client.get("/").text and "Seize the page" not in client.get("/").text
+    client.post("/people/about", data={"name": "Kim", "contact": "help@example.com"})
+    assert "mailto:help@example.com?subject=" in visitor.get("/").text
+
+
+def test_the_sample_calendar_is_only_drawn_so_many_ways(app):
+    visitor, now = app.test_client(), datetime.now(ZoneInfo("UTC")).date()
+    welcome.sample_png.cache_clear()
+    first = visitor.get(f"/sample/wide/ocean.png?day={now}")
+    assert Image.open(io.BytesIO(first.data)).size == welcome.SHAPES["wide"][:2]
+    for day in ("", "nope", now + timedelta(300), now - timedelta(2)):
+        assert visitor.get(f"/sample/wide/ocean.png?day={day}").data == first.data
+    assert welcome.sample_png.cache_info().currsize == 1
+    assert visitor.get(f"/sample/wide/ocean.png?day={now + timedelta(1)}").data != first.data
+    assert visitor.get("/sample/wide/ocean.png", headers={"If-None-Match": first.headers["ETag"]}).status_code == 304
+    assert visitor.get("/sample/wide/own.png").status_code == visitor.get("/sample/huge/ocean.png").status_code == 404
+
+
 def test_owner_sets_who_runs_the_site(app, client):
     visitor, sam = app.test_client(), join(app, client, "sam")[0]
     assert "ask the person who invited you" in visitor.get("/terms").text
@@ -1831,7 +1880,7 @@ def test_reset_by_email(posted):
     visitor = posted.test_client()
     assert "New password" in visitor.get(path).text
     assert visitor.post(path, data={"password": "brand new one", "again": "brand new one"}).location == "/"
-    assert visitor.get("/").status_code == 200 and owner.get("/").location == "/login"
+    assert visitor.get("/").status_code == 200 and owner.get("/screen").location == "/login"
     assert posted.test_client().get(path).status_code == 404
     assert posted.accounts.sign_in("owner", "brand new one") and not posted.accounts.sign_in("owner", "pw")
 

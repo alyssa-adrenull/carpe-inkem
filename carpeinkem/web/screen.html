@@ -80,7 +80,6 @@ It also dresses up for holidays and birthdays, which you can <a href="{{ url_for
 <form method="post" action="{{ url_for('save_settings') }}" class="fields">
   {% if live %}
   <label>Text size <select name="live_text">{% for k in text_sizes %}<option value="{{ k }}" {% if k == s.live_text %}selected{% endif %}>{{ k|capitalize }}</option>{% endfor %}</select></label>
-  <label>At night <select name="live_dim"><option value="0">Stay bright</option><option value="1" {% if s.live_dim %}selected{% endif %}>Dim from 10 pm to 7 am</option></select></label>
   {% else %}
   <label>Screen <select name="screen">{{ forms.options(screens, current) }}</select></label>
   {% endif %}
@@ -90,6 +89,18 @@ It also dresses up for holidays and birthdays, which you can <a href="{{ url_for
   <label>Time zone <input name="timezone" value="{{ s.timezone }}" placeholder="America/New_York"></label>
   <button class="main" style="justify-self:start">Save settings</button>
 </form>
+
+{% if live %}
+<h2 id="night-mode">Night mode</h2>
+<p class="note">Turns the display down in the evening and back up in the morning. A touch, a key or the mouse brightens it for a minute.
+It works with any colors, and it's separate from the theme called Night, which looks the same all day.</p>
+<form method="post" action="{{ url_for('save_settings') }}" class="fields">
+  <label>At night <select name="live_dim">{{ forms.options(night_modes, night_mode) }}</select></label>
+  <label>From <input type="time" name="live_night_from" value="{{ s.live_night_from }}" required></label>
+  <label>Until <input type="time" name="live_night_until" value="{{ s.live_night_until }}" required></label>
+  <button class="main" style="justify-self:start">Save night mode</button>
+</form>
+{% endif %}
 
 <h2>For the display</h2>
 {% if live %}
