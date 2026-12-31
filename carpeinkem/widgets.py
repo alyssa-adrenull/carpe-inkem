@@ -1,0 +1,417 @@
+"""The widgets: what they are, where each one goes, and how they're drawn.
+
+A widget is either in a column beside the calendar, in a row along the bottom, or, for the ones that were
+here first, tucked into the calendar where the events leave room. Beside and along the bottom, the calendar gets
+a little smaller, so widgets always have a place. One with nothing to show takes up no room.
+"""
+from __future__ import annotations
+
+import io
+from dataclasses import dataclass, field
+from datetime import date
+from functools import lru_cache, partial
+from math import cos, pi, radians, sin
+from typing import Callable
+
+from PIL import Image, ImageDraw
+
+from .palettes import BLACK, contrast
+from .sky import Sky
+from .templates import View
+from .templates._extras import CREDIT, icon
+
+WIDGETS = {  # in the order they start out in
+    "todos": ("To-dos", "Things to do, and chores that come back."),
+    "notes": ("Sticky notes", "Write one on your phone and it shows up here."),
+    "dinner": ("Tonight's dinner", "From the meals you fill in for the week."),
+    "habits": ("Habit streaks", "The last seven days, and how long you've kept it up."),
+    "photo": ("Photo of the day", "A different one of your photos each day."),
+    "weather": ("Weather", "Today and the days ahead."),
+    "sky": ("Moon and sun", "The moon's phase, sunrise and sunset."),
+    "countdowns": ("Countdowns", "Days until your next big days."),
+    "word": ("Word of the day", "A good word and what it means."),
+    "quote": ("Quote of the day", "A line from a classic book or play."),
+    "pun": ("Pun of the day", "Sorry in advance."),
+}
+SPOTS = {"beside": "In a column", "bottom": "Along the bottom", "in": "Tucked into the calendar"}
+TUCKED = {"weather": "weather", "countdowns": "countdowns", "pun": "puns"}  # and the older on and off setting for each
+SIDES = {"right": "On the right", "left": "On the left"}
+
+
+def picks(settings: dict, live: bool) -> dict:
+    """Which widgets someone wants on one type of display: a side for the column, and [widget, spot] in order."""
+    saved = settings["live_widgets" if live else "widgets"]
+    # Until someone picks, it's what they had before there was a picker.
+    return saved or {"side": "right", "on": [[k, "in"] for k, old in TUCKED.items() if settings[old]]}
+
+
+def clean_picks(side: str, on: list[tuple[str, str]]) -> dict:
+    """Someone's picks, without anything that isn't a widget or a spot it can go in."""
+    kept = {k: spot for k, spot in on if k in WIDGETS and spot in SPOTS and (spot != "in" or k in TUCKED)}
+    return {"side": side if side in SIDES else "right", "on": [list(p) for p in kept.items()]}
+
+
+@dataclass(frozen=True)
+class Habit:
+    name: str
+    week: tuple[bool, ...]  # the last seven days, today last
+    streak: int
+
+
+@dataclass(frozen=True)
+class Photo:
+    name: str  # changes with the picture, so a display can tell without comparing all of it
+    jpeg: bytes = field(repr=False)
+
+
+# How they're drawn. Each widget is a heading and some rows, and gives up rows from the end when room is short.
+
+HEAD, MORE, GAP = 19, 15, 12
+MOST_ROWS = 40  # of to-dos, which is more than any screen has room for
+
+
+@dataclass
+class Block:
+    title: str
+    rows: list[tuple[int, Callable]]  # the height of each, and what draws it at x, y
+    keep: int = 0  # how many rows it can't do without, or 0 for all of them
+    credit: str = ""
+    count: bool = True  # say how many rows are missing
+    beyond: int = 0  # how many more there are, past the rows
+    picture: Image.Image | None = None  # a photo, instead of rows
+
+    def steps(self, c, w: int) -> list[int]:
+        """The heights it can use, smallest first: one for each number of rows that makes sense."""
+        if self.picture:
+            most = min(round(w * self.picture.height / self.picture.width), round(w * 1.4))
+            return [*range(min(c.u(70), most), most, c.u(15)), most]
+        heights, tall = [], c.u(HEAD)
+        for i, (h, _) in enumerate(self.rows, 1):
+            tall += h
+            if i >= (self.keep or len(self.rows)):
+                heights.append(tall + (c.u(MORE) if self.count and i < len(self.rows) + self.beyond else 0))
+        return heights
+
+    def draw(self, c, x: int, y: int, w: int, h: int) -> None:
+        if self.picture:
+            size = self.picture.size
+            shrink = min(w / size[0], h / size[1])
+            size = max(1, round(size[0] * shrink)), max(1, round(size[1] * shrink))
+            c.photo(self.picture.resize(size, Image.Resampling.LANCZOS), round(x + (w - size[0]) / 2), y)
+            return
+        c.text(x, y + c.u(6), self.title, 11, "bold", c.strong, "lm", w)
+        if self.credit and c.width(self.title, 11, "bold") + c.width(self.credit, 8) + c.u(8) <= w:
+            c.text(x + w, y + c.u(6), self.credit, 8, anchor="rm")
+        bottom, y = y + h, y + c.u(HEAD)
+        for i, (height, draw) in enumerate(self.rows):
+            whole = not self.beyond and y + sum(h for h, _ in self.rows[i:]) <= bottom
+            if y + height + (c.u(MORE) if self.count and not whole else 0) > bottom:
+                break
+            draw(x, y)
+            y += height
+        else:
+            i = len(self.rows)
+        if self.count and (left := len(self.rows) - i + self.beyond):
+            c.text(x, y + c.u(MORE) / 2, f"+{left} more", 11, "semibold", anchor="lm")
+
+
+def words(c, w: int, text: str, size: float, weight: str = "regular", most: int = 20, line: float = 1.3, fill=None):
+    """One row for each line of some text."""
+    def draw(line_text, x, y):
+        c.text(x, y, line_text, size, weight, fill)
+
+    return [(c.u(size * line), partial(draw, t)) for t in c.wrap(text, size, weight, w, most)]
+
+
+def join(rows, gap: int = 0):
+    """Several rows as one, so they stay together."""
+    def draw(x, y):
+        for h, one in rows:
+            one(x, y)
+            y += h
+
+    return sum(h for h, _ in rows) + gap, draw
+
+
+def todos(c, v, items: list[str], w):
+    def row(text):
+        box, left = c.u(10), c.u(17)
+        lines = words(c, w - left, text, 12.5, most=2) or words(c, w - left, "(no words)", 12.5)
+
+        def draw(x, y):
+            c.rect(x, y + c.u(2), x + box, y + c.u(2) + box, outline=c.ink, width=c.u(1), radius=c.u(2))
+            join(lines)[1](x + left, y)
+
+        return join(lines)[0] + c.u(5), draw
+
+    return Block("To do", [row(t) for t in items[:MOST_ROWS]] or words(c, w, "All done!", 13, "semibold"), 1,
+                 beyond=len(items[MOST_ROWS:]))
+
+
+def notes(c, v, items: list[str], w):
+    def row(text):
+        lines = [r for part in text.splitlines() for r in words(c, w - c.u(16), part, 12.5, most=8)][:8]
+        inside = join(lines)
+
+        def draw(x, y):
+            high, fold = inside[0] + c.u(12), c.u(9)
+            # A sheet with its corner turned up.
+            c.draw.polygon([(x, y), (x + w - 1, y), (x + w - 1, y + high - fold), (x + w - 1 - fold, y + high), (x, y + high)],
+                           fill=c.theme.light, outline=c.ink, width=c.u(1))
+            c.draw.polygon([(x + w - 1, y + high - fold), (x + w - 1 - fold, y + high - fold), (x + w - 1 - fold, y + high)],
+                           fill=c.paper, outline=c.ink, width=c.u(1))
+            inside[1](x + c.u(8), y + c.u(5))
+
+        return inside[0] + c.u(19), draw
+
+    return Block("Notes", [row(t) for t in items], 1) if items else None
+
+
+def dinner(c, v, days: dict[date, str], w):
+    coming = sorted(d for d in days if d > v.today)
+    if not days:
+        return None
+    rows = [join(words(c, w, days.get(v.today) or "Nothing planned", 16, "bold", most=3), c.u(5))]
+    for day in coming[:2]:
+        name = f"{day:%a}: "
+        rows.append(join(words(c, w, name + days[day], 11.5, most=1)))
+    return Block("Tonight's dinner", rows, 1, count=False)
+
+
+def habits(c, v, items: list[Habit], w):
+    def row(habit):
+        def draw(x, y):
+            streak = f"{habit.streak} day{'' if habit.streak == 1 else 's'}" if habit.streak else ""
+            c.text(x + w, y, streak, 11, "bold", c.strong, "ra")
+            c.text(x, y, habit.name, 12.5, "semibold", max_px=w - c.width(streak, 11, "bold") - c.u(8))
+            size, step = c.u(11), c.u(16)
+            for i, done in enumerate(habit.week):
+                left, top = x + i * step, y + c.u(18)
+                c.rect(left, top, left + size, top + size, fill=c.strong if done else None,
+                       outline=c.strong if done else c.ink, width=c.u(1), radius=c.u(3))
+
+        return c.u(37), draw
+
+    return Block("Habits", [row(h) for h in items], 1) if items else None
+
+
+def photo(c, v, one: Photo | None, w):
+    return Block("", [], picture=Image.open(io.BytesIO(one.jpeg)).convert("RGB")) if one else None
+
+
+def weather(c, v, days, w):
+    now = days.get(v.today)
+    if not now:
+        return None
+
+    def today(x, y):
+        icon(c, now.kind, x, y + c.u(17), 33)
+        left = x + c.u(42)
+        c.text(left, y + c.u(9), f"{now.high}° / {now.low}°", 17, "bold", anchor="lm", max_px=w - c.u(42))
+        wet = f", {now.chance}%" if now.chance >= 20 else ""
+        c.text(left, y + c.u(27), now.words + wet, 11.5, anchor="lm", max_px=w - c.u(42))
+
+    def row(day, x, y):
+        one = days[day]
+        c.text(x, y + c.u(9), f"{day:%a}", 12, "semibold", anchor="lm")
+        icon(c, one.kind, x + c.u(42), y + c.u(9), 17)
+        c.text(x + w, y + c.u(9), f"{one.high}° / {one.low}°", 12, anchor="rm")
+
+    ahead = sorted(d for d in days if d > v.today)[:4]
+    return Block("Weather", [(c.u(42), today)] + [(c.u(19), partial(row, d)) for d in ahead], 1, CREDIT, False)
+
+
+@lru_cache(maxsize=16)
+def _moon(angle: int, px: int, south: bool) -> Image.Image:
+    """Where the moon is lit, drawn large and scaled down."""
+    k = 6
+    big = Image.new("L", (px * k, px * k))
+    r = px * k / 2
+    side = 1 if angle <= 180 else -1  # lit from the right until it's full, seen from the north
+    edge = cos(radians(angle))  # how far the line between light and dark is from the middle
+    curve = [(sin(pi * i / 60), -cos(pi * i / 60)) for i in range(61)]
+    shape = [(side * x, y) for x, y in curve] + [(side * edge * x, y) for x, y in reversed(curve)]
+    ImageDraw.Draw(big).polygon([(r + x * r, r + y * r) for x, y in shape], fill=255)
+    if south:
+        big = big.rotate(180)
+    return big.resize((px, px), Image.Resampling.LANCZOS)
+
+
+def sky(c, v, now: Sky, w):
+    def draw(x, y):
+        px = c.u(36)
+        lit, dark = (c.paper, c.ink) if contrast(c.paper, BLACK) > contrast(c.ink, BLACK) else (c.ink, c.paper)
+        mask = _moon(now.angle, px, now.south)
+        if not c.palette.smooth:
+            mask = mask.point(lambda p: 255 if p >= 128 else 0)
+        c.draw.ellipse((x, y, x + px, y + px), fill=dark)
+        c.image.paste(lit, (x, y), mask)
+        c.draw.ellipse((x, y, x + px, y + px), outline=c.ink, width=c.u(1.3))
+        left, room = x + px + c.u(9), w - px - c.u(9)
+        if now.sunrise:
+            lines = [f"Sunrise {v.time(now.sunrise)}", f"Sunset {v.time(now.sunset)}"]
+        else:
+            lines = [f"Sun: {now.sun.lower()}"] if now.sun else []
+        size = 13.5
+        while size > 9 and c.width(now.phase, size, "bold") > room:
+            size -= .5
+        y += (c.u(38) - c.u(16) - c.u(14) * len(lines)) / 2
+        c.text(left, y, now.phase, size, "bold", max_px=room)
+        for i, line in enumerate(lines):
+            c.text(left, y + c.u(17) + i * c.u(14), line, 11, max_px=room)
+
+    return Block("Moon and sun" if now.sunrise or now.sun else "Moon", [(c.u(42), draw)])
+
+
+def countdowns(c, v, items: list[tuple[str, int]], w):
+    def row(title, days):
+        lines = words(c, w - c.u(46), title, 12, "semibold", most=2)
+
+        def draw(x, y):
+            size = 22
+            while size > 10 and c.width(str(days), size, "bold") > c.u(40):
+                size -= 1
+            c.text(x, y + (c.u(15) + join(lines)[0]) / 2, days, size, "bold", c.strong, "lm")
+            c.text(x + c.u(46), y, f"day{'' if days == 1 else 's'} until", 10.5)
+            join(lines)[1](x + c.u(46), y + c.u(14))
+
+        return c.u(20) + join(lines)[0], draw
+
+    return Block("Coming up", [row(*i) for i in items], 1, count=False) if items else None
+
+
+def word(c, v, today: tuple[str, str, str], w):
+    name, kind, meaning = today
+    size = 17
+    while size > 9 and c.width(name, size, "bold") > w:
+        size -= .5
+    return Block("Word of the day", words(c, w, name, size, "bold", most=1) + words(c, w, kind, 10.5, line=1.5) + words(c, w, meaning, 12))
+
+
+def quote(c, v, today: tuple[str, str], w):
+    text, who = today
+    return Block("Quote of the day", [join(words(c, w, f"“{text}”", 12.5), c.u(3))] + words(c, w, who, 10, "semibold"))
+
+
+def pun(c, v, text: str, w):
+    return Block("Pun of the day", words(c, w, text, 12.5)) if text else None
+
+
+BUILD = {"todos": todos, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
+         "countdowns": countdowns, "word": word, "quote": quote, "pun": pun}
+
+
+@dataclass
+class Layout:
+    calendar: tuple[int, int, int, int]  # x, y, width and height of what's left for the template
+    cells: list[tuple[Block, int, int, int, int]] = field(default_factory=list)
+    lines: list[tuple[int, int, int, int]] = field(default_factory=list)
+    left_out: list[str] = field(default_factory=list)  # widgets there was no room for
+
+    def draw(self, c) -> None:
+        for line in self.lines:
+            c.line(*line, width=c.u(1))
+        for block, x, y, w, h in self.cells:
+            block.draw(c, x, y, w, h)
+
+
+def arrange(c, v: View, chosen: dict | None) -> Layout:
+    """Decide what goes where. `chosen` has a side, and what "beside" and "bottom" show, each as (widget, data) in order."""
+    whole = Layout((0, 0, c.w, c.h))
+    if not chosen:
+        return whole
+    beside, bottom = list(chosen.get("beside", ())), list(chosen.get("bottom", ()))
+    x = y = 0
+    w, h = c.w, c.h
+    side = round(min(max(c.w * .24, c.u(160)), c.u(230)))
+    if c.w <= c.h or c.w - side < c.u(400):  # too narrow for a column, so that goes along the bottom too
+        beside, bottom = [], beside + bottom
+    cells, lines, left_out = [], [], []
+    if bottom:
+        found, high, left_out = _bottom(c, v, bottom)
+        if found:
+            h -= high
+            cells += [(b, bx, by + h, bw, bh) for b, bx, by, bw, bh in found]
+            lines.append((c.u(14), h, c.w - c.u(14), h))
+    if beside:
+        found, missing = _column(c, v, beside, side - c.u(26), h - c.u(28))
+        left_out = missing + left_out
+        if found:
+            w -= side
+            left = chosen.get("side") == "left"
+            x, at = (side, c.u(14)) if left else (0, w + c.u(12))
+            cells += [(b, at, by + c.u(14), bw, bh) for b, by, bw, bh in found]
+            edge = side if left else w
+            lines.append((edge, c.u(14), edge, h - c.u(14)))
+    return Layout((x, y, w, h), cells, lines, left_out)
+
+
+def _build(c, v, items, w):
+    built = ((name, BUILD[name](c, v, data, w)) for name, data in items)
+    return [(name, block) for name, block in built if block]
+
+
+def _column(c, v, items, w: int, room: int):
+    """Widgets under each other. Each gets the least it needs, then shares what's left."""
+    gap, spare, chosen, left_out = c.u(GAP), room, [], []
+    for name, block in _build(c, v, items, w):
+        steps = block.steps(c, w)
+        need = steps[0] + (gap if chosen else 0)
+        if need > spare:
+            left_out.append(name)
+            continue
+        chosen.append((block, steps))
+        spare -= need
+    at, growing = [0] * len(chosen), True
+    while growing:  # one more row for each in turn, as long as there's room
+        growing = False
+        for i, (_, steps) in enumerate(chosen):
+            if at[i] + 1 < len(steps) and steps[at[i] + 1] - steps[at[i]] <= spare:
+                spare -= steps[at[i] + 1] - steps[at[i]]
+                at[i] += 1
+                growing = True
+    found, y = [], 0
+    for (block, steps), i in zip(chosen, at):
+        found.append((block, y, w, steps[i]))
+        y += steps[i] + gap
+    return found, left_out
+
+
+def _bottom(c, v, items):
+    """Widgets next to each other, on one row, or up to three on a tall screen."""
+    gap, m = c.u(20), c.u(14)
+    room = round(c.h * (.45 if c.w <= c.h else .29)) - 2 * m
+    across = max(1, min(6, (c.w - 2 * m + gap) // (c.u(140) + gap)))
+    most, left_out = across * (3 if c.w <= c.h else 1), []
+    # Only ones with something to show count towards the width of the others.
+    showing = {name for name, _ in _build(c, v, items, c.u(140))}
+    items = [i for i in items if i[0] in showing]
+    while True:
+        left_out += [name for name, _ in items[most:]]
+        items = items[:most]
+        if not items:
+            return [], 0, left_out
+        rows = [items[i:i + across] for i in range(0, len(items), across)]
+        built, needs = [], []
+        for row in rows:
+            w = (c.w - 2 * m - gap * (len(row) - 1)) // len(row)
+            blocks = _build(c, v, row, w)
+            built.append((w, blocks))
+            needs.append(max(b.steps(c, w)[0] for _, b in blocks))
+        tight = c.u(GAP) * (len(rows) - 1)
+        if sum(needs) + tight <= room:
+            break
+        # Drop the tallest one of the row that needs the most, and try again.
+        w, blocks = built[needs.index(max(needs))]
+        gone = max(reversed(blocks), key=lambda b: b[1].steps(c, w)[0])[0]
+        left_out.append(gone)
+        items = [i for i in items if i[0] != gone]
+    spare, cells, y = room - sum(needs) - tight, [], m
+    for (w, blocks), need in zip(built, needs):
+        want = max(min(b.steps(c, w)[-1], c.u(130)) if b.picture else b.steps(c, w)[-1] for _, b in blocks)
+        more = max(0, min(want - need, spare))
+        spare -= more
+        for i, (_, b) in enumerate(blocks):
+            cells.append((b, m + i * (w + gap), y, w, need + more))
+        y += need + more + c.u(GAP)
+    return cells, y - c.u(GAP) + m, left_out

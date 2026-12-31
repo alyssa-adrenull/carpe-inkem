@@ -38,7 +38,7 @@ class Canvas:
     def __init__(self, width: int, height: int, palette: str = "bw", scale: float | None = None,
                  theme: Theme | None = None):
         self.w, self.h = width, height
-        self.palette = PALETTES[palette]
+        self.palette_name, self.palette = palette, PALETTES[palette]
         self.theme = theme or pick_theme(palette)
         self.paper, self.ink = self.theme.paper, self.theme.ink
         self.scale = scale or default_scale(width, height)
@@ -70,9 +70,14 @@ class Canvas:
     def fit(self, text: str, size: float, weight: str, max_px: int) -> str:
         if self.width(text, size, weight) <= max_px:
             return text
-        while text and self.width(text + "…", size, weight) > max_px:
-            text = text[:-1].rstrip()
-        return text + "…" if text else ""
+        fits, over = 0, len(text)  # halving is much quicker than taking off a letter at a time
+        while over - fits > 1:
+            middle = (fits + over) // 2
+            if self.width(text[:middle].rstrip() + "…", size, weight) <= max_px:
+                fits = middle
+            else:
+                over = middle
+        return text[:fits].rstrip() + "…" if fits else ""
 
     def wrap(self, text: str, size: float, weight: str, max_px: int, max_lines: int) -> list[str]:
         words, lines = clean(text).split(), []
@@ -119,11 +124,22 @@ class Canvas:
         pad = self.u(4)
         self.text(x0 + pad, (y0 + y1) / 2, title, size, "semibold", text_on(fill), "lm", x1 - x0 - 2 * pad)
 
-    def finish(self) -> Image.Image:
-        """Snap every pixel to a color the panel can show."""
-        if not self.palette.exact:
-            return self.image
+    def part(self, width: int, height: int) -> Canvas:
+        """An empty canvas for a piece of this one, with the same colors and size of text."""
+        return Canvas(width, height, self.palette_name, self.scale, self.theme)
+
+    def photo(self, image: Image.Image, x: int, y: int) -> None:
+        """Paste a photo. On screens with few colors it's made of fine dots, which look like the ones in between."""
+        if self.palette.exact:
+            image = self._snap(image, Image.Dither.FLOYDSTEINBERG).convert("RGB")
+        self.image.paste(image, (x, y))
+
+    def _snap(self, image: Image.Image, dither: Image.Dither) -> Image.Image:
         pal = Image.new("P", (1, 1))
         flat = [v for c in self.palette.colors for v in c]
         pal.putpalette(flat + list(self.palette.colors[0]) * (256 - len(self.palette.colors)))
-        return self.image.quantize(palette=pal, dither=Image.Dither.NONE)
+        return image.quantize(palette=pal, dither=dither)
+
+    def finish(self) -> Image.Image:
+        """Snap every pixel to a color the panel can show."""
+        return self._snap(self.image, Image.Dither.NONE) if self.palette.exact else self.image

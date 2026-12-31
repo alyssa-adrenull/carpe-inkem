@@ -46,37 +46,9 @@ main { padding-bottom: 60px; }
 {% if not picker.can_mix %}The screen you picked doesn't show color. Pick a color screen in the settings below, or a tablet, monitor or TV above, and more themes show up here.{% endif %}</p>
 {{ themes.picker(picker, url_for('save_settings')) }}
 
-<h2 id="extras">Extras</h2>
-<form method="post" action="{{ url_for('save_settings') }}" class="fields">
-  {% for key, name in [('countdowns', 'Countdowns to big days'), ('puns', 'Pun of the day'), ('weather', 'Weather')] %}
-  <label>{{ name }} <select name="{{ key }}"><option value="1">On</option><option value="0" {% if not s[key] %}selected{% endif %}>Off</option></select></label>
-  {% endfor %}
-  <label>Temperature <select name="weather_units">{% for k, name in units.items() %}<option value="{{ k }}" {% if k == s.weather_units %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
-  <button class="main" style="justify-self:start">Save extras</button>
-</form>
-<p class="note">Countdowns come from your <a href="{{ url_for('big_days') }}">big days</a>. On a full day your events come first, so some extras may be left out.</p>
-{% if s.weather %}
-{% if s.weather_place %}
-<p>Weather for <b>{{ s.weather_place.name }}</b></p>
-{% if not has_weather %}<p class="note">The forecast isn't here yet. It shows up by itself, usually within 15 minutes.</p>{% endif %}
-{% else %}
-<p>Pick a place to see the weather.</p>
-{% endif %}
-{% if places %}
-<p class="note">Which one?</p>
-<ul class="links">
-  {% for p in places %}
-  <li>{{ p.name }}<form method="post" action="{{ url_for('save_place') }}">{% for k, v in p.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button style="white-space:nowrap" aria-label="Use {{ p.name }}">Use this</button></form></li>
-  {% endfor %}
-</ul>
-{% endif %}
-<form method="post" action="{{ url_for('find_place') }}#extras" class="fields">
-  <label>{{ 'Change the place' if s.weather_place else 'City or postal code' }} <input name="place" required minlength="2" maxlength="100" placeholder="City or postal code" autocomplete="off"></label>
-  <button style="justify-self:start">Find place</button>
-</form>
-{% if s.weather_place %}<form method="post" action="{{ url_for('save_place') }}"><button class="plain" name="remove" value="1">Remove the place</button></form>{% endif %}
-<p class="note">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, rounded). They're sent the place, to within about a kilometer, and nothing about you or your calendar.{% if not live %} To save battery, the e-ink screen gets a new forecast at most twice a day.{% endif %}</p>
-{% endif %}
+<h2>Widgets</h2>
+<p class="note">To-dos, sticky notes, the weather, photos and more, beside your calendar.</p>
+<p><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>
 
 <h2>Linked calendars</h2>
 <p class="note">Events from these show here and on the screen. To change them, use the calendar app they come from.</p>

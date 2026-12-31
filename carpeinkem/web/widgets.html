@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Widgets{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; } .top h1 { margin-right: auto; }
+.jump { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 8px 0 0; font-size: 15px; } .jump a { color: var(--quiet); padding: 9px 0; }
+section { max-width: 720px; scroll-margin-top: 12px; } section > h2 { margin-top: 36px; }
+.off { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; font-size: 14px; color: var(--quiet); }
+.off button { min-height: 44px; font-size: 14px; }
+.list { list-style: none; padding: 0; margin: 0 0 14px; }
+.list li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 4px 0; }
+.list li:last-child { border-bottom: 1px solid var(--line); }
+.list .what { margin-right: auto; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; padding: 8px 0; } .list .note { display: block; }
+.tick { flex: none; width: 44px; justify-content: center; padding: 0; border-color: transparent; }
+.tick span { width: 24px; height: 24px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 17px; line-height: 1; color: transparent; }
+.tick.done span { background: var(--ink); color: var(--paper); }
+.done-what { color: var(--quiet); text-decoration: line-through; }
+.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .add .grow { flex: 1 1 220px; } .add .some { flex: 0 1 190px; }
+textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+.meals { display: grid; gap: 8px; margin-bottom: 14px; } .meals label { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; }
+.meals input { margin: 0 !important; }
+.habit { border-top: 1px solid var(--line); padding: 10px 0; } .habit .row { display: flex; align-items: center; gap: 8px; }
+.habit b { margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 48px)); gap: 6px; }
+.days button { width: 100%; min-height: 48px; padding: 2px; flex-direction: column; justify-content: center; font-size: 13px; line-height: 1.25; }
+.days button.done { background: var(--ink); color: var(--paper); }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; padding: 0; margin: 0 0 14px; list-style: none; }
+.photos img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 6px; background: var(--soft); }
+.photos li { font-size: 14px; } .photos .row { display: flex; align-items: center; min-height: 44px; } .photos form { margin-left: auto; }
+details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+{% endblock %}
+{% macro off(name) %}{% if name not in on %}
+<form class="off" method="post" action="{{ url_for('show_widget', name=name) }}">This isn't on your {{ 'display' if live else 'e-ink screen' }} yet. <button>Show it there</button></form>
+{% endif %}{% endmacro %}
+{% macro remove(table, id, name) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
+{% block body %}
+<div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
+<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a><a href="#photo">Photos</a></nav>
+
+<section id="todos">
+<h2>To-dos and chores</h2>
+{{ off('todos') }}
+{% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
+{% macro item(t) %}
+<li><form method="post" action="{{ url_for('tick_todo', todo_id=t.id) }}"><button class="tick{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-label="{{ 'Done' if t.open else 'Not done' }}: {{ t.title }}"><span aria-hidden="true">✓</span></button></form>
+  <div class="what"><span {% if not t.open %}class="done-what"{% endif %}>{{ t.title }}</span>{% if t.every %}<span class="note">{{ every[t.every] }}{% if not t.open %}, back {{ t.back.strftime('%a, %b') }} {{ t.back.day }}{% endif %}</span>{% endif %}</div>
+  {{ remove('todos', t.id, t.title) }}</li>
+{% endmacro %}
+{% if open %}<ul class="list">{% for t in open %}{{ item(t) }}{% endfor %}</ul>
+{% elif done %}<p>All done!</p>{% endif %}
+<form class="add" method="post" action="{{ url_for('add_todo') }}">
+  <label class="grow">What <input name="title" required maxlength="200" autocomplete="off" placeholder="Water the plants"></label>
+  <label class="some">Comes back <select name="every">{% for k, name in every.items() %}<option value="{{ k }}">{{ 'Never' if not k else name }}</option>{% endfor %}</select></label>
+  <button class="main">Add</button>
+</form>
+{% if done %}
+<details><summary>Done ({{ done|length }})</summary>
+<ul class="list">{% for t in done %}{{ item(t) }}{% endfor %}</ul>
+{% if done|rejectattr('every')|list %}<form method="post" action="{{ url_for('clear_todos') }}"><button>Clear the ones that don't come back</button></form>{% endif %}
+</details>
+{% endif %}
+</section>
+
+<section id="notes">
+<h2>Sticky notes</h2>
+{{ off('notes') }}
+{% if notes %}<ul class="list">{% for n in notes %}
+<li><div class="what">{{ n.body }}{% if n.until %}<span class="note">Up until {{ 'the end of today' if n.until == today else n.until.strftime('%a, %b ') ~ n.until.day }}</span>{% endif %}</div>{{ remove('notes', n.id, 'note') }}</li>
+{% endfor %}</ul>{% endif %}
+<form class="add" method="post" action="{{ url_for('add_note') }}">
+  <label class="grow" style="flex-basis:100%">Write a note <textarea name="body" required maxlength="{{ longest_note }}" placeholder="Back at 6. Soup's in the fridge."></textarea></label>
+  <label class="some">Keep it up <select name="until">{% for k, name in up_for.items() %}<option value="{{ k }}">{{ name }}</option>{% endfor %}</select></label>
+  <button class="main">Stick it up</button>
+</form>
+<p class="note">The newest is on top. Emoji don't show on the {{ 'display' if live else 'screen' }}.</p>
+</section>
+
+<section id="dinner">
+<h2>Dinners this week</h2>
+{{ off('dinner') }}
+<form method="post" action="{{ url_for('save_dinners') }}">
+  <div class="meals">
+  {% for d, meal in dinners %}<label>{{ 'Tonight' if d == today else d.strftime('%A') }} <input type="hidden" name="day" value="{{ d }}"><input name="title" value="{{ meal }}" maxlength="100" autocomplete="off"></label>
+  {% endfor %}
+  </div>
+  <button class="main">Save dinners</button>
+</form>
+</section>
+
+<section id="habits">
+<h2>Habits</h2>
+{{ off('habits') }}
+{% for id, h in habits %}
+<div class="habit">
+  <div class="row"><b>{{ h.name }}</b>{% if h.streak %}<span class="note">{{ h.streak }} day{{ '' if h.streak == 1 else 's' }} in a row</span>{% endif %}{{ remove('habits', id, h.name) }}</div>
+  <form class="days" method="post" action="{{ url_for('mark_habit', habit_id=id) }}">
+    {% for d in week %}{% set did = h.week[loop.index0] %}
+    <button name="day" value="{{ d }}" {% if did %}class="done"{% endif %} formaction="{{ url_for('mark_habit', habit_id=id, done=0 if did else 1) }}" aria-pressed="{{ 'true' if did else 'false' }}" aria-label="{{ h.name }}, {{ 'today' if d == today else d.strftime('%A') }}">{{ d.strftime('%a') }}<b style="margin:0">{{ d.day }}</b></button>
+    {% endfor %}
+  </form>
+</div>
+{% endfor %}
+<form class="add" method="post" action="{{ url_for('add_habit') }}"{% if habits %} style="margin-top:14px"{% endif %}>
+  <label class="grow">A habit to keep up <input name="name" required maxlength="60" autocomplete="off" placeholder="Read for ten minutes"></label>
+  <button class="main">Add</button>
+</form>
+</section>
+
+<section id="photo">
+<h2>Photos</h2>
+{{ off('photo') }}
+{% if photos %}<ul class="photos">{% for id in photos %}
+<li><img src="{{ url_for('photo', photo_id=id) }}" alt="Photo {{ loop.index }}" loading="lazy"><div class="row">{% if id == photo_today %}<b>Today's</b>{% endif %}{{ remove('photos', id, 'photo ' ~ loop.index) }}</div></li>
+{% endfor %}</ul>{% endif %}
+{% if photos|length < most.photos %}
+<form class="add" method="post" enctype="multipart/form-data" action="{{ url_for('add_photos') }}" id="add-photos">
+  <label class="grow">Add photos <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" multiple required></label>
+  <button class="main">Add</button>
+</form>
+{% endif %}
+<p class="note">Up to {{ most.photos }}, and a different one shows each day. They're saved smaller, without the place or anything else your phone adds. Anyone who has your screen's address can see the day's photo.</p>
+</section>
+<script>
+// Makes photos smaller before they're sent, which is quicker on a phone. The server does it too, so this can fail.
+const add = document.getElementById('add-photos');
+if (add) add.onsubmit = async e => {
+  const input = add.elements.photo, button = add.querySelector('button');
+  if (!window.DataTransfer || !window.createImageBitmap) return;
+  e.preventDefault();
+  button.disabled = true; button.textContent = 'Adding…';
+  const files = new DataTransfer();
+  for (const file of input.files) {
+    let small = file;
+    try {
+      const picture = await createImageBitmap(file), part = Math.min(1, 1600 / Math.max(picture.width, picture.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(picture.width * part); canvas.height = Math.round(picture.height * part);
+      const pen = canvas.getContext('2d');
+      pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .88));
+      if (blob) small = new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+    } catch {}
+    files.items.add(small);
+  }
+  input.files = files.files;
+  add.submit();
+};
+addEventListener('pageshow', () => { if (add) { const b = add.querySelector('button'); b.disabled = false; b.textContent = 'Add'; } });
+</script>
+{% endblock %}

@@ -12,9 +12,10 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import holidays, vault, weather
+from . import holidays, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
+from .lists import TABLES, Lists
 from .sources import download
 from .vault import sqlite3  # the kind that encrypts
 
@@ -28,8 +29,9 @@ DEFAULTS = {
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
     "alert_text": "private",  # or full, for what a phone alert says
     "holidays": "US",  # a two-letter country code, or empty for none
-    # Extras for every screen. The weather waits for a place: a name, "lat" and "lon".
-    "countdowns": True, "puns": True, "weather": True, "weather_units": "f", "weather_place": None,
+    # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
+    "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
+    "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
@@ -86,6 +88,7 @@ class Store:
     def __init__(self, folder: Path, key: str):
         self.folder, self.key = folder, key
         self.path = folder / "carpeinkem.db"
+        self.lists = Lists(self.db)  # what the widgets show
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -103,7 +106,7 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            """)
+            """ + TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
@@ -262,6 +265,11 @@ class Store:
     def holiday_events(self, start: date, end: date) -> list[Event]:
         return holidays.between(self.settings()["holidays"], start, end)
 
+    def shows(self, widget: str) -> bool:
+        """Whether a widget is on, on either type of display."""
+        s = self.settings()
+        return any(widget == k for live in (False, True) for k, _ in widgets.picks(s, live)["on"])
+
     # Weather. A forecast is kept with the place it's for, so one for an old place is never shown.
 
     def _forecast(self, key: str, place: dict | None) -> dict | None:
@@ -272,7 +280,7 @@ class Store:
         """Get a new forecast if it's time. A failed try keeps the last one."""
         s = self.settings()
         place = s["weather_place"]
-        if not (s["weather"] and place):
+        if not (place and self.shows("weather")):
             return
         last = self._forecast("forecast", place) or {"fetched": 0, "tried": 0, "days": {}}
         now = clock.time()
@@ -291,8 +299,6 @@ class Store:
         twice a day: with the date, when the picture changes anyway, and once after noon. `keep`
         remembers that forecast, and is for the screen itself rather than previews."""
         s = self.settings()
-        if not s["weather"]:
-            return {}
         found = self._forecast("forecast", s["weather_place"])
         if steady:
             part = f"{now:%Y-%m-%d} {'am' if now.hour < 12 else 'pm'}"

@@ -13,8 +13,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, holidays, mail, puns, push, quick, sources, store as store_module, templates, vault, weather
-from carpeinkem.cli import main, make_image
+from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, widgets
+from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
 from carpeinkem.server import create_app
@@ -739,7 +739,7 @@ PLACE = {"name": "Springfield, Illinois, United States", "lat": "39.8", "lon": "
 def test_pick_a_place_for_the_weather(app, client, monkeypatch):
     asked = forecast(monkeypatch)
     refresh_all(app.accounts)
-    assert "Pick a place" in client.get("/screen").text and not asked  # no place, so nobody is asked
+    assert "Pick a place" in client.get("/widgets/pick").text and not asked  # no place, so nobody is asked
     page = client.post("/weather/find", data={"place": "Springfield"}).text
     assert "Springfield, Illinois, United States" in page and "Springfield, Missouri" in page
     assert "Springfield, Illinois" in client.post("/weather/find", data={"place": "Springfield, OR"}).text
@@ -747,7 +747,7 @@ def test_pick_a_place_for_the_weather(app, client, monkeypatch):
     asked.clear()
     client.post("/weather/place", data=PLACE)
     assert "latitude=39.8&longitude=-89.64&" in asked[0] and len(asked) == 1
-    assert "Weather for <b>Springfield, Illinois" in client.get("/screen").text
+    assert "Your place is <b>Springfield, Illinois" in client.get("/widgets/pick").text
     store = app.accounts.store(app.accounts.all()[0])
     now = datetime.now()
     assert store.weather(now)[date.today()] == weather.Weather("rain", "Light rain", 50, 32, 60)
@@ -755,8 +755,11 @@ def test_pick_a_place_for_the_weather(app, client, monkeypatch):
     assert store.weather(now)[date.today()].high == 10
     refresh_all(app.accounts)
     assert len(asked) == 1  # not time for a new one yet
-    client.post("/settings", data={"weather": "0"})
-    assert store.weather(now) == {}
+    client.post("/widgets/pick", data={})  # off for e-ink, and still on for tablets and TVs
+    assert store.shows("weather")
+    store.save_settings(live_widgets={"side": "right", "on": []}, forecast=None)
+    refresh_all(app.accounts)
+    assert len(asked) == 1  # off everywhere, so nobody is asked
     client.post("/weather/place", data={"remove": "1"})
     assert store.settings()["forecast"] is None and store.settings()["weather_place"] is None
     for bad in ({"lat": "nan"}, {"lat": "91"}, {"lon": "x"}):
@@ -767,7 +770,7 @@ def test_weather_when_the_forecast_service_is_down(app, client, monkeypatch):
     forecast(monkeypatch, fail=True)
     assert "look up places" in client.post("/weather/find", data={"place": "Springfield"}).text
     client.post("/weather/place", data=PLACE)
-    assert "forecast isn't here yet" in client.get("/screen").text.replace("&#39;", "'")
+    assert "forecast isn't here yet" in client.get("/widgets/pick").text.replace("&#39;", "'")
     store = app.accounts.store(app.accounts.all()[0])
     later = store_module.clock.time() + weather.RETRY + 1
     monkeypatch.setattr(store_module.clock, "time", lambda: later)
@@ -806,6 +809,11 @@ def test_eink_moves_to_a_new_forecast_twice_a_day(app, client, monkeypatch):
     assert high(evening, steady=True) == 50  # another place starts over
 
 
+def pick(*on, side="right"):
+    """The form on the page where widgets are picked."""
+    return {"side": side, "order": [k for k, _ in on]} | {f"spot_{k}": spot for k, spot in on}
+
+
 def test_countdowns(app, client):
     store = app.accounts.store(app.accounts.all()[0])
     now = date(2026, 12, 30)
@@ -814,14 +822,13 @@ def test_countdowns(app, client):
         ("birthday", "Lee", 0, 1, 9, 0), ("yearly", "Far off", 0, 8, 1, 0), ("once", "Over", 2026, 12, 1, 0),
         ("once", "Now", 2026, 12, 30, 0)])
     assert store.countdowns(now) == [("Kim's birthday", 1), ("Sam turns 37", 2), ("Robin's wedding", 153)]
-    assert "Off" in client.get("/screen").text
     soon = date.today() + timedelta(1)
     store.add_big_days([("once", "Soon", soon.year, soon.month, soon.day, 0)])
     url = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
-    for extra in ("countdowns", "puns"):
+    for picks in ([("pun", "in")], []):
         before = client.get(url).data
-        client.post("/settings", data={extra: "0"})
-        assert client.get(url).data != before and store.settings()[extra] is False
+        client.post("/widgets/pick", data=pick(*picks))
+        assert client.get(url).data != before
 
 
 def test_puns():
@@ -854,6 +861,221 @@ def test_busy_days_keep_their_events(tmp_path):
     plain = make_image(config, tmp_path, day, busy)
     extras = {"countdowns": [("Trip", 9)], "pun": puns.PUNS[0]}
     assert make_image(config | {"extras": extras}, tmp_path, day, busy).tobytes() == plain.tobytes()
+
+
+# Widgets
+
+
+def jpeg(size=(800, 600), color=(200, 120, 40), **extra):
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color).save(buffer, "JPEG", **extra)
+    return buffer.getvalue()
+
+
+def one_of_each(day, long=False):
+    """Something for every widget to show."""
+    text = "A very long title " * 9 if long else "Short"
+    return {
+        "todos": [text] * (200 if long else 2), "notes": ["x" * 300, text, "\U0001f382"] if long else [text],
+        "dinner": {day: text, day + timedelta(1): text}, "habits": [widgets.Habit(text, (True, False) * 3 + (True,), 1000)] * 20,
+        "photo": widgets.Photo("a", jpeg((300, 1400) if long else (800, 600))),
+        "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
+        "sky": sky.for_day(day, NY, {"lat": 40, "lon": -74}), "countdowns": [(text, 365)] * 3,
+        "word": max(daily.WORDS, key=lambda w: len(w[2])), "quote": max(daily.QUOTES, key=lambda q: len(q[0])), "pun": max(puns.PUNS, key=len),
+    }
+
+
+@pytest.mark.parametrize("palette", list(PALETTES))
+@pytest.mark.parametrize("long", [False, True])
+def test_widgets_fit_every_screen(palette, long, tmp_path):
+    day = date(2026, 12, 30)
+    items = list(one_of_each(day, long).items())
+    for size in ((1872, 1404), (480, 800), (800, 480), (360, 240), (240, 240), (2560, 600)):
+        for placed in ({"beside": items}, {"bottom": items}, {"side": "left", "beside": items[:5], "bottom": items[5:]}):
+            screen = {"width": size[0], "height": size[1], "palette": palette, "theme": "night"}
+            image, left_out = draw({"template": "desk", "screen": screen, "widgets": placed}, tmp_path, day)
+            assert image.size == size and len(left_out) == len(set(left_out)) < len(items)
+            if PALETTES[palette].exact:
+                assert {c for _, c in image.convert("RGB").getcolors()} <= set(PALETTES[palette].colors)
+
+
+def test_widgets_stay_in_their_own_space():
+    """Nothing overlaps or runs off the screen, and every widget is shown or reported."""
+    from carpeinkem.canvas import Canvas
+    day = date(2026, 12, 30)
+    for long in (False, True):
+        items = list(one_of_each(day, long).items())
+        for size in ((1872, 1404), (1404, 1872), (800, 480), (480, 800), (1920, 1080)):
+            for placed in ({"beside": items}, {"bottom": items}, {"side": "left", "beside": items[:5], "bottom": items[5:]}):
+                c = Canvas(*size, "gray16")
+                found = widgets.arrange(c, templates.View(day, []), placed)
+                assert len(found.cells) + len(found.left_out) == len(items)
+                boxes = [found.calendar] + [cell[1:] for cell in found.cells]
+                for i, (x, y, w, h) in enumerate(boxes):
+                    assert x >= 0 and y >= 0 and x + w <= c.w and y + h <= c.h
+                    assert not any(x < x2 + w2 and x2 < x + w and y < y2 + h2 and y2 < y + h for x2, y2, w2, h2 in boxes[:i])
+                assert found.calendar[2] * found.calendar[3] > c.w * c.h * .4
+
+
+def test_widgets_with_nothing_to_show_leave_the_calendar_alone(app, client):
+    url = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+    client.post("/widgets/pick", data=pick())
+    plain = client.get(url).data
+    client.post("/widgets/pick", data=pick(("notes", "beside"), ("dinner", "bottom"), ("habits", "beside"), ("photo", "beside")))
+    assert client.get(url).data == plain
+    client.post("/widgets/notes", data={"body": "Hello"})
+    assert client.get(url).data != plain
+
+
+def test_picking_widgets(app, client):
+    start = widgets.picks(app.store.settings(), False)
+    assert start["on"] == [["weather", "in"], ["countdowns", "in"], ["pun", "in"]]  # as before there was a picker
+    app.store.save_settings(puns=False)
+    assert ["pun", "in"] not in widgets.picks(app.store.settings(), False)["on"]
+    client.post("/widgets/pick", data=pick(("quote", "bottom"), ("todos", "beside"), ("notes", "in"), ("nope", "beside"), ("word", ""), side="left"))
+    assert app.store.settings()["widgets"] == {"side": "left", "on": [["quote", "bottom"], ["todos", "beside"]]}
+    assert app.store.settings()["live_widgets"] is None  # the other type keeps its own
+    client.post("/settings", data={"display": "live", "back": "widgets"})
+    client.post("/widgets/show/habits")
+    client.post("/widgets/show/habits")
+    assert app.store.settings()["live_widgets"]["on"].count(["habits", "beside"]) == 1
+    client.post("/settings", data={"display": "eink"})
+    # The preview shows picks before they're saved, and says what doesn't fit.
+    client.post("/widgets/notes", data={"body": "Hello"})
+    before = app.store.settings()
+    one = client.get("/widgets/preview.png", query_string=pick(("word", "beside")))
+    assert one.headers["X-Left-Out"] == "" and one.data != client.get("/widgets/preview.png", query_string=pick()).data
+    crowded = client.get("/widgets/preview.png", query_string=pick(*((k, "bottom") for k in ("sky", "word", "quote", "pun", "todos", "notes"))))
+    assert crowded.headers["X-Left-Out"] and app.store.settings() == before
+
+
+def test_todos_and_chores(app, client):
+    client.post("/widgets/todos", data={"title": " <b>Buy</b>  milk ", "every": "0"})
+    client.post("/widgets/todos", data={"title": "Bins", "every": "7"})
+    for bad in ({"title": " ", "every": "0"}, {"title": "x", "every": "3"}, {"title": "x", "every": "soon"}):
+        client.post("/widgets/todos", data=bad)
+    assert "&lt;b&gt;Buy&lt;/b&gt; milk" in client.get("/widgets").text
+    now, mine = today(), app.store.lists
+    assert [t["title"] for t in mine.todos(now) if t["open"]] == ["<b>Buy</b> milk", "Bins"]
+    for i in (1, 2):
+        client.post(f"/widgets/todos/{i}", data={"done": "1"})
+    assert not any(t["open"] for t in mine.todos(now)) and "All done!" in client.get("/widgets").text
+    assert not any(t["open"] for t in mine.todos(now + timedelta(6)))
+    assert [t["title"] for t in mine.todos(now + timedelta(7)) if t["open"]] == ["Bins"]
+    client.post("/widgets/todos/1", data={"done": "0"})
+    assert mine.todos(now)[0]["open"]
+    client.post("/widgets/todos/1", data={"done": "1"})
+    client.post("/widgets/todos/clear")
+    assert [t["title"] for t in mine.todos(now)] == ["Bins"]
+    client.post("/widgets/todos/2/delete")
+    assert not mine.todos(now)
+
+
+def test_notes_come_down_by_themselves(app, client):
+    client.post("/widgets/notes", data={"body": "Stays", "until": ""})
+    client.post("/widgets/notes", data={"body": "Line one\r\n\r\n  Line two " + "x" * 400, "until": "0"})
+    now, mine = today(), app.store.lists
+    newest = mine.notes(now)[0]
+    assert newest["body"].startswith("Line one\nLine two") and len(newest["body"]) == lists.LONGEST_NOTE
+    assert "the end of today" in client.get("/widgets").text
+    assert [n["body"] for n in mine.notes(now + timedelta(1))] == ["Stays"]
+    assert len(mine._rows("SELECT * FROM notes")) == 1  # not just hidden
+    for _ in range(25):
+        client.post("/widgets/notes", data={"body": "More"})
+    assert len(mine.notes(now)) == lists.MOST["notes"] and "room for 20" in client.get("/widgets").text
+
+
+def test_dinners(app, client):
+    now = today()
+    days = [str(now + timedelta(i)) for i in range(-1, 3)]
+    app.store.lists.save_dinners({now - timedelta(1): "Old"}, now - timedelta(1))
+    client.post("/widgets/dinners", data={"day": days, "title": ["Late", "Tacos", "", " Soup "]})
+    assert app.store.lists.dinners() == {now: "Tacos", now + timedelta(2): "Soup"}
+    client.post("/widgets/dinners", data={"day": days[1:2], "title": [""]})
+    assert app.store.lists.dinners() == {now + timedelta(2): "Soup"}
+    assert client.post("/widgets/dinners", data={"day": "x", "title": "y"}).status_code == 400
+
+
+def test_habit_streaks(app, client):
+    client.post("/widgets/habits", data={"name": "Read"})
+    now, mine = today(), app.store.lists
+
+    def mark(ago, done=1):
+        client.post(f"/widgets/habits/1?done={done}", data={"day": str(now - timedelta(ago))})
+        return mine.habits(now)[0][1].streak
+
+    assert [mark(1), mark(2), mark(0), mark(0)] == [1, 2, 3, 3]
+    assert mark(4) == 3 and mark(3) == 5 and mark(1, 0) == 1
+    assert mine.habits(now)[0][1].week == (False, False, True, True, True, False, True)
+    assert mark(0, 0) == 0
+    mark(-1), mark(30)  # not in the future, and not long ago
+    client.post("/widgets/habits/99?done=1", data={"day": str(now)})
+    assert len(mine._rows("SELECT * FROM habit_days")) == 3
+    client.post("/widgets/habits/1/delete")
+    assert not mine.habits(now) and not mine._rows("SELECT * FROM habit_days")
+
+
+def test_photos(app, client):
+    exif = Image.Exif()
+    exif[0x0112], exif[0x010F] = 6, "SecretCamera"  # turned on its side
+    import random
+    noisy = io.BytesIO()
+    Image.frombytes("RGB", (2000, 1500), random.Random(1).randbytes(9_000_000)).save(noisy, "JPEG", exif=exif, comment=b"SecretComment")
+    assert len(noisy.getvalue()) > app.config["MAX_CONTENT_LENGTH"]
+
+    def add(*files):
+        return client.post("/widgets/photos", data={"photo": [(io.BytesIO(f), "a.jpg") for f in files]}, content_type="multipart/form-data")
+
+    add(noisy.getvalue(), jpeg())
+    ids = app.store.lists.photo_ids()
+    saved = client.get(f"/widgets/photos/{ids[0]}.jpg")
+    assert Image.open(io.BytesIO(saved.data)).size == (1050, 1400) and b"Secret" not in saved.data
+    assert {app.store.lists.photo_id_for(date(2027, 1, 1) + timedelta(i)) for i in range(2)} == set(ids)
+    for bad in (b"not a photo", b"GIF89a" + bytes(50), noisy.getvalue()[:3000]):
+        add(bad)
+    assert "can&#39;t be read" in client.get("/widgets").text and len(app.store.lists.photo_ids()) == 2
+    huge = io.BytesIO()
+    Image.new("1", (9000, 9000)).save(huge, "PNG")
+    add(huge.getvalue())
+    assert "too big" in client.get("/widgets").text
+    sam = join(app, client, "sam")[0]
+    assert sam.get(f"/widgets/photos/{ids[0]}.jpg").status_code == 404
+    assert app.test_client().get(f"/widgets/photos/{ids[0]}.jpg").location == "/login"
+    client.post(f"/widgets/photos/{ids[0]}/delete")
+    assert app.store.lists.photo_ids() == ids[1:]
+
+
+def test_live_display_follows_widgets(app, client):
+    client.post("/settings", data={"display": "live"})
+    client.post("/widgets/pick", data=pick(("todos", "beside"), ("photo", "bottom")))
+    client.post("/widgets/photos", data={"photo": (io.BytesIO(jpeg()), "a.jpg")}, content_type="multipart/form-data")
+    device, key = app.test_client(), {"X-Screen-Key": app.accounts.all()[0]["screen_key"]}
+    url = "/display.png?w=1280&h=720"
+    tag = device.get(url, headers=key).headers["ETag"]
+    assert device.get(url, headers=key | {"If-None-Match": tag}).status_code == 304
+    client.post("/widgets/todos", data={"title": "New", "every": "0"})
+    assert device.get(url, headers=key | {"If-None-Match": tag}).status_code == 200
+
+
+def test_moon_and_sun():
+    utc = ZoneInfo("UTC")
+    # Known moons and an eclipse, in UTC.
+    for day, phase in ((date(2024, 4, 8), "New moon"), (date(2026, 8, 12), "New moon"), (date(2026, 8, 28), "Full moon"),
+                       (date(2026, 12, 24), "Full moon"), (date(2026, 12, 25), "Waning gibbous")):
+        assert sky.for_day(day, utc).phase == phase
+    named = [sky.for_day(date(2027, 1, 1) + timedelta(i), NY).phase for i in range(365)]
+    assert all(12 <= named.count(q) <= 13 for q in sky.QUARTERS.values())
+    # Compared with PyEphem.
+    now = sky.for_day(date(2026, 12, 30), NY, {"lat": 40.7, "lon": -74})
+    assert (now.sunrise, now.sunset) == (datetime(2026, 12, 30, 7, 20), datetime(2026, 12, 30, 16, 38))
+    assert sky.for_day(date(2026, 12, 21), utc, {"lat": 78, "lon": 15}).sun == "Down all day"
+    assert sky.for_day(date(2026, 6, 21), utc, {"lat": 90, "lon": 0}).sun == "Up all day"
+
+
+def test_words_and_quotes():
+    assert len({w for w, *_ in daily.WORDS}) == len(daily.WORDS) and len({q for q, _ in daily.QUOTES}) == len(daily.QUOTES)
+    assert max(len(m) for *_, m in daily.WORDS) <= 80 and max(len(q) for q, _ in daily.QUOTES) <= 130
+    assert all(who for _, who in daily.QUOTES)
 
 
 # Alerts on phones
