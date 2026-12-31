@@ -200,7 +200,7 @@ def settle(palette: str, name: str, own: dict[str, str] | None = None, shade: st
 
 
 def pick_theme(palette: str, name: str = "classic", own: dict[str, str] | None = None, shade: str = "") -> Theme:
-    """The theme with this name, or Classic if this screen can't show it. A shade of "auto" gives the light one."""
+    """The theme with this name, or Classic if this screen can't show it. A shade of "auto" or "sun" gives the light one."""
     name, shade = settle(palette, name, own, shade)
     shade = shade if shade in SHADES else "light"
     if name == "own":
