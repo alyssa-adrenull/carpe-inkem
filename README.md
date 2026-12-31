@@ -77,6 +77,7 @@ On the Widgets page, write notes, tick off to-dos and habits, plan dinners and a
 turned on, put in a column or along the bottom, and moved up or down. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
 check off to-dos, groceries and habits there too.
+The arrow next to a widget's heading folds it away until you unfold it, and the button beside that opens it bigger in a window.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
 takes up no space. They change when you change something, or with the date, so they're easy on an e-ink battery.

@@ -1100,6 +1100,27 @@ def test_live_display_follows_widgets(app, client):
     assert device.get(url, headers=key | {"If-None-Match": tag}).status_code == 200
 
 
+def test_widgets_fold_on_the_calendar_page(app, client):
+    client.post("/widgets/pick", data=pick(("todos", "beside"), ("word", "bottom")))
+    for n in range(14):
+        app.store.lists.add_todo(f"Job {n}", 0)
+
+    def folded():
+        return re.findall(r'class="widget folded" id="w-(\w+)"', client.get("/").text)
+
+    assert folded() == [] and client.get("/").text.count('<form class="extra"') == 2  # shown when it's open in a window
+    done = client.post("/widgets/todos/fold", data={"folded": "1", "back": "calendar", "month": "2027-02"})
+    assert done.location == "/?month=2027-02#w-todos" and folded() == ["todos"]
+    client.post("/widgets/word/fold", data={"folded": "1"})
+    client.post("/widgets/word/fold", data={"folded": "1"})
+    assert folded() == ["todos", "word"] and app.store.settings()["folded"] == ["todos", "word"]
+    client.post("/widgets/todos/fold", data={"folded": "0"})
+    assert folded() == ["word"]
+    assert client.post("/widgets/nope/fold", data={"folded": "1"}).status_code == 400
+    assert client.post("/widgets/word/fold", data={"folded": "x"}).status_code == 400
+    assert app.test_client().post("/widgets/word/fold", data={"folded": "0"}).location == "/login" and folded() == ["word"]
+
+
 def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     mine, now = app.store.lists, today()
     client.post("/widgets/pick", data=pick())
