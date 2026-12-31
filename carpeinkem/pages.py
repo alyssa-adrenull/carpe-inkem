@@ -45,6 +45,7 @@ GROUPS = {
     "Just for you": [
         Page("Journal", "One line a day.", "journal_page", "j"),
         Page("Small wins", "The good things, however small.", "small_wins_page", "i"),
+        Page("Goals", "A few for the year, in small steps.", "goals_page", "v"),
         Page("Moods", "A color for each day.", "moods_page", "o"),
         Page("Books, shows and movies", "What you've finished, with stars.", "shelf_page", "q"),
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),

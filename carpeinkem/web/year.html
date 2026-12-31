@@ -94,6 +94,15 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 {% elif r.over %}<p>None written down in {{ r.year }}.</p>
 {% else %}<p>Little things that went well count too. <a href="{{ url_for('small_wins_page') }}">Write one down</a></p>{% endif %}
 
+<h2 id="goals">Goals</h2>
+{% set reached = goals|selectattr('done')|list %}
+{% if reached %}
+<ul class="list">{% for goal in reached %}<li><b>{{ goal.title }}</b> <span>{{ goal.done.strftime('%b') }} {{ goal.done.day }}</span></li>{% endfor %}</ul>
+{% endif %}
+{% if goals %}<p>You reached {{ reached|length }} of {{ count(goals|length, 'goal') }}{{ '' if r.over else ' so far' }}. <a href="{{ url_for('goals_page', year=r.year) }}">See {{ 'it' if goals|length == 1 else 'them' }}</a></p>
+{% elif r.year < today.year %}<p>None written down for {{ r.year }}.</p>
+{% else %}<p>Pick a few things you'd love to do, and the ones you reach show up here. <a href="{{ url_for('goals_page') }}">Set your goals</a></p>{% endif %}
+
 <h2>Habits</h2>
 {% if r.habits %}
 <ul class="list">{% for h in r.habits %}<li><b>{{ h.name }}</b> <span>{{ count(h.days, 'day') }}{% if h.run > 1 %}, {{ 'all' if h.run == h.days else h.run }} in a row{% endif %}</span></li>{% endfor %}</ul>
