@@ -1,107 +1,61 @@
 """Period tracking, for someone who turned it on.
 
-Kept apart on purpose: these days are never events, so nothing that draws, shares, prints, counts or announces events
-can reach them. Only the Period tracking page reads this table. Keep it that way, because the privacy page promises it.
+The dates are locked in the browser (web/periods.js) with a passphrase that never comes here, so all this keeps is a box
+it can't open. Nothing else on the site may use it, and no page may ever send the passphrase, the recovery code or a date
+here: the privacy page promises that nobody but the person can read them.
 """
 from __future__ import annotations
 
-import calendar
-from datetime import date, timedelta
-from statistics import median_low
-
-from .vault import sqlite3  # the kind that encrypts
+import base64
+import json
 
 TABLES = """
-    CREATE TABLE IF NOT EXISTS periods (first TEXT PRIMARY KEY, last TEXT NOT NULL DEFAULT '');  -- days. No last one yet is empty.
+    CREATE TABLE IF NOT EXISTS period_box (  -- one row at most. rev goes up with every change, so two devices can't undo each other's.
+        id INTEGER PRIMARY KEY CHECK (id = 1), box TEXT NOT NULL, rev INTEGER NOT NULL);
 """
-LONGEST = 30  # days in one period, to catch a wrong month
-STILL = 10  # days without an end before the page stops assuming it's still going
-RECENT = 6  # how many cycles the next one is guessed from
-MOST = 1000
+PAGE = 4096  # locked dates are padded to a multiple of this, so the size doesn't say how many there are
+MOST_PAGES = 12
+TAG = 16  # what AES-GCM adds
+KEY = {"salt": 16, "iv": 12, "key": 32 + TAG}  # bytes
+
+
+def check(box) -> str:
+    """The box as text to save. Raises ValueError for anything that isn't locked the way periods.js does it."""
+    def sizes(part, names) -> dict[str, int]:
+        if not isinstance(part, dict) or part.keys() != set(names):
+            raise ValueError("That isn't a locked box.")
+        return {k: len(base64.b64decode(v, validate=True)) for k, v in part.items()}
+
+    try:
+        if box.keys() != {"v", "pass", "code", "dates"} or box["v"] != 1:
+            raise ValueError("That isn't a locked box.")
+        dates = sizes(box["dates"], ("iv", "data"))
+        pages, rest = divmod(dates["data"] - TAG, PAGE)
+        if sizes(box["pass"], KEY) != KEY or sizes(box["code"], KEY) != KEY or dates["iv"] != 12 or rest or not 1 <= pages <= MOST_PAGES:
+            raise ValueError("That isn't a locked box.")
+    except (AttributeError, TypeError):
+        raise ValueError("That isn't a locked box.") from None
+    return json.dumps(box)
 
 
 class Periods:
     def __init__(self, db):
         self.db = db
 
-    def all(self) -> list[tuple[date, date | None]]:
-        """First and last day of each, oldest first."""
+    def saved(self) -> dict | None:
+        """The box and its rev, or None when period tracking is off."""
         with self.db() as db:
-            rows = db.execute("SELECT first, last FROM periods ORDER BY first").fetchall()
-        return [(date.fromisoformat(r["first"]), date.fromisoformat(r["last"]) if r["last"] else None) for r in rows]
+            row = db.execute("SELECT box, rev FROM period_box").fetchone()
+        return {"box": json.loads(row["box"]), "rev": row["rev"]} if row else None
 
-    def save(self, first: date, last: date | None, today: date, instead_of: date | None = None) -> None:
-        """Add one, or change the one that began on `instead_of`. Raises ValueError if it can't be right."""
-        if first > today or last and last > today:
-            raise ValueError("Use days up to today. The ones ahead are worked out for you.")
-        if first.year < 1970:
-            raise ValueError("Check the year.")
-        if last and last < first:
-            raise ValueError("The last day is before the first one.")
-        if last and (last - first).days >= LONGEST:
-            raise ValueError(f"That's more than {LONGEST} days. Check the months.")
-        others = [p for p in self.all() if p[0] != instead_of]
-        if len(others) >= MOST:
-            raise ValueError("That's the most this page can hold. Remove an old one first.")
-        for a, b in others:
-            if b is None and first > a:
-                raise ValueError("The one before has no last day yet. Add that first.")
-            if a <= (last or first) and first <= (b or a):
-                raise ValueError("Those days overlap with one that's already here. Change that one instead.")
-            if not last and a > first:
-                raise ValueError("There's a later one already, so this one needs a last day.")
+    def save(self, box, rev: int) -> bool:
+        """Put a new box in place of number `rev`, or of none if it's 0. False if that isn't the one here anymore."""
+        text = check(box)
         with self.db() as db:
-            if instead_of:
-                db.execute("DELETE FROM periods WHERE first = ?", (instead_of.isoformat(),))
-            try:
-                db.execute("INSERT INTO periods VALUES (?, ?)", (first.isoformat(), last.isoformat() if last else ""))
-            except sqlite3.IntegrityError:  # the button was pressed twice
-                raise ValueError("That one is already here.") from None
-
-    def remove(self, first: str) -> None:
-        with self.db() as db:
-            db.execute("DELETE FROM periods WHERE first = ?", (first,))
+            if rev == 0:
+                return bool(db.execute("INSERT OR IGNORE INTO period_box VALUES (1, ?, 1)", (text,)).rowcount)
+            return bool(db.execute("UPDATE period_box SET box = ?, rev = rev + 1 WHERE rev = ?", (text, rev)).rowcount)
 
     def clear(self) -> None:
         with self.db() as db:
-            db.execute("DELETE FROM periods")
-
-
-def outlook(saved: list[tuple[date, date | None]], today: date) -> dict:
-    """What the page says about now and what's next. A guess from this person's own days, and nothing else.
-
-    `day` is which day of a period it is, or 0. `expected` is the first and last day of the next one, or None with fewer
-    than two to go by, or when it's so late that one probably wasn't added. `open` is one without a last day."""
-    found = {"day": 0, "open": None, "expected": None, "cycle": 0, "low": 0, "high": 0, "cycles": []}
-    if not saved:
-        return found
-    starts = [first for first, _ in saved]
-    found["cycles"] = gaps = [(b - a).days for a, b in zip(starts, starts[1:])]
-    first, last = saved[-1]
-    if last is None:
-        found["open"] = first
-    if today <= (last or first + timedelta(STILL - 1)):
-        found["day"] = (today - first).days + 1
-    if recent := gaps[-RECENT:]:
-        cycle = median_low(recent)  # one that wasn't added makes a gap twice as long, which would throw off an average
-        lengths = [(b - a).days + 1 for a, b in saved if b][-RECENT:]
-        found |= {"cycle": cycle, "low": min(recent), "high": max(recent)}
-        start = first + timedelta(cycle)
-        if (today - start).days <= cycle:
-            found["expected"] = start, start + timedelta((median_low(lengths) if lengths else 5) - 1)
-    return found
-
-
-def months(saved: list[tuple[date, date | None]], expected: tuple[date, date] | None, today: date, first_weekday: int) -> list[dict]:
-    """Last month, this one and the next, with each day's kind: "on", "maybe" or empty."""
-    on = set()
-    for a, b in saved:
-        end = b or min(today, a + timedelta(STILL - 1))
-        on |= {a + timedelta(i) for i in range((end - a).days + 1)}
-    maybe = {expected[0] + timedelta(i) for i in range((expected[1] - expected[0]).days + 1)} if expected else set()
-    middle, found = today.replace(day=1), []
-    for start in ((middle - timedelta(1)).replace(day=1), middle, (middle + timedelta(32)).replace(day=1)):
-        weeks = calendar.Calendar(first_weekday).monthdatescalendar(start.year, start.month)
-        found.append({"start": start, "weeks": [[d.month == start.month and {
-            "date": d, "kind": "on" if d in on else "maybe" if d in maybe and d >= today else ""} for d in week] for week in weeks]})
-    return found
+            db.execute("DELETE FROM period_box")

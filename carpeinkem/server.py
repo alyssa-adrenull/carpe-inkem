@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, find, google, holidays, looks, mail, memories, morning, palettes, periods, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, google, holidays, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1086,54 +1086,29 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if year >= (now - timedelta(31)).year else [],
         )
 
-    # Period tracking. Nothing else may show these days or that someone tracks them, and messages leave out the
-    # dates, because those travel in a cookie that anyone with the device can read.
+    # Period tracking. All that comes here is a box locked in the browser: see periods.py for what that promises.
 
     @app.get("/periods")
     def periods_page():
-        now = today()
-        on = g.store.settings()["periods"]
-        saved = g.store.periods.all() if on else []
-        outlook = periods.outlook(saved, now)
-        return render_template(
-            "periods.html", page="periods", on=on, saved=saved, o=outlook, today=now, weekdays=calendar.day_name,
-            months=periods.months(saved, outlook["expected"], now, week_start()), week_start=week_start(), backups=backup.status(),
-        )
+        return render_template("periods.html", page="periods", saved=g.store.periods.saved(), zone=zone().key, week_start=week_start(), backups=backup.status())
 
-    @app.post("/periods/on")
-    def periods_on():
-        g.store.save_settings(periods=True)
-        return redirect(url_for("periods_page"))
+    @app.post("/periods")
+    def save_periods():
+        sent = request.get_json()
+        try:
+            kept = g.store.periods.save(sent["box"], int(sent["rev"]))
+        except (KeyError, TypeError, ValueError):
+            abort(400)
+        return "", 204 if kept else 409
 
     @app.post("/periods/off")
     def periods_off():
         g.store.periods.clear()
-        g.store.save_settings(periods=False)
+        if "again" in request.form:
+            flash("Your dates are deleted.")
+            return redirect(url_for("periods_page"))
         flash("Period tracking is off, and everything on its page is deleted.")
         return redirect(url_for("account_page", _anchor="periods"))
-
-    def tracked_day(name: str) -> date | None:
-        """A day from the form, or None if it's empty."""
-        try:
-            return date.fromisoformat(given) if (given := request.form.get(name, "").strip()) else None
-        except ValueError:
-            raise ValueError("Check the dates.") from None
-
-    @app.post("/periods")
-    def save_period():
-        if not g.store.settings()["periods"]:
-            abort(404)
-        with telling():
-            first = tracked_day("first")
-            if not first:
-                raise ValueError("Add the first day.")
-            g.store.periods.save(first, tracked_day("last"), today(), tracked_day("instead_of"))
-        return redirect(url_for("periods_page"))
-
-    @app.post("/periods/delete")
-    def delete_period():
-        g.store.periods.remove(request.form.get("remove", ""))
-        return redirect(url_for("periods_page"))
 
     # Shared calendars
 
@@ -1391,7 +1366,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/account")
     def account_page():
-        return render_template("account.html", page="account", periods=g.store.settings()["periods"], user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
+        return render_template("account.html", page="account", periods=bool(g.store.periods.saved()), user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
                                codes_left=accounts.two_step.codes_left(g.user["id"]), **accounts.email(g.user["id"]))
 
     @app.post("/account/name")
