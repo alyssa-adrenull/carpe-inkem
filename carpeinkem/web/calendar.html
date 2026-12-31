@@ -22,7 +22,7 @@ button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--foc
 .event b { font-weight: 600; }
 .long { display: none; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
-.key li { border-left: 4px solid var(--c); padding-left: 7px; }
+.key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .print { border: 0; padding: 0; margin-left: auto; } .print a { color: inherit; }
 dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog h2 { margin: 0 0 14px; }
@@ -177,6 +177,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <li style="--c:var(--c0)">{{ 'Only you' if g.shared or g.google else 'This calendar' }}</li>
   {% for l in links + g.shared + g.google %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
   {% if holidays %}<li style="--c:var(--c3)">Holidays ({{ holidays }})</li>{% endif %}
+  <li class="print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
