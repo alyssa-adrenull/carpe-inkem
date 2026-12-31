@@ -21,6 +21,7 @@ button.event, a.event { cursor: pointer; border-radius: 0 4px 4px 0; } button.ev
 button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--focus); }
 .event b { font-weight: 600; }
 .long { display: none; }
+.setup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 14px; margin-bottom: 8px; } .setup span { margin-right: auto; } .setup .button { min-height: 38px; padding: 4px 12px; } .setup .plain { background: transparent; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
 .key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .to { border: 0; padding: 0; } .to a { color: inherit; } .key .print { margin-left: auto; }
 dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
@@ -35,7 +36,7 @@ dialog form { display: grid; gap: 14px; }
 .bar .quick input { flex: 1 1 0; width: 0; margin: 0; } .bar .quick .main { flex: none; }
 .read { flex-basis: 100%; display: flex; gap: 8px; align-items: center; border-left: 4px solid var(--c0); background: var(--soft); padding: 4px 4px 4px 12px; }
 .read p { margin: 0 auto 0 0; padding: 4px 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; } .read button { flex: none; }
-.read b { display: block; font-weight: 600; } .read form { flex: none; }
+.read b { display: block; font-weight: 600; } .read form { flex: none; } .read .enter { flex: none; padding-right: 8px; } .unsure .enter { display: none; } @media (pointer: coarse) { .read .enter { display: none; } }
 {% if dress %}
 .garland { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; font-weight: 700; font-size: 18px; text-align: center; line-height: 1.2; }
 .garland i { flex: 1 1 0; min-width: {{ dress.wide }}px; height: {{ dress.high }}px; background: url({{ dress.tile }}) 0 0 / {{ dress.wide }}px {{ dress.high }}px round; } .garland i:last-child { transform: scaleX(-1); }
@@ -123,15 +124,16 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   .num { grid-row: 1 / 40; align-self: start; padding: 7px; }
   .long { display: block; font-weight: 400; font-size: 13px; line-height: 1.2; }
   .bar { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; }
-  .bar h1 { width: 100%; } .bar .button, .bar #add { flex: 1 1 auto; justify-content: center; padding: 8px 10px; }
-  .bar .now-link { flex-basis: 60%; } .bar .big, .bar #add { flex-basis: 30%; }  .bar .review { flex-basis: 45%; }
+  .bar h1 { width: 100%; } .bar .button { flex: 1 1 auto; justify-content: center; padding: 8px 10px; }
+  .bar .big { flex-basis: 30%; } .bar .now-link { flex-basis: 60px; } .bar .review { flex-basis: auto; }
   .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
 }
 {{ forms.repeating_style() }}{% endblock %}
 {% block body %}
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
+{% if setup %}<div class="flash setup"{% if tour %} hidden{% endif %}><span><b>Set up your calendar.</b> {{ setup[0] }} of {{ setup[1] }} done.</span> <a class="button" href="{{ url_for('start_page') }}">{{ 'Keep going' if setup[0] else 'Start' }}</a> <form method="post" action="{{ url_for('hide_setup') }}"><button class="plain">Hide this</button></form></div>{% endif %}
+{% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('settings_page') }}#google">Connect it again</a></p>{% endif %}
 {% for d in close %}<p class="flash">{{ d.title }} is {{ 'today' if d.days == 0 else 'tomorrow' if d.days == 1 else 'in %d days' % d.days }}. <a href="{{ url_for('gifts_page', day=d.id) }}">See what you saved</a></p>{% endfor %}
-{% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('screen_page') }}#google">Connect it again</a></p>{% endif %}
 {% for i in invites if i.new %}<p class="flash">{{ i.new }} new {{ 'reply' if i.new == 1 else 'replies' }} to {{ i.title }}. <a href="{{ url_for('party_page', event_id=i.id, cal=i.cal or None) }}">See who's coming</a></p>{% endfor %}
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
 <div class="around"><div class="cal">
@@ -140,17 +142,13 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month" data-press="ArrowLeft">←</a>
   <a class="button now-link" data-press="t" href="{{ url_for('index') }}">Today</a>
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month" data-press="ArrowRight">→</a>
-  <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
-  <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
-  <a class="button big" href="{{ url_for('journal_page') }}">Journal</a>
   {% if g.shared %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
   {% if review %}<a class="button big review" href="{{ url_for('year_page') }}">{{ review }} in review</a>{% endif %}
   {% if checkin_due %}<a class="button big" href="{{ url_for('checkin_page') }}">Check in</a>{% endif %}
-  <button id="add" data-press="n">Add event</button>
   <form class="quick" id="quick" method="post" action="{{ url_for('quick_add') }}">
     <input name="text" data-type value="{{ typed }}" required maxlength="300" placeholder="Try: dentist Tuesday 3pm" aria-label="Type an event with its day and time" autocomplete="off" enterkeyhint="done">
-    <button class="main">Add</button>
-    <div class="read" id="read" hidden><p role="status"><b></b><span></span></p><button type="button" class="plain" id="fix">Change</button></div>
+    <button type="button" class="main" id="add" data-press="n" title="Add an event">Add</button>{# not a submit button, so Enter in the box is the only thing that saves right away #}
+    <div class="read" id="read" hidden><p role="status"><b></b><span></span></p><span class="note enter">Enter saves it now</span></div>
   </form>
 </div>
 {% if added %}
@@ -187,11 +185,10 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
   <li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>
   <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
-  <li class="to"><a href="{{ url_for('paper_page') }}">Paper pages</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
-{% macro choose() %}<p class="choose">From your {{ 'display' if around.live else 'e-ink screen' }}. <a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
+{% macro choose() %}<p class="choose">{% if has_screen %}Same as on your {{ 'display' if around.live else 'e-ink screen' }}. {% endif %}<a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
 </div>
 {% if around and around.column %}<aside aria-label="Widgets"><div class="widgets">{{ show(around.column) }}</div>{{ choose() }}</aside>{% endif %}
 {% if around and around.row %}<div class="widgets row">{{ show(around.row) }}{% if not around.column %}{{ choose() }}{% endif %}</div>{% endif %}
@@ -232,6 +229,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <label class="check" id="tell"><input type="checkbox" name="tell" value="1"> Email the guests about it</label>
     <p class="note" id="in-google">This event is in Google Calendar, and changes there too.</p>
     {% endif %}
+    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>, a <a href="{{ url_for('reminders') }}">reminder</a>, or a <a href="{{ url_for('bills_page') }}">renewal or bill</a>.</p>
     <div class="actions">
       <button type="button" class="plain" id="delete" hidden>Delete</button>
       <button type="button" id="cancel" style="margin-left:auto">Cancel</button>
@@ -303,7 +301,7 @@ function open(e, day, typed) {  // typed is what the quick add box understood
   form.action = at + on;
   $('delete-form').action = e ? `${at}/delete${on}` : '';
   $('editor-title').textContent = e ? 'Edit event' : 'Add event';
-  $('delete').hidden = !e;
+  $('delete').hidden = !e; $('instead').hidden = !!e;
   const asked = e && invites[`${e.cal || ''}:${e.id}`];
   $('invite').hidden = !e || !!e.google || !!e.reminder || e.repeat !== 'none';
   $('invite').textContent = !asked ? 'Invite people' : asked.replies ? `See replies (${asked.coming} coming)` : 'See the invite';
@@ -335,7 +333,6 @@ f.repeat.onchange = sync;
 f.travel.oninput = f.start_time.oninput = () => showLeave(f);
 if (f.calendar) f.calendar.onchange = sync;
 if (f.every) f.every.onchange = () => box.onclose();  // so a second press can't delete more than the first one said
-$('add').onclick = () => open(null, '{{ today if today.month == shown.month and today.year == shown.year else shown }}');
 $('cancel').onclick = () => box.close();
 $('delete').onclick = e => {
   // Asks for a second press instead of a pop-up.
@@ -411,6 +408,7 @@ const quick = $('quick'), words = quick.elements.text, read = $('read');
 let wait, asked = 0, fields;
 async function look() {
   const mine = ++asked, text = words.value.trim();
+  fields = null;
   if (!text) return read.hidden = true;
   try {
     const answer = await fetch('{{ url_for('quick_read') }}', { method: 'POST', body: new URLSearchParams({ text }) });
@@ -420,17 +418,24 @@ async function look() {
     read.querySelector('b').textContent = found.title || 'New event';
     read.querySelector('span').textContent = found.when || found.problem;
     read.classList.toggle('unsure', !found.when);
-    $('fix').textContent = found.when ? 'Change' : 'Fill in the rest';
     read.hidden = false;
-  } catch { if (mine === asked) read.hidden = true; }  // Add still works without it
+  } catch { if (mine === asked) read.hidden = true; }
 }
 words.oninput = () => { clearTimeout(wait); wait = setTimeout(look, 200); };
-$('fix').onclick = () => open(null, null, fields);
-quick.onsubmit = () => { quick.querySelector('.main').disabled = true; };  // two taps add one event
-addEventListener('pageshow', () => { quick.querySelector('.main').disabled = false; });
+// Add opens the window, filled in with what was typed. Enter in the box saves it without the window.
+$('add').onclick = async () => {
+  const day = '{{ today if today.month == shown.month and today.year == shown.year else shown }}', text = words.value.trim();
+  clearTimeout(wait);
+  if (text) await look();
+  if (box.open) return;  // a second click while it was reading
+  open(null, day, text ? fields || { title: text, first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' } : null);
+};
+let sent = false;
+quick.onsubmit = e => { if (sent) e.preventDefault(); sent = true; };  // pressing Enter twice adds one event
+addEventListener('pageshow', () => { sent = false; });
 if (words.value) { look(); words.focus(); }
 const now = document.querySelector('.day.now:not(.out)');
-if (now && !$('added') && !words.value && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
+if (now && !document.querySelector('.setup') && !$('added') && !words.value && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
 document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick = e => {
   if (!e.target.closest('button.event, a.event')) open(null, b.dataset.day);
 });

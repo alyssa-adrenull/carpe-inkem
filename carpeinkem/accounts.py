@@ -106,7 +106,7 @@ class Accounts:
         if earlier.exists():
             earlier.rename(self.folder / "before-accounts.db")
         else:
-            self.store(self.get(owner)).save_settings(tour=True)
+            self.store(self.get(owner)).save_settings(tour=True, setup=True)
 
     def _insert(self, db, name: str, password_hash: str, owner: bool = False, key: str | None = None) -> int:
         return db.execute(
@@ -378,7 +378,7 @@ class Accounts:
             raise ValueError("That user name is taken.") from None
         account = self.get(account_id)
         if found["account"] is None:
-            self.store(account).save_settings(tour=True)
+            self.store(account).save_settings(tour=True, setup=True)
         return account
 
 

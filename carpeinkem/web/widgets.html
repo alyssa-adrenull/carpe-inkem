@@ -8,8 +8,15 @@
 main { padding-bottom: 60px; }
 {{ moods.style(mood_colors()) }}
 .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; } .top h1 { margin-right: auto; }
-.jump { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 8px 0 0; font-size: 15px; } .jump a { color: var(--quiet); padding: 9px 0; }
-section { max-width: 720px; scroll-margin-top: 12px; } section > h2 { margin-top: 36px; }
+/* Stays at the top while the page scrolls, in one line that slides sideways where it doesn't fit. */
+.jump { position: sticky; top: 0; z-index: 1; display: flex; gap: 0 18px; margin: 8px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 15px; }
+.jump a { flex: none; color: var(--quiet); padding: 11px 0; }
+.fold-all { max-width: 720px; margin: 4px 0; min-height: 44px; } .fold-all button { padding-left: 0; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; background: none; }
+.part { display: block; max-width: 720px; margin: 0; border-top: 1.5px solid var(--ink); scroll-margin-top: 47px; color: inherit; text-decoration: none; } details.part[open] { padding-bottom: 24px; } #photo { border-bottom: 1.5px solid var(--ink); }
+.part > summary, a.part { display: flex; align-items: center; gap: 4px 14px; padding: 12px 0; font-weight: 400; list-style: none; } .part > summary::-webkit-details-marker { display: none; }
+.part > summary:hover h2, a.part:hover h2 { text-decoration: underline; } .part > summary h2, a.part h2 { margin: 0; flex: none; }
+.part > summary span, a.part span { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--quiet); }
+.part > summary::after, a.part::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 5px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); } a.part::after { transform: rotate(-45deg); } .part[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
 .off { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; font-size: 14px; color: var(--quiet); }
 .off button { min-height: 44px; font-size: 14px; }
 .list { list-style: none; padding: 0; margin: 0 0 14px; }
@@ -38,21 +45,22 @@ textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; padding: 0; margin: 0 0 14px; list-style: none; }
 .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 6px; background: var(--soft); }
 .photos li { font-size: 14px; } .photos .row { display: flex; align-items: center; min-height: 44px; } .photos form { margin-left: auto; }
-details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 44px; } details:not(.part) > summary { font-weight: 600; padding: 10px 0; }
 {% endblock %}
 {% macro off(name) %}{% if name not in on %}
-<form class="off" method="post" action="{{ url_for('show_widget', name=name) }}">This isn't on your {{ 'display' if live else 'e-ink screen' }} yet. <button>Show it there</button></form>
+<form class="off" method="post" action="{{ url_for('show_widget', name=name) }}">This doesn't show beside your calendar yet. <button>Show it</button></form>
 {% endif %}{% endmacro %}
 {% macro remove(table, id, name, cal=None) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id, cal=cal) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
 {% block body %}
 <div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
 <nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a><a href="#mood">Mood</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#past">On this day</a><a href="#photo">Photos</a></nav>
+<p class="fold-all"><button type="button" class="plain" id="all" hidden></button></p>
 
-<section id="todos">
-<h2>To-dos and chores</h2>
+{% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
+<details class="part" id="todos"{% if 'todos' in unfolded %} open{% endif %}>
+<summary><h2>To-dos and chores</h2><span>{{ '%d to do' % open|length if open else 'All done' if done }}</span></summary>
 <p class="note"><a href="{{ url_for('paper_sheet', name='todos', fill=1) }}">Print this list</a></p>
 {{ off('todos') }}
-{% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
 {% macro item(t) %}
 <li><form method="post" action="{{ url_for('tick_todo', todo_id=t.id, cal=t.cal) }}"><button class="tick{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-label="{{ 'Done' if t.open else 'Not done' }}: {{ t.title }}"><span aria-hidden="true">✓</span></button></form>
   <div class="what"><span {% if not t.open %}class="done-what"{% endif %}>{{ t.title }}</span>{% if t.every or t.cal %}<span class="note">{% if t.who %}<b>{{ t.who }}{{ "'s turn" if t.open else ' is next' }}</b> · {% endif %}{% if t.every %}{{ every[t.every] }}{% if not t.open %}, back {{ t.back.strftime('%a, %b') }} {{ t.back.day }}{% endif %}{% endif %}{% if t.cal %}{{ ' · ' if t.every }}{{ t.on }}{% endif %}</span>{% endif %}</div>
@@ -76,10 +84,12 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 {% if done|rejectattr('every')|list %}<form method="post" action="{{ url_for('clear_todos') }}"><button>Clear the ones that don't come back</button></form>{% endif %}
 </details>
 {% endif %}
-</section>
+</details>
 
-<section id="notes">
-<h2>Sticky notes</h2>
+<a class="part" href="{{ url_for('groceries_page') }}"><h2>Groceries</h2><span>On a page of its own</span></a>
+
+<details class="part" id="notes"{% if 'notes' in unfolded %} open{% endif %}>
+<summary><h2>Sticky notes</h2><span>{{ '%d up' % notes|length if notes }}</span></summary>
 {{ off('notes') }}
 {% if notes %}<ul class="list">{% for n in notes %}
 <li><div class="what">{{ n.body }}{% if n.until %}<span class="note">Up until {{ 'the end of today' if n.until == today else n.until.strftime('%a, %b ') ~ n.until.day }}</span>{% endif %}</div>{{ remove('notes', n.id, 'note') }}</li>
@@ -90,10 +100,10 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
   <button class="main">Stick it up</button>
 </form>
 <p class="note">The newest is on top. Emoji don't show on the {{ 'display' if live else 'screen' }}.</p>
-</section>
+</details>
 
-<section id="dinner">
-<h2>Dinners this week</h2>
+<details class="part" id="dinner"{% if 'dinner' in unfolded %} open{% endif %}>
+<summary><h2>Dinners this week</h2><span>{{ 'Tonight: ' ~ dinners[0][1] if dinners[0][1] }}</span></summary>
 <p class="note"><a href="{{ url_for('paper_sheet', name='dinners', fill=1) }}">Print with groceries</a></p>
 {{ off('dinner') }}
 {{ forms.which('widgets_page', 'dinners', plan, g.shared, 'dinner') }}
@@ -110,10 +120,10 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 </form>
 {% if not ideas %}<p class="note">Save the meals you like under Meal ideas, and nights with nothing planned get a suggestion.</p>
 {% else %}<form class="off" style="margin:10px 0 0" method="post" action="{{ url_for('suggest_dinners', cal=plan.id or '') }}">{{ 'Nights with nothing planned get a suggestion from your meal ideas.' if suggest else 'Suggestions for nights with nothing planned are off.' }} <button class="plain" name="on" value="{{ 0 if suggest else 1 }}">{{ 'Turn off' if suggest else 'Turn on' }}</button></form>{% endif %}
-</section>
+</details>
 
-<section id="habits">
-<h2>Habits</h2>
+<details class="part" id="habits"{% if 'habits' in unfolded %} open{% endif %}>
+<summary><h2>Habits</h2><span>{% if habits %}{{ habits|selectattr('week.%d' % week.index(today))|list|length }} of {{ habits|length }} today{% endif %}</span></summary>
 <p class="note"><a href="{{ url_for('paper_sheet', name='habits') }}">Print a page to tick by hand</a></p>
 {{ off('habits') }}
 {% for h in habits %}
@@ -130,26 +140,26 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
   <label class="grow">A habit to keep up <input name="name" required maxlength="60" autocomplete="off" placeholder="Read for ten minutes"></label>
   <button class="main">Add</button>
 </form>
-</section>
+</details>
 
-<section id="mood">
-<h2>Mood</h2>
+<details class="part" id="mood"{% if 'mood' in unfolded %} open{% endif %}>
+<summary><h2>Mood</h2><span>{{ 'Picked for today' if mood }}</span></summary>
 <p class="note">How is today? Only you can see this, so it never shows on your {{ 'display' if live else 'e-ink screen' }}.</p>
 {{ moods.picker(today, mood_names, mood_called, mood, 'widgets') }}
 <p style="margin:14px 0 0"><a class="button" href="{{ url_for('moods_page') }}">Other days and words</a></p>
-</section>
+</details>
 
 {% if stars %}
-<section id="stars">
-<h2>Your stars today</h2>
+<details class="part" id="stars"{% if 'stars' in unfolded %} open{% endif %}>
+<summary><h2>Your stars today</h2><span>{{ stars.sign }}</span></summary>
 <p><b>{{ stars.sign }}</b></p>
 <p>{{ stars.parts|join(" ") }}</p>
 <p class="note">Just for fun.</p>
-</section>
+</details>
 {% endif %}
 
-<section id="past">
-<h2>On this day</h2>
+<details class="part" id="past"{% if 'past' in unfolded %} open{% endif %}>
+<summary><h2>On this day</h2><span>{{ '%d this week' % past|length if past }}</span></summary>
 {{ off('past') }}
 {% if past %}
 <p class="note">What's coming up. Hide anything you'd rather not see again.</p>
@@ -167,10 +177,10 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 </details>
 {% endif %}
 <p class="note">Reminders, routines and events marked private are always left out. So is anything that sounds like health, a loss, legal trouble or money, but that only works for common English words, so have a look at the list above. Linked calendars go back about a year.</p>
-</section>
+</details>
 
-<section id="photo">
-<h2>Photos</h2>
+<details class="part" id="photo"{% if 'photo' in unfolded %} open{% endif %}>
+<summary><h2>Photos</h2><span>{{ '%d photo%s' % (photos|length, '' if photos|length == 1 else 's') if photos }}</span></summary>
 {{ off('photo') }}
 {% if photos %}<ul class="photos">{% for id in photos %}
 <li><img src="{{ url_for('photo', photo_id=id) }}" alt="Photo {{ loop.index }}" loading="lazy"><div class="row">{% if id == photo_today %}<b>Today's</b>{% endif %}{{ remove('photos', id, 'photo ' ~ loop.index) }}</div></li>
@@ -182,9 +192,31 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 </form>
 {% endif %}
 <p class="note">Up to {{ most.photos }}, and a different one shows each day. They're saved smaller, without the place or anything else your phone adds. Your screens show the day's photo to anyone who can see them.</p>
-</section>
+</details>
 {% include "_won.html" %}
 <script>
+// Each part folds up, and stays the way it was left. A link to one, or a change made in it, opens it just for then.
+const parts = [...document.querySelectorAll('details.part')], all = document.getElementById('all');
+const left = new Set({{ unfolded|tojson }});
+let kept = Promise.resolve();
+function keep() {
+  const body = new URLSearchParams([...left].map(id => ['open', id]));
+  kept = kept.then(() => fetch('{{ url_for('unfold_parts') }}', { method: 'POST', body, keepalive: true })).catch(() => {});
+}
+const label = () => { all.textContent = parts.every(p => p.open) ? 'Fold everything' : 'Open everything'; };
+function arrive() { const part = parts.find(p => p.id === location.hash.slice(1)); if (part) { part.open = true; part.scrollIntoView(); } }
+for (const p of parts) {
+  p.ontoggle = label;
+  p.querySelector('summary').onclick = () => { p.open ? left.delete(p.id) : left.add(p.id); keep(); };  // it's about to change
+}
+all.onclick = () => {
+  const open = !parts.every(p => p.open);
+  for (const p of parts) { p.open = open; open ? left.add(p.id) : left.delete(p.id); }
+  keep();
+};
+all.hidden = false; label(); arrive();
+addEventListener('hashchange', arrive);
+document.querySelector('.jump').onclick = e => { if (e.target.hash && e.target.hash === location.hash) arrive(); };  // the same link again, after folding it
 // Only a chore that comes back has turns.
 const every = document.querySelector('[name=every]'), turns = document.getElementById('turns');
 (every.onchange = () => { turns.hidden = every.value === '0'; if (turns.hidden) turns.querySelector('input').value = ''; })();

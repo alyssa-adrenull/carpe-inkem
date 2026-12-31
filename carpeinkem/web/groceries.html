@@ -44,7 +44,7 @@ main { padding-bottom: 60px; } h1 { margin-bottom: 14px; }
 </aside>
 </div>
 {% if not g.shared %}<p class="note" style="margin-top:24px">To share this list with the people you live with, <a href="{{ url_for('shared_page') }}">make a shared calendar</a> and invite them.</p>{% endif %}
-{% if 'groceries' not in on %}<form class="off" method="post" action="{{ url_for('show_widget', name='groceries', cal=here) }}">This isn't on your {{ 'display' if live else 'e-ink screen' }} yet. <button>Show it there</button></form>{% endif %}
+{% if 'groceries' not in on %}<form class="off" method="post" action="{{ url_for('show_widget', name='groceries', cal=here) }}">This doesn't show beside your calendar yet. <button>Show it</button></form>{% endif %}
 <script>
 // A tick shows right away. One that can't be sent, as in a store without a signal, is tried again until it's saved.
 const list = document.getElementById('list'), unsaved = document.getElementById('unsaved'), waiting = new Map();

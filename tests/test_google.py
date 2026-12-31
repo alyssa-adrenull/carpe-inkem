@@ -112,7 +112,7 @@ def connect(c, code="good"):
     assert there.startswith("https://accounts.google.com/")
     state = parse_qs(urlsplit(there).query)["state"][0]
     c.get("/google/back", query_string={"state": state, "code": code})
-    return c.get("/screen").text
+    return c.get("/settings").text
 
 
 @pytest.fixture
@@ -154,7 +154,7 @@ def test_the_front_page_leads_to_what_happens_with_google_data(app):
 
 
 def test_connecting(app, client, fake):
-    page = client.get("/screen").text
+    page = client.get("/settings").text
     assert ME in page and "Family" in page and "can&#39;t be changed from here" in page or "can't be changed from here" in page
     assert row(client, "haircut")["location"] == "Main Street"
     saved = app.store.google._rows("SELECT refresh FROM google_accounts")
@@ -162,7 +162,7 @@ def test_connecting(app, client, fake):
     # Someone else's link back, a no, and a bad code change nothing.
     for query in ({"state": "x", "code": "good"}, {"code": "good"}):
         client.get("/google/back", query_string=query)
-        assert "didn&#39;t start here" in client.get("/screen").text
+        assert "didn&#39;t start here" in client.get("/settings").text
     assert "Try connecting again" in connect(client, "bad") and len(app.store.google.accounts()) == 1
     # Google lets people untick what they're asked for.
     fake.scope = google.SCOPES[0]
@@ -319,7 +319,7 @@ def test_adding(app, client, fake):
 def test_when_google_is_down_or_signs_someone_out(app, client, fake):
     fake.down = True
     refresh_all(app.accounts, 0)
-    assert "haircut" in client.get(MONTH).text and "Couldn't update (no answer)" in client.get("/screen").text
+    assert "haircut" in client.get(MONTH).text and "Couldn't update (no answer)" in client.get("/settings").text
     fake.down, fake.signed_out = False, True
     app.store.google._run("UPDATE google_accounts SET expires = 0")
     refresh_all(app.accounts, 0)
@@ -349,7 +349,7 @@ def test_a_download_from_before_a_change_is_dropped(app, client, fake, monkeypat
 def test_leaving(app, client, fake, monkeypatch):
     monkeypatch.setattr("carpeinkem.store.download", lambda *_: b"")
     client.post("/links", data={"name": "My link", "url": "https://calendar.google.com/calendar/ical/me%40example.com/private-1/basic.ics"})
-    assert "“My link” below is a private link" in client.get("/screen").text
+    assert "“My link” below is a private link" in client.get("/settings").text
     client.post(f"/google/{app.store.google.accounts()[0]['id']}/disconnect")
     assert fake.revoked == ["refresh"] and "haircut" not in client.get(MONTH).text and fake.events[ME]
     # Deleting an account lets go of Google too.

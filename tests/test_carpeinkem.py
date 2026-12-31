@@ -239,7 +239,7 @@ def test_failed_link_keeps_last_copy_and_hides_the_address(app, client, monkeypa
 
     monkeypatch.setattr(store_module, "download", broken)
     refresh_all(app.accounts, max_age=0)
-    page = client.get("/screen").data
+    page = client.get("/settings").data
     assert b"Couldn&#39;t update" in page or b"Couldn't update" in page
     assert b"secret123" not in page
     assert b"Late call" in client.get("/?month=2026-12").data
@@ -3319,7 +3319,7 @@ def test_quick_tour_points_at_things_that_are_there(client):
     assert len(spots) == 5
     for spot in spots:
         assert ('id="quick"' if spot == "#quick" else re.search(r"href='([^']+)'", spot)[1].join(('<a href="', '"'))) in page
-    assert 'id="linked"' in client.get("/screen").text and 'href="/screen#linked"' in page
+    assert 'href="/start"' in page and client.get("/start").status_code == 200
 
 
 def test_picked_colors_are_printed(app, client):
@@ -3436,7 +3436,7 @@ def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
     places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 20 and all(client.get(path).status_code == 200 for path in places.values())
+    assert len(places) == 21 and all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text

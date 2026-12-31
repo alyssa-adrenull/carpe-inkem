@@ -34,7 +34,7 @@ points here yet, and whether there's room. If you use a firewall, allow ports 80
 It makes a password for the site and prints it at the end. It also makes the key that everything people save is
 encrypted with.
 
-## Keep a copy of the key
+## 5. Keep a copy of the key
 
 The key is in `/etc/carpeinkem.key`. **If it's lost, nobody can open the calendars again**, and there's no way around that.
 Show it with the command below, and keep a copy somewhere other than this server, such as a password manager.
@@ -53,14 +53,17 @@ What this protects, and what it doesn't:
 - If the site ran here before it encrypted things, older backups and snapshots still hold readable copies. Delete the ones
   you don't need.
 
-## 5. Set up the calendar
+## 6. Set up the calendar
 
-Open your site, sign in and go to **Screen**. Link your calendars, pick a template, and
-choose the country for holidays (it starts as the United States).
+Open your site and sign in with the password the installer printed. After a quick tour, **Set up my calendar** opens a list that
+ticks itself off: your time zone and holidays, linked calendars, your phone, a screen, and sharing. For whoever runs the site it
+also has your name and contact email, backups and inviting people. Skip what you don't need. The list stays under **More**.
+
+You can change the password under **Settings**, on the **Account** tab.
 
 ## Other people
 
-On the **People** page, make an invite link and send it to someone. They pick a user name and
+On the **People** page, under **Settings**, make an invite link and send it to someone. They pick a user name and
 password, and get a private calendar with their own linked calendars and screen. There's no
 open sign-up. If they forget their password, make them a new password link on the same page. To let people do that for themselves, set up [email](#password-resets-by-email).
 
@@ -114,7 +117,7 @@ If someone loses their phone, one of the backup codes they saved gets them in. W
 
 ## Changing Google events
 
-This is optional. With it, people can connect their Google account on the **Screen** page, and add, change and delete Google
+This is optional. With it, people can connect their Google account in **Settings**, and add, change and delete Google
 events from the site. Without it, they can still link a Google calendar with its private link, which is read-only.
 
 Google has no shared key for this, so each site makes its own. It needs a Google account.
