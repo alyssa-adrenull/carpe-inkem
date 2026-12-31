@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, bills, daily, holidays, lists, looks, mail, memories, morning, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, bills, daily, holidays, lists, looks, mail, memories, morning, pages, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.canvas import Canvas, _font, default_scale
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
@@ -3435,8 +3435,11 @@ def test_find_a_time_hours():
 def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
-    places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 22 and all(client.get(path).status_code == 200 for path in places.values())
+    pairs = re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1])
+    places = dict(pairs)
+    assert len(places) == len(pairs)  # no letter twice
+    assert set(places) == {p.key for some in pages.GROUPS.values() for p in some if p.key}  # the owner, in a shared calendar
+    assert all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text
