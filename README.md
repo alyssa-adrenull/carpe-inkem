@@ -122,8 +122,12 @@ panel is mounted on its side.
 ### Tablets, monitors and TVs
 
 On the Screen page, pick "Tablet, monitor or TV" and open the address it shows on that device.
-The page fits any shape of screen, checks for changes every minute, and can dim at night. Over HTTPS
+The page fits any shape of screen, checks for changes every minute. Over HTTPS
 it also asks the device to stay awake. If yours still goes to sleep, change that in the device's settings.
+
+**Night mode**, on the same page, turns the display down in the evening and back up in the morning. You pick the hours, and whether
+it gets dim, very dim or black. A touch, a key or the mouse brightens it for a minute. A web page can't turn off a screen's own
+light, so on most tablets and TVs black still glows a little in a dark room. E-ink screens don't glow, so they don't have it.
 
 The key is after the `#` in the address, so it stays out of server logs. The page downloads `/display.png`
 with the key in `X-Screen-Key`, and its size as `w`, `h` and `ratio` (pixels per unit of size).

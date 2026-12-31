@@ -51,7 +51,8 @@ in your router's list of devices and use it instead, like `ssh aly@192.168.1.23`
 
 ## Use it
 
-- **Changes show up within about a minute.** The template, colors, text size and dimming at night are on the site's Screen page.
+- **Changes show up within about a minute.** The template, colors, text size and night mode are on the site's Screen page.
+- **Night mode** makes the picture darker or black. It doesn't turn the monitor's own light off, so in a dark room black can still glow a little.
 - **To turn it off,** unplug it. It starts again when the power is back.
 - **If the Wi-Fi or the site is down,** the last calendar stays up. After 10 minutes, a note says how old it is.
 - **To get a newer version or change the address,** connect and run the command from step 2 again.
@@ -69,6 +70,7 @@ address can see your calendar, and check off to-dos and habits if those widgets 
 - [ ] It comes back by itself after both plugs are pulled and put back.
 - [ ] It comes back after only the monitor was turned off and on.
 - [ ] A new event shows up within about a minute.
+- [ ] Night mode darkens it at the time you set, and it's bright again in the morning.
 
 ## Tests
 
