@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import calendar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 
@@ -12,6 +12,7 @@ class Event:
     `end` is exclusive, so an all-day event on the 5th ends at 00:00 on the 6th.
     `calendar` is the position of the source it came from, used to pick a color. The last one, -1, is for holidays.
     `quiet` events, such as daily medication, are left out of month grids so they don't fill every day.
+    `trip` is what a travel time for it is saved under, or empty if it can't have one. See trips.py.
     `private` ones were marked that way in the calendar they're from. They show as usual, but never come up again later.
     """
 
@@ -23,6 +24,7 @@ class Event:
     calendar: int = 0
     quiet: bool = False
     private: bool = False
+    trip: str = field(default="", compare=False)
 
     @property
     def first_day(self) -> date:

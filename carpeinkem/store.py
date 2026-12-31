@@ -8,10 +8,11 @@ from __future__ import annotations
 import json
 import time as clock
 from contextlib import closing
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import google, holidays, journal, looks, periods, small_wins, vault, weather, widgets
+from . import google, holidays, journal, looks, periods, small_wins, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -99,7 +100,7 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            """ + TABLES + google.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES)
+            """ + TABLES + google.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES + trips.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
@@ -194,6 +195,7 @@ class Store:
     def delete_event(self, event_id: int) -> None:
         with self.db() as db:
             db.execute("DELETE FROM events WHERE id = ?", (event_id,))
+            db.execute("DELETE FROM trips WHERE event = ?", (str(event_id),))  # the number can be used again
 
     def own_row(self, event_id: int) -> dict:
         with self.db() as db:
@@ -221,8 +223,33 @@ class Store:
                     s = datetime.combine(day, time())
                     e = datetime.combine(day + length + timedelta(1), time())
                 found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0,
-                                    bool(r["reminder"]) and r["repeat"] == "daily" and r["step"] == 1), r))
+                                    bool(r["reminder"]) and r["repeat"] == "daily" and r["step"] == 1, trip=str(r["id"])), r))
         return found
+
+    # Travel times, as in trips.py
+
+    def trips(self, account_id: int) -> dict[str, int]:
+        """Someone's minutes of travel, by what each is saved under."""
+        with self.db() as db:
+            return {r["event"]: r["minutes"] for r in db.execute("SELECT event, minutes FROM trips WHERE account = ?", (account_id,))}
+
+    def travelers(self, event_id: int) -> dict[int, int]:
+        """Everyone's minutes for one of our own events."""
+        with self.db() as db:
+            return {r["account"]: r["minutes"] for r in db.execute("SELECT account, minutes FROM trips WHERE event = ?", (str(event_id),))}
+
+    def save_trip(self, trip: str, account_id: int, minutes: int) -> None:
+        """0 minutes forgets it."""
+        with self.db() as db:
+            db.execute("DELETE FROM trips WHERE event = ? AND account = ?", (trip, account_id))
+            if minutes:
+                db.execute("INSERT INTO trips VALUES (?, ?, ?)", (trip, account_id, minutes))
+                if db.execute("SELECT COUNT(*) FROM trips WHERE account = ?", (account_id,)).fetchone()[0] > trips.MOST:
+                    raise ValueError(f"That's the most travel times one calendar can hold ({trips.MOST}).")
+
+    def forget_trips(self, account_id: int) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM trips WHERE account = ?", (account_id,))
 
     # Big days and holidays
 
@@ -370,6 +397,7 @@ class Store:
     def delete_link(self, link_id: int) -> None:
         with self.db() as db:
             db.execute("DELETE FROM links WHERE id = ?", (link_id,))
+            db.execute("DELETE FROM trips WHERE event LIKE ?", (f"l{link_id}:%",))
 
     def _expand(self, data: bytes) -> list:
         return expand_safely(data, date.today() - BACK, date.today() + AHEAD)
@@ -394,7 +422,8 @@ class Store:
         events = []
         for i, link in enumerate(self.links(), 1):
             if link["events"]:
-                events += to_events(json.loads(link["events"]), start, end, tz, i)
+                events += [replace(e, trip=trips.in_link(link["id"], e.title, e.location))
+                           for e in to_events(json.loads(link["events"]), start, end, tz, i)]
         return events
 
 
