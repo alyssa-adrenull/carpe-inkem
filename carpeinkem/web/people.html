@@ -26,7 +26,7 @@ document.getElementById('copy').onclick = async e => {
 </script>
 {% endif %}
 <form method="post" action="{{ url_for('invite') }}"><button class="main">Make an invite link</button></form>
-{% if people|length == 1 %}<p class="note">Once someone joins, signing in asks for a user name too. Yours is <b>{{ user.name }}</b>, and you can change it on the Account page.</p>{% endif %}
+{% if people|length == 1 %}<p class="note">Once someone joins, signing in asks for a user name too. Yours is <b>{{ user.name }}</b>, and you can change it under Account.</p>{% endif %}
 {% if invites %}
 <form method="post" action="{{ url_for('cancel_invites') }}" class="row"><span class="note">{{ invites }} unused invite{{ 's' if invites > 1 }}.</span><button class="plain">Cancel {{ 'them all' if invites > 1 else 'it' }}</button></form>
 {% endif %}

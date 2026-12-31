@@ -21,6 +21,7 @@ button.event, a.event { cursor: pointer; border-radius: 0 4px 4px 0; } button.ev
 button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--focus); }
 .event b { font-weight: 600; }
 .long { display: none; }
+.setup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 14px; margin-bottom: 8px; } .setup span { margin-right: auto; } .setup .button { min-height: 38px; padding: 4px 12px; } .setup .plain { background: transparent; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
 .key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .to { border: 0; padding: 0; } .to a { color: inherit; } .key .print { margin-left: auto; }
 dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
@@ -124,13 +125,14 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   .long { display: block; font-weight: 400; font-size: 13px; line-height: 1.2; }
   .bar { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 8px 0; }
   .bar h1 { width: 100%; } .bar .button, .bar #add { flex: 1 1 auto; justify-content: center; padding: 8px 10px; }
-  .bar .now-link { flex-basis: 60%; } .bar .big, .bar #add { flex-basis: 30%; }  .bar .review { flex-basis: 45%; }
+  .bar .now-link, .bar .big { flex-basis: 30%; }
   .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
 }
 {{ forms.repeating_style() }}{% endblock %}
 {% block body %}
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
-{% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('screen_page') }}#google">Connect it again</a></p>{% endif %}
+{% if setup and not tour %}<div class="flash setup"><span><b>Set up your calendar.</b> {{ setup[0] }} of {{ setup[1] }} done.</span> <a class="button" href="{{ url_for('start_page') }}">{{ 'Keep going' if setup[0] else 'Start' }}</a> <form method="post" action="{{ url_for('hide_setup') }}"><button class="plain">Hide this</button></form></div>{% endif %}
+{% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('settings_page') }}#google">Connect it again</a></p>{% endif %}
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
 <div class="around"><div class="cal">
 <div class="bar">
@@ -138,12 +140,9 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month" data-press="ArrowLeft">←</a>
   <a class="button now-link" data-press="t" href="{{ url_for('index') }}">Today</a>
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month" data-press="ArrowRight">→</a>
-  <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
-  <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
-  <a class="button big" href="{{ url_for('journal_page') }}">Journal</a>
+  <button id="add" data-press="n">Add event</button>
   {% if g.shared %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
   {% if review %}<a class="button big review" href="{{ url_for('year_page') }}">{{ review }} in review</a>{% endif %}
-  <button id="add" data-press="n">Add event</button>
   <form class="quick" id="quick" method="post" action="{{ url_for('quick_add') }}">
     <input name="text" data-type value="{{ typed }}" required maxlength="300" placeholder="Try: dentist Tuesday 3pm" aria-label="Type an event with its day and time" autocomplete="off" enterkeyhint="done">
     <button class="main">Add</button>
@@ -186,7 +185,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
-{% macro choose() %}<p class="choose">From your {{ 'display' if around.live else 'e-ink screen' }}. <a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
+{% macro choose() %}<p class="choose">{% if has_screen %}Same as on your {{ 'display' if around.live else 'e-ink screen' }}. {% endif %}<a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
 </div>
 {% if around and around.column %}<aside aria-label="Widgets"><div class="widgets">{{ show(around.column) }}</div>{{ choose() }}</aside>{% endif %}
 {% if around and around.row %}<div class="widgets row">{{ show(around.row) }}{% if not around.column %}{{ choose() }}{% endif %}</div>{% endif %}
@@ -226,6 +225,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <label class="check" id="tell"><input type="checkbox" name="tell" value="1"> Email the guests about it</label>
     <p class="note" id="in-google">This event is in Google Calendar, and changes there too.</p>
     {% endif %}
+    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>, a <a href="{{ url_for('reminders') }}">reminder</a>, or a <a href="{{ url_for('bills_page') }}">renewal or bill</a>.</p>
     <div class="actions">
       <button type="button" class="plain" id="delete" hidden>Delete</button>
       <button type="button" id="cancel" style="margin-left:auto">Cancel</button>
@@ -296,7 +296,7 @@ function open(e, day, typed) {  // typed is what the quick add box understood
   form.action = at + on;
   $('delete-form').action = e ? `${at}/delete${on}` : '';
   $('editor-title').textContent = e ? 'Edit event' : 'Add event';
-  $('delete').hidden = !e;
+  $('delete').hidden = !e; $('instead').hidden = !!e;
   $('series').hidden = !e || e.repeat === 'none';
   const v = e || typed || { first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' };
   for (const k of ['title', 'location', 'first_day', 'last_day', 'start_time', 'end_time', 'repeat', 'until', 'pattern']) f[k].value = v[k] || '';

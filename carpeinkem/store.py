@@ -41,7 +41,10 @@ DEFAULTS = {
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
     "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
+    "setup": False,  # whether the Calendar page still points at the setup list, also only for new accounts
+    "steps": [],  # the ones in the setup list that were skipped or checked
     "folded": [],  # the widgets folded down to their heading on the Calendar page
+    "widgets_open": [],  # the parts of the Widgets page left open, by the name in their address
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "past_hidden": [],  # words that keep an event out of "On this day"
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner

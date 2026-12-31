@@ -92,6 +92,9 @@ def wins(store, together, day: date) -> dict[str, str]:
     return together.wins(day, dict(widgets.picks(s, True)["on"])) if s["confetti"] else {}
 
 
+PARTS = {"todos", "notes", "dinner", "habits", "stars", "past", "photo"}  # of the Widgets page, which can each be folded
+
+
 def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
@@ -193,6 +196,12 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         g.store.save_settings(folded=others + [name] * (request.form["folded"] == "1"))
         return back(name)
 
+    @app.post("/widgets/open")
+    def unfold_parts():
+        """Which parts of the Widgets page are open. The rest are folded down to their heading."""
+        g.store.save_settings(widgets_open=sorted(PARTS & set(request.form.getlist("open"))))
+        return "", 204
+
     @app.get("/widgets")
     def widgets_page():
         mine, now = g.store.lists, today()
@@ -204,7 +213,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             for m in before.on(d):
                 coming.setdefault(m.title, (d, m.when))  # the first day it's up
         return render_template(
-            "widgets.html", past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
+            "widgets.html", unfolded=s["widgets_open"], past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
             todos=g.together.todos(now), plan=plan, people=[c | {'people': [p['name'] for p in accounts.shared.people(c) if p['joined']]} for c in g.shared], notes=mine.notes(now), habits=mine.habits(now, week()[0].weekday()), week=week(),
             ideas={m["title"].casefold(): m for m in plan["lists"].meals()}, dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             suggest=s["dinner_ideas"], suggested={d: i for d, i in plan["lists"].ideas(now).items() if d not in taken} if s["dinner_ideas"] else {},

@@ -7,7 +7,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type.
-- **A quick tour** the first time someone new signs in. It's easy to skip, and stays at the bottom of every page.
+- **A quick tour** the first time someone new signs in, and then a short setup list that ticks itself off. Both are easy to skip. **More** in the menu lists every page.
 - **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
 - **Repeats** every other week, on the first Monday of the month, every weekday, and most other ways people plan things.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
@@ -22,7 +22,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Meal ideas:** save the dinners you like, put one on a day, and check off the ingredients you have. The rest goes on the grocery list.
 - **What can I make?** Check what's in your kitchen, and see which saved meals you can make, or what's missing for them.
 - **Dinner suggestions:** a night with nothing planned gets one of your saved meals as an idea. Take it, ask for another, or say no thanks. It skips what you've had in the last week, and it isn't a plan until you say so.
-- **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
+- **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, in Settings.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
@@ -63,7 +63,8 @@ The first e-ink screen it works with is the reTerminal E1003. Its program is in
     .venv/bin/pip install -r requirements.txt
     CARPEINKEM_PASSWORD='choose one' .venv/bin/python -m carpeinkem.server
 
-Open http://127.0.0.1:8080 and sign in with that password. It's for the first account, the owner's. On the Screen page, link your calendars and pick a template.
+Open http://127.0.0.1:8080 and sign in with that password. It's for the first account, the owner's. The setup list takes you
+through linking your calendars, connecting a screen and the rest.
 
 Needs Python 3.11 or newer. Other settings: `CARPEINKEM_DATA` (where data is saved, `data` by
 default), `CARPEINKEM_HOST` (use `0.0.0.0` to reach it from other devices at home) and
@@ -99,7 +100,7 @@ To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeink
 ![To-dos, a note, dinner, the moon and habits beside the calendar](docs/widgets.png)
 
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
-turned on, put in a column or along the bottom, and moved up or down. The picture there follows along before anything is saved.
+turned on, put in a column or along the bottom, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
 check off to-dos, groceries and habits there too.
 The arrow next to a widget's heading folds it away until you unfold it, and the button beside that opens it bigger in a window.

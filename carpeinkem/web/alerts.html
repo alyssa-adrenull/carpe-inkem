@@ -52,7 +52,7 @@ main { padding-bottom: 60px; }
   <label class="choice"><input type="radio" name="morning" value="full" {% if s.morning == 'full' %}checked{% endif %}>
     <span>What's planned <span class="note">This can show on a locked phone. Events marked private in a linked calendar{{ ' only say “Private event”' if s.alert_text == 'full' else ' only say “Private event”, and your reminders, renewals and bills only say “Reminder” unless you pick Everything below' }}. Today's would say:</span><span class="example">{{ summary.full }}</span></span></label>
   <p><label>Send it at <input type="time" name="morning_at" style="max-width:200px" value="{{ s.morning_at }}" required></label></p>
-  <p class="note">That's in your time zone, {{ zone }}. You can change it on the <a href="{{ url_for('screen_page') }}">Screen page</a>.{% if not s.weather_place %} For the weather, <a href="{{ url_for('pick_widgets') }}#place">pick a place</a>.{% endif %}</p>
+  <p class="note">That's in your time zone, {{ zone }}. You can change it in <a href="{{ url_for('settings_page') }}#dates">Settings</a>.{% if not s.weather_place %} For the weather, <a href="{{ url_for('pick_widgets') }}#place">pick a place</a>.{% endif %}</p>
   <button class="main">Save</button>
 </form>
 {% if here and s.morning != 'off' %}<form method="post" action="{{ url_for('test_alert', phone_id=here.id) }}"><button class="plain" name="morning" value="1">Send today's to this device now</button></form>{% endif %}

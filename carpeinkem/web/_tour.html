@@ -21,8 +21,8 @@
     <div class="actions">
       <button type="button" class="plain" id="tour-skip">Skip the tour</button>
       <button type="button" id="tour-back">Back</button>
-      <a class="button" id="tour-link" href="{{ url_for('screen_page', _anchor='google' if can_google else 'linked') }}">Link a calendar</a>
       <button type="button" class="main" id="tour-next"></button>
+      <a class="button main" id="tour-link" href="{{ url_for('start_page') }}">Set up my calendar</a>
     </div>
   </div></div>
 </dialog>
@@ -33,11 +33,8 @@
   <p>Type something like <b>dentist Tuesday 3pm</b> and press Add. It lands on the right day by itself.</p>
   <p>You can also pick any day to add an event there.</p>
 </template>
-<template data-step data-at="header a[href='{{ url_for('screen_page') }}']" data-title="Bring your dates along">
-  <p>Already use Google, Apple or Outlook? Link that calendar on the <b>Screen</b> page, and its events show up here too.</p>
-</template>
 <template data-step data-at="header a[href='{{ url_for('screen_page') }}']" data-title="The writing's on the wall">
-  <p>The <b>Screen</b> page also puts your calendar on a tablet, monitor, TV or e-ink screen, with the layout and colors you like.</p>
+  <p>The <b>Screen</b> page puts your calendar on a tablet, monitor, TV or e-ink screen, with the layout and colors you like.</p>
   <p>No screen? No problem. Everything works right here.</p>
 </template>
 <template data-step data-at="header a[href='{{ url_for('widgets_page') }}']" data-title="Room for the small stuff">
@@ -47,16 +44,22 @@
   <p>Make a <b>Shared</b> calendar for your household or friends, with events, to-dos and groceries that everyone in it can change.</p>
   <p>Your own calendar stays yours. The others can't see it unless you choose to show them.</p>
 </template>
+<template data-step data-at="header a[href='{{ url_for('more_page') }}']" data-title="More where that came from">
+  <p>Birthdays, reminders, bills, a journal and every other page are under <b>More</b>.</p>
+</template>
 <template data-step data-title="Your days are numbered">
-  <p>In the nicest way! That's the tour. To take it again, use <b>Quick tour</b> at the bottom of any page.</p>
-  <p class="get-app">Next to it, <b>Get the app</b> shows how to put Carpe Inkem on your phone.</p>
+  <p>In the nicest way! That's the tour. Next is a short setup list, where you can link your Google, Apple or Outlook calendar and put this on your phone.</p>
+  <p>To take the tour again, use <b>Quick tour</b> at the bottom of any page.</p>
 </template>
 <script>
 {
   const tour = $('tour'), spot = $('spot'), card = $('card'), steps = [...document.querySelectorAll('template[data-step]')], last = steps.length - 1;
   const began = [scrollX, scrollY];
   let at = 0, unseen = {{ tour_new|tojson }};
-  const target = () => steps[at].dataset.at && document.querySelector(steps[at].dataset.at);
+  const target = () => {  // on a phone, what isn't in the menu is under More
+    const on = steps[at].dataset.at && document.querySelector(steps[at].dataset.at);
+    return on && !on.offsetWidth ? document.querySelector(`header a[href='{{ url_for('more_page') }}']`) : on;
+  };
   function place() {
     const W = tour.clientWidth, H = tour.clientHeight, on = target()?.getBoundingClientRect(), gap = 14;
     const w = card.offsetWidth, h = card.offsetHeight, within = (x, most) => Math.max(12, Math.min(x, most - 12));
@@ -78,10 +81,11 @@
     $('tour-skip').hidden = at === last;
     $('tour-back').hidden = !at || at === last;
     $('tour-link').hidden = at !== last;
-    $('tour-next').textContent = !at ? 'Show me' : at < last ? 'Next' : 'Get started';
+    $('tour-next').textContent = !at ? 'Show me' : at < last ? 'Next' : 'Later';
     target()?.scrollIntoView({ block: 'center' });
     place();
-    $('tour-next').focus({ preventScroll: true });
+    $('tour-next').classList.toggle('main', at < last);
+    $(at < last ? 'tour-next' : 'tour-link').focus({ preventScroll: true });
   }
   function seen() {  // finished or skipped, so it doesn't open by itself again
     if (unseen) fetch('{{ url_for('tour_seen') }}', { method: 'POST', keepalive: true }).catch(() => {});
