@@ -54,6 +54,11 @@
 {% endif %}
 {% if email or pending %}<form method="post" action="{{ url_for('remove_email') }}"><button class="plain">Remove my address</button></form>{% endif %}
 {% endif %}
+<div class="get-app">
+<h2>App</h2>
+<p class="note">Put Carpe Inkem on your phone or computer with its own icon, so it opens full screen.</p>
+<p><a class="button" href="{{ url_for('app_page') }}">Get the app</a></p>
+</div>
 <h2>Sign out</h2>
 <form method="post" action="{{ url_for('logout') }}"><button>Sign out on this device</button></form>
 {% if not user.owner %}

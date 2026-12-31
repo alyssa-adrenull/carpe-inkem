@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, google, holidays, looks, mail, memories, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, google, holidays, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -58,14 +58,14 @@ YEARS = range(1970, 2101)
 PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27)}  # inches, on its side
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
-    "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"),
+    "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
     "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
 }
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
 OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
-ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
+ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
 def css_colors(theme: palettes.Theme) -> dict[str, str]:
@@ -155,14 +155,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def all_events(start: date, end: date):
         """Every event with the row it came from, or None when it can't be changed on the calendar page."""
-        found = g.store.own_events(start, end)
-        found += [(e, {"big_day": True}) for e in g.store.big_day_events(start, end)]
-        found += [(e, None) for e in g.store.holiday_events(start, end)]
-        for i, shared in enumerate(g.shared, len(g.store.links()) + 1):
-            found += [(replace(e, calendar=i), row) for e, row in accounts.shared.events(shared, start, end, zone())]
-        if client:
-            found += g.store.google.events(start, end, zone(), len(g.store.links()) + len(g.shared) + 1)
-        return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
+        return accounts.events(g.store, g.shared, start, end, zone())
 
     def calendars() -> dict[str, str]:
         """The name of everything that has a color, in the order all_events numbers them."""
@@ -539,7 +532,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     # What lets a phone keep the site on its Home Screen and get alerts. Nothing here is private.
 
-    @app.get("/<any('sw.js', 'icon-192.png', 'icon-512.png', 'badge.png'):name>")
+    @app.get("/<any('sw.js', 'icon-192.png', 'icon-512.png', 'icon-round-192.png', 'icon-round-512.png', 'badge.png'):name>")
     def app_file(name):
         return send_from_directory(Path(__file__).parent / "web", name, max_age=0 if name == "sw.js" else 86400)
 
@@ -548,12 +541,17 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response = app.json.response({
             "name": "Carpe Inkem", "short_name": "Carpe Inkem", "id": "/", "start_url": "/", "scope": "/", "display": "standalone",
             "background_color": "#ffffff", "theme_color": "#ffffff",
-            "icons": [{"src": f"/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
+            # Phones cut the square ones to their own shape. Computers show the round ones as they are.
+            "icons": [{"src": f"/icon-{'round-' if p == 'any' else ''}{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
                       for n in (192, 512) for p in ("any", "maskable")],
             "shortcuts": [{"name": "Groceries", "url": url_for("groceries_page")}],
         })
         response.mimetype = "application/manifest+json"
         return response
+
+    @app.get("/app")
+    def app_page():
+        return render_template("app.html", page="app" if "user" in g else "", qr=Markup(twostep.picture(url_for("app_page", _external=True))))
 
     welcome_page = welcome.register(app, accounts, css_colors)
 
@@ -959,7 +957,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def alerts_page():
         return render_template(
             "alerts.html", page="calendar", s=g.store.settings(), phones=accounts.phones(g.user["id"]), here=this_phone(),
-            key=push.public_key(accounts.push_key()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+            summary={says: morning.message(accounts, g.user["id"], datetime.now(zone()), says)["body"] for says in ("private", "full")},
+            zone=zone().key, key=push.public_key(accounts.push_key()), ago=lambda t: datetime.fromtimestamp(t, zone()),
         )
 
     @app.post("/alerts")
@@ -988,7 +987,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         phone = next((p for p in accounts.phones(g.user["id"]) if p["id"] == phone_id), None)
         if phone and testing.acquire(blocking=False):
             try:
-                result = push.send(accounts.push_key(), phone, {
+                says = g.store.settings()["morning"]
+                summary = "morning" in request.form and says != "off"
+                result = push.send(accounts.push_key(), phone, morning.message(accounts, g.user["id"], datetime.now(zone()), says) if summary else {
                     "title": "It works!", "body": "Your reminders will show up like this.", "tag": "test"})
             finally:
                 testing.release()
@@ -1139,6 +1140,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
+    find.register(app, accounts, in_shared, today, zone, show_time)
 
     # How the site looks
 
@@ -1204,6 +1206,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
+        if "morning_at" in f:
+            try:
+                values["morning_at"] = time.fromisoformat(f["morning_at"]).strftime("%H:%M")
+            except ValueError:
+                values.pop("morning", None)
+                flash("Pick a time for the morning summary.")
         if "live_night_from" in f:
             try:
                 start, end = (time.fromisoformat(f.get(k, "")).strftime("%H:%M") for k in ("live_night_from", "live_night_until"))

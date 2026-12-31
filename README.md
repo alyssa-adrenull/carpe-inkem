@@ -17,6 +17,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
 - **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
+- **Find a time:** pick a few people and see when they're all free, without seeing what they're doing. Only people who agreed are included.
 - **Groceries** on a page made for a phone at the store, with the week's dinners beside it.
 - **Meal ideas:** save the dinners you like, put one on a day, and send its ingredients to the grocery list.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
@@ -28,7 +29,9 @@ your Google, Apple or Outlook calendar, and the screen shows them.
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **Year in review:** the days you seized, your busiest month, best habit streaks and big days, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
 - **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
+- **Installs like an app** on iPhone, Android and computers, with its own icon and no browser around it. "Get the app" at the bottom of every page shows how.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
+- **Morning summary:** one alert a day, at a time you pick, with your plans, the weather, dinner and a pun. Off until you turn it on.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
@@ -126,6 +129,13 @@ People's own calendars stay out of it. Each person can choose to show the others
 calendar except reminders and big days. What someone sees in their own column is what the others see. To put it on a screen,
 press the button on that page, or pick the `family` template on the Screen page.
 
+### Find a time
+
+"Find a time" on the Family and Shared pages lists when the people you pick are all free, between the hours you choose on
+everyone's own clock. It never says who is busy with what. It only includes people who chose to show when they're busy, or
+everything, in the family view, and names whoever is left out. Names without an account count as busy during events on the shared
+calendar that are for them. All-day events, reminders and other shared calendars don't count.
+
 ## Weather
 
 Each person picks a place on the Widgets page, under "Choose widgets". The forecast comes from [Open-Meteo](https://open-meteo.com/)
@@ -148,6 +158,17 @@ Alerts use Web Push, so they pass through the browser maker's service, such as A
 to sign up for. The server makes its own signing key the first time it starts and keeps it with the accounts. Each
 alert is encrypted for the phone it goes to and always the same size, so those services can't read it. By default the
 alert only says the time, since a locked phone can be seen by others. Each person can choose to show everything.
+
+The morning summary is on the same page. It's off until someone turns it on, and goes to all their devices with alerts on,
+at the time they pick on their own clock. It either counts the day's plans or names them, and the page shows what today's would say.
+Daily medication is left out, since it has its own alerts, and other reminders only say "Reminder" unless their alerts may show everything.
+
+## The app
+
+Every copy of the site can be installed from the browser, with nothing to build or put in an app store. `/app` on your site has
+the steps for each kind of device, and a button where the browser allows one. It needs an `https://` address. The app is the site
+itself, so it's up to date whenever the server is. It keeps no copy of the calendar for offline use: without a connection,
+`carpeinkem/web/sw.js` shows a page that says so and keeps trying.
 
 ## The screen
 

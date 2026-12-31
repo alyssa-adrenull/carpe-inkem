@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Get the app{% endblock %}
+{% block style %}
+main { padding-bottom: 40px; {% if not page %}padding-top: 32px; {% endif %}} main > p { max-width: 65ch; } main p a { color: inherit; }
+.steps { padding-left: 22px; max-width: 65ch; margin: 4px 0 16px; } .steps li { margin: 8px 0; }
+details { border-top: 1px solid var(--line); max-width: 65ch; } details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; font-size: 18px; min-height: 44px; padding: 12px 0; } details h3 { font-size: 16px; margin: 12px 0 0; }
+.scan { display: none; align-items: center; gap: 20px; margin: 28px 0 0; max-width: 65ch; } .scan .qr { display: block; width: 140px; height: 140px; border-radius: 6px; }
+@media (hover: hover) and (pointer: fine) { .scan { display: flex; } }
+{% endblock %}
+{% block body %}
+{% if not page %}<p><a href="{{ url_for('index') }}">Carpe Inkem</a></p>{% endif %}
+<h1>Get the app</h1>
+<p>Give Carpe Inkem its own icon on your phone or computer. It opens full screen, without the browser around it. There's no app store and nothing to pay, and it updates by itself.</p>
+
+<p id="installed" role="status" hidden>You're using the app right now. App-solutely nothing left to do here.</p>
+<p id="offer" hidden><button class="main" id="install">Install Carpe Inkem</button></p>
+
+<details name="kind" id="iphone"><summary>iPhone or iPad</summary>
+  <ol class="steps">{% include "_iphone.html" %}</ol>
+</details>
+<details name="kind" id="android"><summary>Android</summary>
+  <ol class="steps">
+    <li>Open this page in Chrome and tap the <b>⋮</b> menu at the top.</li>
+    <li>Tap <b>Add to Home screen</b> or <b>Install app</b>, whichever you see, and then <b>Install</b>.</li>
+    <li>Open Carpe Inkem from its new icon. If it isn't on your Home Screen, look with your other apps.</li>
+  </ol>
+</details>
+<details name="kind" id="computer"><summary>Computer</summary>
+  <h3>Chrome</h3>
+  <p>Click the install button at the right end of the address bar. Or open the <b>⋮</b> menu, then <b>Cast, save, and share</b>, then <b>Install page as app</b>.</p>
+  <h3>Edge</h3>
+  <p>Open the <b>…</b> menu, then <b>More tools</b>, <b>Apps</b>, and <b>Install this site as an app</b>.</p>
+  <h3>Safari on a Mac</h3>
+  <p>In the menu bar, choose <b>File</b>, then <b>Add to Dock</b>. This needs macOS Sonoma or newer.</p>
+  <h3>Firefox on Windows</h3>
+  <p>Click the web apps button in the address bar.</p>
+</details>
+
+<div class="scan"><span role="img" aria-label="QR code that opens this page">{{ qr }}</span><p>Want it on your phone? Point its camera here to open this page there.</p></div>
+
+<h2>Good to know</h2>
+<p class="note">The app needs a connection. It doesn't keep a copy of your calendar for when you're offline, so there's less to find on a lost phone. Anyone who can unlock your phone can still open it, until you sign out or change your password.</p>
+<p class="note">To hear about reminders, open the app and check that <a href="{{ url_for('alerts_page') }}">alerts</a> are on there. On an iPhone, iPad or in Safari on a Mac, the app has its own.</p>
+<p class="note">To remove it, delete the icon like any other app. Your calendar stays safe on the site.</p>
+
+<script>
+{
+  const $ = id => document.getElementById(id), agent = navigator.userAgent;
+  const apple = /iPhone|iPad|iPod/.test(agent) || (/Mac/.test(agent) && navigator.maxTouchPoints > 1);
+  if (inApp) $('installed').hidden = false;
+  else $(apple ? 'iphone' : /Android/.test(agent) ? 'android' : 'computer').open = true;
+  // Chrome, Edge and most Android browsers let a page offer it with a button.
+  let offer;
+  addEventListener('beforeinstallprompt', event => { event.preventDefault(); offer = event; $('offer').hidden = false; });
+  $('install').onclick = () => { offer.prompt(); $('offer').hidden = true; };  // it can only be asked once
+  addEventListener('appinstalled', () => {
+    $('offer').hidden = true;
+    $('installed').textContent = 'Installed! Look for the Carpe Inkem icon with your other apps.';
+    $('installed').hidden = false;
+  });
+}
+</script>
+{% endblock %}

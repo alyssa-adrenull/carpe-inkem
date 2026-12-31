@@ -7,11 +7,12 @@
 .choice { display: flex; gap: 10px; align-items: baseline; font-size: 16px; margin: 12px 0; max-width: 65ch; }
 .choice .note { display: block; font-weight: 400; }
 .steps { padding-left: 22px; max-width: 65ch; } .steps li { margin: 6px 0; }
+.example { display: block; white-space: pre-line; background: var(--soft); border-radius: 10px; padding: 8px 12px; margin-top: 6px; font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
 main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Alerts</h1>
-<p class="note">Get an alert on your phone when one of your <a href="{{ url_for('reminders') }}">reminders</a> is due, including ones on calendars you share. Turn it on separately on each phone or computer you want alerted.</p>
+<p class="note">Get an alert on your phone when one of your <a href="{{ url_for('reminders') }}">reminders</a> is due, including ones on calendars you share, and a <a href="#morning">morning summary</a> if you like. Turn alerts on separately on each phone or computer you want alerted.</p>
 
 <div id="here">
   <p id="status">{% if here %}Alerts are on for this device.{% else %}Alerts are off on this device.{% endif %}</p>
@@ -19,9 +20,7 @@ main { padding-bottom: 60px; }
   <div id="iphone" hidden>
     <p>On an iPhone or iPad, add Carpe Inkem to your Home Screen first:</p>
     <ol class="steps">
-      <li>Open this page in Safari and tap the Share button.</li>
-      <li>Tap <b>Add to Home Screen</b>. If you see <b>Open as Web App</b>, leave it on.</li>
-      <li>Open Carpe Inkem from its new icon, and sign in if it asks.</li>
+      {% include "_iphone.html" %}
       <li>Go to Reminders, then Alerts, and turn them on there.</li>
     </ol>
     <p class="note">This needs iOS 16.4 or newer.</p>
@@ -43,7 +42,22 @@ main { padding-bottom: 60px; }
 </ul>
 {% endif %}
 
-<h2>What alerts say</h2>
+<h2 id="morning">Morning summary</h2>
+<p class="note">One alert a day with your plans, the weather, dinner and a pun. It goes to every device where your alerts are on.{% if not phones %} There aren't any yet, so turn alerts on first.{% endif %}</p>
+<form method="post" action="{{ url_for('save_settings') }}">
+  <input type="hidden" name="back" value="alerts">
+  <label class="choice"><input type="radio" name="morning" value="off" {% if s.morning == 'off' %}checked{% endif %}><span>Off</span></label>
+  <label class="choice"><input type="radio" name="morning" value="private" {% if s.morning == 'private' %}checked{% endif %}>
+    <span>Just how many plans <span class="note">Nobody who sees your phone learns what they are. Dinner shows as you wrote it. Today's would say:</span><span class="example">{{ summary.private }}</span></span></label>
+  <label class="choice"><input type="radio" name="morning" value="full" {% if s.morning == 'full' %}checked{% endif %}>
+    <span>What's planned <span class="note">This can show on a locked phone. Events marked private in a linked calendar{{ ' only say “Private event”' if s.alert_text == 'full' else ' only say “Private event”, and your reminders only say “Reminder” unless you pick Everything below' }}. Today's would say:</span><span class="example">{{ summary.full }}</span></span></label>
+  <p><label>Send it at <input type="time" name="morning_at" style="max-width:200px" value="{{ s.morning_at }}" required></label></p>
+  <p class="note">That's in your time zone, {{ zone }}. You can change it on the <a href="{{ url_for('screen_page') }}">Screen page</a>.{% if not s.weather_place %} For the weather, <a href="{{ url_for('pick_widgets') }}#place">pick a place</a>.{% endif %}</p>
+  <button class="main">Save</button>
+</form>
+{% if here and s.morning != 'off' %}<form method="post" action="{{ url_for('test_alert', phone_id=here.id) }}"><button class="plain" name="morning" value="1">Send today's to this device now</button></form>{% endif %}
+
+<h2>What reminder alerts say</h2>
 <form method="post" action="{{ url_for('save_settings') }}">
   <input type="hidden" name="back" value="alerts">
   <label class="choice"><input type="radio" name="alert_text" value="private" {% if s.alert_text != 'full' %}checked{% endif %}>
