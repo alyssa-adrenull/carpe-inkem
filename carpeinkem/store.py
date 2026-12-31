@@ -32,6 +32,7 @@ DEFAULTS = {
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "birthday": "",  # month and day, "MM-DD", for the zodiac
+    "last_list": {},  # whose "groceries" and "dinner" were changed last: a shared calendar's number, or empty for their own
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
 REPEATS = {"none": "Never", "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly", "yearly": "Yearly"}
@@ -120,7 +121,8 @@ class Store:
     def _upgrade(self) -> None:
         for table, column, kind in (("events", "reminder", "TEXT NOT NULL DEFAULT ''"),
                                     ("events", "alert", "INTEGER NOT NULL DEFAULT 0"),
-                                    ("big_days", "since", "INTEGER NOT NULL DEFAULT 0")):
+                                    ("big_days", "since", "INTEGER NOT NULL DEFAULT 0"),
+                                    ("todos", "turns", "TEXT NOT NULL DEFAULT ''")):
             with self.db() as db:
                 def missing():
                     return column not in {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}

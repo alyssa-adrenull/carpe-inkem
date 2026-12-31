@@ -6,9 +6,15 @@
 {% if name == 'todos' %}
 <h2><a href="{{ url_for('widgets_page', _anchor='todos') }}">To do</a></h2>
 {% if not data|selectattr('open')|list %}<p><b>All done!</b></p>{% endif %}
-{% for t in data[:12] %}<form method="post" action="{{ url_for('tick_todo', todo_id=t.id) }}">{{ from_here(month) }}<button class="todo{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-pressed="{{ 'false' if t.open else 'true' }}" data-key="t{{ t.id }}"><span class="tick-box" aria-hidden="true">{{ '' if t.open else '✓' }}</span><span class="what">{{ t.title }}</span></button></form>
+{% for t in data[:12] %}<form method="post" action="{{ url_for('tick_todo', todo_id=t.id, cal=t.cal) }}">{{ from_here(month) }}<button class="todo{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-pressed="{{ 'false' if t.open else 'true' }}" data-key="t{{ t.key }}"><span class="tick-box" aria-hidden="true">{{ '' if t.open else '✓' }}</span><span class="what">{{ t.title }}{% if t.who and t.open %} <b>({{ t.who }})</b>{% endif %}</span></button></form>
 {% endfor %}
 {% if data|length > 12 %}<p><a href="{{ url_for('widgets_page', _anchor='todos') }}">+{{ data|length - 12 }} more</a></p>{% endif %}
+{% elif name == 'groceries' %}
+<h2><a href="{{ url_for('groceries_page') }}">Groceries</a></h2>
+{% if not data|rejectattr('got')|list %}<p><b>Got everything!</b></p>{% endif %}
+{% for i in data[:12] %}<form method="post" action="{{ url_for('got_grocery', item_id=i.id, cal=i.cal) }}">{{ from_here(month) }}<button class="todo{{ ' done' if i.got }}" name="done" value="{{ 0 if i.got else 1 }}" aria-pressed="{{ 'true' if i.got else 'false' }}" data-key="g{{ i.key }}"><span class="tick-box" aria-hidden="true">{{ '✓' if i.got }}</span><span class="what">{{ i.title }}</span></button></form>
+{% endfor %}
+{% if data|length > 12 %}<p><a href="{{ url_for('groceries_page') }}">+{{ data|length - 12 }} more</a></p>{% endif %}
 {% elif name == 'habits' %}
 <h2><a href="{{ url_for('widgets_page', _anchor='habits') }}">Habits</a></h2>
 {% for h in data %}<form method="post" action="{{ url_for('mark_habit', habit_id=h.id) }}">{{ from_here(month) }}

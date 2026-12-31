@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Groceries{% endblock %}
+{% block style %}
+{{ forms.which_style() }}
+main { padding-bottom: 60px; } h1 { margin-bottom: 14px; }
+.shop { display: grid; gap: 0 48px; } .shop > * { min-width: 0; }
+.add { display: flex; gap: 10px; align-items: end; margin: 0 0 6px; } .add label { flex: 1; min-width: 0; } .add button { flex: none; }
+.items { list-style: none; padding: 0; margin: 14px 0; } .items li { display: flex; align-items: center; border-top: 1px solid var(--line); } .items li:last-child { border-bottom: 1px solid var(--line); }
+.items form:first-child { flex: 1; min-width: 0; }
+.item { width: 100%; min-height: 52px; padding: 8px 4px; gap: 14px; border: 0; font-weight: 400; font-size: 18px; text-align: left; } .item .what { min-width: 0; overflow-wrap: anywhere; }
+.item .box { flex: none; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 18px; line-height: 1; color: transparent; }
+.item[aria-pressed=true] .box { background: var(--ink); color: var(--paper); } .item[aria-pressed=true] .what { color: var(--quiet); text-decoration: line-through; }
+.meals { list-style: none; padding: 0; margin: 0 0 10px; } .meals li { display: grid; grid-template-columns: 104px minmax(0, 1fr); border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; } .meals b { font-weight: 600; } .meals .none { color: var(--quiet); }
+.off { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 24px 0 0; font-size: 14px; color: var(--quiet); }
+.shop h2 { margin-top: 28px; }
+@media (min-width: 760px) { .shop { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } .shop aside h2 { margin-top: 0; } }
+{% endblock %}
+{% block body %}
+<h1>Groceries</h1>
+{{ forms.which('groceries_page', 'cal', chosen, g.shared) }}
+{% set here = chosen.id or '' %}
+<div class="shop">
+<div>
+<form class="add" method="post" action="{{ url_for('add_groceries', cal=here) }}">
+  <label>What to get <input name="items" required maxlength="2000" autocomplete="off" enterkeyhint="done" placeholder="Milk, eggs, bread"></label>
+  <button class="main">Add</button>
+</form>
+<p class="flash" id="unsaved" role="status" hidden>Not saved yet. Keep this page open, and it saves when you're back online.</p>
+<div id="list">
+{% if items %}<ul class="items">{% for i in items %}
+<li><form method="post" action="{{ url_for('got_grocery', item_id=i.id, cal=here) }}"><button class="item" name="done" value="{{ 0 if i.got else 1 }}" aria-pressed="{{ 'true' if i.got else 'false' }}" data-key="{{ i.id }}"><span class="box" aria-hidden="true">✓</span><span class="what">{{ i.title }}</span></button></form>
+  <form method="post" action="{{ url_for('remove_from_widget', table='groceries', row_id=i.id, cal=here) }}"><button class="plain" aria-label="Remove {{ i.title }}">Remove</button></form></li>
+{% endfor %}</ul>
+{% if items|selectattr('got')|list %}<form method="post" action="{{ url_for('clear_groceries', cal=here) }}"><button>Clear what's checked off</button></form>{% endif %}
+{% else %}<p class="note">Nothing to get.</p>{% endif %}
+</div>
+</div>
+<aside>
+<h2>Dinners this week</h2>
+<ul class="meals">{% for d, meal in days %}<li><b>{{ 'Tonight' if d == today else d.strftime('%A') }}</b><span{% if not meal %} class="none"{% endif %}>{{ meal or 'Nothing planned' }}</span></li>
+{% endfor %}</ul>
+<p style="margin:0"><a class="button" href="{{ url_for('widgets_page', _anchor='dinner') }}">Plan dinners</a></p>
+</aside>
+</div>
+{% if not g.shared %}<p class="note" style="margin-top:24px">To share this list with the people you live with, <a href="{{ url_for('shared_page') }}">make a shared calendar</a> and invite them.</p>{% endif %}
+{% if 'groceries' not in on %}<form class="off" method="post" action="{{ url_for('show_widget', name='groceries', cal=here) }}">This isn't on your {{ 'display' if live else 'e-ink screen' }} yet. <button>Show it there</button></form>{% endif %}
+<script>
+// A tick shows right away. One that can't be sent, as in a store without a signal, is tried again until it's saved.
+const list = document.getElementById('list'), unsaved = document.getElementById('unsaved'), waiting = new Map();
+let sending = false, changes = 0;
+function show(b, got) { b.setAttribute('aria-pressed', got); b.value = got ? 0 : 1; }
+list.onsubmit = e => {
+  const b = e.submitter;
+  if (!b || !b.classList.contains('item')) return;
+  e.preventDefault();
+  const got = b.value === '1';
+  show(b, got);
+  waiting.set(b.dataset.key, { url: e.target.action, got });
+  changes++;
+  send();
+};
+async function send() {
+  if (sending) return;
+  sending = true;
+  try {
+    for (const [key, tick] of waiting) {
+      const answer = await fetch(tick.url, { method: 'POST', body: new URLSearchParams({ done: tick.got ? 1 : 0 }) });
+      if (answer.status >= 500) throw 0;
+      // A tick that's saved leads back to this page. Otherwise it can't be, such as after signing out.
+      if (!answer.ok || new URL(answer.url).pathname !== location.pathname) { waiting.clear(); return location.reload(); }
+      if (waiting.get(key) === tick) waiting.delete(key);  // it can be changed back while this is on its way
+    }
+    unsaved.hidden = true;
+  } catch { unsaved.hidden = false; }
+  finally { sending = false; }
+  if (waiting.size && unsaved.hidden) send();
+}
+// What others add or check off shows up here by itself.
+async function look() {
+  if (document.hidden) return;
+  if (waiting.size) return send();
+  const before = changes;
+  try {
+    const answer = await fetch('{{ url_for('groceries_page', cal=here) }}'), page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    const fresh = page.getElementById('list');
+    if (!answer.ok || !fresh || waiting.size || changes !== before || fresh.innerHTML === list.innerHTML) return;
+    const at = list.contains(document.activeElement) && document.activeElement.dataset.key;
+    list.innerHTML = fresh.innerHTML;
+    const same = at && list.querySelector(`[data-key="${at}"]`);
+    if (same) same.focus({ preventScroll: true });
+  } catch {}
+}
+setInterval(look, 15000);
+addEventListener('online', look);
+document.addEventListener('visibilitychange', look);
+addEventListener('beforeunload', e => { if (waiting.size) e.preventDefault(); });
+</script>
+{% endblock %}
