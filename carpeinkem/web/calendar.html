@@ -59,13 +59,46 @@ dialog form { display: grid; gap: 14px; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); } .week button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; min-height: 50px; font-size: 12px; }
 .widget .week .is-today { font-weight: 700; } .week button:disabled { opacity: .35; cursor: default; background: none; }
 .widgets .choose { grid-column: 1 / -1; font-size: 13px; color: var(--quiet); margin: 0; } .choose a { color: inherit; }
-aside { padding-bottom: 32px; }
+aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13px; color: var(--quiet); } aside .choose a { color: inherit; }
 @media (min-width: 1000px) {
   {% if around.column %}main, header, footer { max-width: 1380px; }
   .around { display: grid; gap: 32px; grid-template: {% if around.side == 'left' %}"side cal" auto "side row" 1fr / 250px minmax(0, 1fr){% else %}"cal side" auto "row side" 1fr / minmax(0, 1fr) 250px{% endif %}; row-gap: 0; }
-  .cal { grid-area: cal; } .row { grid-area: row; } aside { grid-area: side; grid-template-columns: minmax(0, 1fr) !important; }{% endif %}
+  .cal { grid-area: cal; } .row { grid-area: row; } aside { grid-area: side; } aside .widgets { grid-template-columns: minmax(0, 1fr); }{% endif %}
 }
 {% endif %}
+/* Fill the window, with nothing to scroll. The script at the end makes the days and widgets fit. It scrolls again when
+   a window is too small to read it all, and on phones, where the month is a list. */
+@media (min-width: 721px) and (min-height: 560px) {
+  body { display: flex; flex-direction: column; height: calc(100vh / {{ zoom }}); height: calc(100dvh / {{ zoom }}); }
+  main { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
+  main, header, footer { max-width: none; } header { width: 100%; padding-top: 8px; padding-bottom: 8px; } footer { width: 100%; padding-top: 0; padding-bottom: 4px; }
+  .around { flex: 1 0 0; display: grid; column-gap: 28px; grid-template: "cal" minmax(auto, 1fr) "side" auto "row" auto / minmax(0, 1fr); }
+  .cal { grid-area: cal; display: flex; flex-direction: column; min-width: 0; } .row { grid-area: row; } aside { grid-area: side; }
+  .bar { margin-bottom: 4px; gap: 6px; } .bar > .button, .bar > button { min-height: 38px; padding: 4px 11px; } .bar h1 { font-size: 26px; }
+  .bar .quick { flex: 1 1 300px; order: 1; position: relative; } .bar .quick input, .bar .quick .main { min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
+  .quick .read { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; margin-top: 4px; box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
+  .grid { flex: 1 0 0; min-height: {{ 26 + (days|length // 7) * 46 }}px; height: 0; grid-template-rows: auto repeat({{ days|length // 7 }}, minmax(0, 1fr)); }
+  .day { min-height: 0; overflow: hidden; padding-bottom: 2px; }
+  .day.tight .event { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; padding-bottom: 1px; margin-top: 2px; }
+  .day.tight .num { padding-top: 0; padding-bottom: 0; }
+  .key { padding: 5px 0; }
+  aside, .around .row { overflow-y: auto; min-height: 0; padding: 4px 4px 4px 0; } aside { max-height: 34vh; } .around .row { max-height: 28vh; padding-top: 10px; }
+  .widget img { max-height: 17vh !important; } .snug .widget img { max-height: 12vh !important; }
+  .snug .widgets, .row.snug { gap: 12px 20px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } .snug .widget { font-size: 14px; line-height: 1.35; } .snug .widget h2 { margin-bottom: 2px; font-size: 13px; }
+  .snug .widget .big-line { font-size: 17px; } .snug .todo { min-height: 30px; padding: 3px 4px; font-size: 14px; } .snug .week button { min-height: 40px; padding: 1px 0; } .snug .widget .habit { margin-top: 2px; }
+  .snug .widget .beside { margin-bottom: 2px; } .snug .sticky { padding: 6px 10px; margin-bottom: 4px !important; } aside.snug .choose { margin: 10px 0 0; }
+  aside.snug .widgets { display: block; columns: 180px; column-gap: 24px; } aside.snug .widget { break-inside: avoid; padding-bottom: 12px; }
+}
+@media (min-width: 721px) and (min-height: 560px) and (max-height: 720px) { .around .row { max-height: 22vh; } }
+{% if around and around.column %}
+@media (min-width: 1000px) and (min-height: 560px) {
+  .around { grid-template: {% if around.side == 'left' %}"side cal" minmax(auto, 1fr) "side row" auto / 250px minmax(0, 1fr){% else %}"cal side" minmax(auto, 1fr) "row side" auto / minmax(0, 1fr) 250px{% endif %}; }
+  .around.two { grid-template-columns: {{ '480px minmax(0, 1fr)' if around.side == 'left' else 'minmax(0, 1fr) 480px' }}; }
+  aside.snug .widgets { columns: auto; } .around.two aside .widgets { display: block; columns: 2; column-gap: 24px; } .two aside .widget { break-inside: avoid; padding-bottom: 14px; }
+  aside { max-height: none; height: 0; min-height: 100%; }
+}
+{% endif %}
+.more { position: absolute; top: 2px; right: 2px; min-height: 26px; padding: 1px 5px; border: 0; background: none; font-size: 13px; } #day-events { margin-bottom: 16px; } #day-events .event { font-size: 16px; padding: 8px 6px 8px 10px; }
 @media (max-width: 720px) {
   .grid { display: block; border: 0; } .name { display: none; }
   .day { min-height: 0; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 0 8px; padding: 6px 0; border-top: 1px solid var(--line); border-left: 0 !important; }
@@ -131,7 +164,7 @@ aside { padding-bottom: 32px; }
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
 {% macro choose() %}<p class="choose">From your {{ 'display' if around.live else 'e-ink screen' }}. <a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
 </div>
-{% if around and around.column %}<aside class="widgets" aria-label="Widgets">{{ show(around.column) }}{{ choose() }}</aside>{% endif %}
+{% if around and around.column %}<aside aria-label="Widgets"><div class="widgets">{{ show(around.column) }}</div>{{ choose() }}</aside>{% endif %}
 {% if around and around.row %}<div class="widgets row">{{ show(around.row) }}{% if not around.column %}{{ choose() }}{% endif %}</div>{% endif %}
 </div>
 
@@ -167,6 +200,11 @@ aside { padding-bottom: 32px; }
     </div>
   </form>
   <form method="post" id="delete-form" hidden></form>
+</dialog>
+<dialog id="day" aria-labelledby="day-title">
+  <h2 id="day-title"></h2>
+  <div id="day-events"></div>
+  <div class="actions"><button type="button" id="day-add">Add event</button><button type="button" class="main" id="day-close">Close</button></div>
 </dialog>
 {% if needs_timezone %}
 <form method="post" action="{{ url_for('save_settings') }}" id="zone" hidden><input name="timezone"><input name="back" value="index"></form>
@@ -228,6 +266,7 @@ document.querySelectorAll('.widgets').forEach(all => all.onsubmit = async e => {
     const id = form.closest('.widget').id, fresh = new DOMParser().parseFromString(await answer.text(), 'text/html').getElementById(id);
     if (!answer.ok || !fresh) return location.reload();
     $(id).replaceWith(fresh);
+    fit();
     const same = fresh.querySelector(`[data-key="${button.dataset.key}"]`);
     if (same) same.focus({ preventScroll: true });
   } catch { location.reload(); }
@@ -263,5 +302,61 @@ document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick =
   if (!e.target.closest('button.event, a.event')) open(null, b.dataset.day);
 });
 document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => open(JSON.parse(b.dataset.event)));
+
+// Make everything fit the window. A crowded day gets one line for each event, and then "+2 more".
+const fills = matchMedia('(min-width: 721px) and (min-height: 560px)');
+const tooTall = x => x.scrollHeight > x.clientHeight + 1;
+function fitDay(day) {
+  const events = [...day.querySelectorAll('.event')];
+  day.querySelector('.more')?.remove();
+  day.classList.remove('tight');
+  events.forEach(e => e.hidden = false);
+  if (!fills.matches || !tooTall(day)) return;
+  day.classList.add('tight');
+  if (!tooTall(day)) return;
+  const more = document.createElement('button');
+  more.className = 'more';
+  more.onclick = e => { e.stopPropagation(); showDay(day); };
+  day.append(more);
+  for (let n = events.length; n-- && tooTall(day);) {
+    events[n].hidden = true;
+    more.textContent = `+${events.length - n}${day.clientWidth < 105 ? '' : ' more'}`;
+    more.setAttribute('aria-label', `${events.length - n} more`);
+  }
+}
+function showDay(day) {
+  const date = day.querySelector('[data-day]').dataset.day;
+  $('day-title').textContent = new Date(date + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  $('day-events').replaceChildren(...[...day.querySelectorAll('.event')].map(e => {
+    const copy = e.cloneNode(true);
+    copy.hidden = false;
+    if (e.dataset.event) copy.onclick = () => { $('day').close(); open(JSON.parse(e.dataset.event)); };
+    return copy;
+  }));
+  $('day-add').onclick = () => { $('day').close(); open(null, date); };
+  $('day').showModal();
+}
+$('day-close').onclick = () => $('day').close();
+function fit() {
+  const around = document.querySelector('.around'), side = around.querySelector('aside'), row = around.querySelector('.row');
+  around.classList.remove('two');
+  [side, row].forEach(x => x && x.classList.remove('snug'));
+  if (fills.matches) {
+    if (row && tooTall(row)) row.classList.add('snug');
+    // Closer together first, then a second column when there's width for it. After that the widgets scroll by themselves.
+    for (const [snug, two] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      if (!side || two && innerWidth / {{ zoom }} < 1300) break;
+      side.classList.toggle('snug', !!snug);
+      around.classList.toggle('two', !!two);
+      if (!tooTall(side)) break;
+    }
+  }
+  document.querySelectorAll('.day').forEach(fitDay);
+}
+let settle;
+addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(fit, 100); });
+document.querySelectorAll('.widget img').forEach(i => i.addEventListener('load', fit));
+document.fonts.ready.then(fit);
+fit();
 </script>
 {% endblock %}
