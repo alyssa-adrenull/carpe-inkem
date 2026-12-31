@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Meal ideas{% endblock %}
+{% block style %}
+{{ forms.which_style() }}
+main { padding-bottom: 60px; } h1 { margin-bottom: 6px; } main > * { max-width: 720px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 14px; } .top h1 { margin: 0 auto 0 0; }
+textarea { font: inherit; display: block; width: 100%; min-height: 110px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+.write { display: grid; gap: 12px; } .write button { justify-self: start; }
+.meal { border-top: 1px solid var(--line); } .meal:last-of-type { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; min-height: 44px; padding: 12px 0; overflow-wrap: anywhere; } summary .note { font-weight: 400; }
+.meal > summary { font-weight: 600; font-size: 18px; } .inside { padding: 0 0 14px; }
+.plan { display: grid; gap: 12px; } .plan > label { max-width: 360px; } .plan button { justify-self: start; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weight: 600; font-size: 14px; padding: 0; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0 18px; }
+.items label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: 16px; overflow-wrap: anywhere; min-width: 0; }
+.items input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+.change { margin-top: 6px; } .change summary { color: var(--quiet); font-size: 14px; }
+{% endblock %}
+{% set here = chosen.id or '' %}
+{% macro fields(title='', items=[]) %}
+<label>Name <input name="title" value="{{ title }}" required maxlength="100" autocomplete="off" placeholder="Tacos"></label>
+<label>Ingredients <textarea name="items" maxlength="6000" placeholder="Tortillas&#10;Black beans&#10;Salsa">{{ items|join('\n') }}</textarea></label>
+{% endmacro %}
+{% block body %}
+<div class="top"><h1>Meal ideas</h1><a class="button" href="{{ url_for('widgets_page', dinners=here, _anchor='dinner') }}">Dinners this week</a><a class="button" href="{{ url_for('groceries_page', cal=here) }}">Groceries</a></div>
+{{ forms.which('meals_page', 'cal', chosen, g.shared) }}
+{% for m in meals %}
+<details class="meal" id="meal-{{ m.id }}" name="meal">
+<summary>{{ m.title }}{% if m['items'] %} <span class="note">{{ m['items']|length }} ingredient{{ '' if m['items']|length == 1 else 's' }}</span>{% endif %}</summary>
+<div class="inside">
+<form class="plan" method="post" action="{{ url_for('plan_meal', meal_id=m.id, cal=here) }}">
+  {# One that's planned already, as after a link from the dinners, only needs its groceries. #}
+  {% set pick = none if m['items'] and m.title in days|map(attribute=1) else free %}
+  <label>Have it <select name="day">{% for d, meal in days %}<option value="{{ d }}"{% if d == pick %} selected{% endif %}>{{ 'Tonight' if d == today else d.strftime('%A') }}{% if meal == m.title %} (planned){% elif meal %} (instead of {{ meal }}){% endif %}</option>{% endfor %}<option value=""{% if not pick %} selected{% endif %}>No day yet, just the groceries</option></select></label>
+  {% if m['items'] %}<fieldset><legend>Put on the grocery list</legend>
+  <p class="note" style="margin:2px 0 4px">Uncheck what you already have.</p>
+  <div class="items">{% for i in m['items'] %}<label><input type="checkbox" name="item" value="{{ i }}" checked> <span>{{ i }}</span></label>{% endfor %}</div></fieldset>{% endif %}
+  <button class="main">Add</button>
+</form>
+<details class="change"><summary>Change or remove</summary>
+<form class="write" method="post" action="{{ url_for('save_meal', meal_id=m.id, cal=here) }}">{{ fields(m.title, m['items']) }}<button>Save changes</button></form>
+<form method="post" action="{{ url_for('remove_from_widget', table='meals', row_id=m.id, cal=here) }}"><button class="plain" aria-label="Remove {{ m.title }}">Remove this meal</button></form>
+</details>
+</div>
+</details>
+{% else %}<p>No meals here yet. Save a dinner you like, and next time it's two taps to plan it and get what's in it.</p>
+{% endfor %}
+<h2>Save a meal</h2>
+<form class="write" method="post" action="{{ url_for('save_meal', cal=here) }}">
+  {{ fields() }}
+  <p class="note" style="margin:0">One ingredient on each line, or all on one line with commas between.</p>
+  <button class="main">Save meal</button>
+</form>
+<script>
+// A link to one meal opens it.
+function open() { const meal = /^#meal-\d+$/.test(location.hash) && document.querySelector(location.hash); if (meal) { meal.open = true; meal.scrollIntoView(); } }
+open(); addEventListener('hashchange', open);
+</script>
+{% endblock %}
