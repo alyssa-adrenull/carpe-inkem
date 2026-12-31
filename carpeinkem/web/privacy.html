@@ -27,7 +27,7 @@
   <li><b>Renewals and bills:</b> the name, price, dates and heads-up you pick for each, and the last one you marked as paid. The site doesn't connect to your bank or pay anything, and doesn't need card or account numbers.</li>
   <li><b>Travel times:</b> how many minutes away an event is, if you add that. Only you see yours, also on a shared calendar. They're only used to work out when to alert you, and nothing looks up where you are or the way there.</li>
   <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients and when you last had them, which suggested dinners you turned down, habits with the days you ticked, photos, which widgets you've folded away, and the words you hide from “On this day”. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
-  <li><b>Moods,</b> only if you pick any: the color you gave each day, and the palette and words you chose. They show only to you, on the Moods and Widgets pages and in your year in review, and never on screens, shared calendars, alerts or printed months. They aren't locked the way period tracking is, so the person who runs this server could read them.</li>
+  <li><b>Moods,</b> only if you pick any: the color you gave each day, and the palette and words you chose. They show only to you, on the Moods and Widgets pages, in your year in review and, if you ask for it, on a paper page, and never on screens, shared calendars, alerts or printed months. They aren't locked the way period tracking is, so the person who runs this server could read them.</li>
   <li><b>Your journal,</b> if you write in it: each line, its day, and whether you starred it.</li>
   <li><b>Your small wins,</b> if you write any down: what each says and its day.</li>
   <li><b>Wellbeing check-ins,</b> only if you turn them on: how often you want one, which questions you picked, and your answers, from 1 to 5, with their dates. See <a href="#checkins">Wellbeing check-ins</a>.</li>
@@ -49,10 +49,11 @@
   <li><b>Anyone who can see or use one of your screens.</b> It shows your calendar with the widgets you put there, including the photo of the day, the names of your renewals and bills but not what they cost, and, if you turn on “On this day”, names of past events. On a tablet, monitor or TV, they can also see all of your to-dos, groceries and habits, and check them off, if you put those widgets there. That goes for the to-dos and groceries on your shared calendars too. E-ink screens and Raspberry Pis have an address, and anyone who gets hold of it sees the same. You can remove any screen on the Screen page.</li>
 </ul>
 <p>Apart from that, nobody else who uses this site can see your calendar. Your gift ideas never go on a screen, a shared calendar or a printed month, whatever you turn on.</p>
-<p>Your journal is only on its own page and, for the lines you star, in your year in review. Both are shown only to you, when you're signed in. The site never puts your lines on your screens, shared calendars, family view, alerts, morning summary or printed months. Your small wins are only on their own page, and your year in review counts them without saying what they are. They stay off the same places. The person who runs this server could still read your lines and wins with the key. The passphrase lock below is only for period tracking.</p>
+<p><b>Paper pages</b> are empty unless you pick “What I've saved”. Then what's on them, which can be your journal, small wins, moods or check-in answers, only shows to you, on your own page to print. The site doesn't save what you print, but anyone who finds the paper can read it, and a shared computer or printer may keep a copy.</p>
+<p>Your journal is only on its own page and, for the lines you star, in your year in review. Both are shown only to you, when you're signed in. The site never puts your lines on your screens, shared calendars, family view, alerts, morning summary or printed months, and they're only on a paper page if you ask for that. Your small wins are only on their own page, and your year in review counts them without saying what they are. They stay off the same places, unless you ask for them on a paper page. The person who runs this server could still read your lines and wins with the key. The passphrase lock below is only for period tracking.</p>
 
 <h2 id="checkins">Wellbeing check-ins</h2>
-<p>These are off unless you turn them on. Your answers say something about your health, so they only show on the check-in page, to you.</p>
+<p>These are off unless you turn them on. Your answers say something about your health, so they only show to you: on the check-in page and, if you ask for it, on the check-in paper page you can print.</p>
 <ul>
   <li>The site never puts them on your calendar, screens, shared calendars, family view, alerts, morning summary, printed months or year in review. When one is due, your own Calendar page shows a “Check in” button, and that's all it shows.</li>
   <li>They aren't sold, or sent to any other company{% if backups %}, except inside the encrypted backups{% endif %}. Nobody watches the answers or gets told about a low one.</li>
@@ -65,7 +66,7 @@
 <ul>
   <li>What's saved here is a locked copy. It can't be read by the person who runs the server, by someone who breaks in and copies it, or by anyone who makes us hand it over. The one way into that copy is guessing the passphrase, so pick one that's hard to guess.</li>
   <li>If you forget your passphrase, the recovery code you got at the start sets a new one. We don't have a copy of either. Without both, nobody can open your dates, and all you can do is delete them and start over. A new password for your account doesn't open them.</li>
-  <li>The site never puts any of it on your calendar, screens, shared calendars, family view, “Find a time”, alerts, morning summary, printed months or year in review.</li>
+  <li>The site never puts any of it on your calendar, screens, shared calendars, family view, “Find a time”, alerts, morning summary, printed months, paper pages or year in review. The period calendar you can print is always empty.</li>
   <li>It isn't sent to any other company{% if backups %}, except as a locked copy inside the encrypted backups{% endif %}.</li>
   <li>What isn't hidden: the site doesn't show the person who runs the server who uses this, but they could find out from the saved files that you turned it on, and from logs, if they keep them, when you opened it.</li>
   <li>The locking is done by this site's own page. So you're still trusting us, and anyone who might break in, not to swap that page for one that copies your passphrase as you type it. We won't. The code is <a href="https://github.com/alyssa-adrenull/carpeinkem">open for anyone to check</a>.</li>
@@ -108,7 +109,7 @@
 <h2>Cookies</h2>
 <p>There are four, and all are only for running the site:</p>
 <ul>
-  <li><b>session</b> keeps you signed in, for up to 90 days after your last visit. It also carries short messages from one page to the next, and remembers the paper and colors you last printed with.</li>
+  <li><b>session</b> keeps you signed in, for up to 90 days after your last visit. It also carries short messages from one page to the next, and remembers the paper, margin and colors you last printed with.</li>
   <li><b>screen</b> is only set on a tablet, monitor or TV that you open the display page on. It lets the site recognize that screen, for up to 400 days after it was last on. Until you connect the screen, it isn't tied to anyone.</li>
   <li><b>phone</b> is only set if you turn on alerts. It lets the site recognize that device, for up to 400 days.</li>
   <li><b>guest</b> is only set if you reply to an invite. It lets you change your reply later, until 30 days after the event, and is only sent to that invite's page.</li>

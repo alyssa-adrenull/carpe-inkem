@@ -30,6 +30,7 @@ GROUPS = {
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),
         Page("Renewals and bills", "Subscriptions, free trials and bills, before they're due.", "bills_page", "n"),
         Page("Print a month", "One sheet of paper for the fridge.", "print_page"),
+        Page("Paper pages", "Everything else to print, filled in or empty.", "paper_page", "d"),
     ],
     "At home": [
         Page("To-dos and chores", "Check them off here or on your screen.", "widgets_page", anchor="todos"),

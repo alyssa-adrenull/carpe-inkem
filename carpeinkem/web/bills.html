@@ -32,6 +32,7 @@ main { padding-bottom: 60px; }
 </form>
 {% if saved and not editing %}
 <h2>Saved</h2>
+<p class="note"><a href="{{ url_for('paper_sheet', name='bills', fill=1) }}">Print this list</a></p>
 {% if total.now.month %}<p class="total">About <b>{{ total.now.month }}</b> a month, or {{ total.now.year }} a year.</p>{% endif %}
 {% if total.trials.month %}<p class="note">Keeping your free trials would {{ 'add' if total.now.month else 'cost' }} about {{ total.trials.month }} a month.</p>{% endif %}
 <ul class="list">

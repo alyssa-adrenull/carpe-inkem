@@ -1,0 +1,272 @@
+"""Pages to print for people who like to write by hand: empty ones to fill in, or the same ones with what they've saved.
+
+Nothing here is saved, and only the person who's signed in gets to see their own. Period dates can't be filled in, because
+the server can't read them and the privacy page promises they're never printed, so that page is always empty.
+"""
+from __future__ import annotations
+
+import calendar
+from dataclasses import dataclass
+from datetime import date, time, timedelta
+
+from flask import abort, g, render_template, request
+
+from . import checkins, moods, repeats
+from .bills import upcoming, what_happens, written
+from .model import sort_events, week_start as start_of_week
+from .palettes import HUES, fitted, to_hex
+from .repeats import days_of
+
+MARGIN = .45  # inches
+HOLES = {"no": "Normal", "yes": "Room for holes"}
+HOLES_MARGIN = .9
+MOST = {"day": 31, "week": 26, "month": 12, "quarter": 4, "year": 5, "": 20}  # copies at once, by how much time one page covers
+COMING = {"yes": "Yes", "maybe": "Maybe", "no": "No"}
+COLUMNS = 7  # habits on one page
+GROUPS = ("To write in", "How you're doing", "Around the house")
+
+
+@dataclass(frozen=True)
+class Page:
+    name: str
+    about: str
+    group: int
+    span: str = ""  # a key of MOST: how much time one page covers, or empty for one without dates
+    saved: bool = True  # whether it can have what someone saved
+
+
+PAGES = {
+    "day": Page("Daily page", "Plans, to-dos, dinner and room to write", 0, "day"),
+    "week": Page("Weekly page", "Seven days and space for notes", 0, "week"),
+    "journal": Page("One line a day", "A month of short journal lines", 0, "month"),
+    "lines": Page("Lined page", "For longer entries", 0, saved=False),
+    "dots": Page("Dot grid", "For drawing your own layouts", 0, saved=False),
+    "moods": Page("Year in color", "A square to color in for every day", 1, "year"),
+    "wins": Page("Small wins", "The little things that went well", 1, "month"),
+    "checkin": Page("Wellbeing check-in", "A few answers from 1 to 5, every day", 1, "month"),
+    "habits": Page("Habits", "A month of boxes to tick", 1, "month"),
+    "periods": Page("Period calendar", "A year to mark by hand", 1, "year", saved=False),
+    "todos": Page("To-dos", "A list with boxes to tick", 2),
+    "dinners": Page("Dinners and groceries", "The week's meals and a shopping list", 2, "week"),
+    "meals": Page("Meal ideas", "Dinners to make again, with what's in them", 2),
+    "reminders": Page("Reminders", "Appointments, medication and more", 2),
+    "bigdays": Page("Big days", "Birthdays and anniversaries, month by month", 2),
+    "gifts": Page("Gift ideas", "Who it's for, the idea, and whether you got it", 2, saved=False),
+    "guests": Page("Guest list", "Who's invited, who's coming, and what they bring", 2),
+    "bills": Page("Renewals and bills", "What's due, when, and what it costs", 2),
+}
+
+
+@dataclass(frozen=True)
+class Column:
+    name: str
+    wide: float = 0  # inches, or 0 to share what's left
+    look: str = ""  # a CSS class: box for one to tick, mid for centered
+
+
+BOX = Column("", .32, "box")
+
+
+def cut(rows: list, size: int) -> list[list]:
+    return [rows[i:i + size] for i in range(0, len(rows), size)] or [[]]
+
+
+def month_days(first: date) -> list[date]:
+    return [first + timedelta(i) for i in range(calendar.monthrange(first.year, first.month)[1])]
+
+
+def short(day: date) -> str:
+    return f"{day:%b} {day.day}"
+
+
+def step(span: str, day: date, by: int) -> date:
+    """The day that many pages later, from the first day of one."""
+    if span in ("month", "quarter"):
+        months = day.year * 12 + day.month - 1 + by * (3 if span == "quarter" else 1)
+        return date(months // 12, months % 12 + 1, 1)
+    if span == "year":
+        return date(day.year + by, 1, 1)
+    return day + timedelta(by * {"day": 1, "week": 7}.get(span, 0))
+
+
+def table(title: str, columns: list[Column], rows: list | None = None, **more) -> dict:
+    """A page that's one table. One without rows gets empty ones, as many as fit."""
+    return {"kind": "table", "title": title, "columns": columns, "rows": rows or []} | more
+
+
+def register(app, accounts, today, zone, week_start, show_time, all_events, pick_paper, all_colors, papers, years):
+    """The last few are what server.create_app uses for its own pages."""
+
+    def everywhere():
+        """This person's own data, and that of the shared calendars they're in."""
+        return [g.store] + [accounts.shared.store(c) for c in g.shared]
+
+    def events(start: date, end: date) -> dict[date, list]:
+        found = [e for e, _ in all_events(start, end + timedelta(1)) if not e.quiet]
+        return {day: sort_events(e for e in found if e.on(day)) for day in (start + timedelta(i) for i in range((end - start).days + 1))}
+
+    # Each of these gives the sheets for one page. `day` is the first day it's for, and `fill` is whether to put in what's saved.
+
+    def a_day(day, fill):
+        plans, todos = [], []
+        if fill:
+            plans = events(day, day)[day]
+            todos = [t["title"] for t in g.together.todos(today()) if t["open"]] if day == today() else []
+        return [{"kind": "day", "title": f"{day:%A}", "sub": f"{day:%B} {day.day}, {day.year}", "plans": plans, "todos": todos,
+                 "dinner": g.together.dinners().get(day, "") if fill else "", "line": g.store.journal.line(day) if fill else ""}]
+
+    def a_week(day, fill):
+        last = day + timedelta(6)
+        plans = events(day, last) if fill else {}
+        return [{"kind": "week", "title": f"{day:%B} {day.day}", "sub": f"to {last:%B} {last.day}, {last.year}",
+                 "days": [(d, plans.get(d, [])) for d in (day + timedelta(i) for i in range(7))]}]
+
+    def a_journal(day, fill):
+        lines = {l["day"]: l["line"] for l in g.store.journal.year(day.year)} if fill else {}
+        return [table(f"{day:%B}", [Column("", .62, "date"), Column("One line a day")], [[f"{d:%a} {d.day}", lines.get(d, "")] for d in month_days(day)], sub=day.year)]
+
+    def lines(day, fill):
+        return [{"kind": "lines"}]
+
+    def dots(day, fill):
+        return [{"kind": "dots"}]
+
+    def a_year(day, **more):
+        return {"kind": "year", "title": more.pop("title"), "sub": day.year, "marks": {}, "months": [month_days(date(day.year, m, 1)) for m in range(1, 13)]} | more
+
+    def a_mood_year(day, fill):
+        names = moods.words(g.store.settings())
+        marks = g.store.moods.between(day, date(day.year, 12, 31)) if fill else {}
+        used = set(marks.values())
+        return [a_year(day, title="Year in color", marks=marks, words=[(c, moods.called(c, names)) for c in moods.NAMES if names[c] or c in used])]
+
+    def wins(day, fill):
+        found = list(reversed(g.store.small_wins.between(day, step("month", day, 1)))) if fill else []
+        rows, last = [], None
+        for w in sorted(found, key=lambda w: (w["day"], w["id"])):
+            rows.append(["" if w["day"] == last else f"{w['day']:%a} {w['day'].day}", w["title"]])
+            last = w["day"]
+        return [table(f"{day:%B}", [Column("Day", .62, "date"), Column("What went well")], rows, sub=day.year, room=True)]
+
+    def a_checkin(day, fill):
+        s = g.store.settings()
+        pace, asks = (s["checkin"], s["checkin_asks"]) if s["checkin"] else ("day", checkins.USUAL)
+        if pace == "week":  # the weeks that start in these three months, each with the day it was done
+            weeks = [d for d in (day + timedelta(i) for i in range((step("quarter", day, 1) - day).days)) if d == start_of_week(d, week_start())]
+            days, title = [(short(d), g.store.checkins.day_for(pace, d, week_start())) for d in weeks], f"{day:%B} to {step('quarter', day, 1) - timedelta(1):%B %Y}"
+        else:
+            days, title = [(f"{d:%a} {d.day}", d) for d in month_days(day)], f"{day:%B %Y}"
+        rows = []
+        for said, d in days:
+            answers = g.store.checkins.answers(pace, d) if fill and s["checkin"] else {}
+            rows.append([said] + [answers.get(a, "") for a in asks])
+        key = [f"{name}: 1 is {low[0].lower()}{low[1:]}, 5 is {high[0].lower()}{high[1:]}." for name, _, _, low, high in (checkins.ASKS[a] for a in asks)]
+        return [table("Check-in", [Column("Week of" if pace == "week" else "", .7, "date")] + [Column(checkins.ASKS[a][0], look="mid") for a in asks], rows, sub=title, key=key)]
+
+    def habits(day, fill):
+        found = [(name, days) for _, name, days in g.store.lists.habit_days()] if fill else []
+        sheets = []
+        for some in cut(found, COLUMNS):
+            some = some + [("", set())] * (0 if len(found) > COLUMNS else max(0, 5 - len(some)))
+            rows = [[f"{d:%a} {d.day}"] + [d in days for _, days in some] for d in month_days(day)]
+            sheets.append(table("Habits", [Column("", .62, "date")] + [Column(name, look="tick") for name, _ in some], rows, sub=f"{day:%B %Y}", named=True))
+        return sheets
+
+    def periods(day, fill):
+        return [a_year(day, title="Period calendar", key=["Mark each day in your own way, such as a dot for light and a full square for heavy."])]
+
+    def todos(day, fill):
+        found = [t for t in g.together.todos(today()) if t["open"]] if fill else []
+        rows = [["", t["title"], ", ".join(x for x in (t["who"] and f"{t['who']}'s turn", t["on"]) if x)] for t in found]
+        return [table("To-dos", [BOX, Column("What"), Column("Who or when", 1.5)], rows, room=True)]
+
+    def dinners(day, fill):
+        planned = g.together.dinners() if fill else {}
+        return [{"kind": "dinners", "title": f"{day:%B} {day.day}", "sub": "Dinners and groceries", "days": [(d, planned.get(d, "")) for d in (day + timedelta(i) for i in range(7))],
+                 "groceries": [i["title"] for i in g.together.groceries(today()) if not i["got"]] if fill else []}]
+
+    def meals(day, fill):
+        found = {m["title"].casefold(): m for one in everywhere() for m in one.lists.meals()} if fill else {}
+        return [table("Meal ideas", [Column("Dinner", 2), Column("What's in it")], [[m["title"], ", ".join(m["items"])] for _, m in sorted(found.items())], room=True, tall=2)]
+
+    def reminders(day, fill):
+        now, said, rows = today(), show_time(), []
+        for r in (r for one in everywhere() for r in one.own_rows() if r["reminder"]) if fill else ():
+            following = next(days_of(r, now, date(years[-1] + 1, 1, 1)), None)
+            if following:
+                how = repeats.words(r)
+                when = " ".join(x for x in (how[:1].upper() + how[1:] if r["repeat"] == "daily" else short(following), r["start_time"] and said(time.fromisoformat(r["start_time"]))) if x)
+                rows.append((following, r["start_time"] or "", ["", r["title"], when, r["location"]]))
+        return [table("Reminders", [BOX, Column("What"), Column("When", 1.5), Column("Place or note", 1.7)], [r[2] for r in sorted(rows)], room=True)]
+
+    def big_days(day, fill):
+        months = {m: [] for m in range(1, 13)}
+        for b in sorted(g.store.big_days(), key=lambda b: (b["month"], b["day"])) if fill else ():
+            if not b["year"] or b["year"] >= today().year:
+                since = b["year"] or b["since"]
+                months[b["month"]].append((b["day"], b["title"] + (f" ({since})" if since else "")))
+        return [{"kind": "months", "title": "Big days", "months": [(calendar.month_name[m], some) for m, some in months.items()]}]
+
+    def gifts(day, fill):
+        return [table("Gift ideas", [Column("For", 1.4), Column("Idea"), Column("Got it", .6, "mid")])]
+
+    def guests(day, fill):
+        def one(**more):
+            columns = [Column("Name", 1.8), Column("Coming?", .9, "mid"), Column("How many", .8, "mid"), Column("Bringing or note")]
+            return table("Guest list", columns, more.pop("rows", None), room=True, **more)
+
+        sheets, stores = [], {"": g.store} | {c["id"]: accounts.shared.store(c) for c in g.shared}
+        for invite in accounts.parties.summaries(g.store, g.shared) if fill else ():
+            party = accounts.parties.of_event(stores[invite["cal"]], invite["id"], zone(), bool(invite["cal"]))
+            if party and not party["over"]:
+                event = party["event"]
+                rows = [[r["name"], COMING[r["answer"]], "" if r["answer"] == "no" else r["people"], r["words"]] for r in accounts.parties.replies(party)]
+                when = f"{date.fromisoformat(event['first_day']):%A, %B} {int(event['first_day'][8:])}"
+                sheets.append(one(rows=rows, above=[("What", event["title"]), ("When", when + (f", {show_time()(time.fromisoformat(event['start_time']))}" if event["start_time"] else "")), ("Where", event["location"])]))
+        return sheets or [one(above=[("What", ""), ("When", ""), ("Where", "")])]
+
+    def bills(day, fill):
+        now, rows = today(), []
+        for b in (b for one in everywhere() for b in one.bills.all()) if fill else ():
+            due = upcoming(b, now)
+            if due:
+                rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
+        return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
+
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
+            "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
+
+    @app.get("/paper")
+    def paper_page():
+        return render_template("paper.html", page="paper", groups=[(name, [(k, p) for k, p in PAGES.items() if p.group == i]) for i, name in enumerate(GROUPS)])
+
+    @app.get("/paper/<name>")
+    def paper_sheet(name):
+        if name not in PAGES:
+            abort(404)
+        one, now = PAGES[name], today()
+        span = "quarter" if name == "checkin" and g.store.settings()["checkin"] == "week" else one.span
+        try:
+            day = date.fromisoformat(request.args.get("day", ""))
+        except ValueError:
+            day = now
+        if day.year not in years[1:-1]:  # so the pages before and after are fine too
+            day = now
+        day = {"week": start_of_week(day, week_start()), "month": day.replace(day=1), "quarter": day.replace(day=1), "year": day.replace(month=1, day=1)}.get(span, day)
+        fill = one.saved and request.args.get("fill") == "1"
+        picked, themes, theme = pick_paper(holes=(HOLES, "no"))
+        # What's saved and has no dates would only be the same page again.
+        most = MOST[span] if span or not fill else 1
+        count = min(max(request.args.get("count", 1, type=int), 1), most)
+        sheets = []
+        for i in range(count):
+            start = step(span, day, i)
+            if start.year in years:
+                sheets += make[name](start, fill)
+        _, tall, wide = papers[picked["paper"]]
+        rest = {k: request.args[k] for k in ("fill", "count", "paper", "colors", "holes") if k in request.args}
+        return render_template(
+            "paper_sheet.html", page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
+            fill=fill, count=count, most=most, picked=picked, themes=themes, papers={k: p[0] for k, p in papers.items()}, holes=HOLES, now=now, time=show_time(),
+            size=(wide, tall), margin=MARGIN, left=HOLES_MARGIN if picked["holes"] == "yes" else MARGIN, sheet_colors=all_colors(theme), strong=to_hex(theme.strong),
+            mood_colors=moods.shown(g.store.settings(), {h: to_hex(fitted("full", theme, h)) for h in HUES}))

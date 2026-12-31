@@ -70,6 +70,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 <p class="note key"><span><i class="on"></i> Period</span><span id="maybe-key"><i class="maybe"></i> Expected</span><span><i class="is-today"></i> Today</span></p>
 <div id="past"><h2>Your periods</h2><p class="note" id="usual"></p><ul class="list" id="list"></ul></div>
 <p class="note" style="margin-top:32px">The expected days are a guess from the dates you add. Don't use them to prevent or plan a pregnancy, and ask a doctor about anything that worries you.</p>
+<p class="note"><a href="{{ url_for('paper_sheet', name='periods') }}">Print an empty calendar</a> to mark by hand. Your dates are never on it.</p>
 <details><summary>Change passphrase</summary>
 <form id="change" class="stack">{{ user() }}{{ words('New passphrase, at least 12 characters', 'change-words', 'new') }}{{ words('New passphrase again', 'change-again', 'new') }}<button>Change passphrase</button></form></details>
 <details><summary>Get a new recovery code</summary>

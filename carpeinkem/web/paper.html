@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Paper pages{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 + p { margin: 6px 0 0; max-width: 62ch; }
+.pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 32px; }
+.pages a { display: block; height: 100%; padding: 12px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.pages b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); } .pages a:hover b { text-decoration-color: var(--ink); } .pages span { display: block; font-size: 14px; color: var(--quiet); }
+{% endblock %}
+{% macro item(url, name, about) %}<li><a href="{{ url }}"><b>{{ name }}</b><span>{{ about }}</span></a></li>{% endmacro %}
+{% block body %}
+<h1>Paper pages</h1>
+<p>Prefer a pen? Print a page to fill in by hand. Most can also come with what you've already saved here.</p>
+{% for title, some in groups %}
+<h2>{{ title }}</h2>
+<ul class="pages">{% for key, p in some %}{{ item(url_for('paper_sheet', name=key), p.name, p.about) }}{% endfor %}</ul>
+{% endfor %}
+<h2>To hang up or keep</h2>
+<ul class="pages">
+  {{ item(url_for('print_page'), 'Your month', 'The calendar on one page, for the fridge') }}
+  {{ item(url_for('year_page'), 'Year in review', 'Your year so far, with a Print button at the top') }}
+  {% if g.shared %}{{ item(url_for('family_page'), 'Family day', 'One column per person, with a Print button at the top') }}{% endif %}
+</ul>
+{% endblock %}
