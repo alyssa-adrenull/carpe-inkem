@@ -1129,10 +1129,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def mood_colors() -> dict:
         """Each color with the one for words on it, in the site's theme and in its dark one if the device picks."""
-        def both(theme):
-            return {hue: (c, palettes.to_hex(palettes.text_on(palettes.rgb(c)))) for hue, c in hue_colors(theme).items()}
+        s = g.store.settings()
 
-        dark = dark_too(g.store.settings())
+        def both(theme):
+            return {k: (c, palettes.to_hex(palettes.text_on(palettes.rgb(c)))) for k, c in moods.shown(s, hue_colors(theme)).items()}
+
+        dark = dark_too(s)
         return {"light": both(saved_theme("site_theme")), "dark": dark and both(dark)}
 
     def mood_day(typed: str | None) -> date:
@@ -1153,7 +1155,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "moods.html", page="moods", today=now, day=day, days=days, names=moods.words(s), called=moods.called, longest=moods.LONGEST,
             picked=g.store.moods.between(days[0], days[-1]), started=g.store.moods.any(), mood_colors=mood_colors(),
-            earlier=first - timedelta(1) if first > date(YEARS[0], 1, 1) else None, later=(first + timedelta(31)).replace(day=1),
+            chosen=s["mood_palette"], ready={"theme": ("Match the site", {k: hue_colors(saved_theme("site_theme"))[k] for k in moods.NAMES})} | moods.PALETTES,
+            own=s["mood_colors"], earlier=first - timedelta(1) if first > date(YEARS[0], 1, 1) else None, later=(first + timedelta(31)).replace(day=1),
         )
 
     @app.post("/moods")
@@ -1166,14 +1169,19 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             return redirect(url_for("widgets_page", _anchor="mood"))
         return redirect(url_for("moods_page", day=None if day == today() else day))
 
-    @app.post("/moods/words")
-    def name_moods():
+    @app.post("/moods/look")
+    def change_moods():
         names = {c: " ".join(request.form.get(c, "").split())[:moods.LONGEST] for c in moods.NAMES}
         with telling():
             if not any(names.values()):
                 raise ValueError("Keep a word for at least one color.")
-            g.store.save_settings(mood_names={c: n for c, n in names.items() if n != moods.NAMES[c]})
-            flash("Your words are saved.")
+            palette = request.form.get("palette", "theme")
+            if palette not in ("theme", "own", *moods.PALETTES):
+                abort(400)
+            # Mixed colors stay saved when someone tries a ready-made palette.
+            mixed = {"mood_colors": moods.clean_colors(request.form)} if palette == "own" else {}
+            g.store.save_settings(mood_palette=palette, mood_names={c: n for c, n in names.items() if n != moods.NAMES[c]}, **mixed)
+            flash("Your colors and words are saved.")
         return redirect(url_for("moods_page"))
 
     @app.post("/moods/clear")

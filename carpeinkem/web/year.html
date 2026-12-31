@@ -61,10 +61,10 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 {% if moods.total %}
 <ol class="year" aria-label="Moods, day by day" style="margin-top:0">
   {% for m in moods.months %}
-  <li aria-label="{{ m.name }}: {{ m.says }}"><span aria-hidden="true">{{ m.name[:3] }}</span>{% for d in m.days %}<i class="box{{ ' ahead' if d.ahead }}" title="{{ d.says }}"{% if d.color %} style="background:var(--m-{{ d.color }})"{% endif %}></i>{% endfor %}</li>
+  <li aria-label="{{ m.name }}: {{ m.says }}"><span aria-hidden="true">{{ m.name[:3] }}</span>{% for d in m.days %}<i class="box{{ ' ahead' if d.ahead }}" title="{{ d.says }}"{% if d.color %} style="background:var(--m-{{ d.color }});box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent)"{% endif %}></i>{% endfor %}</li>
   {% endfor %}
 </ol>
-<ul class="names">{% for color, name, n in moods.counts %}<li><i class="box" style="background:var(--m-{{ color }})"></i>{{ name }} <span>{{ count(n, 'day') }}</span></li>{% endfor %}</ul>
+<ul class="names">{% for color, name, n in moods.counts %}<li><i class="box" style="background:var(--m-{{ color }});box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent)"></i>{{ name }} <span>{{ count(n, 'day') }}</span></li>{% endfor %}</ul>
 <p class="note">Only you can see this. <a href="{{ url_for('moods_page') }}">Pick or change a color</a></p>
 {% else %}<p>Pick a color for how each day feels, and the year fills in here. <a href="{{ url_for('moods_page') }}">Pick today's color</a></p>{% endif %}
 

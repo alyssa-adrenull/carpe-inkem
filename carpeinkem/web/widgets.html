@@ -132,7 +132,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 <section id="mood">
 <h2>Mood</h2>
 <p class="note">How is today? Only you can see this, so it never shows on your {{ 'display' if live else 'e-ink screen' }}.</p>
-{{ moods.picker(today, mood_names, mood, 'widgets') }}
+{{ moods.picker(today, mood_names, mood_called, mood, 'widgets') }}
 <p style="margin:14px 0 0"><a class="button" href="{{ url_for('moods_page') }}">Other days and words</a></p>
 </section>
 

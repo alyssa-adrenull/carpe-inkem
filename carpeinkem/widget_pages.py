@@ -208,7 +208,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             ideas={m["title"].casefold(): m for m in plan["lists"].meals()}, dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             suggest=s["dinner_ideas"], suggested={d: i for d, i in plan["lists"].ideas(now).items() if d not in taken} if s["dinner_ideas"] else {},
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
-            photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), mood=g.store.moods.between(now, now).get(now), mood_names=moods.words(s), mood_colors=mood_colors, most=lists.MOST, longest_note=lists.LONGEST_NOTE,
+            photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), mood=g.store.moods.between(now, now).get(now), mood_names=moods.words(s), mood_called=moods.called, mood_colors=mood_colors, most=lists.MOST, longest_note=lists.LONGEST_NOTE,
             won=session.pop("won", ""), burst=session.pop("burst", ""),
         )
 

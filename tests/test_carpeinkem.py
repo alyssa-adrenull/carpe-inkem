@@ -3468,8 +3468,8 @@ def test_moods(app, client, household):
     assert client.get("/moods?day=1970-01-05").status_code == 200
 
     # Someone's own words, and a color they don't use anymore keeps its days.
-    assert "at least one" in client.post("/moods/words", data={}, follow_redirects=True).text
-    client.post("/moods/words", data={"green": "<b>Zen</b>", "blue": "", "red": "Grr"})
+    assert "at least one" in client.post("/moods/look", data={}, follow_redirects=True).text
+    client.post("/moods/look", data={"green": "<b>Zen</b>", "blue": "", "red": "Grr"})
     page = client.get(f"/year/{now.year}").text
     assert "&lt;b&gt;Zen&lt;/b&gt; <span>1 day</span>" in page and "<b>Zen" not in page
     page = client.get("/moods").text
@@ -3485,12 +3485,36 @@ def test_moods(app, client, household):
     assert not app.store.moods.any()
 
 
+def test_mood_palettes(app, client):
+    from carpeinkem.moods import NAMES, PALETTES
+
+    assert all(len(set(colors.values())) == len(NAMES) == len(HUES) for _, colors in PALETTES.values()) and set(NAMES) == set(HUES)
+
+    def save(palette, **more):
+        return client.post("/moods/look", data=NAMES | {"palette": palette} | more, follow_redirects=True).text
+
+    client.post("/moods", data={"day": str(today()), "color": "yellow"})
+    pastel = PALETTES["pastel"][1]["yellow"]
+    save("pastel")
+    for path in "/moods", "/widgets", "/year":
+        assert f"--m-yellow: {pastel}; --on-yellow: #000000" in client.get(f"/year/{today().year}" if path == "/year" else path).text
+
+    mixed = {f"color-{c}": "#102030" for c in NAMES}
+    assert "--m-yellow: #102030; --on-yellow: #ffffff" in save("own", **mixed)
+    for bad in "red", "#12345", "#102030;}", "":  # these go in the page's style
+        assert "a color, so nothing" in save("own", **mixed | {"color-red": bad})
+    assert app.store.settings()["mood_colors"]["red"] == "#102030"
+    save("bright")  # trying another one keeps what they mixed
+    assert app.store.settings()["mood_colors"]["red"] == "#102030" and "--m-yellow: #ffd400" in client.get("/moods").text
+    assert client.post("/moods/look", data=NAMES | {"palette": "plaid"}).status_code == 400
+
+
 def test_a_year_in_color():
     from carpeinkem.moods import NAMES, in_color
 
     days = {date(2026, 1, 2): "blue", date(2026, 1, 3): "yellow", date(2026, 3, 1): "yellow", date(2026, 3, 2): "teal"}
     r = in_color(2026, date(2026, 3, 5), days, NAMES)
-    assert r["total"] == 4 and r["counts"] == [("yellow", "Happy", 2), ("teal", "Teal", 1), ("blue", "Sad", 1)]
+    assert r["total"] == 4 and r["counts"] == [("yellow", "Happy", 2), ("teal", "Color 5", 1), ("blue", "Sad", 1)]
     january, march = r["months"][0], r["months"][2]
     assert january["says"] == "Happy 1, Sad 1" and r["months"][1]["says"] == "nothing picked" and len(r["months"][1]["days"]) == 28
     assert january["days"][1] == {"color": "blue", "ahead": False, "says": "January 2: Sad"} and march["days"][5]["ahead"]

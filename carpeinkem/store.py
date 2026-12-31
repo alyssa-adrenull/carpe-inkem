@@ -43,6 +43,7 @@ DEFAULTS = {
     "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
     "folded": [],  # the widgets folded down to their heading on the Calendar page
     "birthday": "",  # month and day, "MM-DD", for the zodiac
+    "mood_palette": "theme", "mood_colors": {},  # or one of moods.PALETTES, or "own" for the colors they mixed
     "mood_names": {},  # the words someone changed, by color, as in moods.NAMES
     "past_hidden": [],  # words that keep an event out of "On this day"
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner

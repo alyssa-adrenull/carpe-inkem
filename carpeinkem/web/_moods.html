@@ -4,15 +4,15 @@
 {% if colors.dark %}@media (prefers-color-scheme: dark) { :root { {% for k, (fill, text) in colors.dark.items() %}--m-{{ k }}: {{ fill }}; --on-{{ k }}: {{ text }}; {% endfor %}} }
 {% endif %}
 .moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-width: 480px; margin: 0; }
-.moods button { justify-content: center; min-height: 60px; padding: 8px; border: 1.5px solid transparent; background: var(--m); color: var(--on); overflow-wrap: anywhere; line-height: 1.2; }
+.moods button { justify-content: center; min-height: 60px; padding: 8px; border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); background: var(--m); color: var(--on); overflow-wrap: anywhere; line-height: 1.2; }
 .moods button:hover { background: var(--m); border-color: var(--ink); }
 .moods [aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 2px; } .moods [aria-pressed=true]::before { content: "✓"; margin-right: 6px; }
 .moods button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 {% endmacro %}
-{% macro picker(day, names, now, back='') %}
+{% macro picker(day, names, called, now, back='') %}
 <form class="moods" method="post" action="{{ url_for('pick_mood') }}">
   <input type="hidden" name="day" value="{{ day }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-  {% for color, name in names.items() if name or color == now %}<button name="color" value="{{ color }}" style="--m:var(--m-{{ color }});--on:var(--on-{{ color }})" aria-pressed="{{ 'true' if color == now else 'false' }}">{{ name or color.capitalize() }}</button>
+  {% for color, name in names.items() if name or color == now %}<button name="color" value="{{ color }}" style="--m:var(--m-{{ color }});--on:var(--on-{{ color }})" aria-pressed="{{ 'true' if color == now else 'false' }}">{{ name or called(color, names) }}</button>
   {% endfor %}
 </form>
 {% endmacro %}
