@@ -57,6 +57,7 @@ PAGES = {
     "gifts": Page("Gift ideas", "Who it's for, the idea, and whether you got it", 2, saved=False),
     "guests": Page("Guest list", "Who's invited, who's coming, and what they bring", 2),
     "bills": Page("Renewals and bills", "What's due, when, and what it costs", 2),
+    "collection": Page("Collection", "A list of your own, such as places to go", 2),
 }
 
 
@@ -244,8 +245,22 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
+    def collections() -> dict[str, tuple]:
+        """Each collection of theirs, or shared with them, by what ?of= calls it."""
+        every = [("", g.store)] + [(f"{c['id']}-", accounts.shared.store(c)) for c in g.shared]
+        return {f"{cal}{c['id']}": (c, one) for cal, one in every for c in one.collections.all()}
+
+    def collection(day, fill):
+        found = collections() if fill else {}
+        sheets = []
+        for c, one in [found[request.args["of"]]] if request.args.get("of") in found else found.values():
+            rows = [[t["done"], t["title"], " · ".join(x for x in (t["note"], t["site"]) if x)] for t in one.collections.things(c["id"])]
+            sheets.append(table(c["name"], [BOX, Column("What"), Column("Note", 2.6)] if c["checks"] else [Column("What"), Column("Note", 2.6)],
+                                rows if c["checks"] else [r[1:] for r in rows], room=True))
+        return sheets or [table("", [BOX, Column("What"), Column("Note", 2.6)], room=True, above=[("Collection", "")])]
+
     make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "checkin": a_checkin, "habits": habits,
-            "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
+            "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "collection": collection}
 
     @app.get("/paper")
     def paper_page():
@@ -275,9 +290,10 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             if start.year in years:
                 sheets += make[name](start, fill)
         _, tall, wide = papers[picked["paper"]]
-        rest = {k: request.args[k] for k in ("fill", "count", "paper", "colors", "holes") if k in request.args}
+        rest = {k: request.args[k] for k in ("fill", "of", "count", "paper", "colors", "holes") if k in request.args}
+        of = {k: c["name"] for k, (c, _) in collections().items()} if name == "collection" and fill else {}
         return render_template(
-            "paper_sheet.html", page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
+            "paper_sheet.html", of=of and {"": "All of them"} | of, chosen=request.args.get("of", ""), page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
             fill=fill, count=count, most=most, picked=picked, themes=themes, papers={k: p[0] for k, p in papers.items()}, holes=HOLES, now=now, time=show_time(),
             size=(wide, tall), margin=MARGIN, left=HOLES_MARGIN if picked["holes"] == "yes" else MARGIN, sheet_colors=all_colors(theme), strong=to_hex(theme.strong),
             mood_colors=moods.shown(g.store.settings(), {h: to_hex(fitted("full", theme, h)) for h in HUES}))

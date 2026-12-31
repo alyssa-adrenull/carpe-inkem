@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ one.name }}{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } main > * { max-width: 760px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .top h1 { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .back { color: var(--quiet); font-weight: 600; display: inline-block; padding: 6px 0; }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: end; margin: 18px 0 0; } .add details { grid-column: 1 / -1; } .add summary, .change > summary { cursor: pointer; font-size: 14px; color: var(--quiet); padding: 8px 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.picked { margin: 18px 0 0; padding: 16px 18px; background: var(--softer); border-radius: 8px; overflow-wrap: anywhere; } .picked p { margin: 0; } .picked .said { font-size: 22px; font-weight: 700; line-height: 1.3; margin: 2px 0 6px; } .picked .button { margin-top: 10px; }
+.things { list-style: none; margin: 18px 0; padding: 0; } .things > li { display: flex; align-items: flex-start; gap: 4px 12px; border-top: 1px solid var(--line); padding: 4px 0; } .things > li:last-child { border-bottom: 1px solid var(--line); }
+.tick { border: 0; padding: 9px 6px; background: none; } .tick span { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 18px; line-height: 1; color: transparent; } .tick[aria-pressed=true] span { background: var(--ink); color: var(--paper); }
+.what { flex: 1; min-width: 0; padding: 9px 0; overflow-wrap: anywhere; font-size: 17px; } .what small { display: block; font-size: 14px; color: var(--quiet); } .what a { color: inherit; } .done .what > b { color: var(--quiet); text-decoration: line-through; } .what > b { font-weight: 400; }
+.what details > summary { display: inline-block; cursor: pointer; font-size: 14px; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; list-style: none; } .what summary::-webkit-details-marker { display: none; }
+.edit { display: grid; gap: 10px; padding: 6px 0 8px; } .do { display: flex; flex-wrap: wrap; gap: 8px; }
+.below { display: flex; flex-wrap: wrap; gap: 8px; } .change { margin-top: 24px; } .change form { max-width: 460px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: 16px; } .check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+{% endblock %}
+{% macro more(t) %}<div class="two"><label>Note <input name="note" value="{{ t.note or '' }}" maxlength="{{ longest.note }}" autocomplete="off"></label>
+<label>Link <input name="link" value="{{ t.link or '' }}" maxlength="{{ longest.link }}" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="example.com"></label></div>{% endmacro %}
+{% macro about(t) %}{% if t.note or t.link %}<small>{{ t.note }}{% if t.note and t.link %} · {% endif %}{% if t.link %}<a href="{{ t.link }}" target="_blank" rel="noopener noreferrer">{{ t.site }}</a>{% endif %}</small>{% endif %}{% endmacro %}
+{% macro to(name) %}{{ url_for(name, collection_id=one.id, cal=cal, **kwargs) }}{% endmacro %}
+{% block body %}
+<a class="back" href="{{ url_for('collections_page') }}">All collections</a>
+<div class="top"><h1>{{ one.name }}</h1>
+  {% if left > 1 %}<a class="button" href="{{ to('collection_page', pick=picked.id if picked else 0) }}">Pick one for me</a>{% endif %}
+  <a class="button" href="{{ url_for('paper_sheet', name='collection', fill=1, of=(cal ~ '-' if cal else '') ~ one.id) }}">Print</a></div>
+{% if g.shared %}<p class="note" style="margin:4px 0 0">{% if on %}Everyone on {{ on.name }} can see and change this one.{% else %}Only you can see this one.{% endif %}</p>{% endif %}
+{% if picked %}<div class="picked" role="status"><p class="note">How about</p><p class="said">{{ picked.title }}</p>{{ about(picked) }}</div>{% endif %}
+<form class="add" id="add" method="post" action="{{ to('add_to_collection') }}">
+  <label>Add something <input name="title" data-type value="{{ form.title or '' }}" required maxlength="{{ longest.title }}" autocomplete="off" enterkeyhint="done"></label>
+  <button class="main">Add</button>
+  <details{% if form.note or form.link %} open{% endif %}><summary>With a note or link</summary>{{ more(form) }}</details>
+</form>
+{% if things %}
+<ul class="things" id="things">{% for t in things %}
+<li id="thing-{{ t.id }}"{% if one.checks and t.done %} class="done"{% endif %}>
+  {% if one.checks %}<form method="post" action="{{ to('check_thing', thing_id=t.id) }}"><button class="tick" name="done" value="{{ 0 if t.done else 1 }}" aria-pressed="{{ 'true' if t.done else 'false' }}" aria-label="{{ t.title }}"><span aria-hidden="true">✓</span></button></form>{% endif %}
+  <div class="what"><b>{{ t.title }}</b>{{ about(t) }}
+    <details><summary aria-label="Change {{ t.title }}">Change</summary>
+    <form class="edit" method="post" action="{{ to('change_thing', thing_id=t.id) }}">
+      <label>What <input name="title" value="{{ t.title }}" required maxlength="{{ longest.title }}" autocomplete="off"></label>{{ more(t) }}
+      <div class="do"><button class="main">Save</button><button class="plain" formaction="{{ to('remove_thing', thing_id=t.id) }}" formnovalidate>Remove</button></div>
+    </form></details></div>
+</li>{% endfor %}</ul>
+{% if one.checks %}<form method="post" action="{{ to('uncheck_collection') }}" id="again"{% if not one.done %} hidden{% endif %}><button>Uncheck everything</button></form>{% endif %}
+{% else %}<p>Nothing on it yet.</p>{% endif %}
+<details class="change"><summary>Rename, share or remove this collection</summary>
+<form class="edit" method="post" action="{{ to('change_collection') }}">
+  <label>Name <input name="name" value="{{ one.name }}" required maxlength="{{ longest.name }}" autocomplete="off"></label>
+  {% if g.shared %}<label>Who it's for <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}"{% if on and c.id == on.id %} selected{% endif %}>Everyone on {{ c.name }}</option>{% endfor %}</select></label>{% endif %}
+  <label class="check"><input type="checkbox" name="checks" value="1"{% if one.checks %} checked{% endif %}> Things on it can be checked off</label>
+  <div class="do"><button class="main">Save</button></div>
+</form>
+<form method="post" action="{{ to('delete_collection') }}"><p class="note">Removing it also removes {{ 'the one thing' if one.count == 1 else 'all ' ~ one.count ~ ' things' if one.count else 'nothing else, since it\'s empty' }}{% if one.count %} on it{% if on %}, for everyone{% endif %}{% endif %}. This can't be undone.</p><button>Remove this collection</button></form>
+</details>
+<script>
+if (location.hash === '#add') document.querySelector('#add input').focus();  // ready for the next one
+// A check shows right away, and what's checked only moves down the next time the page opens.
+document.getElementById('things')?.addEventListener('submit', async e => {
+  const b = e.submitter;
+  if (!b?.classList.contains('tick')) return;
+  e.preventDefault();
+  const done = b.value === '1', show = on => { b.setAttribute('aria-pressed', on); b.value = on ? 0 : 1; b.closest('li').classList.toggle('done', on); };
+  show(done);
+  b.disabled = true;
+  try {
+    const answer = await fetch(e.target.action, { method: 'POST', body: new URLSearchParams({ done: done ? 1 : 0 }) });
+    // One that's saved leads back to this page. Otherwise it can't be, such as after signing out.
+    if (!answer.ok || new URL(answer.url).pathname !== location.pathname) return location.reload();
+    document.getElementById('again').hidden = !document.querySelector('#things .done');
+  } catch { show(!done); alertLine.hidden = false; return; }
+  finally { b.disabled = false; b.focus({ preventScroll: true }); }
+  alertLine.hidden = true;
+});
+const alertLine = Object.assign(document.createElement('p'), { className: 'flash', hidden: true, textContent: "That didn't save. Check your connection and try again." });
+alertLine.setAttribute('role', 'alert');
+document.getElementById('things')?.before(alertLine);
+</script>
+{% endblock %}
