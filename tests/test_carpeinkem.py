@@ -1022,7 +1022,7 @@ def one_of_each(day, long=False):
     return {
         "todos": [widgets.Todo(1, text)] * (200 if long else 2), "notes": ["x" * 300, text, "\U0001f382"] if long else [text],
         "groceries": [widgets.Todo("3-1", text)] * (200 if long else 2),
-        "dinner": {day: text, day + timedelta(1): text}, "habits": [widgets.Habit(text, (True, False) * 3 + (True,), 1000)] * 20,
+        "dinner": widgets.Dinners({day + timedelta(1): text}, widgets.Idea(1, text)) if long else widgets.Dinners({day: text, day + timedelta(1): text}), "habits": [widgets.Habit(text, (True, False) * 3 + (True,), 1000)] * 20,
         "photo": widgets.Photo("a", jpeg((300, 1400) if long else (800, 600))),
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
         "sky": sky.for_day(day, NY, {"lat": 40, "lon": -74}), "countdowns": [(text, 365)] * 3,
@@ -2065,6 +2065,75 @@ def test_meal_ideas(app, client, household):
     for path in ("/meals?cal=1", "/meals/1?cal=1", "/meals/1/plan?cal=1", "/widgets/meals/1/delete?cal=1"):
         assert kim.post(path, data={"title": "x", "day": str(now)}).status_code == 404
     assert kim.get("/meals?cal=1").status_code == 404
+
+
+def test_ideas_for_empty_nights(app):
+    mine, now = app.store.lists, today()
+    days = [now + timedelta(i) for i in range(7)]
+    assert mine.ideas(now) == {}
+    for title in ("Tacos", "Soup", "Pizza"):
+        mine.save_meal(title, [])
+    first = mine.ideas(now)
+    assert list(first) == days[:3] and {i.title for i in first.values()} == {"Tacos", "Soup", "Pizza"}  # none of them twice
+    assert mine.ideas(now) == first and not mine.dinners() and first[now].others
+    # One that's planned isn't suggested, and neither is one from the last week, also once that dinner is deleted.
+    mine.save_dinners({days[1]: "tacos"}, now)
+    assert list(mine.ideas(now)) == [days[0], days[2]] and "Tacos" not in {i.title for i in mine.ideas(now).values()}
+    later = now + timedelta(3)
+    before = mine.ideas(later)
+    assert all((day - days[1]).days > lists.REST for day, i in before.items() if i.title == "Tacos")
+    mine.save_dinners({}, later)
+    assert mine.ideas(later) == before and not mine.dinners() and {m["title"]: m["had"] for m in mine.meals()}["Tacos"] == str(days[1])
+    assert "Tacos" in {i.title for i in mine.ideas(now + timedelta(9)).values()}
+    # Another one, until they come around again, and none at all.
+    seen = []
+    for _ in range(4):
+        seen.append(mine.ideas(later)[later].title)
+        mine.turn_down(later, mine.ideas(later)[later].id)
+    assert seen[:2] == seen[2:] and set(seen) == {"Soup", "Pizza"}
+    mine.turn_down(later)
+    assert later not in mine.ideas(later) and later + timedelta(1) in mine.ideas(later)
+
+
+def test_answering_a_suggested_dinner(app, client, household):
+    sam, _, _, kim, *_ = household
+    now, mine, ours = today(), app.store.lists, shared_lists(app)
+    client.post("/widgets/pick", data=pick(("dinner", "beside")))
+    sam.post("/widgets/pick", data=pick(("dinner", "beside")))
+    mine.save_meal("Secret stew", ["Beef"])
+    assert "Secret stew?" in client.get("/").text and "Secret stew?" in client.get("/widgets").text
+    # With meals on the shared list, a screen at home suggests one of those. Nobody else ever sees the private one.
+    ours.save_meal("Tacos", ["Beans"])
+    ours.save_meal("<b>Soup", [])
+    for c in (client, sam):
+        assert "Secret stew" not in c.get("/").text and "How about" in c.get("/").text
+        assert "Nothing planned" in c.get("/groceries").text and "?</span>" not in c.get("/groceries").text
+    assert "Secret stew" not in sam.get("/widgets?dinners=1").text + sam.get("/widgets?dinners=").text
+    idea = ours.ideas(now)[now]
+    assert "<b>Soup" not in client.get("/widgets?dinners=1").text
+    client.post("/widgets/dinners?cal=1", data={"idea": f"other/{now}/{idea.id}", "back": "calendar"})
+    other = ours.ideas(now)[now]
+    assert other.title != idea.title and not ours.dinners()
+    # What's typed for other days is saved with the answer.
+    friday = str(now + timedelta(4))
+    client.post("/widgets/dinners?cal=1", data={"day": friday, "before": "", "title": "Pizza", "idea": f"yes/{now}/{other.id}"})
+    assert ours.dinners() == {now: other.title, now + timedelta(4): "Pizza"} and "planned for tonight" in client.get("/widgets").text
+    assert "How about" not in client.get("/").text + sam.get("/").text
+    sam.post("/widgets/dinners?cal=1", data={"idea": f"yes/{now}/{idea.id}"})  # from a page that was open since before
+    assert "so that stays" in sam.get("/widgets").text and ours.dinners()[now] == other.title
+    tomorrow = now + timedelta(1)
+    sam.post("/widgets/dinners?cal=1", data={"idea": f"no/{tomorrow}/{idea.id}"})
+    assert tomorrow not in ours.ideas(now)
+    client.post("/widgets/dinners?cal=1", data={"idea": f"yes/{tomorrow}/99"})
+    client.post("/widgets/dinners?cal=1", data={"idea": f"yes/{now + timedelta(7)}/{idea.id}"})
+    assert len(ours.dinners()) == 2
+    for bad in ("x", "yes/2026-99-99/1", f"maybe/{now}/1"):
+        assert client.post("/widgets/dinners?cal=1", data={"idea": bad}).status_code == 400
+    assert kim.post("/widgets/dinners?cal=1", data={"idea": f"yes/{tomorrow}/{idea.id}"}).status_code == 404
+    # Off is for one person.
+    ours.save_dinners({now: ""}, now)
+    client.post("/widgets/dinners/ideas", data={"on": "0"})
+    assert "How about" not in client.get("/").text + client.get("/widgets").text and "How about" in sam.get("/").text
 
 
 def test_groceries(app, client, household):

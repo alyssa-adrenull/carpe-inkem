@@ -1,6 +1,8 @@
 {# The widgets from someone's screen, for the Calendar page. Each is a section, with what widget_pages.on_calendar found for it. #}
 {% macro picture(url, size) %}<span class="shape" style="width:{{ size }}px;height:{{ size }}px;-webkit-mask-image:url({{ url }});mask-image:url({{ url }})" aria-hidden="true"></span>{% endmacro %}
 {% macro from_here(month) %}<input type="hidden" name="back" value="calendar"><input type="hidden" name="month" value="{{ month }}">{% endmacro %}
+{# The answers to a suggested dinner, for a form that goes to save_dinners. #}
+{% macro answers(idea, day, when) %}<button name="idea" value="yes/{{ day }}/{{ idea.id }}" aria-label="Have {{ idea.title }} {{ when }}">Have it</button>{% if idea.others %}<button name="idea" value="other/{{ day }}/{{ idea.id }}" aria-label="Suggest something else for {{ when }}">Another</button>{% endif %}<button name="idea" value="no/{{ day }}/{{ idea.id }}" aria-label="No suggestion for {{ when }}">No thanks</button>{% endmacro %}
 {% macro head(name, month, around) %}
 {% set label, folded = around.names[name], name in around.folded %}
 <div class="head"><h2>{{ caller() }}</h2>
@@ -33,8 +35,11 @@
 {% for n in data %}<p class="sticky">{{ n }}</p>{% endfor %}
 {% elif name == 'dinner' %}
 {% call head(name, month, around) %}<a href="{{ url_for('widgets_page', _anchor='dinner') }}">Tonight's dinner</a>{% endcall %}
-<p class="big-line">{{ data.get(today) or 'Nothing planned' }}</p>
-{% for d, meal in data.items()|sort if d > today %}<p{% if loop.index > 2 %} class="extra"{% endif %}>{{ d.strftime('%a') }}: {{ meal }}</p>{% endfor %}
+{% if data.idea %}{% set idea = data.idea %}
+<p>Nothing planned. How about</p><p class="big-line maybe">{{ idea.title }}?</p>
+<form class="answer" method="post" action="{{ url_for('save_dinners', cal=idea.cal or '') }}">{{ from_here(month) }}{{ answers(idea, today, 'tonight') }}</form>
+{% else %}<p class="big-line">{{ data.planned.get(today) or 'Nothing planned' }}</p>{% endif %}
+{% for d, meal in data.planned.items()|sort if d > today %}<p{% if loop.index > 2 %} class="extra"{% endif %}>{{ d.strftime('%a') }}: {{ meal }}</p>{% endfor %}
 {% elif name == 'photo' %}
 {% call head(name, month, around) %}<a href="{{ url_for('widgets_page', _anchor='photo') }}">Photo of the day</a>{% endcall %}
 <img src="{{ url_for('photo', photo_id=data) }}" alt="Today's photo" loading="lazy">

@@ -19,6 +19,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
 - **Groceries** on a page made for a phone at the store, with the week's dinners beside it.
 - **Meal ideas:** save the dinners you like, put one on a day, and send its ingredients to the grocery list.
+- **Dinner suggestions:** a night with nothing planned gets one of your saved meals as an idea. Take it, ask for another, or say no thanks. It skips what you've had in the last week, and it isn't a plan until you say so.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.

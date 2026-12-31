@@ -54,7 +54,9 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, k
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
-        return {d: meal for d, meal in together.dinners().items() if day <= d < day + timedelta(7)}
+        planned = {d: meal for d, meal in together.dinners().items() if day <= d < day + timedelta(7)}
+        idea = together.idea(day, s["last_list"].get("dinner", "")) if s["dinner_ideas"] else None
+        return widgets.Dinners(planned, idea) if planned or idea else None
 
     def photo():
         found = mine.photo_id_for(day)
@@ -194,7 +196,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def widgets_page():
         mine, now = g.store.lists, today()
         plan = pick_list("dinner", request.args.get("dinners"), Lists.dinners)
-        meals = plan["lists"].dinners()
+        meals, taken = plan["lists"].dinners(), g.together.dinners()
         s = g.store.settings()
         on, before, coming = dict(widgets.picks(s, is_live())["on"]), past(), {}
         for d in (now + timedelta(i) for i in range(7)):
@@ -204,6 +206,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             "widgets.html", past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
             todos=g.together.todos(now), plan=plan, people=[c | {'people': [p['name'] for p in accounts.shared.people(c) if p['joined']]} for c in g.shared], notes=mine.notes(now), habits=mine.habits(now, week()[0].weekday()), week=week(),
             ideas={m["title"].casefold(): m for m in plan["lists"].meals()}, dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
+            suggest=s["dinner_ideas"], suggested={d: i for d, i in plan["lists"].ideas(now).items() if d not in taken} if s["dinner_ideas"] else {},
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
             photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
             won=session.pop("won", ""), burst=session.pop("burst", ""),
@@ -261,8 +264,42 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             # The page may have been open since yesterday. What wasn't changed on it isn't saved, since someone else may have.
             if now <= day < now + timedelta(8) and title != old:
                 meals[day] = title
-        plan_dinners(meals)
-        flash("Dinners saved.")
+        answer = request.form.get("idea")
+        if meals or not answer:  # what's typed is saved too when someone answers a suggestion
+            plan_dinners(meals)
+            flash("Dinners saved.")
+        if answer:
+            with telling():
+                answer_idea(answer)
+        return back("dinner")
+
+    def answer_idea(answer: str) -> None:
+        """What someone clicked at a suggestion: yes, other or no, then the day and the meal's number."""
+        now, found = today(), re.fullmatch(r"(yes|other|no)/([\d-]{10})/(\d{1,9})", answer, re.ASCII)
+        try:
+            kind, day, meal_id = found[1], date.fromisoformat(found[2]), int(found[3])
+        except (TypeError, ValueError):
+            abort(400)
+        if not now <= day < now + timedelta(7):
+            raise ValueError("That day isn't in the coming week anymore.")
+        if kind == "no":
+            picked().turn_down(day)
+            return
+        meal = next((m for m in picked().meals() if m["id"] == meal_id), None)
+        if not meal:
+            raise ValueError("That meal isn't there anymore, so nothing was changed.")
+        if kind == "other":
+            picked().turn_down(day, meal_id)
+            return
+        when = "tonight" if day == now else day.strftime("%A")
+        if there := g.together.dinners().get(day):  # someone planned it since the page was opened
+            raise ValueError(f"{there} is already planned for {when}, so that stays.")
+        plan_dinners({day: meal["title"]})
+        flash(f"{meal['title']} planned for {when}.")
+
+    @app.post("/widgets/dinners/ideas")
+    def suggest_dinners():
+        g.store.save_settings(dinner_ideas=request.form.get("on") == "1")
         return back("dinner")
 
     @app.post("/widgets/past/hide")
