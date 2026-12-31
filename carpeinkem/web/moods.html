@@ -23,7 +23,7 @@ details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-h
 {% include "_personal.html" %}
 <div class="top"><h1>{% if day == today %}How is today?{% else %}How was {{ when }}?{% endif %}</h1>
   <a class="button" href="{{ url_for('year_page', year=day.year, _anchor='moods') }}">{{ day.year }} in color</a></div>
-<p class="note">Pick the color that fits the day. Only you see it here: it's never on your screens, shared calendars or alerts.</p>
+<p class="note">Pick the color that fits the day. Only you see it here: it's never on your screens, shared calendars or alerts. Rather use pencils? <a href="{{ url_for('paper_sheet', name='moods', day=day) }}">Print a year to color in</a></p>
 {{ moods.picker(day, names, called, picked.get(day)) }}
 <div class="picked">{% if day in picked %}<form method="post" action="{{ url_for('pick_mood') }}"><input type="hidden" name="day" value="{{ day }}"><button class="plain" name="color" value="">Take the color off</button></form>{% endif %}
   {% if day != today %}<a href="{{ url_for('moods_page') }}" data-press="t" style="color:inherit">Back to today</a>{% endif %}</div>

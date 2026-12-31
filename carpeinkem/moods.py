@@ -1,5 +1,5 @@
-"""How each day felt, as a color. Private to one person: only the Moods page, their Widgets page and their year in review
-may use this, never a screen, a shared calendar, an alert or a printed page. The privacy page says so."""
+"""How each day felt, as a color. Private to one person: only the Moods page, their Widgets page, their year in review and
+the paper page they can print (paper.py) may use this, never a screen, a shared calendar, an alert or a printed month. The privacy page says so."""
 from __future__ import annotations
 
 import calendar

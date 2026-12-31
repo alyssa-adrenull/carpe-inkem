@@ -50,6 +50,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 
 <section id="todos">
 <h2>To-dos and chores</h2>
+<p class="note"><a href="{{ url_for('paper_sheet', name='todos', fill=1) }}">Print this list</a></p>
 {{ off('todos') }}
 {% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
 {% macro item(t) %}
@@ -93,6 +94,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 
 <section id="dinner">
 <h2>Dinners this week</h2>
+<p class="note"><a href="{{ url_for('paper_sheet', name='dinners', fill=1) }}">Print with groceries</a></p>
 {{ off('dinner') }}
 {{ forms.which('widgets_page', 'dinners', plan, g.shared, 'dinner') }}
 <form method="post" action="{{ url_for('save_dinners', cal=plan.id or '') }}">
@@ -112,6 +114,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 
 <section id="habits">
 <h2>Habits</h2>
+<p class="note"><a href="{{ url_for('paper_sheet', name='habits') }}">Print a page to tick by hand</a></p>
 {{ off('habits') }}
 {% for h in habits %}
 <div class="habit">

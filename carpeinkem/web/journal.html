@@ -19,6 +19,7 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 {% block body %}
 {% include "_personal.html" %}
 <div class="top"><h1>One line a day</h1>
+  <a class="button" href="{{ url_for('paper_sheet', name='journal', day=day) }}">Paper version</a>
   {% if day.year > first or day.month > 1 or day.day > 1 %}<a class="button" href="{{ url_for('journal_page', day=day - one_day) }}" aria-label="The day before" data-press="ArrowLeft">←</a>{% endif %}
   <a class="button" href="{{ url_for('journal_page') }}" data-press="t">Today</a>
   {% if day < today %}<a class="button" href="{{ url_for('journal_page', day=day + one_day) }}" aria-label="The day after" data-press="ArrowRight">→</a>{% endif %}
@@ -33,7 +34,7 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
     <div class="pick"><label>Another day <input type="date" id="other" value="{{ day }}" min="{{ first }}-01-01" max="{{ today }}"></label></div>
   </div>
 </form>
-<p class="note">This page is only shown to you. Your lines never go on your screens, shared calendars, alerts or printed months. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+<p class="note">This page is only shown to you. Your lines never go on your screens, shared calendars, alerts or printed months. They only go on paper if you <a href="{{ url_for('paper_sheet', name='journal', day=day, fill=1) }}">print them yourself</a>. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
 
 {% if before %}
 <h2>This day in earlier years</h2>

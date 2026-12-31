@@ -1,6 +1,6 @@
 """Wellbeing check-ins, for someone who turned them on: a few questions answered from 1 to 5, every day or once a week.
 
-They're for the person alone. Only the check-in page may show the answers: the privacy page promises that. All the Calendar
+They're for the person alone. Only the check-in page, and the paper version they can print, may show the answers: the privacy page promises that. All the Calendar
 page gets to know is whether there's one to do. Mood isn't asked here, because it has a page of its own.
 """
 from __future__ import annotations

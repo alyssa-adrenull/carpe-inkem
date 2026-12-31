@@ -101,4 +101,4 @@ def test_nothing_else_shows_it(app, client):
 
 def test_privacy_page_says_so(app):
     page = app.test_client().get("/privacy").text
-    assert 'id="checkins"' in page and "only show on the check-in page" in page
+    assert 'id="checkins"' in page and "only show to you: on the check-in page" in page

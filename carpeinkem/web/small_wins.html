@@ -17,7 +17,7 @@ summary b { min-width: 0; margin-right: auto; font-weight: 400; overflow-wrap: a
 {% block body %}
 {% include "_personal.html" %}
 <h1>Small wins</h1>
-<p>Jot down the little things that went well, as many as you like.</p>
+<p>Jot down the little things that went well, as many as you like. Rather use a pen? <a href="{{ url_for('paper_sheet', name='wins', day=shown) }}" style="color:inherit">Print a page</a></p>
 <form class="add" method="post" action="{{ url_for('add_small_win') }}">
   <label>What went well? <input name="title" data-type required maxlength="{{ longest }}" autocomplete="off" enterkeyhint="done" placeholder="Folded the laundry the same day"></label>
   <label>When <input type="date" name="day" value="{{ today }}" min="{{ first }}" max="{{ today }}" required></label>
@@ -55,6 +55,6 @@ summary b { min-width: 0; margin-right: auto; font-weight: 400; overflow-wrap: a
 {% else %}<p>{% if this %}Nothing yet this month. It doesn't have to be big: a phone call made or a walk around the block counts.{% else %}No wins written down for this month.{% endif %}</p>
 {% endfor %}
 </div>
-<p class="note" style="margin-top:28px">This page is only shown to you. Your wins never go on your screens, shared calendars, alerts or printed months. Your <a href="{{ url_for('year_page', year=shown.year) }}">year in review</a> only counts them. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+<p class="note" style="margin-top:28px">This page is only shown to you. Your wins never go on your screens, shared calendars, alerts or printed months. They only go on paper if you <a href="{{ url_for('paper_sheet', name='wins', day=shown, fill=1) }}">print them yourself</a>. Your <a href="{{ url_for('year_page', year=shown.year) }}">year in review</a> only counts them. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
 {% include "_won.html" %}
 {% endblock %}

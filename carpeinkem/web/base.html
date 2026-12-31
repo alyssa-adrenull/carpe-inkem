@@ -47,6 +47,9 @@ footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; colo
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
 @media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 14px; font-size: 15px; } header form { display: none; } }
 @media (display-mode: standalone) { .get-app { display: none; } }
+@media print {  /* any page, in light colors on white */
+  :root { {{ colors(look_print) }} } body { background: #fff; zoom: 1; } header, footer, .flash, .no-print { display: none; } main { max-width: none; padding: 0; }
+}
 {% block style %}{% endblock %}
 </style>
 <script>
@@ -74,7 +77,7 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
-<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
+<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button><a href="{{ url_for('paper_page') }}">Paper pages</a>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
 {% if page and 'user' in g %}{% include "_keys.html" %}{% endif %}
 </body>
 </html>

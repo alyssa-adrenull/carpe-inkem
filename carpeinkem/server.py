@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, palettes, parties, push, quick, repeats, screens, sky, small_wins, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, palettes, paper, parties, push, quick, repeats, screens, sky, small_wins, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -56,7 +56,7 @@ NIGHT_MODES = {  # what a live display does at night, and how much of its bright
     "bright": ("Stay bright", 100), "dim": ("Dim", 25), "low": ("Very dim", 10), "black": ("Go black", 0),
 }
 YEARS = range(1970, 2101)
-PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27)}  # inches, on its side
+PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27), "half": ("Half letter", 8.5, 5.5), "a5": ("A5", 8.27, 5.83)}  # inches, on its side
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
@@ -306,6 +306,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         colors = all_colors if "store" in g else css_colors
         return {
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
+            "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
             "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
@@ -762,26 +763,31 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.save_settings(tour=False)
         return "", 204
 
-    @app.get("/print")
-    def print_page():
-        """One month on one sheet of paper. What someone picks is in the address, and the paper is remembered for next time."""
+    def pick_paper(more: dict[str, tuple[dict, str]]) -> tuple[dict, dict, palettes.Theme]:
+        """What someone picked for printing, the themes to pick from, and the theme for the page.
+        `more` has other things to pick, each with its choices and the usual one. All of it is remembered in the session."""
         s = g.store.settings()
-        shown, days, earlier, later = asked_month(today(), s)
         themes = {k: t.name for k, t in palettes.themes("full").items()} | ({"own": "Your own"} if s["site_theme"] == "own" else {})
         _, name, own, shade = theme_settings("site_theme", s)
         # Letter is the paper of North America, and nearly everyone else has A4.
         usual = {"paper": "letter" if zone().key.startswith(("America/", "US/", "Canada/", "Pacific/Honolulu")) else "a4",
-                 "shape": "wide", "colors": palettes.settle("full", name, own, shade)[0]}
-        allowed = {"paper": PAPERS, "shape": SHAPES, "colors": themes}
+                 "colors": palettes.settle("full", name, own, shade)[0]} | {k: v for k, (_, v) in more.items()}
+        allowed = {"paper": PAPERS, "colors": themes} | {k: v for k, (v, _) in more.items()}
         asked = {k: v for k in usual if (v := request.args.get(k)) in allowed[k]}
         kept = session.get("print", {})
         picked = usual | {k: v for k, v in kept.items() if v in allowed.get(k, ())} | asked
         # Only what differs from the usual, so a new theme on the Look page still changes this one.
-        keep = {k: v for k, v in picked.items() if v != usual[k]}
+        keep = {k: v for k, v in kept.items() if k not in usual} | {k: v for k, v in picked.items() if v != usual[k]}
         if keep != kept:
             session["print"] = keep
         # The light version, on white: a colored page would take a lot of ink.
-        theme = replace(palettes.pick_theme("full", picked["colors"], own, "light"), paper=palettes.WHITE)
+        return picked, themes, replace(palettes.pick_theme("full", picked["colors"], own, "light"), paper=palettes.WHITE)
+
+    @app.get("/print")
+    def print_page():
+        """One month on one sheet of paper. What someone picks is in the address, and the paper is remembered for next time."""
+        shown, days, earlier, later = asked_month(today(), g.store.settings())
+        picked, themes, theme = pick_paper({"shape": (SHAPES, "wide")})
 
         start, end = days[0], days[-1] + timedelta(1)
         holiday = set(g.store.holiday_events(start, end))
@@ -1397,7 +1403,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         flash("Period tracking is off, and everything on its page is deleted.")
         return redirect(url_for("account_page", _anchor="periods"))
 
-    # Wellbeing check-ins. No other page may show an answer: see checkins.py.
+    # Wellbeing check-ins. Only this page and its paper version may show an answer: see checkins.py.
 
     @app.get("/checkin")
     def checkin_page():
@@ -1518,6 +1524,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     find.register(app, accounts, in_shared, today, zone, show_time)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
+    paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)
 
     # How the site looks
 

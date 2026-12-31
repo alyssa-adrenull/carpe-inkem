@@ -187,6 +187,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
   <li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>
   <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
+  <li class="to"><a href="{{ url_for('paper_page') }}">Paper pages</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
