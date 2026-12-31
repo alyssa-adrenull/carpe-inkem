@@ -1,7 +1,7 @@
-"""What people write for their widgets: to-dos, groceries, sticky notes, dinners, habits and photos.
+"""What people write for their widgets: to-dos, groceries, sticky notes, dinners, meal ideas, habits and photos.
 
-It's all in the same encrypted file as their events. A shared calendar has a file too, so its to-dos, groceries
-and dinners are kept there, and `Together` puts them next to someone's own.
+It's all in the same encrypted file as their events. A shared calendar has a file too, so its to-dos, groceries,
+dinners and meal ideas are kept there, and `Together` puts them next to someone's own.
 """
 from __future__ import annotations
 
@@ -24,16 +24,18 @@ TABLES = """
     CREATE TABLE IF NOT EXISTS notes (  -- until is the last day it's up, or empty
         id INTEGER PRIMARY KEY, body TEXT NOT NULL, until TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS dinners (day TEXT PRIMARY KEY, title TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, items TEXT NOT NULL);  -- a list of what's in it
     CREATE TABLE IF NOT EXISTS habits (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS habit_days (habit INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (habit, day));
     CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, jpeg BLOB NOT NULL);
 """
 EVERY = {0: "Just once", 1: "Every day", 7: "Every week", 14: "Every 2 weeks", 30: "Every month"}
 UP_FOR = {"": "Until I take it down", "0": "Just today", "6": "For a week"}  # days after today
-MOST = {"todos": 200, "groceries": 200, "notes": 20, "habits": 20, "photos": 30}
+MOST = {"todos": 200, "groceries": 200, "meals": 200, "notes": 20, "habits": 20, "photos": 30}
 LONGEST_NOTE = 300
 STREAKS = (30, 50)  # days to celebrate, besides every week, every 100 days and every year
 LONGEST_NAME, MOST_TURNS = 30, 12
+MOST_ITEMS = 50  # in one meal
 PHOTO_SIDE, PHOTO_PIXELS, PHOTO_BYTES = 1400, 25_000_000, 20 * 2**20
 
 
@@ -76,6 +78,12 @@ def read_turns(typed: str) -> list[str]:
 def read_groceries(typed: str) -> list[str]:
     """Things from "milk, eggs" or one on each line. A comma in a number, as in "1,5 l", doesn't split it."""
     return _once(" ".join(i.split())[:100] for i in re.split(r"\n|(?<!\d),|,(?!\d)", typed))
+
+
+def read_items(typed: str) -> list[str]:
+    """A meal's ingredients. With one on each line, a comma is part of it, as in "1 onion, chopped"."""
+    lines = [" ".join(line.split())[:100] for line in typed.splitlines() if line.strip()]
+    return _once(lines) if len(lines) > 1 else read_groceries(typed)
 
 
 class Lists:
@@ -209,6 +217,31 @@ class Lists:
                     db.execute("INSERT OR REPLACE INTO dinners VALUES (?, ?)", (day.isoformat(), title))
                 else:
                     db.execute("DELETE FROM dinners WHERE day = ?", (day.isoformat(),))
+
+    # Meal ideas
+
+    def meals(self) -> list[dict]:
+        """Dinners to make again, by name, each with its ingredients as `items`."""
+        rows = [r | {"items": json.loads(r["items"])} for r in self._rows("SELECT * FROM meals")]
+        return sorted(rows, key=lambda r: r["title"].casefold())
+
+    def save_meal(self, title: str, items: list[str], meal_id: int | None = None) -> None:
+        """Add one, or change the one with this number."""
+        if len(items) > MOST_ITEMS:
+            raise ValueError(f"There's room for {MOST_ITEMS} ingredients in a meal.")
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            there = {r["id"]: r["title"].casefold() for r in db.execute("SELECT id, title FROM meals")}
+            if any(name == title.casefold() for n, name in there.items() if n != meal_id):
+                raise ValueError(f"{title} is already in your meal ideas.")
+            if meal_id is None:
+                if len(there) >= MOST["meals"]:
+                    raise ValueError(f"There's room for {MOST['meals']}. Remove one first.")
+                db.execute("INSERT INTO meals (title, items) VALUES (?, ?)", (title, json.dumps(items)))
+            elif meal_id not in there:  # on a shared list, someone else can get there first
+                raise ValueError("That meal isn't there anymore, so nothing was changed.")
+            else:
+                db.execute("UPDATE meals SET title = ?, items = ? WHERE id = ?", (title, json.dumps(items), meal_id))
 
     # Habits
 
