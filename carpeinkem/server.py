@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, quick, repeats, screens, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, screens, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1256,7 +1256,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         habits = [(name, days) for _, name, days in g.store.lists.habit_days()]
         kept = date.today() - BACK
         return render_template(
-            "year.html", page="year", today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
+            "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
             r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)]), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
@@ -1339,14 +1339,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return day if date(YEARS[0], 1, 1) <= day <= today() else abort(404)
 
     @app.get("/journal")
-    def journal_page(typed: str | None = None, day: date | None = None):
-        """`typed` is what someone wrote for a day when it wasn't saved."""
+    def journal_page(typed: str | None = None, day: date | None = None, ask: str = ""):
+        """`typed` is what someone wrote for a day when it wasn't saved, and `ask` the question it was for."""
         now, mine = today(), g.store.journal
         day = day or (written_day(request.args["day"]) if "day" in request.args else now)
         line = mine.line(day)
         return render_template(
             "journal.html", page="journal", today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
             typed=line if typed is None else typed, longest=journal.LONGEST, before=mine.before(day), lines=mine.year(day.year), years=mine.years(),
+            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.QUESTIONS, offer=g.store.settings()["questions"],
         )
 
     def back_to_journal(day: date, anchor: str | None = None):
@@ -1357,14 +1358,24 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/journal/<day>")
     def save_line(day):
         day, line = written_day(day), " ".join(request.form.get("line", "").split())[:journal.LONGEST]
+        ask = request.form.get("ask", "")
+        if ask not in questions.QUESTIONS and ask != g.store.journal.ask(day):  # one that was since reworded can stay
+            ask = ""
         if not line:
             flash("Write something first. To take a line away, use Remove.")
             return back_to_journal(day)
-        if not g.store.journal.save(day, line, request.form.get("seen", "")):
+        if not g.store.journal.save(day, line, request.form.get("seen", ""), ask):
             flash("There's already another line for this day, maybe from another device. It's in the list below. Save again to replace it with this one.")
-            return journal_page(line, day)
+            return journal_page(line, day, ask)
         flash("Saved.")
         return back_to_journal(day)
+
+    @app.post("/journal/questions")
+    def offer_questions():
+        on = request.form.get("on") == "1"
+        g.store.save_settings(questions=on)
+        flash("There's a small question for each day now." if on else "The questions are hidden. You can bring them back at the bottom of this page.")
+        return redirect(url_for("journal_page"))
 
     @app.post("/journal/<day>/star")
     def star_line(day):
@@ -1526,6 +1537,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
     someday.register(app, today, zone, read_event_form, put_event)
+    goals.register(app, today, YEARS[0])
+    collections_page.register(app, accounts, store_for)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)
 
     # How the site looks

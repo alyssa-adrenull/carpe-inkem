@@ -30,6 +30,7 @@ GROUPS = {
         Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t"),
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),
         Page("Renewals and bills", "Subscriptions, free trials and bills, before they're due.", "bills_page", "n"),
+        Page("Collections", "Your own lists: places to go, restaurants to try, anything.", "collections_page"),
         Page("Print a month", "One sheet of paper for the fridge.", "print_page"),
         Page("Paper pages", "Everything else to print, filled in or empty.", "paper_page", "d"),
     ],
@@ -43,8 +44,9 @@ GROUPS = {
         Page("Shared calendars", "Plan together with your household or friends.", "shared_page", "h"),
     ],
     "Just for you": [
-        Page("Journal", "One line a day.", "journal_page", "j"),
+        Page("Journal", "One line a day, with a small question if you're stuck.", "journal_page", "j"),
         Page("Small wins", "The good things, however small.", "small_wins_page", "i"),
+        Page("Goals", "A few for the year, in small steps.", "goals_page", "v"),
         Page("Moods", "A color for each day.", "moods_page", "o"),
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),

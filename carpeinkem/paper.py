@@ -11,10 +11,11 @@ from datetime import date, time, timedelta
 
 from flask import abort, g, render_template, request
 
-from . import checkins, moods, repeats
+from . import checkins, goals as goals_, moods, repeats
 from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
+from .questions import question_for
 from .repeats import days_of
 
 MARGIN = .45  # inches
@@ -23,6 +24,7 @@ HOLES_MARGIN = .9
 MOST = {"day": 31, "week": 26, "month": 12, "quarter": 4, "year": 5, "": 20}  # copies at once, by how much time one page covers
 COMING = {"yes": "Yes", "maybe": "Maybe", "no": "No"}
 COLUMNS = 7  # habits on one page
+GOALS = 3  # on one page
 GROUPS = ("To write in", "How you're doing", "Around the house")
 
 
@@ -39,6 +41,8 @@ PAGES = {
     "day": Page("Daily page", "Plans, to-dos, dinner and room to write", 0, "day"),
     "week": Page("Weekly page", "Seven days and space for notes", 0, "week"),
     "journal": Page("One line a day", "A month of short journal lines", 0, "month"),
+    "questions": Page("A question a day", "Small things to be grateful for, a week at a time", 0, "week"),
+    "goals": Page("Goals for the year", "A few big ones, broken into steps", 0, "year"),
     "lines": Page("Lined page", "For longer entries", 0, saved=False),
     "dots": Page("Dot grid", "For drawing your own layouts", 0, saved=False),
     "moods": Page("Year in color", "A square to color in for every day", 1, "year"),
@@ -55,6 +59,7 @@ PAGES = {
     "gifts": Page("Gift ideas", "Who it's for, the idea, and whether you got it", 2, saved=False),
     "guests": Page("Guest list", "Who's invited, who's coming, and what they bring", 2),
     "bills": Page("Renewals and bills", "What's due, when, and what it costs", 2),
+    "collection": Page("Collection", "A list of your own, such as places to go", 2),
 }
 
 
@@ -114,7 +119,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             plans = events(day, day)[day]
             todos = [t["title"] for t in g.together.todos(today()) if t["open"]] if day == today() else []
         return [{"kind": "day", "title": f"{day:%A}", "sub": f"{day:%B} {day.day}, {day.year}", "plans": plans, "todos": todos,
-                 "dinner": g.together.dinners().get(day, "") if fill else "", "line": g.store.journal.line(day) if fill else ""}]
+                 "dinner": g.together.dinners().get(day, "") if fill else "", "line": g.store.journal.line(day) if fill else "", "ask": g.store.journal.ask(day) if fill else ""}]
 
     def a_week(day, fill):
         last = day + timedelta(6)
@@ -123,8 +128,16 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                  "days": [(d, plans.get(d, [])) for d in (day + timedelta(i) for i in range(7))]}]
 
     def a_journal(day, fill):
-        lines = {l["day"]: l["line"] for l in g.store.journal.year(day.year)} if fill else {}
+        lines = {l["day"]: (l["ask"] + " " if l["ask"] else "") + l["line"] for l in g.store.journal.year(day.year)} if fill else {}
         return [table(f"{day:%B}", [Column("", .62, "date"), Column("One line a day")], [[f"{d:%a} {d.day}", lines.get(d, "")] for d in month_days(day)], sub=day.year)]
+
+    def a_question_week(day, fill):
+        """The same questions as on the Journal page. A saved line only goes here if it answers one."""
+        days, answers = [day + timedelta(i) for i in range(7)], {}
+        for year in {d.year for d in days} if fill else ():
+            answers |= {l["day"]: l for l in g.store.journal.year(year) if l["ask"]}
+        return [{"kind": "questions", "title": f"{day:%B} {day.day}", "sub": f"to {days[-1]:%B} {days[-1].day}, {days[-1].year}",
+                 "days": [(d, answers[d]["ask"], answers[d]["line"]) if d in answers else (d, question_for(d), "") for d in days]}]
 
     def lines(day, fill):
         return [{"kind": "lines"}]
@@ -148,6 +161,10 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             rows.append(["" if w["day"] == last else f"{w['day']:%a} {w['day'].day}", w["title"]])
             last = w["day"]
         return [table(f"{day:%B}", [Column("Day", .62, "date"), Column("What went well")], rows, sub=day.year, room=True)]
+
+    def goals(day, fill):
+        found = g.store.goals.for_year(day.year) if fill else []
+        return [{"kind": "goals", "title": "Goals", "sub": f"for {day.year}", "goals": some + [None] * (GOALS - len(some))} for some in cut(found, GOALS)]
 
     def a_checkin(day, fill):
         s = g.store.settings()
@@ -238,8 +255,22 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
-    make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
-            "periods": periods, "todos": todos, "someday": someday, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
+    def collections() -> dict[str, tuple]:
+        """Each collection of theirs, or shared with them, by what ?of= calls it."""
+        every = [("", g.store)] + [(f"{c['id']}-", accounts.shared.store(c)) for c in g.shared]
+        return {f"{cal}{c['id']}": (c, one) for cal, one in every for c in one.collections.all()}
+
+    def collection(day, fill):
+        found = collections() if fill else {}
+        sheets = []
+        for c, one in [found[request.args["of"]]] if request.args.get("of") in found else found.values():
+            rows = [[t["done"], t["title"], " · ".join(x for x in (t["note"], t["site"]) if x)] for t in one.collections.things(c["id"])]
+            sheets.append(table(c["name"], [BOX, Column("What"), Column("Note", 2.6)] if c["checks"] else [Column("What"), Column("Note", 2.6)],
+                                rows if c["checks"] else [r[1:] for r in rows], room=True))
+        return sheets or [table("", [BOX, Column("What"), Column("Note", 2.6)], room=True, above=[("Collection", "")])]
+
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "goals": goals, "checkin": a_checkin, "habits": habits,
+            "periods": periods, "todos": todos, "someday": someday, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "collection": collection}
 
     @app.get("/paper")
     def paper_page():
@@ -254,7 +285,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         try:
             day = date.fromisoformat(request.args.get("day", ""))
         except ValueError:
-            day = now
+            day = date(goals_.usual_year(g.store.goals, now), 1, 1) if name == "goals" else now
         if day.year not in years[1:-1]:  # so the pages before and after are fine too
             day = now
         day = {"week": start_of_week(day, week_start()), "month": day.replace(day=1), "quarter": day.replace(day=1), "year": day.replace(month=1, day=1)}.get(span, day)
@@ -269,9 +300,10 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             if start.year in years:
                 sheets += make[name](start, fill)
         _, tall, wide = papers[picked["paper"]]
-        rest = {k: request.args[k] for k in ("fill", "count", "paper", "colors", "holes") if k in request.args}
+        rest = {k: request.args[k] for k in ("fill", "of", "count", "paper", "colors", "holes") if k in request.args}
+        of = {k: c["name"] for k, (c, _) in collections().items()} if name == "collection" and fill else {}
         return render_template(
-            "paper_sheet.html", page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
+            "paper_sheet.html", of=of and {"": "All of them"} | of, chosen=request.args.get("of", ""), page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
             fill=fill, count=count, most=most, picked=picked, themes=themes, papers={k: p[0] for k, p in papers.items()}, holes=HOLES, now=now, time=show_time(),
             size=(wide, tall), margin=MARGIN, left=HOLES_MARGIN if picked["holes"] == "yes" else MARGIN, sheet_colors=all_colors(theme), strong=to_hex(theme.strong),
             mood_colors=moods.shown(g.store.settings(), {h: to_hex(fitted("full", theme, h)) for h in HUES}))
