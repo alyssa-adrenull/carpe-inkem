@@ -19,6 +19,7 @@
   <li><b>Two-step sign-in,</b> only if you turn it on: the key your authenticator app uses to make codes, and your backup codes in a scrambled form that can't be read back. No company is involved, and the site learns nothing about your phone.</li>
   <li><b>What you add:</b> events, reminders and big days, with their names, dates, times and places. Reminders and birthdays can say a lot about you and others, such as which medication someone takes. You decide what to write, and “Morning pills” works as well as the real name.</li>
   <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients and when you last had them, which suggested dinners you turned down, habits with the days you ticked, photos, which widgets you've folded away, and the words you hide from “On this day”. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
+  <li><b>Your journal,</b> if you write in it: each line, its day, and whether you starred it.</li>
   <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places, and whether they're marked private.</li>
   {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, whether it's marked private, and whether it has guests, but not who they are or the description.</li>
   {% endif %}<li><b>Shared calendars:</b> who is in them or invited, their events, and their to-dos, groceries, dinners and meal ideas. For the family view, also the names you add for people without an account, who each event is for, and how much of your own calendar you chose to show.</li>
@@ -34,6 +35,7 @@
   <li><b>Anyone who can see or use one of your screens.</b> It shows your calendar with the widgets you put there, including the photo of the day and, if you turn on “On this day”, names of past events. On a tablet, monitor or TV, they can also see all of your to-dos, groceries and habits, and check them off, if you put those widgets there. That goes for the to-dos and groceries on your shared calendars too. E-ink screens and Raspberry Pis have an address, and anyone who gets hold of it sees the same. You can remove any screen on the Screen page.</li>
 </ul>
 <p>Apart from that, nobody else who uses this site can see your calendar.</p>
+<p>Your journal is only on its own page and, for the lines you star, in your year in review. Both are shown only to you, when you're signed in. The site never puts your lines on your screens, shared calendars, family view, alerts, morning summary or printed months. The person who runs this server could still read them with the key, like the rest of what's saved.</p>
 
 <h2>How it's protected</h2>
 <p>Everything under “What's saved” is encrypted where it's saved, and the key is kept in a separate place on the server. Someone who gets hold of the saved files alone, such as from a stray copy, can't read them.</p>
@@ -83,13 +85,13 @@
 
 <h2>Deleting things</h2>
 <ul>
-  <li>An event, reminder, big day, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
+  <li>An event, reminder, big day, journal line, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
   <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.</li>
   <li>Your email address goes when you remove it on the Account page. One you never confirm is deleted after about an hour.</li>
   <li>Turning off two-step sign-in deletes its key and backup codes. A setup you don't finish is deleted after about an hour.</li>
   <li>Removing a screen deletes what's saved about it.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}widgets, photos, settings, screens, devices, email address and two-step sign-in. Events, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}journal, widgets, photos, settings, screens, devices, email address and two-step sign-in. Events, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
