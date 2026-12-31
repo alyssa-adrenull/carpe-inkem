@@ -50,6 +50,11 @@ main { padding-bottom: 60px; }
 <p class="note">For the {{ 'display' if live else 'screen' }}. To change how this site looks, go to <a href="{{ url_for('look_page') }}">Look</a>.
 {% if not picker.can_mix %}The screen you picked doesn't show color. Pick a color screen in the settings below, or a tablet, monitor or TV above, and more colors show up here. {% endif %}
 It also dresses up for holidays and birthdays, which you can <a href="{{ url_for('look_page') }}#festive">turn off</a>.</p>
+{% if picker.shade == 'sun' %}
+<p class="note" id="sun">Light while the sun is up, dark once it sets, and the picture above shows how it looks right now.
+{% if not s.weather_place %}Without a place, it's dark from {{ show_time(no_place[0]) }} to {{ show_time(no_place[1]) }}. <a href="{{ url_for('pick_widgets', _anchor='place') }}">Add your city</a> to follow the real sunset.
+{% else %}{% if sun.sun %}The sun is {{ sun.sun|lower }} today{% else %}The sun rises at {{ show_time(sun.sunrise) }} and sets at {{ show_time(sun.sunset) }} today{% endif %} in {{ s.weather_place.name }}. <a href="{{ url_for('pick_widgets', _anchor='place') }}">Change the place</a>{% endif %}</p>
+{% endif %}
 {{ themes.picker(picker, url_for('save_settings')) }}
 
 <h2>Widgets</h2>
@@ -115,7 +120,7 @@ It also dresses up for holidays and birthdays, which you can <a href="{{ url_for
 {% if live %}
 <h2 id="night-mode">Night mode</h2>
 <p class="note">Turns the display down in the evening and back up in the morning. A touch, a key or the mouse brightens it for a minute.
-It works with any colors, and it's separate from the dark versions of the colors, which look the same all day.</p>
+It works with any colors, light or dark, and goes by the clock. To switch to dark colors when the sun sets, pick "Dark at sunset" under Colors.</p>
 <form method="post" action="{{ url_for('save_settings') }}" class="fields">
   <label>At night <select name="live_dim">{{ forms.options(night_modes, night_mode) }}</select></label>
   <label>From <input type="time" name="live_night_from" value="{{ s.live_night_from }}" required></label>

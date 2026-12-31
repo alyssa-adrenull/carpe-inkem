@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, backup, family, google, holidays, looks, mail, palettes, push, quick, templates, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, google, holidays, looks, mail, palettes, push, quick, sky, templates, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -44,12 +44,15 @@ DISPLAYS = {
 TEXT_SIZES = {"normal": 1, "large": 1.25, "largest": 1.5}
 COLORS_FOR = {"theme": "theme_colors", "live_theme": "live_colors", "site_theme": "site_colors"}  # settings
 SHADE_FOR = {"theme": "theme_shade", "live_theme": "live_shade", "site_theme": "site_shade"}
+MORE_SHADES = {"site_theme": {"auto": "Match my device"}, "live_theme": {"sun": "Dark at sunset"}}  # besides light and dark
 SITE_TEXT = {"normal": 1, "large": 1.15, "largest": 1.3}
 LIVE_SIDE = range(240, 3841)  # pixels, each way
 NIGHT_MODES = {  # what a live display does at night, and how much of its brightness is left
     "bright": ("Stay bright", 100), "dim": ("Dim", 25), "low": ("Very dim", 10), "black": ("Go black", 0),
 }
 YEARS = range(1970, 2101)
+PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27)}  # inches, on its side
+SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"),
     "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
@@ -207,9 +210,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 "theme": s["theme"], "own_colors": s["theme_colors"], "shade": s["theme_shade"]}
         if live:
             w, h, ratio = live
+            shade = s["live_shade"]
+            if shade == "sun":
+                shade = "dark" if sky.is_dark(datetime.now(zone()), s["weather_place"]) else "light"
             # Sharper screens get the same size text, drawn with more pixels.
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
-                    "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": s["live_shade"],
+                    "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": shade,
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
@@ -257,7 +263,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         palette, *_ = saved = theme_settings(kind, s)
         chosen, shade = palettes.settle(*saved)
         now = palettes.pick_theme(*saved)
-        ready = palettes.themes(palette, "light" if shade == "auto" else shade)
+        ready = palettes.themes(palette, shade if shade in palettes.SHADES else "light")
         shows = [["Your events"], [], [], []]  # what each of the four calendar colors is for
         for i, one in enumerate(g.store.links() + g.shared + g.google, 1):
             shows[i % 4].append(one["name"])
@@ -267,9 +273,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         start = palettes.own_theme(palette, s[COLORS_FOR[kind]]) if s[COLORS_FOR[kind]] and palettes.can_mix(palette) else now
         return {
             "kind": kind, "chosen": chosen, "ready": ready, "shade_kind": SHADE_FOR[kind], "shade": shade,
-            "shades": palettes.SHADES | ({"auto": "Match my device"} if kind == "site_theme" else {}),
-            "dark": palettes.themes(palette, "dark") if shade == "auto" else None,  # to show beside the light ones
-            "changed": chosen == "own" and shade != "auto" and start.shade != shade, "css": css_colors, "can_mix": palettes.can_mix(palette),
+            "shades": palettes.SHADES | MORE_SHADES.get(kind, {}),
+            "dark": palettes.themes(palette, "dark") if shade not in palettes.SHADES else None,  # to show beside the light ones
+            "changed": chosen == "own" and shade in palettes.SHADES and start.shade != shade, "css": css_colors, "can_mix": palettes.can_mix(palette),
             "own": palettes.colors_of(start), "own_css": css_colors(start),
             "labels": {"paper": "Background", "highlight": "Today"} | {
                 f"c{i}": ", ".join(names) or f"Linked calendar {i}" for i, names in enumerate(shows)},
@@ -522,6 +528,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 and round(w * ratio) in LIVE_SIDE and round(h * ratio) in LIVE_SIDE):
             abort(400)
         drawing = scene(None, (w, h, ratio))
+        look = drawing[0]["screen"]
         # Named after what goes into it, so the usual "nothing changed" answer skips the drawing.
         path = templates.available(own_templates()).get(drawing[0]["template"])
         made_from = (started, path and path.stat().st_mtime_ns, drawing)
@@ -531,7 +538,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         s = g.store.settings()
         left = night_left(datetime.now(zone()), *(time.fromisoformat(s[k]) for k in ("live_night_from", "live_night_until")))
         brightness = NIGHT_MODES[night_mode(s)][1] if left else 100
-        response.headers["X-Paper"] = palettes.to_hex(saved_theme("live_theme").paper)
+        response.headers["X-Paper"] = palettes.to_hex(palettes.pick_theme("full", look["theme"], look["own_colors"], look["shade"]).paper)
         response.headers["X-Brightness"] = str(brightness)
         response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
         response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
@@ -563,19 +570,22 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {"greeting": dress.greeting, "wide": len(dress.motifs) * looks.SPACE, "high": looks.HIGH,
                 "tile": tile(saved_theme("site_theme")), "tile_dark": dark and tile(dark)}
 
-    @app.get("/")
-    def index(typed: str = ""):
-        """`typed` is what someone wrote in the quick add box, when it needs another look."""
-        s, now = g.store.settings(), today()
+    def asked_month(now: date, s: dict) -> tuple[date, list[date], date, date]:
+        """The first of the month in the address, or of this one, the days in its grid, and a day in the months on each side."""
         try:
             shown = date.fromisoformat(request.args.get("month", "") + "-01")
             if shown.year not in YEARS:
                 raise ValueError
         except ValueError:
             shown = now.replace(day=1)
-        last = shown.replace(day=calendar.monthrange(shown.year, shown.month)[1])
         start, weeks = month_grid(shown, WEEKDAYS.index(s["week_starts"]))
-        days = [start + timedelta(i) for i in range(weeks * 7)]
+        return shown, [start + timedelta(i) for i in range(weeks * 7)], shown - timedelta(1), shown + timedelta(31)
+
+    @app.get("/")
+    def index(typed: str = ""):
+        """`typed` is what someone wrote in the quick add box, when it needs another look."""
+        s, now = g.store.settings(), today()
+        shown, days, earlier, later = asked_month(now, s)
         found = all_events(days[0], days[-1] + timedelta(1))
         rows = {id(e): row for e, row in found}
         by_day = {d: sort_events(e for e, _ in found if e.on(d) and not e.quiet) for d in days}
@@ -584,12 +594,50 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         added = next((r for r in g.store.own_rows() if r["id"] == new), None) if new else None
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
-            earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=show_time(),
+            earlier=earlier, later=later, time=show_time(),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
             google_stopped=bool(client) and g.store.google.stopped(),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
+        )
+
+    @app.get("/print")
+    def print_page():
+        """One month on one sheet of paper. What someone picks is in the address, and the paper is remembered for next time."""
+        s = g.store.settings()
+        shown, days, earlier, later = asked_month(today(), s)
+        themes = {k: t.name for k, t in palettes.themes("full").items()} | ({"own": "Your own"} if s["site_theme"] == "own" else {})
+        _, name, own, shade = theme_settings("site_theme", s)
+        # Letter is the paper of North America, and nearly everyone else has A4.
+        usual = {"paper": "letter" if zone().key.startswith(("America/", "US/", "Canada/", "Pacific/Honolulu")) else "a4",
+                 "shape": "wide", "colors": palettes.settle("full", name, own, shade)[0]}
+        allowed = {"paper": PAPERS, "shape": SHAPES, "colors": themes}
+        asked = {k: v for k in usual if (v := request.args.get(k)) in allowed[k]}
+        kept = session.get("print", {})
+        picked = usual | {k: v for k, v in kept.items() if v in allowed.get(k, ())} | asked
+        # Only what differs from the usual, so a new theme on the Look page still changes this one.
+        keep = {k: v for k, v in picked.items() if v != usual[k]}
+        if keep != kept:
+            session["print"] = keep
+        # The light version, on white: a colored page would take a lot of ink.
+        theme = replace(palettes.pick_theme("full", picked["colors"], own, "light"), paper=palettes.WHITE)
+
+        start, end = days[0], days[-1] + timedelta(1)
+        holiday = set(g.store.holiday_events(start, end))
+        groups = {str(i): (c["name"], i % 4) for i, c in enumerate(g.store.links() + g.shared + g.google, 1)}
+        groups = {"0": ("Only you" if g.shared or g.google else "This calendar", 0)} | groups
+        if s["holidays"]:
+            groups["holidays"] = ("Holidays", holidays.CALENDAR % 4)
+        on = groups.keys() & request.args.getlist("show") if "some" in request.args else set(groups)
+        events = [e for e, _ in all_events(start, end)
+                  if not e.quiet and ("holidays" if e in holiday else str(e.calendar)) in on]
+        _, long, short = PAPERS[picked["paper"]]
+        return render_template(
+            "print.html", page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
+            earlier=earlier, later=later, time=show_time(), groups=groups, on=on, picked=picked, themes=themes, shapes=SHAPES,
+            papers={k: p[0] for k, p in PAPERS.items()}, size=(long, short) if picked["shape"] == "wide" else (short, long),
+            sheet_colors=css_colors(theme), strong=palettes.to_hex(theme.strong), rest={k: request.args.getlist(k) for k in ("paper", "shape", "colors", "some", "show")},
         )
 
     def read_event_form(f) -> dict:
@@ -990,6 +1038,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             night_modes={k: name for k, (name, _) in NIGHT_MODES.items()}, night_mode=night_mode(s),
+            sun=sky.for_day(today(), zone(), s["weather_place"]), no_place=(sky.DARK_FROM, sky.DARK_UNTIL), show_time=show_time(),
             picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
             links=g.store.links(), google_accounts=g.store.google.accounts() if client else [],
             doubles=g.store.google.doubles(g.store.links()) if client else [], stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
@@ -1020,8 +1069,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             shade = palettes.settle(palette, *saved)[1]
             if f.get(kind) in ("own", *palettes.themes("full")):
                 # A ready-made theme comes in the shade that's in use, and new colors just as they were picked.
-                values |= {kind: f[kind], SHADE_FOR[kind]: shade if f[kind] != "own" or shade == "auto" else ""}
-            if f.get(SHADE_FOR[kind]) in palettes.SHADES or kind == "site_theme" and f.get(SHADE_FOR[kind]) == "auto":
+                values |= {kind: f[kind], SHADE_FOR[kind]: shade if f[kind] != "own" or shade not in palettes.SHADES else ""}
+            if f.get(SHADE_FOR[kind]) in palettes.SHADES | MORE_SHADES.get(kind, {}):
                 values[SHADE_FOR[kind]] = f[SHADE_FOR[kind]]
             if f.get(kind) == "own":
                 picked = {k: f.get(k, "").lower() for k in palettes.OWN_COLORS}

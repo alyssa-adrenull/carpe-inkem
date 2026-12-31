@@ -11,6 +11,7 @@ from math import acos, asin, cos, degrees, radians, sin, tan
 from zoneinfo import ZoneInfo
 
 QUARTERS = {0: "New moon", 90: "First quarter", 180: "Full moon", 270: "Last quarter"}
+DARK_FROM, DARK_UNTIL = time(19), time(7)  # on the clock, for someone who hasn't said where they are
 BETWEEN = ("Waxing crescent", "Waxing gibbous", "Waning gibbous", "Waning crescent")
 
 
@@ -72,6 +73,18 @@ def sun_times(day: date, lat: float, lon: float) -> tuple[datetime, datetime] | 
             at = noon + timedelta(minutes=side * 4 * degrees(acos(turn)) - early)
         found.append(at)
     return found[0], found[1]
+
+
+def is_dark(now: datetime, place: dict | None = None) -> bool:
+    """Whether the sun is down. Without a place, the night is from DARK_FROM until DARK_UNTIL."""
+    if not place:
+        return not DARK_UNTIL <= now.time() < DARK_FROM
+    # The day by the sun there, which can be another one than on the person's clock.
+    day = (now.astimezone(timezone.utc) + timedelta(minutes=4 * place["lon"])).date()
+    times = sun_times(day, place["lat"], place["lon"])
+    if isinstance(times, str):
+        return times == "Down all day"
+    return not times[0] <= now < times[1]
 
 
 def for_day(day: date, zone: ZoneInfo, place: dict | None = None) -> Sky:
