@@ -132,6 +132,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
 {% for d in close %}<p class="flash">{{ d.title }} is {{ 'today' if d.days == 0 else 'tomorrow' if d.days == 1 else 'in %d days' % d.days }}. <a href="{{ url_for('gifts_page', day=d.id) }}">See what you saved</a></p>{% endfor %}
 {% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('screen_page') }}#google">Connect it again</a></p>{% endif %}
+{% for i in invites if i.new %}<p class="flash">{{ i.new }} new {{ 'reply' if i.new == 1 else 'replies' }} to {{ i.title }}. <a href="{{ url_for('party_page', event_id=i.id, cal=i.cal or None) }}">See who's coming</a></p>{% endfor %}
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
 <div class="around"><div class="cal">
 <div class="bar">
@@ -221,6 +222,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <div class="two" id="repeats">
       {{ forms.repeating(repeats, week_start) }}
     </div>
+    <a class="button" id="invite" style="justify-self:start" hidden></a>
     <p class="note" id="series" hidden>Changes apply to every repeat of this event.</p>
     {% if g.google %}
     <input type="hidden" name="updated">
@@ -270,6 +272,7 @@ function sync() {
   showZone(f.calendar);
   document.querySelectorAll('.for').forEach(x => x.hidden = x.disabled = x.dataset.cal !== f.calendar.value);
 }
+const invites = { {% for i in invites %}{{ (i.cal ~ ':' ~ i.id)|tojson }}: {{ {'replies': i.replies, 'coming': i.coming}|tojson }}, {% endfor %}};  // by calendar and event
 // Says when they'd have to leave, while someone types a travel time.
 const clockTime = minutes => new Date(minutes * 6e4).toLocaleTimeString('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit', hourCycle: '{{ 'h12' if clock == 12 else 'h23' }}' });
 function showLeave(fields) {
@@ -299,6 +302,10 @@ function open(e, day, typed) {  // typed is what the quick add box understood
   $('delete-form').action = e ? `${at}/delete${on}` : '';
   $('editor-title').textContent = e ? 'Edit event' : 'Add event';
   $('delete').hidden = !e;
+  const asked = e && invites[`${e.cal || ''}:${e.id}`];
+  $('invite').hidden = !e || !!e.google || !!e.reminder || e.repeat !== 'none';
+  $('invite').textContent = !asked ? 'Invite people' : asked.replies ? `See replies (${asked.coming} coming)` : 'See the invite';
+  $('invite').href = e ? `${base}/${e.id}/invite${on}` : '';
   $('series').hidden = !e || e.repeat === 'none';
   const v = e || typed || { first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' };
   for (const k of ['title', 'location', 'first_day', 'last_day', 'start_time', 'end_time', 'repeat', 'until', 'pattern']) f[k].value = v[k] || '';

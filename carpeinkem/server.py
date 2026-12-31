@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, morning, palettes, parties, push, quick, repeats, screens, sky, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -65,7 +65,7 @@ CHOICES = {  # settings that are one of a few words
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -112,6 +112,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
+    replying = {}  # replies to invites, by address
     pairing = {}  # screens that asked for a code to show, by address
     wrong_codes = {}  # for two-step sign-in, by account
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
@@ -202,6 +203,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if to.startswith("g"):
             return put_in_google(values, int(to[1:]) if to[1:].isdecimal() else 0, source, event_id)
         target = store_for(to)
+        if event_id is not None and values["repeat"] != "none" and accounts.parties.has(source, event_id):
+            raise ValueError("People are invited to this event, so it can't repeat. Turn its invite off first.")
         if "for" in request.form:  # sent with the names, since none of them ticked sends nothing
             values = values | {"who": accounts.family.mark(in_shared(int(to)), request.form.getlist("who")) if to else ""}
         travelers = {}
@@ -210,6 +213,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         else:
             before = source.own_row(event_id)
             saved = target.save_event({"reminder": before["reminder"], "alert": before["alert"]} | values)
+            accounts.parties.move(source, event_id, target, saved, int(to or 0), g.user["id"])
             # Travel times move along, for whoever is on the other calendar too.
             there = {g.user["id"]} | {p["id"] for p in (accounts.shared.people(in_shared(int(to))) if to else ()) if p["joined"]}
             travelers = {k: v for k, v in source.travelers(event_id).items() if k in there}
@@ -223,6 +227,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(404)
         if values.get("reminder") or event_id is not None and source.own_row(event_id)["reminder"]:
             raise ValueError("Reminders stay on Carpe Inkem, so it can alert you.")
+        if event_id is not None and accounts.parties.has(source, event_id):
+            raise ValueError("People are invited to this event, so it stays on Carpe Inkem. Turn its invite off first to move it.")
         minutes = trips.read(request.form)
         if minutes is None and event_id is not None:
             minutes = source.travelers(event_id).get(g.user["id"])
@@ -743,6 +749,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,
+            invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
@@ -889,6 +896,93 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def delete_event(event_id):
         store_for(request.args.get("cal")).delete_event(event_id)
         return redirect(url_for("index"))
+
+    # Invites to an event. Everyone who can change the event can see and change its invite.
+
+    def invited_event(event_id: int) -> tuple:
+        """The event in the address, as (its store, its row, its time zone, the number of its shared calendar or 0)."""
+        cal = request.args.get("cal", "")
+        store = store_for(cal)
+        return store, store.own_row(event_id), ZoneInfo(in_shared(int(cal))["timezone"]) if cal else zone(), int(cal or 0)
+
+    def when_words(event: dict, there: ZoneInfo, hours: int) -> str:
+        when = quick.describe(event | {"location": ""}, datetime.now(there).date(), lambda t: templates.clock_words(t, hours))
+        return when + (f" ({there.key.split('/')[-1].replace('_', ' ')} time)" if event["start_time"] else "")
+
+    @app.route("/events/<int:event_id>/invite", methods=["GET", "POST"])
+    def party_page(event_id):
+        with telling():
+            store, event, there, cal = invited_event(event_id)
+            here = url_for("party_page", event_id=event_id, cal=cal or None)
+            party, typed = accounts.parties.of_event(store, event_id, there, bool(cal)), None
+            if not party:
+                parties.check_event(event, there)
+            if request.method == "POST":
+                typed = request.form
+                with telling():  # what was typed stays on the page
+                    accounts.parties.save(store, event_id, cal, g.user["id"], typed.get("host", ""), typed.get("note", ""),
+                                          int(g.store.settings()["clock"]))
+                    if party:
+                        flash("Saved. The invite shows it now.")
+                    return redirect(here)
+            replies = accounts.parties.replies(party) if party else []
+            return render_template(
+                "party.html", page="calendar", event=event, party=party, when=when_words(event, there, int(g.store.settings()["clock"])),
+                form=typed or party or {"host": g.user["name"], "note": ""}, cal=cal or None, month=event["first_day"][:7], replies=replies, answers=parties.ANSWERS,
+                count={a: sum(r["people"] for r in replies if r["answer"] == a) for a in parties.ANSWERS}, kept=parties.KEPT_DAYS,
+                link=party and url_for("invitation", token=party["token"], _external=True))
+        return redirect(url_for("index"))
+
+    @app.post("/events/<int:event_id>/invite/off")
+    def party_off(event_id):
+        with telling():
+            store, event, *_ = invited_event(event_id)
+            accounts.parties.end(store, event_id)
+            flash(f"The invite to {event['title']} is off, and its replies are deleted. The event is still on your calendar.")
+            return redirect(url_for("index", month=event["first_day"][:7]))
+        return redirect(url_for("index"))
+
+    @app.post("/events/<int:event_id>/invite/<int:reply_id>/remove")
+    def remove_reply(event_id, reply_id):
+        accounts.parties.remove_reply(store_for(request.args.get("cal")), event_id, reply_id)
+        return redirect(url_for("party_page", event_id=event_id, cal=request.args.get("cal")))
+
+    @app.route("/party/<token>", methods=["GET", "POST"])
+    def invitation(token):
+        """What a guest sees. They have no account, so nothing here may use g.user, and messages go straight on the page
+        because flash() would give them a cookie."""
+        party = accounts.parties.find(token)
+        if not party:
+            return render_template("invitation.html", party=None), 404
+        guest, problem, status = request.cookies.get("guest", "")[:100], "", 200
+        path = url_for("invitation", token=token)
+        if request.method == "POST" and not party["over"]:
+            try:
+                if not allow(replying, visitor(), 30, 900):
+                    status = 429
+                    raise ValueError("That's a lot of replies from one place. Wait 15 minutes and try again.")
+                response = redirect(path)
+                if "take_back" in request.form:
+                    accounts.parties.take_back(party, guest)
+                    response.delete_cookie("guest", path=path, secure=https, httponly=True, samesite="Lax")
+                    return response
+                guest = accounts.parties.reply(party, guest, parties.read_reply(request.form))
+                left = parties.ends(party["event"], party["zone"]).timestamp() - clock.time()
+                response.set_cookie("guest", guest, max_age=int(left) + parties.KEPT_DAYS * 86400, path=path, secure=https, httponly=True, samesite="Lax")
+                return response
+            except ValueError as error:
+                problem, status = str(error), status if status != 200 else 400
+        mine = accounts.parties.reply_of(party, guest) if guest else None
+        return render_template(
+            "invitation.html", party=party, event=party["event"], when=when_words(party["event"], party["zone"], party["clock"]),
+            mine=mine, form=request.form if problem else mine or {}, problem=problem, answers=parties.ANSWERS,
+            most=parties.MAX_PEOPLE, kept=parties.KEPT_DAYS), status
+
+    @app.get("/party/<token>/event.ics")
+    def invitation_file(token):
+        party = accounts.parties.find(token) or abort(404)
+        return Response(parties.calendar_file(party, url_for("invitation", token=token, _external=True)), mimetype="text/calendar",
+                        headers={"Content-Disposition": 'attachment; filename="event.ics"'})
 
     # Google calendars
 
@@ -1733,8 +1827,12 @@ def refresh_all(accounts: Accounts, max_age: float = 300) -> None:
 
 
 def keep_fresh(accounts: Accounts) -> None:
+    tidied = 0.0
     while True:
         try:
+            if clock.time() - tidied > 3600:
+                tidied = clock.time()
+                accounts.parties.tidy()
             accounts.drop_stale_emails()
             accounts.two_step.drop_unfinished()
             refresh_all(accounts)

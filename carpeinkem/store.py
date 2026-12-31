@@ -103,6 +103,18 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS parties (  -- events with an invite, see parties.py
+                    event INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, host TEXT NOT NULL, note TEXT NOT NULL,
+                    clock INTEGER NOT NULL);  -- 12 or 24 hours, for the times guests see
+                CREATE TABLE IF NOT EXISTS guests (  -- replies to those, and people is how many come on one
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, event INTEGER NOT NULL, token TEXT NOT NULL UNIQUE,
+                    name TEXT NOT NULL, answer TEXT NOT NULL, people INTEGER NOT NULL, words TEXT NOT NULL,
+                    at REAL NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
+                -- However an event goes, its invite goes too. Otherwise the link would show whichever event gets its number next.
+                CREATE TRIGGER IF NOT EXISTS event_gone AFTER DELETE ON events BEGIN
+                    DELETE FROM guests WHERE event = OLD.id;
+                    DELETE FROM parties WHERE event = OLD.id;
+                END;
             """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + trips.TABLES + checkins.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
