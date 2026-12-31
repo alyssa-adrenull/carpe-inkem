@@ -3115,3 +3115,105 @@ def test_picked_colors_are_printed(app, client):
     sheet = client.get("/print").text.split(".sheet {", 1)[1]
     assert "--cal0: #7b2ff7;" in sheet.split("}")[0] and f"--cal1: {to_hex(FULL['light']['classic'].hues[HUES.index('teal')])};" in sheet.split("}")[0]
     assert re.search(r'class="event" style="--c:var\(--cal0\)"><b>[^<]*</b> Rehearsal', sheet) and '--c:var(--cal1)">Holidays<' in sheet
+
+
+# Find a time
+
+
+def free(page):
+    """The times on the page, by day."""
+    found = re.findall(r'<h3 class="date">([^<]+)</h3>|<b>([^<]+ to [^<]+)</b>', page.split("free</h2>")[1])
+    days = {}
+    for day, when in found:
+        if day:
+            days[day] = now = []
+        else:
+            now.append(when)
+    return days
+
+
+def test_find_a_time_only_uses_people_who_agreed(app, client, household):
+    sam, _, _, kim, *_ = household
+    client.post("/shared/1/invite", data={"name": "kim"})
+    client.post("/family/1/names", data={"names": "Leo"})
+    day = today() + timedelta(1)
+    named = f"{day:%A}, {day:%B} {day.day}"
+    on = {"first_day": day.isoformat(), "last_day": day.isoformat()}
+    sam.post("/events", data=event(title="Therapy", location="Elm Street", start_time="10:00", end_time="12:00", **on))
+    client.post("/events", data=event(title="Mine", start_time="13:00", end_time="14:00", **on))
+    look = f"/find/1?length=60&day={day}&days=7&from=09:00&until=17:00"
+    everyone = look + "&who=a1&who=a2&who=a3&who=n1"
+
+    page = client.get(everyone).text
+    assert free(page)[named] == ["9 am to 1 pm", "2 pm to 5 pm"]  # asking for Sam anyway changes nothing
+    assert "Sam: hasn&#39;t turned on" in page and "Kim: hasn&#39;t joined yet" in page
+    assert "<b>Not included:</b> Sam, Kim," in page and "Included: you, Leo." in page
+    # Their own always count for themselves, and that shares nothing.
+    page = sam.get(everyone).text
+    assert free(page)[named] == ["9 am to 10 am", "12 pm to 5 pm"] and "<b>Not included:</b> Owner, Kim," in page
+
+    assert sam.post("/family/1/mine", data={"shows": "busy", "back": "find"}).location == "/find/1"
+    page = client.get(everyone).text
+    assert free(page)[named] == ["9 am to 10 am", "12 pm to 1 pm", "2 pm to 5 pm"] and "<b>Not included:</b> Kim," in page
+    assert not any(w in page for w in ("Therapy", "Elm Street", "Mine"))
+    assert free(client.get(look + "&who=a2").text)[named] == ["9 am to 10 am", "12 pm to 5 pm"]
+    assert "Pick someone first" in client.get(look).text
+    for shows in ("", "out"):
+        sam.post("/family/1/mine", data={"shows": shows})
+        assert free(client.get(everyone).text)[named] == ["9 am to 1 pm", "2 pm to 5 pm"]
+    assert kim.get("/find/1").status_code == 404 and client.get("/find/9").status_code == 404
+    assert client.get("/find/1?length=x&day=2020-01-01&days=x&from=x&until=x&on=x").status_code == 200
+
+
+def test_find_a_time_with_shared_events(app, client, household):
+    sam = household[0]
+    sam.post("/family/1/mine", data={"shows": "busy"})
+    client.post("/family/1/names", data={"names": "Leo"})
+    day = today() + timedelta(1)
+    on = {"first_day": day.isoformat(), "last_day": day.isoformat(), "calendar": "1", "for": "1"}
+    client.post("/events", data=event(title="Soccer", start_time="10:00", end_time="11:00", who=["n1"], **on))
+    client.post("/events", data=event(title="Dinner", start_time="15:00", end_time="16:00", **on))
+    client.post("/events", data=event(title="Fair", all_day="1", **on))
+
+    def times(*who, more=""):
+        page = client.get(f"/find/1?length=60&day={day}&days=7&from=09:00&until=17:00{more}" + "".join("&who=" + w for w in who)).text
+        return page, next(iter(free(page).values()))
+
+    assert times("a1", "a2")[1] == ["9 am to 3 pm", "4 pm to 5 pm"]
+    page, found = times("a1", "n1")
+    assert found == ["9 am to 10 am", "11 am to 3 pm", "4 pm to 5 pm"]
+    assert f"add={day}&amp;last={day}&amp;at=11:00&amp;to=12:00&amp;cal=1&amp;who=a1&amp;who=n1" in page
+    page, _ = times("a1", "a2", "n1")
+    assert "to=12:00&amp;cal=1\"" in page  # for everyone
+    days = {d.split(",")[0] for d in free(client.get("/find/1?length=60&days=7&on=weekend&who=a1").text)}
+    assert days <= {"Saturday", "Sunday"}
+
+
+def test_find_a_time_across_time_zones(app, client, household):
+    sam, sam_store, *_ = household
+    sam_store.save_settings(timezone="America/Los_Angeles")
+    sam.post("/family/1/mine", data={"shows": "busy"})
+    with app.accounts.db() as db:  # events on it are written on another clock again
+        db.execute("UPDATE shared SET timezone = 'Europe/London'")
+    day = date(2027, 1, 12) if today() < date(2027, 1, 12) else today() + timedelta(1)
+    sam.post("/events", data=event(title="Gym", first_day=day.isoformat(), last_day=day.isoformat(), start_time="10:00", end_time="11:00"))
+    page = client.get(f"/find/1?length=60&day={day}&days=7&from=09:00&until=17:00&who=a1&who=a2").text
+    assert next(iter(free(page).values())) == ["12 pm to 1 pm", "2 pm to 5 pm"]
+    assert "9 am to 10 am for Sam" in page and "at=17:00&amp;to=18:00" in page
+    # Late for one of them can be the day before for the other.
+    sam_store.save_settings(timezone="Asia/Tokyo")
+    page = client.get(f"/find/1?length=60&day={day}&days=7&from=08:00&until=22:00&who=a1&who=a2").text
+    assert f"<b>6 pm to 10 pm</b><small>{day + timedelta(1):%A} 8 am to 12 pm for Sam" in page
+
+
+def test_find_a_time_hours():
+    from carpeinkem.find import awake, both, quarter, without
+    at = lambda h, d=4: datetime(2027, 1, d, h)
+    utc = ZoneInfo("UTC")
+    assert awake(utc, date(2027, 1, 4), 2, range(7), time(22), time(2)) == [(at(22), at(2, 5)), (at(22, 5), at(2, 6))]
+    assert awake(utc, date(2027, 1, 4), 3, range(7), time(), time()) == [(at(0), at(0, 7))]  # all day, in one piece
+    assert awake(NY, date(2027, 3, 13), 2, range(7), time(9), time(10)) == [
+        (datetime(2027, 3, 13, 14), datetime(2027, 3, 13, 15)), (datetime(2027, 3, 14, 13), datetime(2027, 3, 14, 14))]
+    assert both([(at(9), at(12))], [(at(8), at(10)), (at(11), at(13)), (at(14), at(15))]) == [(at(9), at(10)), (at(11), at(12))]
+    assert without([(at(9), at(17))], [(at(8), at(10)), (at(12), at(13)), (at(16), at(18))]) == [(at(10), at(12)), (at(13), at(16))]
+    assert quarter(datetime(2027, 1, 4, 9, 0, 1)) == datetime(2027, 1, 4, 9, 15) and quarter(at(9)) == at(9)
