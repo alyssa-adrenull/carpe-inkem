@@ -69,12 +69,14 @@ class Idea:
     title: str
     others: bool = False  # whether there's another one to suggest instead
     cal: int | None = None  # the shared calendar it's saved on, or None for someone's own
+    items: int = 0  # how many ingredients it has
 
 
 @dataclass(frozen=True)
 class Dinners:
     planned: dict[date, str]
     idea: Idea | None = None  # for tonight, and only if nothing is planned
+    saved: tuple[Idea, ...] = ()  # the saved meals among what's planned for tonight
 
 
 @dataclass(frozen=True)

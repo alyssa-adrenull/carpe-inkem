@@ -90,6 +90,25 @@ def read_items(typed: str) -> list[str]:
     return _once(lines) if len(lines) > 1 else read_groceries(typed)
 
 
+AMOUNT = re.compile(r"""^(?:(?:about|an?|half|few|[\d¼½¾⅓⅔⅛.,/x–-]++)
+    (?:(?:\s*(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|oz|ounces?|lbs?|pounds?|kg|g|grams?|ml|l|liters?|cans?|jars?|cloves?|bunch(?:es)?|
+    pinch(?:es)?|packs?|packages?|bags?|sticks?|slices?)\b\.?)++|(?=\s))\s*+(?:of\s++)?)++(?=\w)""", re.I | re.X)
+
+
+def plain(item: str) -> str:
+    """Just what it is, so "2 cans of black beans, drained" and "Black beans" count as the same."""
+    name = AMOUNT.sub("", re.sub(r"\(.*?\)", " ", item).split(", ")[0].strip()).strip()
+    return name[:1].upper() + name[1:] if name else item
+
+
+def same(item: str) -> str:
+    """What two names for one thing have in common, whatever the amount, capitals or a plural."""
+    name = plain(item).casefold()
+    if name.endswith("oes"):
+        return name[:-2]
+    return name[:-1] if name.endswith("s") and not name.endswith(("ss", "us")) else name
+
+
 class Lists:
     def __init__(self, db):
         self.db = db
@@ -281,7 +300,7 @@ class Lists:
                 one = min(fit, key=lambda m: (turned_down.index(m["id"]) if m["id"] in turned_down else -1,
                                               hashlib.sha256(f"{day}/{m['id']}".encode()).digest()))
                 used.add(one["id"])
-                found[day] = Idea(one["id"], one["title"], len(fit) > 1)
+                found[day] = Idea(one["id"], one["title"], len(fit) > 1, items=len(one["items"]))
         return found
 
     def turn_down(self, day: date, meal_id: int = 0) -> None:
@@ -397,6 +416,12 @@ class Together:
                 found = one.ideas(today).get(today)
                 return found and replace(found, cal=c["id"])
         return None
+
+    def saved_for(self, day: date) -> tuple[Idea, ...]:
+        """The dinners planned for this day that are saved as a meal, for their ingredients."""
+        planned = [(c, one, title.casefold()) for c, one in self.each() if (title := one.dinners().get(day))]
+        return tuple(Idea(m["id"], m["title"], cal=c["id"], items=len(m["items"]))
+                     for c, one, title in planned for m in one.meals() if m["title"].casefold() == title)
 
     def clear_done(self) -> None:
         for _, one in self.each():

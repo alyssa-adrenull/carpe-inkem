@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
-{% from "_widgets.html" import answers %}
+{% from "_widgets.html" import answers, check %}
 {% block title %}Widgets{% endblock %}
 {% block style %}
 {{ forms.which_style() }}
@@ -22,8 +22,10 @@ section { max-width: 720px; scroll-margin-top: 12px; } section > h2 { margin-top
 textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 .meals { display: grid; gap: 8px; margin-bottom: 14px; } .meals label { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; }
 .meals input { margin: 0 !important; } .meals a { justify-self: end; font-size: 14px; color: var(--quiet); padding: 10px 0; }
-.idea { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: -4px 0 4px 108px; font-size: 15px; color: var(--quiet); overflow-wrap: anywhere; } .idea span { margin-right: 16px; min-width: 0; } .idea span + button { margin-left: -8px; }
+.idea { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: -4px 0 4px 108px; font-size: 15px; color: var(--quiet); overflow-wrap: anywhere; } .idea > span { margin-right: 16px; min-width: 0; } .idea span + button { margin-left: -8px; } .idea .check { color: var(--ink); font-size: 14px; padding: 12px 8px; }
+@media (max-width: 600px) { .idea { margin-left: 0; } }
 .idea button { min-height: 44px; padding: 4px 8px; border-color: transparent; background: none; color: var(--ink); font-size: 14px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .first { position: absolute; width: 1px; height: 1px; min-height: 0 !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
 .habit { border-top: 1px solid var(--line); padding: 10px 0; } .habit .row { display: flex; align-items: center; gap: 8px; }
 .habit b { margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
@@ -95,12 +97,12 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
   <button class="first" tabindex="-1" aria-hidden="true">Save dinners</button>{# what Enter in a box presses, not the first suggestion #}
   <div class="meals">
   {% for d, meal in dinners %}<label>{{ 'Tonight' if d == today else d.strftime('%A') }} <input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="before" value="{{ meal }}"><input name="title" value="{{ meal }}" maxlength="100" autocomplete="off" list="ideas"></label>
-  {% set idea = ideas.get(meal.casefold()) %}{% if idea %}<a href="{{ url_for('meals_page', cal=plan.id or '', _anchor='meal-%d' % idea.id) }}">Get what's in {{ meal }}</a>{% endif %}
-  {% if d in suggested %}<div class="idea"><span>How about {{ suggested[d].title }}?</span>{{ answers(suggested[d], d, 'tonight' if d == today else 'on ' ~ d.strftime('%A')) }}</div>{% endif %}
+  {% set idea = ideas.get(meal.casefold()) %}{% if idea %}<a href="{{ url_for('meals_page', cal=plan.id or '', _anchor='meal-%d' % idea.id) }}">{{ 'Check ingredients' if idea['items'] else 'Add ingredients' }}<span class="sr"> for {{ meal }}</span></a>{% endif %}
+  {% if d in suggested %}<div class="idea"><span>How about {{ suggested[d].title }}?</span>{{ answers(suggested[d], d, 'tonight' if d == today else 'on ' ~ d.strftime('%A')) }}{{ check(suggested[d], d, plan.id, 'Ingredients') }}</div>{% endif %}
   {% endfor %}
   </div>
   <datalist id="ideas">{% for m in ideas.values() %}<option value="{{ m.title }}"></option>{% endfor %}</datalist>
-  <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="main">Save dinners</button> <a class="button" href="{{ url_for('meals_page', cal=plan.id or '') }}">Meal ideas</a></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="main">Save dinners</button> <a class="button" href="{{ url_for('meals_page', cal=plan.id or '') }}">Meal ideas</a>{% if ideas %} <a class="button" href="{{ url_for('cook_page', cal=plan.id or '') }}">What can I make?</a>{% endif %}</div>
 </form>
 {% if not ideas %}<p class="note">Save the meals you like under Meal ideas, and nights with nothing planned get a suggestion.</p>
 {% else %}<form class="off" style="margin:10px 0 0" method="post" action="{{ url_for('suggest_dinners', cal=plan.id or '') }}">{{ 'Nights with nothing planned get a suggestion from your meal ideas.' if suggest else 'Suggestions for nights with nothing planned are off.' }} <button class="plain" name="on" value="{{ 0 if suggest else 1 }}">{{ 'Turn off' if suggest else 'Turn on' }}</button></form>{% endif %}

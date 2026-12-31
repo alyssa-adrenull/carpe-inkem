@@ -56,7 +56,7 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, k
     def dinner():
         planned = {d: meal for d, meal in together.dinners().items() if day <= d < day + timedelta(7)}
         idea = together.idea(day, s["last_list"].get("dinner", "")) if s["dinner_ideas"] else None
-        return widgets.Dinners(planned, idea) if planned or idea else None
+        return widgets.Dinners(planned, idea, together.saved_for(day)) if planned or idea else None
 
     def photo():
         found = mine.photo_id_for(day)
@@ -326,8 +326,22 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         chosen = pick_list("dinner", request.args.get("cal"), lambda one: one.meals() or one.dinners())
         planned = chosen["lists"].dinners()
         days = [(d, planned.get(d, "")) for d in (now + timedelta(i) for i in range(7))]
-        return render_template("meals.html", page="widgets", today=now, chosen=chosen, meals=chosen["lists"].meals(), days=days,
-                               free=next((d for d, meal in days if not meal), None))
+        free = [d for d, meal in days if not meal]
+        return render_template("meals.html", page="widgets", today=now, chosen=chosen, meals=chosen["lists"].meals(), days=days, same=lists.same,
+                               free=next((d for d in free if str(d) == request.args.get("day")), free[0] if free else None),
+                               listed={i["title"].casefold() for i in chosen["lists"].groceries(now) if not i["got"]})
+
+    @app.get("/meals/cook")
+    def cook_page():
+        """Check what's in the kitchen, and see which meals that makes. The page does the matching, so nothing is saved."""
+        chosen, names, meals = pick_list("dinner", request.args.get("cal"), lambda one: one.meals() or one.dinners()), {}, []
+        for m in chosen["lists"].meals():
+            needs = {lists.same(i): lists.plain(i) for i in m["items"]}
+            for key, name in needs.items():
+                names.setdefault(key, name)
+            if needs:
+                meals.append({"id": m["id"], "title": m["title"], "needs": list(needs.items())})
+        return render_template("cook.html", page="widgets", chosen=chosen, meals=meals, names=sorted(names.items(), key=lambda n: n[1].casefold()))
 
     @app.post("/meals")
     @app.post("/meals/<int:meal_id>")
@@ -340,7 +354,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
 
     @app.post("/meals/<int:meal_id>/plan")
     def plan_meal(meal_id):
-        """Put it on a day, its ingredients on the grocery list, or both."""
+        """Put it on a day, the ingredients someone doesn't `have` on the grocery list, or both."""
         with telling():
             now, mine, done = today(), picked(), []
             meal = next((m for m in mine.meals() if m["id"] == meal_id), None)
@@ -352,9 +366,12 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                 abort(400)
             if day and not now <= day < now + timedelta(7):
                 raise ValueError("That day isn't in the coming week anymore. Pick another one.")
-            items = [i for item in request.form.getlist("item") if (i := " ".join(item.split())[:100])]
-            if not day and not items:
-                raise ValueError("Pick a day, or something to get.")
+            have = request.form.getlist("have")
+            items = [i for i in meal["items"] if i not in have]
+            if not items and meal["items"]:
+                done.append("you have everything for it" if day else f"You have everything for {meal['title']}")
+            elif not day and not items:
+                raise ValueError(f"Pick a day for {meal['title']}, or add its ingredients first.")
             if items:  # first, since the list can be full
                 mine.add_groceries(items)
                 remember("groceries")
