@@ -1008,13 +1008,28 @@ def test_habit_streaks(app, client):
 
     assert [mark(1), mark(2), mark(0), mark(0)] == [1, 2, 3, 3]
     assert mark(4) == 3 and mark(3) == 5 and mark(1, 0) == 1
-    assert mine.habits(now)[0][1].week == (False, False, True, True, True, False, True)
     assert mark(0, 0) == 0
     mark(-1), mark(30)  # not in the future, and not long ago
     client.post("/widgets/habits/99?done=1", data={"day": str(now)})
     assert len(mine._rows("SELECT * FROM habit_days")) == 3
     client.post("/widgets/habits/1/delete")
     assert not mine.habits(now) and not mine._rows("SELECT * FROM habit_days")
+    # The boxes are for this week, from the day it starts on, and the days to come can't be ticked yet.
+    mine.add_habit("Walk")
+    day, number = date(2026, 12, 31), mine.habits(now)[0][0]  # a Thursday
+    for ago in (0, 2, 5):
+        mine.mark(number, day - timedelta(ago), True)
+    sunday, monday = mine.habits(day)[0][1], mine.habits(day, 0)[0][1]
+    assert sunday.week == (False, False, True, False, True, False, False) and sunday.today == 4
+    assert monday.week == (False, True, False, True, False, False, False) and monday.today == 3
+    client.post("/widgets/show/habits")
+    for starts in ("sunday", "monday", "saturday"):
+        client.post("/settings", data={"week_starts": starts})
+        for page in ("/", "/widgets"):
+            found = re.findall(r'<button name="day" value="([\d-]+)"([^>]*)', client.get(page).text)[:7]
+            days = [date.fromisoformat(d) for d, _ in found]
+            assert f"{days[0]:%A}".lower() == starts and now in days and days[6] - days[0] == timedelta(6)
+            assert [d for d, rest in zip(days, (r for _, r in found)) if "disabled" in rest] == [d for d in days if d > now]
 
 
 def test_photos(app, client):
@@ -1091,7 +1106,7 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     page = client.get("/").text
     assert "Light rain, 70%" in page and "Open-Meteo.com" in page and "Soup" in page and 'src="/widgets/photos/1.jpg"' in page
     client.post("/widgets/habits/1?done=1", data={"day": now.isoformat(), "back": "calendar"})
-    assert mine.habits(now)[0][1].week[-1]
+    assert mine.habits(now)[0][1].streak == 1
 
 
 def test_checking_off_on_the_display(app, client):
@@ -1130,9 +1145,9 @@ def test_checking_off_on_the_display(app, client):
     assert ("todo", 1) not in {t[:2] for t in taps()}
     assert check(kind="todo", id=1, done=0).json["todos"][0]["done"] is False
     lists = check(kind="habit", id=2, done=1).json
-    assert lists["habits"][1]["week"] == [False] * 6 + [True] and lists["days"][-1] == now.isoformat()
+    assert lists["habits"][1]["week"] == [i == lists["today"] for i in range(7)] and lists["days"][lists["today"]] == now.isoformat()
     assert {t[1]: t[6] for t in taps() if t[0] == "habit"} == {1: 0, 2: 1}
-    check(kind="habit", id=2, done=1, day=lists["days"][5])
+    check(kind="habit", id=2, done=1, day=now - timedelta(1))
     assert mine.habits(now)[1][1].streak == 2
     for bad in ({"id": "x"}, {"kind": "notes"}, {"day": "soon"}, {"day": now + timedelta(1)}, {"day": now - timedelta(9)}):
         assert check(**{"kind": "habit", "id": 1, "done": 1} | bad).status_code == 400

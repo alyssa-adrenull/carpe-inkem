@@ -13,7 +13,7 @@
 <h2><a href="{{ url_for('widgets_page', _anchor='habits') }}">Habits</a></h2>
 {% for h in data %}<form method="post" action="{{ url_for('mark_habit', habit_id=h.id) }}">{{ from_here(month) }}
 <p class="habit"><b>{{ h.name }}</b>{% if h.streak %}<span>{{ h.streak }} day{{ '' if h.streak == 1 else 's' }}</span>{% endif %}</p>
-<div class="week">{% for did in h.week %}{% set d = today - (6 - loop.index0) * around.one_day %}<button name="day" value="{{ d }}" formaction="{{ url_for('mark_habit', habit_id=h.id, done=0 if did else 1) }}" aria-pressed="{{ 'true' if did else 'false' }}" aria-label="{{ h.name }}, {{ 'today' if d == today else d.strftime('%A') }}" title="{{ 'Today' if d == today else d.strftime('%A') }}" data-key="h{{ h.id }}/{{ loop.index }}"><span class="tick-box{{ ' full' if did }}" aria-hidden="true">{{ '✓' if did }}</span>{{ d.strftime('%a')[0] }}</button>{% endfor %}</div></form>
+<div class="week">{% for did in h.week %}{% set d = today + (loop.index0 - h.today) * around.one_day %}<button name="day" value="{{ d }}"{% if d == today %} class="is-today"{% elif d > today %} disabled{% endif %} formaction="{{ url_for('mark_habit', habit_id=h.id, done=0 if did else 1) }}" aria-pressed="{{ 'true' if did else 'false' }}" aria-label="{{ h.name }}, {{ 'today' if d == today else d.strftime('%A') }}" title="{{ 'Today' if d == today else d.strftime('%A') }}" data-key="h{{ h.id }}/{{ loop.index }}"><span class="tick-box{{ ' full' if did }}" aria-hidden="true">{{ '✓' if did }}</span>{{ d.strftime('%a')[0] }}</button>{% endfor %}</div></form>
 {% endfor %}
 {% elif name == 'notes' %}
 <h2><a href="{{ url_for('widgets_page', _anchor='notes') }}">Notes</a></h2>

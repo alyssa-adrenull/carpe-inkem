@@ -32,6 +32,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
 #sheet .habit { padding: 12px 0; border-top: 1px solid rgba(128, 128, 128, .4); overflow-wrap: anywhere; }
 #sheet .week { display: flex; margin-top: 6px; }
 #sheet .week button { flex: 1; min-height: 64px; padding: 0; border: 0; font-size: 14px; }
+#sheet .week button:disabled { opacity: .35; cursor: default; }
 #sheet .week .box { display: block; width: 34px; height: 34px; margin: 0 auto 4px; font-size: 18px; line-height: 30px; }
 #sheet .streak { float: right; margin-left: 12px; font-size: 16px; line-height: 28px; }
 #full { position: fixed; right: 16px; bottom: 16px; min-height: 44px; padding: 8px 16px; font: inherit; border: 0; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
@@ -267,8 +268,9 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
       var week = add(habit, "div", "week");
       lists.days.forEach(function (day, i) {
         var p = day.split("-"), when = new Date(+p[0], p[1] - 1, +p[2]);
-        var b = button(week, "", r.week[i], { kind: "habit", day: day }, i === 6 ? "Today" : when.toLocaleDateString("en-US", { weekday: "short" }));
-        b.setAttribute("aria-label", r.name + ", " + (i === 6 ? "today" : when.toLocaleDateString("en-US", { weekday: "long" })));
+        var b = button(week, "", r.week[i], { kind: "habit", day: day }, i === lists.today ? "Today" : when.toLocaleDateString("en-US", { weekday: "short" }));
+        b.setAttribute("aria-label", r.name + ", " + (i === lists.today ? "today" : when.toLocaleDateString("en-US", { weekday: "long" })));
+        b.disabled = i > lists.today;
       });
     });
     if (!rows.firstChild) add(rows, "p", "", "Nothing here.");

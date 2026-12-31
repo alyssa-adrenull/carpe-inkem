@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 from PIL import Image, ImageOps
 
+from .model import week_start
 from .widgets import Habit, Photo
 
 TABLES = """
@@ -123,19 +124,19 @@ class Lists:
 
     # Habits
 
-    def habits(self, today: date) -> list[tuple[int, Habit]]:
-        """Each with its number. A streak still counts while today isn't ticked yet."""
+    def habits(self, today: date, first_weekday: int = 6) -> list[tuple[int, Habit]]:
+        """Each with its number, for the week today is in, which starts as in model.week_start. A streak still counts while today isn't ticked yet."""
         days = {}
         for r in self._rows("SELECT * FROM habit_days"):
             days.setdefault(r["habit"], set()).add(date.fromisoformat(r["day"]))
-        found = []
+        start, found = week_start(today, first_weekday), []
         for r in self._rows("SELECT * FROM habits ORDER BY id"):
             done = days.get(r["id"], set())
             day = today if today in done else today - timedelta(1)
             streak = 0
             while day - timedelta(streak) in done:
                 streak += 1
-            found.append((r["id"], Habit(r["name"], tuple(today - timedelta(i) in done for i in range(6, -1, -1)), streak, r["id"])))
+            found.append((r["id"], Habit(r["name"], tuple(start + timedelta(i) in done for i in range(7)), streak, r["id"], (today - start).days)))
         return found
 
     def add_habit(self, name: str) -> None:

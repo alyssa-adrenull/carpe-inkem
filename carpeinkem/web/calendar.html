@@ -57,6 +57,7 @@ dialog form { display: grid; gap: 14px; }
 .todo.done .what { text-decoration: line-through; color: var(--quiet); }
 .widget .habit { display: flex; gap: 10px; margin: 6px 0 0; } .habit b { margin-right: auto; min-width: 0; } .habit span { flex: none; font-size: 13px; color: var(--quiet); }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); } .week button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; min-height: 50px; font-size: 12px; }
+.widget .week .is-today { font-weight: 700; } .week button:disabled { opacity: .35; cursor: default; background: none; }
 .widgets .choose { grid-column: 1 / -1; font-size: 13px; color: var(--quiet); margin: 0; } .choose a { color: inherit; }
 aside { padding-bottom: 32px; }
 @media (min-width: 1000px) {
