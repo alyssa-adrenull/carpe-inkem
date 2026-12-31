@@ -1,3 +1,4 @@
+import colorsys
 import io
 import json
 import re
@@ -715,6 +716,15 @@ def test_themes_can_be_read_and_shown(palette, shade, tmp_path):
             assert image.getpixel((1, 1)) == theme.paper
             if PALETTES[palette].exact:
                 assert {c for _, c in image.getcolors()} <= set(PALETTES[palette].colors)
+
+
+def test_dark_themes_keep_their_colors():
+    hue = lambda color: colorsys.rgb_to_hls(*(v / 255 for v in color))[0] * 360
+    for name, light in FULL["light"].items():
+        dark = FULL["dark"][name]
+        for a, b in zip((light.highlight, *light.accents), (dark.highlight, *dark.accents)):
+            assert abs((hue(a) - hue(b) + 180) % 360 - 180) <= 15, (name, to_hex(a), to_hex(b))
+    assert {themes(p, s)["classic"].highlight for p in ("bwr", "bwry", "color6") for s in SHADES} == {(200, 0, 0)}
 
 
 def test_own_theme_stays_readable():
@@ -2598,3 +2608,42 @@ def test_private_marks_are_kept(app, monkeypatch):
     app.store.add_link("Work", "https://example.com/a.ics")
     app.store.refresh()
     assert {e.title: e.private for e in app.store.linked_events(day, day + timedelta(1), NY)} == {"Open": False, "Secret": True}
+
+
+# A month on paper
+
+
+def test_print_page(app, client):
+    assert app.test_client().get("/print").location == "/login"
+    client.post("/events", data=event(title="<b>Tea</b>", first_day="2027-01-05", last_day="2027-01-05"))
+    client.post("/big-days", data={"kind": "birthday", "name": "Robin", "month": 1, "day": 9, "year": ""})
+    client.post("/reminders", data={"title": "Pills", "reminder": "medication", "repeat": "daily", "first_day": "2027-01-01", "times": "08:00"})
+    assert len(app.store.own_rows()) == 2
+    app.store.save_settings(site_theme="garden", site_shade="dark")
+    text = client.get("/print?month=2027-01").text
+    assert "January <span>2027" in text and "&lt;b&gt;Tea" in text and "Robin&#39;s birthday" in text and "New Year" in text
+    assert "Pills" not in text
+    assert "size: 11in 8.5in" in text and "--c0: #2f6b3a; " in text and "--paper: #ffffff; " in text  # light Garden, on white
+    # Any calendar can be left out, and stays out on the next month's page.
+    text = client.get("/print?month=2027-01&some=1&show=0").text
+    assert "Tea" in text and "New Year" not in text and "month=2027-02&amp;some=1&amp;show=0" in text
+    text = client.get("/print?month=2027-01&some=1&show=holidays").text
+    assert "Tea" not in text and "Robin" not in text and "New Year" in text
+    assert client.get("/print?month=nope&paper=x&shape=x&colors=x&some=1&show=99&_external=1").status_code == 200
+
+
+def test_print_page_remembers_the_paper(app, client):
+    assert "size: 8.27in 11.69in" in client.get("/print?paper=a4&shape=tall&colors=rose").text
+    text = client.get("/print").text
+    assert "size: 8.27in 11.69in" in text and "--c0: #b3245a; " in text
+    assert "size: 11in 8.5in" in client.get("/print?paper=letter&shape=wide").text
+    app.store.save_settings(timezone="Europe/Paris")
+    client.get("/print?paper=a4")
+    assert "size: 11.69in 8.27in" in client.get("/print").text
+
+
+def test_print_page_with_colors_of_your_own(app, client):
+    app.store.save_settings(site_theme="own", site_colors={"paper": "#102030", "highlight": "#ffee00"})
+    text = client.get("/print").text
+    assert '<option value="own" selected>' in text and "--ink: #000000; " in text
+    assert "--strong: #ffee00" not in text  # too pale for a heading on white
