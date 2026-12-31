@@ -192,6 +192,10 @@ place on the Widgets page, or from 7 pm to 7 am without one. E-ink doesn't have 
 switch would cost it a redraw. E-ink and other displays each keep their own choice. The Look page changes the site itself,
 for you alone, and can also follow your device between light and dark.
 
+Each calendar gets one of the theme's colors by itself. To pick instead, go to Calendar colors on the Look page: ten
+ready-made colors that every theme has its own version of, or any color you mix. A pick shows on the site and on the
+wall, and gets a bit lighter or darker where it would be hard to see.
+
 ## Your own template
 
 Put a file such as `data/templates/big_day.py` in place and it appears on the owner's Screen page

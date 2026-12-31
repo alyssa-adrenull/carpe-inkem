@@ -22,7 +22,7 @@ button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--foc
 .event b { font-weight: 600; }
 .long { display: none; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
-.key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .print { border: 0; padding: 0; margin-left: auto; } .print a { color: inherit; }
+.key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .to { border: 0; padding: 0; } .to a { color: inherit; } .key .print { margin-left: auto; }
 dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog h2 { margin: 0 0 14px; }
@@ -163,11 +163,11 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     {% for e in by_day[d] %}
     {% set row = rows[key(e)] %}
     {% if row and row.big_day %}
-    <a class="event" style="--c:var(--c0)" href="{{ url_for('big_days') }}">
+    <a class="event" style="--c:var(--cal0)" href="{{ url_for('big_days') }}">
     {% elif row %}
-    <button class="event" style="--c:var(--c{{ e.calendar % 4 }})" data-event="{{ row|tojson|forceescape }}">
+    <button class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" data-event="{{ row|tojson|forceescape }}">
     {% else %}
-    <div class="event" style="--c:var(--c{{ e.calendar % 4 }})">
+    <div class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})">
     {% endif %}
       {% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
     {% if row and row.big_day %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
@@ -176,10 +176,9 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   {% endfor %}
 </div>
 <ul class="key">
-  <li style="--c:var(--c0)">{{ 'Only you' if g.shared or g.google else 'This calendar' }}</li>
-  {% for l in links + g.shared + g.google %}<li style="--c:var(--c{{ loop.index % 4 }})">{{ l.name }}</li>{% endfor %}
-  {% if holidays %}<li style="--c:var(--c3)">Holidays ({{ holidays }})</li>{% endif %}
-  <li class="print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
+  {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
+  <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
+  <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
