@@ -33,6 +33,7 @@ DEFAULTS = {
     # By calendar, as in place_calendars: the colors picked, from palettes.HUES or "#rrggbb", and which of a theme's own the others get.
     "calendar_colors": {}, "calendar_slots": {},
     "alert_text": "private",  # or full, for what a phone alert says
+    "morning": "off", "morning_at": "07:00",  # the morning summary: one of morning.SAYS, and when, on the person's clock
     "holidays": "US",  # a two-letter country code, or empty for none
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
@@ -314,7 +315,7 @@ class Store:
         """Get a new forecast if it's time. A failed try keeps the last one."""
         s = self.settings()
         place = s["weather_place"]
-        if not (place and self.shows("weather")):
+        if not (place and (self.shows("weather") or s["morning"] != "off")):
             return
         last = self._forecast("forecast", place) or {"fetched": 0, "tried": 0, "days": {}}
         now = clock.time()

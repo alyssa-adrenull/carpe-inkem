@@ -7,12 +7,13 @@ self.addEventListener('push', event => {
   // Something has to be shown every time, or iPhones turn alerts off.
   event.waitUntil(self.registration.showNotification(alert.title || 'Reminder', {
     body: alert.body || '', tag: alert.tag || 'reminder', icon: '/icon-192.png', badge: '/badge.png',
+    data: alert.url || '/reminders',  // the page it opens
   }));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil(clients.openWindow('/reminders'));
+  event.waitUntil(clients.openWindow(event.notification.data || '/reminders'));
 });
 
 // Now and then a browser swaps its push address for a new one.

@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, find, google, holidays, looks, mail, memories, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, google, holidays, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -58,7 +58,7 @@ YEARS = range(1970, 2101)
 PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27)}  # inches, on its side
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
-    "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"),
+    "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
     "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
 }
 # What to call a device, by a word in what its browser says it is.
@@ -154,14 +154,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def all_events(start: date, end: date):
         """Every event with the row it came from, or None when it can't be changed on the calendar page."""
-        found = g.store.own_events(start, end)
-        found += [(e, {"big_day": True}) for e in g.store.big_day_events(start, end)]
-        found += [(e, None) for e in g.store.holiday_events(start, end)]
-        for i, shared in enumerate(g.shared, len(g.store.links()) + 1):
-            found += [(replace(e, calendar=i), row) for e, row in accounts.shared.events(shared, start, end, zone())]
-        if client:
-            found += g.store.google.events(start, end, zone(), len(g.store.links()) + len(g.shared) + 1)
-        return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
+        return accounts.events(g.store, g.shared, start, end, zone())
 
     def calendars() -> dict[str, str]:
         """The name of everything that has a color, in the order all_events numbers them."""
@@ -963,7 +956,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def alerts_page():
         return render_template(
             "alerts.html", page="calendar", s=g.store.settings(), phones=accounts.phones(g.user["id"]), here=this_phone(),
-            key=push.public_key(accounts.push_key()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+            summary={says: morning.message(accounts, g.user["id"], datetime.now(zone()), says)["body"] for says in ("private", "full")},
+            zone=zone().key, key=push.public_key(accounts.push_key()), ago=lambda t: datetime.fromtimestamp(t, zone()),
         )
 
     @app.post("/alerts")
@@ -992,7 +986,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         phone = next((p for p in accounts.phones(g.user["id"]) if p["id"] == phone_id), None)
         if phone and testing.acquire(blocking=False):
             try:
-                result = push.send(accounts.push_key(), phone, {
+                says = g.store.settings()["morning"]
+                summary = "morning" in request.form and says != "off"
+                result = push.send(accounts.push_key(), phone, morning.message(accounts, g.user["id"], datetime.now(zone()), says) if summary else {
                     "title": "It works!", "body": "Your reminders will show up like this.", "tag": "test"})
             finally:
                 testing.release()
@@ -1209,6 +1205,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
+        if "morning_at" in f:
+            try:
+                values["morning_at"] = time.fromisoformat(f["morning_at"]).strftime("%H:%M")
+            except ValueError:
+                values.pop("morning", None)
+                flash("Pick a time for the morning summary.")
         if "live_night_from" in f:
             try:
                 start, end = (time.fromisoformat(f.get(k, "")).strftime("%H:%M") for k in ("live_night_from", "live_night_until"))
