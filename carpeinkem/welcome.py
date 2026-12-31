@@ -14,7 +14,7 @@ from . import daily, palettes, puns, sky, sources, widgets
 from .cli import make_image
 
 SHAPES = {"wide": (1600, 1000, 1.65), "tall": (900, 1380, 2.1)}  # width, height and size of text. Phones get the tall one.
-LOOKS = {"e-ink": "E-ink"} | {name: theme.name for name, theme in palettes.themes("full").items()} | {"night": "Classic, dark"}
+LOOKS = {"e-ink": "E-ink"} | {name: theme.name for name, theme in palettes.themes("full").items()}
 drawing = threading.Lock()
 
 
@@ -30,13 +30,13 @@ def sample_widgets(day: date, few: bool) -> dict:
     return {"side": "right", "beside": shown[:3] if few else shown}
 
 
-# There are only so many of these, so visitors can't keep the server busy: every look and shape, for three days.
-@lru_cache(maxsize=3 * len(SHAPES) * len(LOOKS))
-def sample_png(look: str, shape: str, day: date) -> bytes:
+# There are only so many of these, so visitors can't keep the server busy: every look, light and dark, in each shape, for three days.
+@lru_cache(maxsize=3 * len(SHAPES) * len(palettes.SHADES) * len(LOOKS))
+def sample_png(look: str, shade: str, shape: str, day: date) -> bytes:
     width, height, scale = SHAPES[shape]
     colors = {"palette": "gray16"} if look == "e-ink" else {"palette": "full", "theme": look}
     image = make_image({
-        "screen": {"width": width, "height": height, "scale": scale} | colors,
+        "screen": {"width": width, "height": height, "scale": scale, "shade": shade} | colors,
         "extras": sources.sample_extras(day) | {"pun": puns.for_day(day)}, "widgets": sample_widgets(day, few=shape == "tall"),
     }, Path(), day, sources.sample(day))
     buffer = io.BytesIO()
@@ -50,8 +50,8 @@ def register(app, accounts, css):
     def utc_today() -> date:
         return datetime.now(timezone.utc).date()
 
-    @app.get("/sample/<any(wide, tall):shape>/<look>.png")
-    def sample_picture(shape, look):
+    @app.get("/sample/<any(wide, tall):shape>/<any(light, dark):shade>/<look>.png")
+    def sample_picture(shape, shade, look):
         if look not in LOOKS:
             abort(404)
         day = utc_today()
@@ -61,7 +61,7 @@ def register(app, accounts, css):
         except ValueError:
             pass
         with drawing:
-            data = sample_png(look, shape, day)
+            data = sample_png(look, shade, shape, day)
         response = Response(data, mimetype="image/png")
         response.set_etag(hashlib.sha256(data).hexdigest()[:32])
         response.headers["Cache-Control"] = "public, max-age=3600"
@@ -69,7 +69,8 @@ def register(app, accounts, css):
 
     def page():
         return render_template(
-            "welcome.html", about=accounts.about(), day=utc_today(), looks=LOOKS, shapes=SHAPES,
-            swatches={"e-ink": css(palettes.themes("gray16")["classic"])} | {k: css(palettes.pick_theme("full", k)) for k in LOOKS if k != "e-ink"})
+            "welcome.html", about=accounts.about(), day=utc_today(), looks=LOOKS, shapes=SHAPES, shades=palettes.SHADES,
+            swatches={shade: {k: css(t) for k, t in ({"e-ink": palettes.themes("gray16", shade)["classic"]} | palettes.themes("full", shade)).items()}
+                      for shade in palettes.SHADES})
 
     return page
