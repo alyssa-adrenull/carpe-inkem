@@ -30,6 +30,7 @@
   <li><b>Moods,</b> only if you pick any: the color you gave each day, and the palette and words you chose. They show only to you, on the Moods and Widgets pages, in your year in review and, if you ask for it, on a paper page, and never on screens, shared calendars, alerts or printed months. They aren't locked the way period tracking is, so the person who runs this server could read them.</li>
   <li><b>Your journal,</b> if you write in it: each line, its day, and whether you starred it.</li>
   <li><b>Your small wins,</b> if you write any down: what each says and its day.</li>
+  <li><b>Last time I…,</b> if you use it: what each thing is and the days you did it. It shows only to you, on its own page and, if you ask for it, on a paper page, and never on screens, shared calendars, alerts or printed months. The person who runs this server could read it with the key.</li>
   <li><b>Wellbeing check-ins,</b> only if you turn them on: how often you want one, which questions you picked, and your answers, from 1 to 5, with their dates. See <a href="#checkins">Wellbeing check-ins</a>.</li>
   <li><b>Period tracking,</b> only if you turn it on: the first and last day of each period you add, locked so that only you can read them. See <a href="#periods">Period tracking</a>.</li>
   <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places, and whether they're marked private.</li>
@@ -123,7 +124,7 @@
 
 <h2>Deleting things</h2>
 <ul>
-  <li>An event, reminder, big day, renewal or bill, journal line, small win, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
+  <li>An event, reminder, big day, renewal or bill, journal line, small win, anything under “Last time I…”, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
   <li>Removing a big day also deletes the gift ideas you saved for it. The site asks first.</li>
   <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.</li>
   <li>You can take the color off one day, or delete all of your moods at once, on the Moods page.</li>
@@ -133,7 +134,7 @@
   <li>Turning off two-step sign-in deletes its key and backup codes. A setup you don't finish is deleted after about an hour.</li>
   <li>Removing a screen deletes what's saved about it.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, invites with their replies, {% if can_google %}Google connection, {% endif %}journal, small wins, widgets, photos, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in. Events, invites, renewals, bills, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, invites with their replies, {% if can_google %}Google connection, {% endif %}journal, small wins, “Last time I…”, widgets, photos, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in. Events, invites, renewals, bills, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
