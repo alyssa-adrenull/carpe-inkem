@@ -1,0 +1,31 @@
+[Unit]
+Description=Carpe Inkem, the calendar on the monitor
+# It takes the place of the sign-in prompt on the monitor.
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/carpeinkem-monitor/display.py
+LoadCredential=address:/etc/carpeinkem-monitor/address
+Restart=always
+RestartSec=5
+
+# A user of its own, which can draw on the screen and little else.
+DynamicUser=yes
+SupplementaryGroups=video
+StandardInput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+StandardOutput=journal
+StandardError=journal
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+CapabilityBoundingSet=
+MemoryMax=250M
+
+[Install]
+WantedBy=multi-user.target

@@ -104,6 +104,9 @@ it also asks the device to stay awake. If yours still goes to sleep, change that
 The key is after the `#` in the address, so it stays out of server logs. The page downloads `/display.png`
 with the key in `X-Screen-Key`, and its size as `w`, `h` and `ratio` (pixels per unit of size).
 
+For a monitor with no computer of its own, a small Raspberry Pi can show the same picture without a browser.
+Follow [monitor/README.md](monitor/README.md). It hasn't been tried on a real one yet.
+
 ## Colors
 
 ![The nine themes on a full-color screen](docs/themes.png)
