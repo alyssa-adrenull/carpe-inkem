@@ -588,7 +588,7 @@ def test_live_display_changes_only_with_the_calendar(app, client, monkeypatch):
     assert first.status_code == 200 and image.size == (1280, 800)
     assert len(image.convert("RGB").getcolors(1 << 24)) > 16  # smooth edges in full color
     with monkeypatch.context() as m:
-        m.setattr("carpeinkem.server.make_image", lambda *_: pytest.fail("drew a picture nobody needed"))
+        m.setattr("carpeinkem.server.draw", lambda *_: pytest.fail("drew a picture nobody needed"))
         same = live(app, first.headers["ETag"])
         assert same.status_code == 304 and not same.data and same.headers["X-Dim"] == "0"
     client.post("/events", data=event())
@@ -876,7 +876,7 @@ def one_of_each(day, long=False):
     """Something for every widget to show."""
     text = "A very long title " * 9 if long else "Short"
     return {
-        "todos": [text] * (200 if long else 2), "notes": ["x" * 300, text, "\U0001f382"] if long else [text],
+        "todos": [widgets.Todo(1, text)] * (200 if long else 2), "notes": ["x" * 300, text, "\U0001f382"] if long else [text],
         "dinner": {day: text, day + timedelta(1): text}, "habits": [widgets.Habit(text, (True, False) * 3 + (True,), 1000)] * 20,
         "photo": widgets.Photo("a", jpeg((300, 1400) if long else (800, 600))),
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
@@ -894,7 +894,8 @@ def test_widgets_fit_every_screen(palette, long, tmp_path):
     for size in ((1872, 1404), (480, 800), (800, 480), (360, 240), (240, 240), (2560, 600)):
         for placed in ({"beside": items}, {"bottom": items}, {"side": "left", "beside": items[:5], "bottom": items[5:]}):
             screen = {"width": size[0], "height": size[1], "palette": palette, "theme": "night"}
-            image, left_out = draw({"template": "desk", "screen": screen, "widgets": placed}, tmp_path, day)
+            image, layout = draw({"template": "desk", "screen": screen, "widgets": placed}, tmp_path, day)
+            left_out = layout.left_out
             assert image.size == size and len(left_out) == len(set(left_out)) < len(items)
             if PALETTES[palette].exact:
                 assert {c for _, c in image.convert("RGB").getcolors()} <= set(PALETTES[palette].colors)
@@ -1056,6 +1057,57 @@ def test_live_display_follows_widgets(app, client):
     assert device.get(url, headers=key | {"If-None-Match": tag}).status_code == 304
     client.post("/widgets/todos", data={"title": "New", "every": "0"})
     assert device.get(url, headers=key | {"If-None-Match": tag}).status_code == 200
+
+
+def test_checking_off_on_the_display(app, client):
+    mine, now = app.store.lists, today()
+    for title in ("Milk", "Bread"):
+        mine.add_todo(title, 0)
+    for name in ("Read", "Walk"):
+        mine.add_habit(name)
+    device, key = app.test_client(), {"X-Screen-Key": app.accounts.all()[0]["screen_key"]}
+
+    def check(headers=key, **sent):
+        return device.post("/display/check", data=sent, headers=headers)
+
+    def taps(**size):
+        found = live(app, **size).headers["X-Taps"]
+        return [(t[0], *map(int, t[1:])) for t in (t.split(",") for t in found.split(";") if t)]
+
+    # Only with the key, and only what's on the display.
+    assert taps() == [] and device.get("/display/lists", headers=key).json == {}
+    assert check(kind="todo", id=1, done=1).status_code == 404
+    client.post("/settings", data={"display": "live"})
+    client.post("/widgets/pick", data=pick(("todos", "beside")))
+    assert check(kind="habit", id=1, done=1).status_code == 404
+    client.post("/widgets/pick", data=pick(("todos", "beside"), ("habits", "beside")))
+    for bad in ({}, {"X-Screen-Key": "wrong"}):
+        assert check(bad, kind="todo", id=1, done=1).status_code == 403 and client.get("/display/lists", headers=bad).status_code == 403
+    assert not any(t["done"] for t in mine.todos(now))
+
+    # Every spot is inside the picture, and a to-do or habit has its number.
+    found = taps(ratio=2)
+    assert {t[:2] for t in found} == {("todos", 0), ("todo", 1), ("todo", 2), ("habits", 0), ("habit", 1), ("habit", 2)}
+    assert all(x >= 0 and y >= 0 and w > 0 and h > 0 and x + w <= 2560 and y + h <= 1600 and not done for _, _, x, y, w, h, done in found)
+
+    lists = check(kind="todo", id=1, done=1).json
+    assert [(t["name"], t["done"]) for t in lists["todos"]] == [("Milk", True), ("Bread", False)]  # it can still be undone
+    assert ("todo", 1) not in {t[:2] for t in taps()}
+    assert check(kind="todo", id=1, done=0).json["todos"][0]["done"] is False
+    lists = check(kind="habit", id=2, done=1).json
+    assert lists["habits"][1]["week"] == [False] * 6 + [True] and lists["days"][-1] == now.isoformat()
+    assert {t[1]: t[6] for t in taps() if t[0] == "habit"} == {1: 0, 2: 1}
+    check(kind="habit", id=2, done=1, day=lists["days"][5])
+    assert mine.habits(now)[1][1].streak == 2
+    for bad in ({"id": "x"}, {"kind": "notes"}, {"day": "soon"}, {"day": now + timedelta(1)}, {"day": now - timedelta(9)}):
+        assert check(**{"kind": "habit", "id": 1, "done": 1} | bad).status_code == 400
+    assert check(kind="todo", done=1).status_code == 400 and check(kind="todo", id=99, done=1).status_code == 404
+    # Another website can't do it, even with the key.
+    assert check(key | {"Sec-Fetch-Site": "cross-site"}, kind="todo", id=1, done=1).status_code == 403
+    # Everyone's key is for their own lists.
+    join(app, client, "sam")
+    sam = {"X-Screen-Key": app.accounts.all()[1]["screen_key"]}
+    assert check(sam, kind="todo", id=1, done=1).status_code == 404
 
 
 def test_moon_and_sun():

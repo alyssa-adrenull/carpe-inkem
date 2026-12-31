@@ -44,6 +44,7 @@ class Canvas:
         self.scale = scale or default_scale(width, height)
         self.image = Image.new("RGB", (width, height), self.paper)
         self.draw = ImageDraw.Draw(self.image)
+        self.taps: list[tuple] = []  # what can be tapped, for displays that are a web page: see Block.draw in widgets.py
         self.draw.fontmode = "L" if self.palette.smooth else "1"
 
     def u(self, units: float) -> int:

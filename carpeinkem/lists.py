@@ -135,7 +135,7 @@ class Lists:
             streak = 0
             while day - timedelta(streak) in done:
                 streak += 1
-            found.append((r["id"], Habit(r["name"], tuple(today - timedelta(i) in done for i in range(6, -1, -1)), streak)))
+            found.append((r["id"], Habit(r["name"], tuple(today - timedelta(i) in done for i in range(6, -1, -1)), streak, r["id"])))
         return found
 
     def add_habit(self, name: str) -> None:

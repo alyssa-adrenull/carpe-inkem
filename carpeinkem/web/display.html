@@ -13,20 +13,41 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
 #picture { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
 #night { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 2s; }
 .dim #night { opacity: .75; }
-#message { position: fixed; left: 0; right: 0; bottom: 0; text-align: center; }
-#message span { display: inline-block; margin: 16px; padding: 8px 14px; border-radius: 6px; background: #111; color: #fff; }
+#message, #toast { position: fixed; left: 0; right: 0; bottom: 0; text-align: center; pointer-events: none; }
+#message span, #toast > div { display: inline-block; margin: 16px; padding: 8px 14px; border-radius: 6px; background: #111; color: #fff; }
 #message.alone { top: 45%; }
+#toast > div { pointer-events: auto; padding: 8px 8px 8px 18px; max-width: calc(100% - 70px); }
+#toast button { min-height: 44px; margin-left: 12px; padding: 0 14px; font: inherit; border: 1px solid #888; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+#taps button { position: fixed; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#taps .on { background: rgba(128, 128, 128, .35); }
+#list { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .5); }
+#sheet { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: 560px; max-width: 94%; max-height: 92%; overflow: auto; padding: 20px 24px; border-radius: 10px; font-size: 20px; }
+#sheet h1 { margin: 0 0 14px; font-size: 26px; line-height: 44px; }
+#rows { padding-bottom: 56px; }
+#sheet button { font: inherit; color: inherit; background: none; cursor: pointer; }
+#close { float: right; min-height: 44px; padding: 0 16px; border: 1px solid; border-radius: 6px; }
+#sheet .todo { display: flex; align-items: flex-start; width: 100%; min-height: 52px; padding: 11px 0; border: 0; border-top: 1px solid rgba(128, 128, 128, .4); text-align: left; overflow-wrap: anywhere; }
+#sheet .box { flex: none; box-sizing: border-box; width: 28px; height: 28px; margin-right: 14px; border: 2px solid; border-radius: 6px; line-height: 24px; text-align: center; }
+#sheet .todo.done .name { text-decoration: line-through; opacity: .7; }
+#sheet .habit { padding: 12px 0; border-top: 1px solid rgba(128, 128, 128, .4); overflow-wrap: anywhere; }
+#sheet .week { display: flex; margin-top: 6px; }
+#sheet .week button { flex: 1; min-height: 64px; padding: 0; border: 0; font-size: 14px; }
+#sheet .week .box { display: block; width: 34px; height: 34px; margin: 0 auto 4px; font-size: 18px; line-height: 30px; }
+#sheet .streak { float: right; margin-left: 12px; font-size: 16px; line-height: 28px; }
 #full { position: fixed; right: 16px; bottom: 16px; min-height: 44px; padding: 8px 16px; font: inherit; border: 0; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
-.idle #full { opacity: 0; pointer-events: none; } .idle { cursor: none; }
-#full:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
+.idle #full { opacity: 0; pointer-events: none; } .idle, .idle #taps button { cursor: none; }
+button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <img id="picture" alt="Your calendar" hidden>
+<div id="taps"></div>
 <div id="night"></div>
 <div id="message" class="alone" role="status"><span>Loading the calendar…</span></div>
 <button id="full" hidden>Full screen</button>
+<div id="list" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"><button id="close">Close</button><h1 id="heading"></h1><div id="rows"></div></div></div>
+<div id="toast" role="status" hidden><div><span></span><button>Undo</button></div></div>
 <script>
 // Kept to older JavaScript, because TV browsers are often years behind.
 (function () {
@@ -66,16 +87,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
           tag = null;
           picture.hidden = true;  // the owner made a new address, so stop showing the calendar
           picture.removeAttribute("src");
+          taps = [];
+          place();
+          close();
           say("This address no longer works. Get the new one from the Screen page.");
           return;
         }
         if (answer.status !== 200 && answer.status !== 304) throw new Error(answer.status);
-        document.documentElement.style.background = document.body.style.background = answer.headers.get("X-Paper") || "";
+        var paper = answer.headers.get("X-Paper") || "#ffffff";
+        document.documentElement.style.background = document.body.style.background = sheet.style.background = paper;
+        sheet.style.color = parseInt(paper.slice(1, 3), 16) * .3 + parseInt(paper.slice(3, 5), 16) * .59 + parseInt(paper.slice(5, 7), 16) * .11 > 128 ? "#111" : "#fff";
         document.body.classList.toggle("dim", answer.headers.get("X-Dim") === "1");
         if (answer.status === 304) { good = Date.now(); say(""); return; }
         return answer.blob().then(function (blob) {
           var old = shownUrl;
           shownUrl = URL.createObjectURL(blob);
+          taps = (answer.headers.get("X-Taps") || "").split(";").filter(Boolean).map(function (t) { return t.split(","); });
+          if (taps.length) ask("/display/lists").then(got, function () {});
           picture.src = shownUrl;
           picture.hidden = false;
           if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 5000);
@@ -93,6 +121,174 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
       });
   }
 
+  // Checking off to-dos and habits. The picture comes with the spots that can be tapped, each with its kind, number,
+  // place and whether it's done. A button goes over each, so a mouse, a finger and a TV remote's arrows all work.
+  var tapsBox = document.getElementById("taps"), list = document.getElementById("list"), sheet = document.getElementById("sheet");
+  var rows = document.getElementById("rows"), toast = document.getElementById("toast"), undo = toast.querySelector("button");
+  var taps = [], lists = {}, open = "", opener = null, toastTimer, closeTimer;
+
+  function ask(path, sent) {
+    var headers = { "X-Screen-Key": decodeURIComponent(location.hash.slice(1)) }, body;
+    if (sent) {
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+      body = Object.keys(sent).map(function (k) { return k + "=" + encodeURIComponent(sent[k]); }).join("&");
+    }
+    return fetch(path, { method: sent ? "POST" : "GET", headers: headers, body: body, cache: "no-store", credentials: "omit" }).then(function (answer) {
+      if (!answer.ok) throw new Error(answer.status);
+      return answer.json();
+    });
+  }
+
+  function find(kind, id) {
+    return (lists[kind + "s"] || []).filter(function (r) { return r.id === +id; })[0];
+  }
+
+  function got(found) {
+    lists = found;
+    label();
+    if (open) fill();
+  }
+
+  function label() {
+    [].forEach.call(tapsBox.children, function (b, i) {
+      var t = taps[i], row = find(t[0], t[1]);
+      b.setAttribute("aria-label", t[0] === "todos" ? "All to-dos" : t[0] === "habits" ? "All habits" : (t[6] === "1" ? "Not done: " : "Done: ") + (row ? row.name : t[0] === "todo" ? "to-do" : "habit"));
+    });
+  }
+
+  function place() {
+    var w = window.innerWidth, h = window.innerHeight, pw = picture.naturalWidth || w, ph = picture.naturalHeight || h;
+    var scale = Math.min(w / pw, h / ph), left = (w - pw * scale) / 2, top = (h - ph * scale) / 2;
+    var focused = [].indexOf.call(tapsBox.children, document.activeElement);
+    tapsBox.textContent = "";
+    var spots = taps.map(function (t) {
+      var b = document.createElement("button"), spot = [left + t[2] * scale, top + t[3] * scale, t[4] * scale, t[5] * scale];
+      b.style.left = spot[0] + "px"; b.style.top = spot[1] + "px"; b.style.width = spot[2] + "px"; b.style.height = spot[3] + "px";
+      b.onclick = function () {
+        if (t[0] === "todos" || t[0] === "habits") { show(t[0], b); return; }
+        if (b.className) return;  // it's being saved
+        b.className = "on";
+        check({ kind: t[0], id: t[1], done: t[6] === "1" ? 0 : 1 }, function () { b.className = ""; });
+      };
+      tapsBox.appendChild(b);
+      return spot;
+    });
+    label();
+    if (focused >= 0 && tapsBox.children[focused]) tapsBox.children[focused].focus();
+    // Keep the full screen button off them, in the first corner that's free.
+    var bw = 190, bh = 76, corner = [["right", "bottom"], ["left", "bottom"], ["right", "top"], ["left", "top"]].filter(function (c) {
+      var x = c[0] === "left" ? 0 : w - bw, y = c[1] === "top" ? 0 : h - bh;
+      return !spots.some(function (s) { return s[0] < x + bw && s[0] + s[2] > x && s[1] < y + bh && s[1] + s[3] > y; });
+    })[0] || ["right", "bottom"];
+    full.style.left = full.style.right = full.style.top = full.style.bottom = "auto";
+    full.style[corner[0]] = full.style[corner[1]] = "16px";
+  }
+  picture.onload = place;
+
+  function check(sent, failed) {
+    var row = find(sent.kind, sent.id), name = row ? row.name : sent.kind === "todo" ? "To-do" : "Habit";
+    return ask("/display/check", sent).then(function (found) {
+      got(found);
+      tell(name + (sent.done ? ": done" : ": not done"), function () {
+        var back = { kind: sent.kind, id: sent.id, done: sent.done ? 0 : 1 };
+        if (sent.day) back.day = sent.day;
+        check(back);
+      });
+      update();
+    }).catch(function () {
+      if (failed) failed();
+      tell("Couldn't save that. Try again in a moment.");
+      update();  // it may be gone, or the picture may be old
+    });
+  }
+
+  function tell(text, back) {
+    toast.querySelector("span").textContent = text.length > 80 ? text.slice(0, 60) + "…" + text.slice(text.lastIndexOf(":")) : text;
+    undo.hidden = !back;
+    undo.onclick = function () { toast.hidden = true; back(); };
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.hidden = true; }, 6000);
+  }
+
+  function show(which, from) {
+    open = which;
+    opener = [].indexOf.call(tapsBox.children, from);
+    document.getElementById("heading").textContent = which === "todos" ? "To do" : "Habits";
+    fill();
+    list.hidden = false;
+    toast.hidden = true;
+    sheet.scrollTop = 0;
+    document.getElementById("close").focus();
+    stay();
+    ask("/display/lists").then(got, function () {});
+  }
+
+  function stay() {  // nobody may come back to close it
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(close, EVERY);
+  }
+
+  function close() {
+    if (!open) return;
+    open = "";
+    list.hidden = true;
+    clearTimeout(closeTimer);
+    if (tapsBox.children[opener]) tapsBox.children[opener].focus();
+  }
+
+  function add(parent, tag, kind, text) {
+    var one = document.createElement(tag);
+    one.className = kind;
+    one.textContent = text || "";
+    parent.appendChild(one);
+    return one;
+  }
+
+  function fill() {
+    var at = sheet.scrollTop, focused = document.activeElement && document.activeElement.getAttribute("data-row");
+    rows.textContent = "";
+    (lists[open] || []).forEach(function (r) {
+      function button(parent, kind, done, sent, text) {
+        var b = add(parent, "button", kind + (done ? " done" : ""));
+        sent.id = r.id;
+        sent.done = done ? 0 : 1;
+        b.setAttribute("aria-pressed", done ? "true" : "false");
+        b.setAttribute("data-row", r.id + "/" + (sent.day || ""));
+        add(b, "span", "box", done ? "✓" : "").setAttribute("aria-hidden", "true");
+        add(b, "span", "name", text);
+        b.onclick = function () { stay(); b.disabled = true; check(sent, function () { b.disabled = false; }); };
+        return b;
+      }
+      if (open === "todos") { button(rows, "todo", r.done, { kind: "todo" }, r.name); return; }
+      var habit = add(rows, "div", "habit");
+      if (r.streak) add(habit, "span", "streak", r.streak + (r.streak === 1 ? " day" : " days"));
+      add(habit, "div", "", r.name);
+      var week = add(habit, "div", "week");
+      lists.days.forEach(function (day, i) {
+        var p = day.split("-"), when = new Date(+p[0], p[1] - 1, +p[2]);
+        var b = button(week, "", r.week[i], { kind: "habit", day: day }, i === 6 ? "Today" : when.toLocaleDateString("en-US", { weekday: "short" }));
+        b.setAttribute("aria-label", r.name + ", " + (i === 6 ? "today" : when.toLocaleDateString("en-US", { weekday: "long" })));
+      });
+    });
+    if (!rows.firstChild) add(rows, "p", "", "Nothing here.");
+    sheet.scrollTop = at;
+    if (focused) [].forEach.call(rows.querySelectorAll("button"), function (b) { if (b.getAttribute("data-row") === focused) b.focus(); });
+  }
+
+  document.getElementById("close").onclick = close;
+  list.onclick = function (e) { if (e.target === list) close(); };
+  sheet.addEventListener("scroll", stay);
+  document.addEventListener("keydown", function (e) {
+    if (!open) return;
+    stay();
+    if (e.key === "Escape") close();
+    if (e.key !== "Tab") return;
+    var all = sheet.querySelectorAll("button"), last = all[all.length - 1];  // Tab goes around inside the list
+    if (e.shiftKey && document.activeElement === all[0]) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); all[0].focus(); }
+  });
+
   // Keep the display awake, where the browser allows it.
   var lock = null;
   function stayAwake() {
@@ -104,7 +300,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
   var step = 0;
   setInterval(function () {
     step = (step + 1) % 4;
-    picture.style.transform = "translate(" + [0, 3, 3, 0][step] + "px," + [0, 0, 3, 3][step] + "px)";
+    picture.style.transform = tapsBox.style.transform = "translate(" + [0, 3, 3, 0][step] + "px," + [0, 0, 3, 3][step] + "px)";
   }, 5 * EVERY);
 
   // The button and the mouse pointer hide after a few seconds, until someone moves the mouse, taps or presses a key.
@@ -142,7 +338,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
   document.addEventListener("visibilitychange", function () { stayAwake(); if (document.visibilityState === "visible") update(); });
   window.addEventListener("online", update);
   window.addEventListener("hashchange", function () { tag = null; update(); });
-  window.addEventListener("resize", function () { clearTimeout(resized); resized = setTimeout(update, 400); });
+  window.addEventListener("resize", function () { clearTimeout(resized); resized = setTimeout(update, 400); place(); });
   setInterval(update, EVERY);
   awake();
   stayAwake();

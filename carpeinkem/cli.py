@@ -21,7 +21,7 @@ def make_image(config: dict, base: Path, today: date | None = None, events=None)
 
 
 def draw(config: dict, base: Path, today: date | None = None, events=None):
-    """The picture, and the names of widgets there was no room for."""
+    """The picture, and the layout of its widgets."""
     screen, cal = config.get("screen", {}), config.get("calendar", {})
     tz = ZoneInfo(cal.get("timezone", "UTC"))
     today = today or datetime.now(tz).date()
@@ -52,7 +52,7 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     if inner is not canvas:
         canvas.image.paste(inner.image, (x, y))
         layout.draw(canvas)
-    return canvas.finish(), layout.left_out
+    return canvas.finish(), layout
 
 
 def save_if_changed(image, path: Path) -> bool:

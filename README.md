@@ -126,6 +126,10 @@ it also asks the device to stay awake. If yours still goes to sleep, change that
 The key is after the `#` in the address, so it stays out of server logs. The page downloads `/display.png`
 with the key in `X-Screen-Key`, and its size as `w`, `h` and `ratio` (pixels per unit of size).
 
+With a touch screen or a mouse, tap a to-do or a habit on the display to check it off. Tap the heading, an earlier day's box
+or "+1 more" to open the whole list. So the display's address lets people do that too, if you've put those widgets on it.
+E-ink screens only show a picture, so there you check things off on the Widgets page.
+
 For a monitor with no computer of its own, a small Raspberry Pi can show the same picture without a browser.
 Follow [monitor/README.md](monitor/README.md). It hasn't been tried on a real one yet.
 
