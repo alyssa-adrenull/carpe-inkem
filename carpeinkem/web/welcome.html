@@ -12,6 +12,8 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .looks button { gap: 8px; padding: 6px 14px 6px 8px; border-color: var(--line); font-size: 14px; }
 .looks button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .looks i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgb(128 128 128 / .5); background: linear-gradient(135deg, var(--p) 50%, var(--h) 50%); }
+.looks.dark i { background: linear-gradient(135deg, var(--dp) 50%, var(--dh) 50%); }
+.shades button { padding: 6px 16px; }
 .what { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 36px; margin-top: 44px; }
 .what h2 { margin: 16px 0 4px; } .what p { margin: 0; } .what a { color: inherit; }
 .ask { margin: 52px 0 24px; padding: 24px; border-radius: 12px; background: var(--soft); } .ask h2 { margin: 0 0 6px; } .ask p { max-width: 60ch; margin: 0 0 14px; }
@@ -27,29 +29,37 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 </div>
 <figure class="wall">
   <picture>
-    <source media="(max-width: 640px)" width="{{ shapes.tall[0] }}" height="{{ shapes.tall[1] }}" srcset="{{ url_for('sample_picture', shape='tall', look='classic', day=day) }}">
-    <img id="sample" width="{{ shapes.wide[0] }}" height="{{ shapes.wide[1] }}" src="{{ url_for('sample_picture', shape='wide', look='classic', day=day) }}"
+    <source media="(max-width: 640px)" width="{{ shapes.tall[0] }}" height="{{ shapes.tall[1] }}" srcset="{{ url_for('sample_picture', shape='tall', shade='light', look='classic', day=day) }}">
+    <img id="sample" width="{{ shapes.wide[0] }}" height="{{ shapes.wide[1] }}" src="{{ url_for('sample_picture', shape='wide', shade='light', look='classic', day=day) }}"
       alt="A sample calendar: this month, today's events beside it, this week along the bottom, and a column with to-dos, dinner and habits.">
   </picture>
   <figcaption class="note">A sample, with made-up plans. Any resemblance to your own Tuesday is a coincidence.</figcaption>
 </figure>
+<div class="looks shades" id="shades" role="group" aria-label="Light or dark" hidden>
+  {% for key, name in shades.items() %}<button type="button" data-shade="{{ key }}" aria-pressed="{{ 'true' if key == 'light' else 'false' }}">{{ name }}</button>
+  {% endfor %}
+</div>
 <div class="looks" id="looks" role="group" aria-label="Try another look" hidden>
-  {% for key, name in looks.items() %}<button type="button" data-look="{{ key }}" aria-pressed="{{ 'true' if key == 'classic' else 'false' }}"><i style="--p:{{ swatches[key].paper }};--h:{{ swatches[key].highlight }}" aria-hidden="true"></i>{{ name }}</button>
+  {% for key, name in looks.items() %}<button type="button" data-look="{{ key }}" aria-pressed="{{ 'true' if key == 'classic' else 'false' }}"><i style="--p:{{ swatches.light[key].paper }};--h:{{ swatches.light[key].highlight }};--dp:{{ swatches.dark[key].paper }};--dh:{{ swatches.dark[key].highlight }}" aria-hidden="true"></i>{{ name }}</button>
   {% endfor %}
 </div>
 <script>
 (() => {
-  const img = document.getElementById('sample'), source = img.previousElementSibling, looks = document.getElementById('looks');
+  const img = document.getElementById('sample'), source = img.previousElementSibling, looks = document.getElementById('looks'), shades = document.getElementById('shades');
+  let look = 'classic', shade = 'light';
   const now = new Date(), two = n => String(n).padStart(2, '0');
   const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;  // the server only knows its own
-  const show = look => { source.srcset = `/sample/tall/${look}.png?day=${day}`; img.src = `/sample/wide/${look}.png?day=${day}`; };
-  if (day !== '{{ day }}') show('classic');
-  looks.hidden = false;
-  looks.onclick = e => {
+  const show = () => { source.srcset = `/sample/tall/${shade}/${look}.png?day=${day}`; img.src = `/sample/wide/${shade}/${look}.png?day=${day}`; };
+  if (day !== '{{ day }}') show();
+  looks.hidden = shades.hidden = false;
+  looks.onclick = shades.onclick = e => {
     const picked = e.target.closest('button');
     if (!picked) return;
-    for (const b of looks.children) b.setAttribute('aria-pressed', b === picked);
-    show(picked.dataset.look);
+    for (const b of picked.parentElement.children) b.setAttribute('aria-pressed', b === picked);
+    look = picked.dataset.look || look;
+    shade = picked.dataset.shade || shade;
+    looks.classList.toggle('dark', shade === 'dark');
+    show();
   };
 })();
 </script>
