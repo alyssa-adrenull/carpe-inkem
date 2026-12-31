@@ -12,7 +12,7 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import holidays, vault, weather, widgets
+from . import holidays, looks, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -29,6 +29,7 @@ DEFAULTS = {
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
     "alert_text": "private",  # or full, for what a phone alert says
     "holidays": "US",  # a two-letter country code, or empty for none
+    "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "birthday": "",  # month and day, "MM-DD", for the zodiac
@@ -272,6 +273,18 @@ class Store:
 
     def holiday_events(self, start: date, end: date) -> list[Event]:
         return holidays.between(self.settings()["holidays"], start, end)
+
+    def dress(self, day: date) -> looks.Dress | None:
+        """How the calendar dresses up for this day's holidays and big days, if it should."""
+        s = self.settings()
+        if not s["dress_up"]:
+            return None
+        found = [(b["kind"], b["name"]) for b in self.big_days() if any(self._big_day_dates(b, day, day + timedelta(1)))]
+        if s["birthday"] and "birthday" not in dict(found):  # their own, which has no name with it
+            month, born = map(int, s["birthday"].split("-"))
+            if any(occurrences(date(1904, month, born), "yearly", day, day + timedelta(1))):
+                found.append(("birthday", ""))
+        return looks.for_day(day, s["holidays"], found)
 
     def shows(self, widget: str) -> bool:
         """Whether a widget is on, on either type of display."""

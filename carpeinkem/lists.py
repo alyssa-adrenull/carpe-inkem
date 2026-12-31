@@ -27,6 +27,7 @@ EVERY = {0: "Just once", 1: "Every day", 7: "Every week", 14: "Every 2 weeks", 3
 UP_FOR = {"": "Until I take it down", "0": "Just today", "6": "For a week"}  # days after today
 MOST = {"todos": 200, "notes": 20, "habits": 20, "photos": 30}
 LONGEST_NOTE = 300
+STREAKS = (7, 14, 30, 50)  # days to celebrate, and after that every 100 days and every year
 PHOTO_SIDE, PHOTO_PIXELS, PHOTO_BYTES = 1400, 25_000_000, 20 * 2**20
 
 
@@ -152,6 +153,18 @@ class Lists:
                 db.execute("DELETE FROM habit_days WHERE habit = ? AND day = ?", (habit_id, day.isoformat()))
             elif db.execute("SELECT 1 FROM habits WHERE id = ?", (habit_id,)).fetchone():
                 db.execute("INSERT OR IGNORE INTO habit_days VALUES (?, ?)", (habit_id, day.isoformat()))
+
+    def wins(self, today: date, on=("todos", "habits")) -> dict[str, str]:
+        """What there is to celebrate in these widgets, in words. A new key means something was just reached."""
+        found = {}
+        todos = self.todos_today(today) if "todos" in on else []
+        if todos and not any(t["open"] for t in todos):
+            found["todos"] = "Everything's done. Nice work!"
+        for h in self.habits(today) if "habits" in on else ():
+            reached = max(0, *(n for n in STREAKS if n <= h.streak), h.streak // 100 * 100, h.streak // 365 * 365)
+            if reached:
+                found[f"habit{h.id}-{reached}"] = f"{h.name}: {h.streak} days in a row!"
+        return found
 
     # Photos
 

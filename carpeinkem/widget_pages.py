@@ -5,10 +5,11 @@ import base64
 import calendar
 import io
 import threading
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 
-from flask import Response, abort, flash, g, redirect, render_template, request, url_for
+from flask import Response, abort, flash, g, redirect, render_template, request, session, url_for
 from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -73,6 +74,12 @@ def contents(store, now: datetime, zone, live: bool, readings, keep: bool = Fals
     return tucked, placed | {"side": picks["side"]}
 
 
+def wins(store, day: date) -> dict[str, str]:
+    """What a live display can celebrate: only what's in the widgets it shows."""
+    s = store.settings()
+    return store.lists.wins(day, dict(widgets.picks(s, True)["on"])) if s["confetti"] else {}
+
+
 def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page."""
     shrinking = threading.BoundedSemaphore(1)  # photos take a lot of memory for a moment
@@ -88,6 +95,16 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
         if request.form.get("back") == "calendar":
             return redirect(url_for("index", month=request.form.get("month") or None, _anchor=f"w-{part}"))
         return redirect(url_for("widgets_page", _anchor=part))
+
+    @contextmanager
+    def cheering():
+        """Around a change to the to-dos or habits. If it finished something, the next page celebrates."""
+        mine, on = g.store.lists, g.store.settings()["confetti"]
+        before = mine.wins(today()) if on else {}
+        yield
+        new = [words for key, words in (mine.wins(today()) if on else {}).items() if key not in before]
+        if new:
+            session["won"] = " ".join(new)
 
     def text(field: str, most: int, what: str) -> str:
         typed = " ".join(request.form.get(field, "").split())[:most]
@@ -131,6 +148,7 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
             dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
             photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
+            won=session.pop("won", ""),
         )
 
     @app.post("/widgets/todos")
@@ -144,7 +162,8 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
 
     @app.post("/widgets/todos/<int:todo_id>")
     def tick_todo(todo_id):
-        g.store.lists.tick(todo_id, today() if request.form.get("done") == "1" else None)
+        with cheering():
+            g.store.lists.tick(todo_id, today() if request.form.get("done") == "1" else None)
         return back("todos")
 
     @app.post("/widgets/todos/clear")
@@ -190,7 +209,8 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
         except ValueError:
             abort(400)
         if timedelta(0) <= today() - day < timedelta(8):
-            g.store.lists.mark(habit_id, day, request.args.get("done") == "1")
+            with cheering():
+                g.store.lists.mark(habit_id, day, request.args.get("done") == "1")
         return back("habits")
 
     @app.post("/widgets/photos")
@@ -225,7 +245,7 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
     def on_display() -> dict:
         """The to-dos and habits, if they're on the display."""
         now, mine = today(), g.store.lists
-        on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {}
+        on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, now)}
         if "todos" in on:
             found["todos"] = [{"id": t["id"], "name": t["title"], "done": not t["open"]} for t in mine.todos_today(now)]
         if "habits" in on:

@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import puns, sources, templates, widgets
+from . import looks, puns, sources, templates, widgets
 from .canvas import Canvas
 from .palettes import PALETTES, pick_theme
 
@@ -44,6 +44,10 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     )
     extra = base / config["template_dir"] if config.get("template_dir") else None
     template = templates.load(config.get("template", "desk"), extra)
+    dress = config.get("dress")
+    if dress:  # a garland along the top, and everything else a bit lower
+        whole, top = canvas, canvas.u(looks.HIGH)
+        canvas = whole.part(whole.w, whole.h - top)
     layout = widgets.arrange(canvas, view, config.get("widgets"))
     x, y, w, h = layout.calendar
     # The template gets a smaller screen when there are widgets beside or below it.
@@ -52,6 +56,11 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     if inner is not canvas:
         canvas.image.paste(inner.image, (x, y))
         layout.draw(canvas)
+    if dress:
+        looks.draw(whole, dress)
+        whole.image.paste(canvas.image, (0, top))
+        layout.taps = [(kind, row, x, y + top, *rest) for kind, row, x, y, *rest in layout.taps]
+        canvas = whole
     return canvas.finish(), layout
 
 
@@ -102,6 +111,7 @@ def main(argv=None) -> int:
             config["source"] = [{"type": "sample"}]
             day = a.date or date.today()
             config["extras"] = sources.sample_extras(day) | {"pun": puns.for_day(day)}
+            config["dress"] = looks.for_day(day, "US", [])
         output = a.output or base / config.get("output", "calendar.png")
         changed = save_if_changed(make_image(config, base, a.date), output)
     except Exception as error:

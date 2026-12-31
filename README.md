@@ -22,6 +22,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Five templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself.
+- **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit streak hits a milestone. Both can be turned off on the Look page.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
@@ -63,6 +64,9 @@ They come from the [holidays](https://github.com/vacanza/holidays) library and a
 your machine, so nothing is looked up online. The US list is the federal holidays plus a few
 others, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
 not ones for a single state or region. Dates set by the moon can be estimates.
+
+The calendar hangs up a garland on the happy ones, and for the birthdays, anniversaries and weddings under Big days.
+To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeinkem/looks.py`.
 
 ## Widgets
 

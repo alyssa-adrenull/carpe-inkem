@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, backup, holidays, mail, palettes, push, quick, templates, weather, widget_pages
+from . import alerts, backup, holidays, looks, mail, palettes, push, quick, templates, weather, widget_pages
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -167,7 +167,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         tucked, placed = widget_pages.contents(g.store, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
         config = {
             "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
-            "screen": look, "extras": tucked, "widgets": placed,
+            "screen": look, "extras": tucked, "widgets": placed, "dress": g.store.dress(day),
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -465,6 +465,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dim = g.store.settings()["live_dim"] and (hour >= NIGHT[0] or hour < NIGHT[1])
         response.headers["X-Paper"] = palettes.to_hex(saved_theme("live_theme").paper)
         response.headers["X-Dim"] = "1" if dim else "0"
+        response.headers["X-Won"] = ",".join(sorted(widget_pages.wins(g.store, today())))
         if response.get_etag()[0] not in request.if_none_match:
             buffer = io.BytesIO()
             image, layout = draw(*drawing)
@@ -481,6 +482,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return png(picture(name, (1920, 1080, 2 / 3) if live else None))
 
     # The calendar
+
+    def garland(day: date) -> dict | None:
+        """What dresses up the Calendar page, in colors that show up on this person's."""
+        dress = g.store.dress(day)
+        if not dress:
+            return None
+        theme = saved_theme("site_theme")
+        return {"greeting": dress.greeting, "wide": len(dress.motifs) * looks.SPACE, "high": looks.HIGH,
+                "tile": looks.tile(dress.motifs, palettes.PALETTES["full"], theme.paper, theme.ink)}
 
     @app.get("/")
     def index(typed: str = ""):
@@ -506,7 +516,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=show_time(),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
-            around=on_calendar(), added=added, added_when=added and quick.describe(added, now, show_time()),
+            around=on_calendar(), dress=garland(now), won=session.pop("won", ""), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
@@ -838,8 +848,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if f.get(field) in templates.available(own_templates()):
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
-        if f.get("live_dim") in ("0", "1"):
-            values["live_dim"] = f["live_dim"] == "1"
+        values |= {field: f[field] == "1" for field in ("live_dim", "dress_up", "confetti") if f.get(field) in ("0", "1")}
         for kind, colors in COLORS_FOR.items():
             if f.get(kind) in ("own", *palettes.FULL) or kind == "site_theme" and f.get(kind) == "auto":
                 values[kind] = f[kind]

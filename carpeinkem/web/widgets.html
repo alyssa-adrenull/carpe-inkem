@@ -131,6 +131,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 {% endif %}
 <p class="note">Up to {{ most.photos }}, and a different one shows each day. They're saved smaller, without the place or anything else your phone adds. Anyone who has your screen's address can see the day's photo.</p>
 </section>
+{% include "_won.html" %}
 <script>
 // Makes photos smaller before they're sent, which is quicker on a phone. The server does it too, so this can fail.
 const add = document.getElementById('add-photos');
