@@ -11,6 +11,8 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
 .left label:first-of-type span { border-radius: 6px 0 0 6px; } .left label:last-of-type span { border-radius: 0 6px 6px 0; } .left fieldset input:hover + span { background: var(--soft); }
 .left fieldset input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); } .left fieldset input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; position: relative; z-index: 1; }
 .left .on { grid-column: 2; display: none; } li:has([value=day]:checked) .on { display: block; }
+.goals { list-style: none; margin: 0; padding: 0; } .goals li { border-top: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; } .goals small { display: block; font-size: 14px; color: var(--quiet); } .goals p { margin: 4px 0 0; }
+.goals label { display: flex; gap: 10px; align-items: center; min-height: 40px; font-weight: 400; font-size: 16px; } .goals input { flex: none; width: 20px; height: 20px; accent-color: var(--ink); } .goals span { min-width: 0; }
 .all { display: flex; justify-content: flex-end; margin: 0; }
 .steps details { margin-top: 12px; } .steps summary { cursor: pointer; padding: 8px 0; font-weight: 600; } .plainly { margin: 0; padding: 0 0 0 20px; } .plainly li { overflow-wrap: anywhere; padding: 2px 0; }
 .said { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 2px 0 0; overflow-wrap: anywhere; } .last { background: var(--softer); border-radius: 8px; padding: 14px 18px; margin: 20px 0 0; max-width: 760px; } .last p { margin: 0; }
@@ -22,7 +24,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
 {% block body %}
 {% include "_personal.html" %}
 <h1>Monthly reset <span>for {{ name }}</span></h1>
-<p>Clear out what's left over, then pick what matters next. Rather use a pen? <a href="{{ url_for('paper_sheet', name='reset', day=month) }}" style="color:inherit">Print a page</a></p>
+<p>Clear out what's left over, check in on your goals, then pick what matters next. Rather use a pen? <a href="{{ url_for('paper_sheet', name='reset', day=month) }}" style="color:inherit">Print a page</a></p>
 {% if last_focus %}<div class="last"><p class="note">Your focus for {{ before.strftime('%B') }} was</p><p class="said">{{ last_focus }}</p></div>{% endif %}
 
 <form class="steps" method="post" action="{{ url_for('save_reset') }}" autocomplete="off">
@@ -47,6 +49,13 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
 {% if moved %}<details{% if not left %} open{% endif %}><summary>Moved to {{ name }} ({{ moved|length }})</summary>
 <ul class="plainly">{% for t in moved %}<li>{{ t.title }}</li>{% endfor %}</ul>
 <p class="note">They're still on <a href="{{ url_for('widgets_page') }}#todos">your to-do list</a>.</p></details>{% endif %}
+
+<h2>Your goals for {{ month.year }}</h2>
+{% if goals %}<p class="note">Tick what you've done since last time, and see what's next.</p>
+<ul class="goals">{% for goal in goals %}<li><b>{{ goal.title }}</b>{% if goal.steps %}<small>{{ goal.ticked }} of {{ goal.steps|length }} step{{ '' if goal.steps|length == 1 else 's' }} done</small>{% endif %}
+  {% for s in goal.next %}<label><input type="checkbox" name="step-{{ s.id }}" value="1"{% if 'step-%s' % s.id in typed %} checked{% endif %}> <span>{{ s.title }}</span></label>{% else %}<p>{{ 'Every step is done. Did you reach it?' if goal.steps else 'No steps yet. What could be the first one?' }}</p>{% endfor %}</li>{% endfor %}</ul>
+<p class="note"><a href="{{ url_for('goals_page', year=month.year) }}">Open your goals</a></p>
+{% else %}<p class="note">None are waiting. <a href="{{ url_for('goals_page', year=month.year) }}">See or set goals for {{ month.year }}</a></p>{% endif %}
 
 <h2>Your focus for {{ name }}</h2>
 <p class="note">One thing to come back to when the month gets busy. It shows above {{ name }} on your Calendar page.</p>

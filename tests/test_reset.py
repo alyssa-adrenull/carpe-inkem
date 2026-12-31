@@ -150,3 +150,19 @@ def test_an_older_file_gets_the_new_columns(app, tmp_path):
         db.execute("INSERT INTO todos (title) VALUES ('Taxes')")
     app.store._upgrade()
     assert app.store.lists.todos(date.today())[0]["moves"] == 0
+
+
+def test_goals_check_in(app, client, now):
+    year, mine = reset.month_for(now).year, app.store.goals
+    assert f"goals for {year}" in client.get("/reset").text
+    mine.add(year, "Run a <b>race</b>", steps=["Buy shoes", "Run a mile", "Sign up", "Rest"])
+    mine.add(year - 1, "Last year's")
+    mine.reach(mine.add(year, "Reached one"), now)
+    page = client.get("/reset").text
+    assert "Run a &lt;b&gt;race" in page and "0 of 4 steps" in page and "Sign up" in page and "Rest" not in page
+    assert "Last year&#39;s" not in page and "Reached one" not in page
+    client.post("/reset", data={"step-1": "1", "step-99": "1", "focus": ""})
+    [goal] = mine.for_year(year, unfinished=True)
+    assert [s["done"] for s in goal["steps"]] == [now, None, None, None] and "1 goal step done" in client.get("/reset").text
+    assert ": Run a mile" in client.get("/paper/reset?fill=1").text and "Run a mile" not in client.get("/paper/reset").text
+    assert 'href="/reset"' in client.get(f"/goals?year={year}").text

@@ -16,6 +16,7 @@ TABLES = """
     CREATE TABLE IF NOT EXISTS resets (month TEXT PRIMARY KEY, focus TEXT NOT NULL);  -- a month like 2027-01. One that was skipped has no focus.
 """
 LONGEST = 200
+STEPS = 3  # of each goal
 CHOICES = ("move", "day", "drop")
 HALF = 15  # from this day on, a reset is for the next month
 EARLY, LATE = 3, 5  # the Calendar page brings it up in the last days of a month and the first ones of the next
@@ -43,6 +44,12 @@ def waiting(together, today: date) -> list[dict]:
 def mark(todo: dict) -> str:
     """Tells whether a to-do is still the one that was on the page, since numbers get used again."""
     return hashlib.sha256(todo["title"].encode()).hexdigest()[:12]
+
+
+def goals_for(store, month: date) -> list[dict]:
+    """The goals that aren't reached yet in the year of that month, each with its `next` few steps and how many are `ticked`."""
+    found = store.goals.for_year(month.year, unfinished=True)
+    return [f | {"next": [s for s in f["steps"] if not s["done"]][:STEPS], "ticked": sum(bool(s["done"]) for s in f["steps"])} for f in found]
 
 
 class Resets:
@@ -81,7 +88,7 @@ def register(app, store_for, today, last_year: int):
         return render_template(
             "reset.html", page="reset", today=now, month=month, before=before, left=left, moved=[t for t in every if t not in left], mark=mark,
             focus=resets.get(month, ""), last_focus=resets.get(before, ""), earlier={m: f for m, f in resets.items() if f and m < before},
-            typed=typed or {}, longest=LONGEST, start=max(now, month), last=date(last_year, 12, 31), won=session.pop("won", ""), burst="",
+            goals=goals_for(g.store, month), typed=typed or {}, longest=LONGEST, start=max(now, month), last=date(last_year, 12, 31), won=session.pop("won", ""), burst="",
         )
 
     @app.get("/reset")
@@ -107,7 +114,10 @@ def register(app, store_for, today, last_year: int):
                     return page(form)
             picked.append((t, choice, day))
         count = dict.fromkeys(CHOICES, 0)
+        steps = [s["id"] for goal in goals_for(g.store, month) for s in goal["steps"] if not s["done"] and f"step-{s['id']}" in form]
         try:
+            for step in steps:
+                g.store.goals.tick(step, now)
             for t, choice, day in picked:
                 store = store_for(str(t["cal"] or ""))
                 if choice == "move":
@@ -122,7 +132,8 @@ def register(app, store_for, today, last_year: int):
             return page(form)
         g.store.resets.save(month, " ".join(form.get("focus", "").split())[:LONGEST])
         said = ", ".join(words for words in (
-            count["move"] and f"{count['move']} moved to {month:%B}", count["day"] and f"{count['day']} on the calendar", count["drop"] and f"{count['drop']} dropped") if words)
+            count["move"] and f"{count['move']} moved to {month:%B}", count["day"] and f"{count['day']} on the calendar", count["drop"] and f"{count['drop']} dropped",
+            steps and f"{len(steps)} goal step{'' if len(steps) == 1 else 's'} done") if words)
         left = len(waiting(g.together, now))
         if left:
             flash(f"Saved{': ' + said if said else ''}. {left} still to go through, whenever you like.")

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Goals for {{ year }}{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 760px; } .top h1 { margin-right: auto; } .top + p { margin: 4px 0 20px; max-width: 62ch; } p a { color: inherit; }
+textarea { font: inherit; display: block; width: 100%; min-width: 0; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+.new { display: grid; gap: 12px; max-width: 760px; } .new button { justify-self: start; } .new small { font-weight: 400; color: var(--quiet); }
+.new-box { max-width: 760px; margin-top: 28px; } .new-box > summary { font-weight: 600; min-height: 44px; padding: 10px 0; cursor: pointer; } .new-box .new { padding-top: 8px; }
+.goal { max-width: 760px; margin: 28px 0 0; padding: 18px 0 0; border-top: 1.5px solid var(--ink); scroll-margin-top: 12px; }
+.goal h2 { margin: 0; font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; } .why { margin: 2px 0 0; color: var(--quiet); overflow-wrap: anywhere; }
+.far { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; font-size: 14px; color: var(--quiet); } .far i { flex: 1; max-width: 320px; height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; } .far i::before { content: ""; display: block; height: 100%; width: var(--far); background: var(--ink); }
+.steps { list-style: none; margin: 6px 0 0; padding: 0; }
+.step { width: 100%; min-height: 44px; padding: 6px 4px; gap: 12px; border: 0; font-weight: 400; text-align: left; } .step span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.step .box { flex: none; width: 24px; height: 24px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; line-height: 1; color: transparent; }
+.step[aria-pressed=true] .box { background: var(--ink); color: var(--paper); } .step[aria-pressed=true] span:last-child { color: var(--quiet); text-decoration: line-through; }
+.more { display: flex; gap: 10px; align-items: end; margin: 8px 0 0; } .more label { flex: 1; min-width: 0; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; align-items: center; }
+.edit > summary { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; } .edit > summary::-webkit-details-marker { display: none; }
+.edit form { display: grid; gap: 10px; padding: 6px 0 10px; } .edit fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .edit legend { font-weight: 600; font-size: 14px; padding: 0; } .edit button { justify-self: start; } .edit details summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-size: 14px; }
+.start { max-width: 760px; }
+{% endblock %}
+{% macro fields(goal={}) %}
+<label>{{ 'Goal' if goal else 'What do you want to do?' }} <input name="title" {% if not goal %}data-type{% endif %} required maxlength="{{ longest }}" autocomplete="off" value="{{ goal.title }}"{% if not goal %} placeholder="Learn to swim"{% endif %}></label>
+<label>Why it matters to you <small>(optional)</small> <input name="why" maxlength="{{ longest_why }}" autocomplete="off" value="{{ goal.why }}"{% if not goal %} placeholder="So I can go in the lake with the kids"{% endif %}></label>
+{% endmacro %}
+{% macro adding() %}
+<form class="new" method="post" action="{{ url_for('add_goal') }}">
+  <input type="hidden" name="year" value="{{ year }}">
+  {{ fields() }}
+  <label>Steps, one on each line <small>(optional, you can add them later)</small> <textarea name="steps" rows="4" placeholder="Find a class nearby&#10;Buy goggles&#10;Swim one length without stopping"></textarea></label>
+  <button class="main">Add goal</button>
+</form>
+{% endmacro %}
+{% block body %}
+{% include "_personal.html" %}
+<div class="top"><h1>Goals <span>for {{ year }}</span></h1>
+  {% if before %}<a class="button" href="{{ url_for('goals_page', year=before) }}" data-press="ArrowLeft">← {{ before }}</a>{% endif %}
+  {% if after %}<a class="button" href="{{ url_for('goals_page', year=after) }}" data-press="ArrowRight">{{ after }} →</a>{% endif %}
+</div>
+<p>{% if year < today.year %}{% if goals %}You reached {{ reached }} of {{ goals|length }}.{% else %}No goals were written down for {{ year }}.{% endif %}
+  {% else %}Pick a few things you'd love to do in {{ year }}, and break each one into steps small enough to start. Rather use a pen? <a href="{{ url_for('paper_sheet', name='goals', day='%d-01-01' % year) }}">Print a page</a>{% endif %}</p>
+
+{% if goals and year >= today.year %}<p class="note">The <a href="{{ url_for('reset_page') }}">monthly reset</a> checks in on these.</p>{% endif %}
+
+{% if not goals and year >= today.year %}{{ adding() }}{% endif %}
+{% for goal in goals %}
+{% set ticked = goal.steps|selectattr('done')|list|length %}{% set ready = goal.steps and ticked == goal.steps|length %}
+<section class="goal" id="goal-{{ goal.id }}">
+  <h2>{{ goal.title }}</h2>
+  {% if goal.why %}<p class="why">{{ goal.why }}</p>{% endif %}
+  {% if goal.done %}<p style="margin:10px 0 0"><b>Reached on {{ goal.done.strftime('%B') }} {{ goal.done.day }}{% if goal.done.year != year %}, {{ goal.done.year }}{% endif %}</b></p>{% endif %}
+  {% if goal.steps %}
+  <div class="far"><i aria-hidden="true" style="--far:{{ (100 * ticked / goal.steps|length)|round|int }}%"></i>{{ ticked }} of {{ goal.steps|length }} step{{ '' if goal.steps|length == 1 else 's' }} done</div>
+  <ul class="steps">{% for s in goal.steps %}
+    <li><form method="post" action="{{ url_for('tick_goal_step', step_id=s.id) }}"><button class="step" name="done" value="{{ 0 if s.done else 1 }}" aria-pressed="{{ 'true' if s.done else 'false' }}"><span class="box" data-box="goal-step/{{ s.id }}" aria-hidden="true">✓</span><span>{{ s.title }}</span></button></form></li>
+  {% endfor %}</ul>
+  {% endif %}
+  {% if not goal.done %}
+  <form class="more" method="post" action="{{ url_for('add_goal_steps', goal_id=goal.id) }}">
+    <label>{{ 'Another step' if goal.steps else 'What\'s the first small step?' }} <input name="steps" required maxlength="{{ longest }}" autocomplete="off" enterkeyhint="done"></label>
+    <button aria-label="Add a step to {{ goal.title }}">Add</button>
+  </form>
+  {% endif %}
+  <div class="acts">
+    <form method="post" action="{{ url_for('reach_goal', goal_id=goal.id) }}">{% if goal.done %}<button name="done" value="0">Not reached yet</button>{% else %}<button name="done" value="1"{% if ready %} class="main"{% endif %}>I reached this goal</button>{% endif %}</form>
+    {% if next_year and not goal.done %}<form method="post" action="{{ url_for('move_goal', goal_id=goal.id) }}"><button>Move to {{ next_year }}</button></form>{% endif %}
+  </div>
+  <details class="edit"><summary aria-label="Change {{ goal.title }}">Change</summary>
+    <form method="post" action="{{ url_for('change_goal', goal_id=goal.id) }}">
+      {{ fields(goal) }}
+      {% if goal.steps %}<fieldset><legend>Steps</legend>{% for s in goal.steps %}<input name="step-{{ s.id }}" value="{{ s.title }}" maxlength="{{ longest }}" autocomplete="off" aria-label="Step {{ loop.index }}">{% endfor %}<p class="note" style="margin:4px 0 0">To remove a step, clear its words.</p></fieldset>{% endif %}
+      <button class="main">Save</button>
+    </form>
+    <details><summary>Delete this goal</summary>
+      <form method="post" action="{{ url_for('delete_goal', goal_id=goal.id) }}"><p class="note" style="margin:0">This deletes the goal{% if goal.steps %} and its steps{% endif %}. It can't be undone.</p><button>Delete it</button></form></details>
+  </details>
+</section>
+{% endfor %}
+{% if goals and year >= today.year %}<details class="new-box"><summary>Add another goal</summary>{% if goals|length >= 3 %}<p class="note" style="margin:0">You have {{ goals|length }}. A few is easier to keep up than a lot, but it's your year.</p>{% endif %}{{ adding() }}</details>{% endif %}
+<p class="note" style="margin-top:36px">Your goals are only shown to you, here and in your monthly reset. They never go on your screens, shared calendars, alerts or printed months, and only go on paper if you <a href="{{ url_for('paper_sheet', name='goals', day='%d-01-01' % year, fill=1) }}">print them yourself</a>. The ones you reach show up in your year in review. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+{% include "_won.html" %}
+{% endblock %}
