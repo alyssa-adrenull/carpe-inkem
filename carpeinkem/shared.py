@@ -61,11 +61,11 @@ class Shared:
                 SELECT accounts.id, accounts.name, members.joined FROM members JOIN accounts ON accounts.id = members.account
                 WHERE members.calendar = ? ORDER BY members.joined = 0, members.joined, accounts.name""", (calendar["id"],))]
 
-    def events(self, calendar: dict, start: date, end: date, zone: ZoneInfo) -> list[tuple[Event, dict]]:
+    def events(self, calendar: dict, start: date, end: date, zone: ZoneInfo, once: bool = False) -> list[tuple[Event, dict]]:
         """Events in [start, end) on the reader's clock, with the rows they came from."""
         here = ZoneInfo(calendar["timezone"])
         first, last = datetime.combine(start, datetime.min.time()), datetime.combine(end, datetime.min.time())
-        found = self.store(calendar).own_events(start - timedelta(1), end + timedelta(1))
+        found = self.store(calendar).own_events(start - timedelta(1), end + timedelta(1), once)
         found = [(moved(e, here, zone), row | {"cal": calendar["id"]}) for e, row in found]
         return [(e, row) for e, row in found if e.start < last and (e.end > first or e.start >= first)]
 

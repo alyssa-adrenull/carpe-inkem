@@ -38,7 +38,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 {% macro remove(table, id, name, cal=None) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id, cal=cal) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
 {% block body %}
 <div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
-<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#photo">Photos</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#past">On this day</a><a href="#photo">Photos</a></nav>
 
 <section id="todos">
 <h2>To-dos and chores</h2>
@@ -123,6 +123,27 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 <p class="note">Just for fun.</p>
 </section>
 {% endif %}
+
+<section id="past">
+<h2>On this day</h2>
+{{ off('past') }}
+{% if past %}
+<p class="note">What's coming up. Hide anything you'd rather not see again.</p>
+<ul class="list">{% for title, (d, when) in past.items() %}
+<li><div class="what">{{ title }}<span class="note">{{ 'Today' if d == today else d.strftime('%A') }} · {{ when }}</span></div><form method="post" action="{{ url_for('hide_past') }}"><button class="plain" name="words" value="{{ title }}" aria-label="Hide {{ title }}">Hide</button></form></li>
+{% endfor %}</ul>
+{% else %}<p>Nothing for the coming week. As your calendar fills up, moments from a year ago or a few months back show up here.</p>{% endif %}
+<form class="add" method="post" action="{{ url_for('hide_past') }}">
+  <label class="grow">Never bring up <input name="words" required maxlength="200" autocomplete="off" placeholder="A name, a place or anything else"></label>
+  <button class="main">Hide</button>
+</form>
+{% if past_hidden %}
+<details><summary>Hidden ({{ past_hidden|length }})</summary>
+<ul class="list">{% for h in past_hidden %}<li><div class="what">{{ h }}</div><form method="post" action="{{ url_for('unhide_past') }}"><button class="plain" name="words" value="{{ h }}" aria-label="Stop hiding {{ h }}">Stop hiding</button></form></li>{% endfor %}</ul>
+</details>
+{% endif %}
+<p class="note">Reminders, routines and events marked private are always left out. So is anything that sounds like health, a loss, legal trouble or money, but that only works for common English words, so have a look at the list above. Linked calendars go back about a year.</p>
+</section>
 
 <section id="photo">
 <h2>Photos</h2>
