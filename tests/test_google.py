@@ -293,7 +293,9 @@ def test_adding(app, client, fake):
     for form, rule in (
         ({"repeat": "weekly", "until": "2027-05-01"}, "FREQ=WEEKLY;UNTIL=20270502T035900Z"),
         ({"repeat": "daily", "until": "2027-05-01", "all_day": "1"}, "FREQ=DAILY;UNTIL=20270501"),
-        ({"repeat": "monthly", "first_day": "2027-03-31", "last_day": "2027-03-31"}, "FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1")):
+        ({"repeat": "monthly", "first_day": "2027-03-31", "last_day": "2027-03-31"}, "FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1"),
+        ({"repeat": "monthly", "pattern": "nth"}, "FREQ=MONTHLY;BYDAY=2FR"),
+        ({"repeat": "weekly", "step": "2", "pattern": "4,6"}, "FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,FR;WKST=SU")):
         client.post("/events", data=new(calendar=here, **form))
         assert fake.sent("POST")[2]["recurrence"] == ["RRULE:" + rule]
     # One of ours moves there only once Google has it, and reminders stay.

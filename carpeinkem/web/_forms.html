@@ -13,6 +13,65 @@
 <p class="note" style="margin:0 0 12px">{% if not chosen.id %}Only you can see this one.{% elif chosen.people %}Shared with {{ chosen.people|join(', ') }}.{% else %}Nobody else has joined {{ chosen.name }} yet.{% endif %}</p>{% endif %}
 {% endmacro %}
 {% macro which_style() %}.which { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; } .which a { overflow-wrap: anywhere; } .which [aria-current] { background: var(--ink); color: var(--paper); }{% endmacro %}
+
+{# How something repeats. The page's script has `f`, the form's elements, and calls showRepeat() when it opens and on every change. #}
+{% macro repeating(repeats, week_start, form={}) %}
+<label>Repeats <select name="repeat">{{ options(repeats, form.repeat) }}</select></label>
+<label id="step"><span>Every</span> <span class="step"><input type="number" name="step" min="1" max="99" value="{{ form.step or 1 }}" required> <span id="unit"></span></span></label>
+<label id="when">On <select id="when-pick"></select></label>
+<fieldset id="weekdays" class="wide"><legend>On</legend>{% for i in range(7) %}{% set d = (week_start + i) % 7 %}<label><input type="checkbox" value="{{ d }}"><span>{{ ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d] }}</span></label>{% endfor %}</fieldset>
+<input type="hidden" name="pattern" value="{{ form.pattern or '' }}">
+<label id="until">Until (optional) <input type="date" name="until" value="{{ form.until or '' }}"></label>
+{% endmacro %}
+{% macro repeating_style() %}
+.step { display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 16px; } .step input:not([type=checkbox]) { width: 76px; }
+#weekdays { grid-column: 1 / -1; border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 64px)); gap: 6px; } #when { grid-column: 1 / -1; max-width: 420px; } #weekdays legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; }
+#weekdays label { position: relative; } #weekdays input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#weekdays span { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1.5px solid var(--line); border-radius: 6px; }
+#weekdays input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); } #weekdays input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+{% endmacro %}
+{% macro repeating_script() %}
+const boxes = [...document.querySelectorAll('#weekdays input')], pick = document.getElementById('when-pick');
+const dated = () => f.first_day.value ? new Date(f.first_day.value + 'T00:00Z') : null, said = (d, options) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
+const weekdayOf = d => String((d.getUTCDay() + 6) % 7);
+let startsOn = null;  // the weekday of the first day, to notice when it changes
+function showRepeat() {
+  const kind = f.repeat.value, show = (id, yes) => document.getElementById(id).hidden = !yes, start = dated();
+  show('step', kind !== 'none'); show('until', kind !== 'none'); show('weekdays', kind === 'weekly'); show('when', start && (kind === 'monthly' || kind === 'yearly'));
+  f.step.disabled = kind === 'none';
+  document.getElementById('unit').textContent = ({ daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' }[kind] || '') + (f.step.value === '1' ? '' : 's');
+  if (!start) return;
+  const day = weekdayOf(start);
+  if (kind === 'weekly') {
+    let days = /\d/.test(f.pattern.value) ? f.pattern.value.split(',') : [day];
+    if (!days.includes(day)) days = days.filter(d => d !== startsOn).concat(day);  // another first day takes the old one's place
+    f.pattern.value = days.join();
+    boxes.forEach(b => b.checked = days.includes(b.value));
+  } else if (kind === 'monthly' || kind === 'yearly') {
+    const n = start.getUTCDate(), name = said(start, { weekday: 'long' }), month = kind === 'yearly' ? ' of ' + said(start, { month: 'long' }) : '';
+    const choices = [['', kind === 'yearly' ? said(start, { month: 'long', day: 'numeric' }) : 'day ' + n]];
+    if (n <= 28) choices.push(['nth', `the ${['first', 'second', 'third', 'fourth'][Math.floor((n - 1) / 7)]} ${name}${month}`]);
+    if (new Date(start.getTime() + 6048e5).getUTCMonth() !== start.getUTCMonth()) choices.push(['last', `the last ${name}${month}`]);
+    let now = ['nth', 'last'].includes(f.pattern.value) ? f.pattern.value : '';
+    if (!choices.some(c => c[0] === now)) now = now === 'nth' ? 'last' : 'nth';
+    pick.replaceChildren(...choices.map(([value, text]) => new Option(text, value)));
+    f.pattern.value = pick.value = now;
+  } else f.pattern.value = '';
+  startsOn = day;
+}
+pick.onchange = () => f.pattern.value = pick.value;
+f.step.oninput = showRepeat;
+document.getElementById('weekdays').onchange = e => {
+  const days = boxes.filter(b => b.checked).map(b => b.value), start = dated();
+  if (!days.length) return e.target.checked = true;
+  f.pattern.value = days.join();
+  if (start && !days.includes(weekdayOf(start))) {  // it starts on the next day that's picked
+    const ahead = Math.min(...days.map(d => (d - weekdayOf(start) + 7) % 7));
+    for (const field of [f.first_day, f.last_day]) if (field && field.value) field.value = new Date(Date.parse(field.value + 'T00:00Z') + ahead * 864e5).toISOString().slice(0, 10);
+  }
+  showRepeat();
+};
+{% endmacro %}
 {% macro zone_script() %}
 function showZone(calendar) {
   if (!calendar) return;

@@ -8,6 +8,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type.
 - **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
+- **Repeats** every other week, on the first Monday of the month, every weekday, and most other ways people plan things.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
 - **Google Calendar, both ways,** if whoever runs the site [sets it up](docs/server.md#changing-google-events). People connect their account, then add, change and delete Google events from here. The private read-only links keep working too.
 - **Password resets by email,** if you connect a [Postmark](https://postmarkapp.com/) account. Without one, the owner can make reset links.
@@ -62,6 +63,8 @@ The box on the calendar page reads a day, a time and a title in English, in any 
 - `lunch with Sam at Luigi's Friday 12-1:30`
 - `yoga every Tuesday 6pm until March 1`
 - `camping Jan 8 for 3 days`
+- `trash every other Tuesday`
+- `book club first Monday of the month 7pm`
 - `call the bank tomorrow morning`
 
 Without a day it uses the next time that hour comes around, and without a time it's an all-day event. `1/5` is January 5.
