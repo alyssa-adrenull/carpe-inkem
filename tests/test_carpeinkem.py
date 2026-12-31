@@ -814,7 +814,7 @@ def test_look_of_the_site(app, client):
     assert f"--paper: {to_hex(FULL['dark']['garden'].paper)}" in page and "color-scheme: dark" in page
     client.post("/settings", data={"site_shade": "auto", "site_text": "large"})
     page = client.get("/reminders").text
-    light, dark = page.split("prefers-color-scheme: dark")
+    light, dark = page.split("@media (prefers-color-scheme: dark) { :root")
     assert to_hex(FULL["light"]["garden"].paper) in light and to_hex(FULL["dark"]["garden"].paper) in dark and "zoom: 1.15" in page
     client.post("/settings", data={"site_shade": "light"})
     client.post("/settings", data={"site_theme": "own", "paper": "#222244", "highlight": "red}</style><script>"})
