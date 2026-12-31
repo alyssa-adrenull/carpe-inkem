@@ -1,6 +1,7 @@
 """Today in large type, with a small month and what is coming up."""
 from datetime import timedelta
 
+from carpeinkem.model import month_grid
 from carpeinkem.templates._extras import Footer, day_weather, strip, today_weather
 from carpeinkem.templates._parts import day_name, mini_month, when
 
@@ -17,24 +18,53 @@ def event_row(c, v, e, day, x, y, right, size):
     return h
 
 
+def beside_events(c, v, x, room):
+    """The date, the weather and a small month, one under the other. On a short screen, such as a phone
+    held sideways, the date gets smaller, and the month is left out where its numbers would touch."""
+    u, middle = c.u, x + room / 2
+    bottom = c.h - x
+    forecast = u(46) if v.weather.get(v.today) else 0
+    # At size 130 the weather starts 222 units down, and .87 of a unit higher for each size smaller.
+    over = max(0, u(222) + forecast + u(17) * 7 - bottom)
+    size = min(c.size_for(str(v.today.day), 130, room, 40, 2), 130 - over / (.87 * c.scale))
+    if size >= 80:
+        up = 130 - size
+        c.text(middle, u(34), f"{v.today:%A}", 24, "semibold", anchor="mm")
+        c.text(middle, u(118 - up * .51), v.today.day, size, "bold", c.strong, "mm")
+        c.text(middle, u(200 - up * .87), f"{v.today:%B %Y}", 18, anchor="mm")
+        y, day_h, rows = u(222 - up * .87), 17, 7
+    else:
+        # The number with the words next to it, as in the desk template.
+        tight = room < u(130)
+        big = 40 if tight else 60
+        number = c.width(str(v.today.day), big, "bold") + u(10)
+        words = room - number
+        c.text(x, u(38), v.today.day, big, "bold", c.strong, "lm")
+        for at, line, most, weight in ((27, f"{v.today:%a}" if tight else f"{v.today:%A}", 20, "bold"),
+                                       (49, f"{v.today:%b}" if tight else f"{v.today:%b %Y}", 14, "regular")):
+            c.text(x + number, u(at), line, c.size_for(line, most, words, 9), weight, anchor="lm", max_px=words)
+        y, rows = u(68), month_grid(v.today.replace(day=1), v.first_weekday)[1] + 1
+        day_h = min(17, (bottom - y - forecast) / rows / c.scale)
+    used = today_weather(c, v, x, y, room)
+    y += used + u(10) if used else 0
+    if day_h >= 13 and room >= u(15) * 7:
+        mini = bottom - u(day_h) * rows
+        mini_month(c, v, x, mini, room, day_h)
+        bottom = mini - u(12)
+    footer = Footer(c, v, room).fit(bottom - y)
+    footer.draw(x, y + footer.height())
+
+
 def render(c, v):
     u, m = c.u, c.u(18)
     if c.w >= c.h:
-        side = round(c.w * .32)
-        c.text(side / 2, u(34), f"{v.today:%A}", 24, "semibold", anchor="mm")
-        c.text(side / 2, u(118), v.today.day, 130, "bold", c.strong, "mm")
-        c.text(side / 2, u(200), f"{v.today:%B %Y}", 18, anchor="mm")
-        mini = c.h - u(17) * 7 - m
-        mini_month(c, v, m, mini, side - 2 * m)
-        y = u(222)
-        used = today_weather(c, v, m, y, side - 2 * m)
-        y += used + u(10) if used else 0
-        footer = Footer(c, v, side - 2 * m).fit(mini - u(12) - y)
-        footer.draw(m, y + footer.height())
+        side = round(min(max(c.w * .32, u(200)), c.w * .4))
+        beside_events(c, v, m, side - 2 * m)
         c.line(side, m, side, c.h - m, width=u(1))
         x, y = side + m, m
     else:
-        c.text(m, u(88), v.today.day, 130, "bold", c.strong, "lm")
+        size = c.size_for(str(v.today.day), 130, c.w * .5 - m - u(12), 40, 2)
+        c.text(m, u(88), v.today.day, size, "bold", c.strong, "lm")
         c.text(m, u(160), f"{v.today:%A}", 24, "semibold")
         mini_month(c, v, c.w * .5, m, c.w * .5 - m, 21)
         c.text(c.w * .75, u(176), f"{v.today:%B %Y}", 14, anchor="mm")
