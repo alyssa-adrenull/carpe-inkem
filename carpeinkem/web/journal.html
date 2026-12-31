@@ -14,6 +14,8 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 .list li { display: flex; align-items: flex-start; gap: 10px; border-top: 1px solid var(--line); padding: 6px 0; scroll-margin-top: 40vh; }
 .list .when { flex: none; width: 60px; color: var(--quiet); padding: 9px 0; } .list p { flex: 1; min-width: 0; margin: 0; padding: 9px 0; overflow-wrap: anywhere; }
 .list form { flex: none; } .star { width: 44px; justify-content: center; font-size: 20px; line-height: 1; } .star[aria-pressed=true] { color: var(--ink); }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 4px 0 0; } .ask p { margin: 6px 0; flex: 1 1 260px; } .ask b { font-weight: 600; } .ask[hidden], .ask [hidden] { display: none; }
+.list small, .words small { display: block; font-size: 14px; color: var(--quiet); }
 .list .on { font-weight: 700; color: var(--ink); }
 {% endblock %}
 {% block body %}
@@ -26,6 +28,13 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 </div>
 <form method="post" class="write" id="write" action="{{ url_for('save_line', day=day) }}">
   <label for="line">{{ day.strftime('%A, %B') }} {{ day.day }}{% if day.year != today.year %}, {{ day.year }}{% endif %}</label>
+  {% if ask or (offer and not line) %}
+  <div class="ask" id="ask" hidden>
+    <p><span id="stuck">Not sure what to write? </span><b id="question">{{ ask or question }}</b></p>
+    <button type="button" class="plain" id="answer">Answer this</button><button type="button" class="plain" id="another">Another question</button>
+  </div>
+  {% endif %}
+  <input type="hidden" name="ask" value="{{ ask }}">
   <textarea name="line" id="line" data-type required maxlength="{{ longest }}" rows="2" autocomplete="off" enterkeyhint="done" placeholder="{{ 'What do you want to remember about today?' if day == today else 'What do you want to remember about this day?' }}">{{ typed }}</textarea>
   <input type="hidden" name="seen" value="{{ line }}">
   <div class="actions">
@@ -38,7 +47,7 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 
 {% if before %}
 <h2>This day in earlier years</h2>
-<ul class="list">{% for b in before %}<li><span class="when">{{ b.day.year }}</span><p>{{ b.line }}</p></li>{% endfor %}</ul>
+<ul class="list">{% for b in before %}<li><span class="when">{{ b.day.year }}</span><p>{% if b.ask %}<small>{{ b.ask }}</small>{% endif %}{{ b.line }}</p></li>{% endfor %}</ul>
 {% endif %}
 
 {% if lines or years %}
@@ -54,12 +63,13 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 <ul class="list">
   {% for l in month.list %}
   {% set date = l.day.strftime('%B') ~ ' ' ~ l.day.day %}
-  <li id="d{{ l.day }}"><a class="when{{ ' on' if l.day == day }}" href="{{ url_for('journal_page', day=l.day) }}" aria-label="Change {{ date }}">{{ l.day.strftime('%a') }} {{ l.day.day }}</a><p>{{ l.line }}</p>
+  <li id="d{{ l.day }}"><a class="when{{ ' on' if l.day == day }}" href="{{ url_for('journal_page', day=l.day) }}" aria-label="Change {{ date }}">{{ l.day.strftime('%a') }} {{ l.day.day }}</a><p>{% if l.ask %}<small>{{ l.ask }}</small>{% endif %}{{ l.line }}</p>
     <form method="post" action="{{ url_for('star_line', day=l.day) }}"><button class="plain star" name="on" value="{{ 0 if l.star else 1 }}" aria-pressed="{{ 'true' if l.star else 'false' }}" aria-label="Star {{ date }} for the year in review" title="{{ 'In your year in review' if l.star else 'Add to your year in review' }}">{{ '★' if l.star else '☆' }}</button></form></li>
   {% endfor %}
 </ul>
 {% endfor %}
 {% endif %}
+<form method="post" action="{{ url_for('offer_questions') }}" class="actions" style="margin-top:28px"><button class="plain" name="on" value="{{ 0 if offer else 1 }}">{{ 'Hide the daily questions' if offer else 'Show a small question each day' }}</button>{% if offer %}<a href="{{ url_for('paper_sheet', name='questions', day=day) }}">Print a week of questions</a>{% endif %}</form>
 <script>
 {
   const write = document.getElementById('write'), line = document.getElementById('line'), other = document.getElementById('other'), remove = document.getElementById('remove');
@@ -71,6 +81,23 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
   other.onpointerdown = () => { typing = false; };
   other.onchange = () => { if (!typing) go(); };
   other.onblur = go;
+  const ask = document.getElementById('ask');
+  if (ask) {  // the question goes along with the line only once someone picks it
+    const all = {{ questions|tojson }}, field = write.elements.ask, plain = line.placeholder;
+    const [stuck, question, answer, another] = ['stuck', 'question', 'answer', 'another'].map(id => document.getElementById(id));
+    const show = () => {
+      const on = !!field.value;
+      stuck.hidden = another.hidden = on;
+      answer.textContent = on ? 'Write without it' : 'Answer this';
+      line.placeholder = on ? 'Your answer' : plain;
+      if (on) line.setAttribute('aria-describedby', 'question'); else line.removeAttribute('aria-describedby');
+    };
+    answer.onclick = () => { field.value = field.value ? '' : question.textContent; show(); line.focus(); };
+    another.onclick = () => { const rest = all.filter(q => q !== question.textContent); question.textContent = rest[Math.floor(Math.random() * rest.length)]; };
+    question.setAttribute('aria-live', 'polite');
+    show();
+    ask.hidden = false;
+  }
   let sending = false;
   write.addEventListener('submit', () => { sending = true; });
   addEventListener('beforeunload', e => { if (!sending && line.value !== line.defaultValue) e.preventDefault(); });  // so a click elsewhere doesn't lose a line
