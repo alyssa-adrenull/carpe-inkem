@@ -9,11 +9,13 @@
 let wonTimer;
 function celebrate(words) {
   const box = document.getElementById('won'), text = document.createElement('span');
+  const shown = document.querySelector('dialog[open]') || document.body;  // an open window covers the rest of the page
+  shown.append(box);
   text.textContent = words;
   box.replaceChildren(text);
   clearTimeout(wonTimer);
   wonTimer = setTimeout(() => box.replaceChildren(), 6000);
-  confetti();
+  confetti(null, shown);
 }
 if (document.getElementById('won').dataset.words) celebrate(document.getElementById('won').dataset.words);
 </script>
