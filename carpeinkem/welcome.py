@@ -22,7 +22,7 @@ def sample_widgets(day: date, few: bool) -> dict:
     week, today = tuple(i in (1, 2, 4) for i in range(7)), (day.weekday() + 1) % 7
     shown = [
         ("todos", [widgets.Todo(0, title) for title in ("Water the plants", "Return library books", "Buy more ink")]),
-        ("dinner", {day: "Taco 'bout tasty", day + timedelta(1): "Dinner at Jo's", day + timedelta(2): "Chili at the cabin"}),
+        ("dinner", widgets.Dinners({day: "Taco 'bout tasty", day + timedelta(1): "Dinner at Jo's", day + timedelta(2): "Chili at the cabin"})),
         ("habits", [widgets.Habit("Stretch", tuple(i <= today for i in range(7)), 12, today=today),
                     widgets.Habit("Read a chapter", tuple(did and i < today for i, did in enumerate(week)), 0, today=today)]),
         ("notes", ["The cat has been fed. Don't believe the cat."]), ("sky", sky.for_day(day, timezone.utc)), ("word", daily.word_for(day)),

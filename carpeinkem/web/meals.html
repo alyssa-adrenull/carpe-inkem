@@ -15,6 +15,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weigh
 .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0 18px; }
 .items label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: 16px; overflow-wrap: anywhere; min-width: 0; }
 .items input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+.items input:checked + span { color: var(--quiet); text-decoration: line-through; } .items .note { font-size: 13px; } .left { margin: 6px 0 0; font-weight: 600; }
 .change { margin-top: 6px; } .change summary { color: var(--quiet); font-size: 14px; }
 {% endblock %}
 {% set here = chosen.id or '' %}
@@ -23,7 +24,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weigh
 <label>Ingredients <textarea name="items" maxlength="6000" placeholder="Tortillas&#10;Black beans&#10;Salsa">{{ items|join('\n') }}</textarea></label>
 {% endmacro %}
 {% block body %}
-<div class="top"><h1>Meal ideas</h1><a class="button" href="{{ url_for('widgets_page', dinners=here, _anchor='dinner') }}">Dinners this week</a><a class="button" href="{{ url_for('groceries_page', cal=here) }}">Groceries</a></div>
+<div class="top"><h1>Meal ideas</h1>{% if meals %}<a class="button" href="{{ url_for('cook_page', cal=here) }}">What can I make?</a>{% endif %}<a class="button" href="{{ url_for('widgets_page', dinners=here, _anchor='dinner') }}">Dinners this week</a><a class="button" href="{{ url_for('groceries_page', cal=here) }}">Groceries</a></div>
 {{ forms.which('meals_page', 'cal', chosen, g.shared) }}
 {% for m in meals %}
 <details class="meal" id="meal-{{ m.id }}" name="meal">
@@ -33,9 +34,10 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weigh
   {# One that's planned already, as after a link from the dinners, only needs its groceries. #}
   {% set pick = none if m['items'] and m.title in days|map(attribute=1) else free %}
   <label>Have it <select name="day">{% for d, meal in days %}<option value="{{ d }}"{% if d == pick %} selected{% endif %}>{{ 'Tonight' if d == today else d.strftime('%A') }}{% if meal == m.title %} (planned){% elif meal %} (instead of {{ meal }}){% endif %}</option>{% endfor %}<option value=""{% if not pick %} selected{% endif %}>No day yet, just the groceries</option></select></label>
-  {% if m['items'] %}<fieldset><legend>Put on the grocery list</legend>
-  <p class="note" style="margin:2px 0 4px">Uncheck what you already have.</p>
-  <div class="items">{% for i in m['items'] %}<label><input type="checkbox" name="item" value="{{ i }}" checked> <span>{{ i }}</span></label>{% endfor %}</div></fieldset>{% endif %}
+  {% if m['items'] %}<fieldset class="check"><legend>Do you have everything?</legend>
+  <p class="note" style="margin:2px 0 4px">Check what you have. The rest goes on the grocery list.</p>
+  <div class="items">{% for i in m['items'] %}<label><input type="checkbox" name="have" value="{{ i }}" data-same="{{ same(i) }}"> <span>{{ i }}{% if i.casefold() in listed %} <span class="note">On your list</span>{% endif %}</span></label>{% endfor %}</div>
+  <p class="left" role="status" hidden></p></fieldset>{% endif %}
   <button class="main">Add</button>
 </form>
 <details class="change"><summary>Change or remove</summary>
@@ -53,6 +55,15 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weigh
   <button class="main">Save meal</button>
 </form>
 <script>
+// Says what's still missing while you check things off.
+let have = [];  // what's checked on the "What can I make?" page
+try { have = JSON.parse(sessionStorage.getItem('have-{{ here }}')) || []; } catch {}
+document.querySelectorAll('.check').forEach(all => {
+  const boxes = [...all.querySelectorAll('input')], left = all.querySelector('.left');
+  const count = () => { const n = boxes.filter(b => !b.checked).length; left.hidden = n === boxes.length; left.textContent = n ? `${n} left to get` : 'You have everything!'; };
+  boxes.forEach(b => b.checked = have.includes(b.dataset.same));
+  all.onchange = count; count(); addEventListener('pageshow', count);
+});
 // A link to one meal opens it.
 function open() { const meal = /^#meal-\d+$/.test(location.hash) && document.querySelector(location.hash); if (meal) { meal.open = true; meal.scrollIntoView(); } }
 open(); addEventListener('hashchange', open);

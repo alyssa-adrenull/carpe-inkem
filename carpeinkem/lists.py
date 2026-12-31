@@ -9,12 +9,13 @@ import hashlib
 import io
 import json
 import re
+from dataclasses import replace
 from datetime import date, timedelta
 
 from PIL import Image, ImageOps
 
 from .model import week_start
-from .widgets import Habit, Photo
+from .widgets import Habit, Idea, Photo
 
 TABLES = """
     CREATE TABLE IF NOT EXISTS todos (  -- every is 0 for once, or days until it comes back. done is a day, or empty.
@@ -24,7 +25,9 @@ TABLES = """
     CREATE TABLE IF NOT EXISTS notes (  -- until is the last day it's up, or empty
         id INTEGER PRIMARY KEY, body TEXT NOT NULL, until TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS dinners (day TEXT PRIMARY KEY, title TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS meals (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, items TEXT NOT NULL);  -- a list of what's in it
+    CREATE TABLE IF NOT EXISTS meals (  -- items is a list of what's in it. had is the last day it was for dinner, or empty.
+        id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, items TEXT NOT NULL, had TEXT NOT NULL DEFAULT '');
+    CREATE TABLE IF NOT EXISTS turned_down (day TEXT NOT NULL, meal INTEGER NOT NULL, PRIMARY KEY (day, meal));  -- suggestions. Meal 0 is all of them.
     CREATE TABLE IF NOT EXISTS habits (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS habit_days (habit INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (habit, day));
     CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, jpeg BLOB NOT NULL);
@@ -36,6 +39,7 @@ LONGEST_NOTE = 300
 STREAKS = (30, 50)  # days to celebrate, besides every week, every 100 days and every year
 LONGEST_NAME, MOST_TURNS = 30, 12
 MOST_ITEMS = 50  # in one meal
+REST = 7  # days before a meal is suggested again
 PHOTO_SIDE, PHOTO_PIXELS, PHOTO_BYTES = 1400, 25_000_000, 20 * 2**20
 
 
@@ -84,6 +88,25 @@ def read_items(typed: str) -> list[str]:
     """A meal's ingredients. With one on each line, a comma is part of it, as in "1 onion, chopped"."""
     lines = [" ".join(line.split())[:100] for line in typed.splitlines() if line.strip()]
     return _once(lines) if len(lines) > 1 else read_groceries(typed)
+
+
+AMOUNT = re.compile(r"""^(?:(?:about|an?|half|few|[\d¼½¾⅓⅔⅛.,/x–-]++)
+    (?:(?:\s*(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|oz|ounces?|lbs?|pounds?|kg|g|grams?|ml|l|liters?|cans?|jars?|cloves?|bunch(?:es)?|
+    pinch(?:es)?|packs?|packages?|bags?|sticks?|slices?)\b\.?)++|(?=\s))\s*+(?:of\s++)?)++(?=\w)""", re.I | re.X)
+
+
+def plain(item: str) -> str:
+    """Just what it is, so "2 cans of black beans, drained" and "Black beans" count as the same."""
+    name = AMOUNT.sub("", re.sub(r"\(.*?\)", " ", item).split(", ")[0].strip()).strip()
+    return name[:1].upper() + name[1:] if name else item
+
+
+def same(item: str) -> str:
+    """What two names for one thing have in common, whatever the amount, capitals or a plural."""
+    name = plain(item).casefold()
+    if name.endswith("oes"):
+        return name[:-2]
+    return name[:-1] if name.endswith("s") and not name.endswith(("ss", "us")) else name
 
 
 class Lists:
@@ -211,7 +234,14 @@ class Lists:
     def save_dinners(self, meals: dict[date, str], today: date) -> None:
         """Change these days, and forget the ones that are over."""
         with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            over = {r["title"].casefold(): r["day"] for r in db.execute("SELECT * FROM dinners WHERE day < ? ORDER BY day", (today.isoformat(),))}
+            if over:  # a meal idea remembers when it was last had, so it isn't suggested again right away
+                for r in db.execute("SELECT id, title, had FROM meals").fetchall():
+                    if over.get(r["title"].casefold(), "") > r["had"]:
+                        db.execute("UPDATE meals SET had = ? WHERE id = ?", (over[r["title"].casefold()], r["id"]))
             db.execute("DELETE FROM dinners WHERE day < ?", (today.isoformat(),))
+            db.execute("DELETE FROM turned_down WHERE day < ?", (today.isoformat(),))
             for day, title in meals.items():
                 if title:
                     db.execute("INSERT OR REPLACE INTO dinners VALUES (?, ?)", (day.isoformat(), title))
@@ -242,6 +272,41 @@ class Lists:
                 raise ValueError("That meal isn't there anymore, so nothing was changed.")
             else:
                 db.execute("UPDATE meals SET title = ?, items = ? WHERE id = ?", (title, json.dumps(items), meal_id))
+
+    # Suggestions for nights without a dinner. They're never saved as one, so `dinners` only has what someone planned.
+
+    def ideas(self, today: date) -> dict[date, Idea]:
+        """A saved meal for each empty night of the coming week, as far as they go. It only changes when something here does, or with the date.
+
+        None is suggested twice, or when it's planned this week or was had in the week before."""
+        dinners, no, last = self.dinners(), {}, {}
+        for r in self._rows("SELECT * FROM turned_down ORDER BY rowid"):
+            no.setdefault(date.fromisoformat(r["day"]), []).append(r["meal"])
+        for day, title in dinners.items():  # one that's over can still be there
+            last[title.casefold()] = day
+        meals = []
+        for m in self.meals():
+            had = max(last.get(m["title"].casefold(), date.min), date.fromisoformat(m["had"]) if m["had"] else date.min)
+            if had < today:
+                meals.append((m, had))
+        found, used = {}, set()
+        for day in (today + timedelta(i) for i in range(7)):
+            turned_down = no.get(day, [])
+            if day in dinners or 0 in turned_down:
+                continue
+            fit = [m for m, had in meals if m["id"] not in used and (day - had).days > REST]
+            if fit:
+                # In an order of its own for each day. After the last one, it's the one turned down longest ago again.
+                one = min(fit, key=lambda m: (turned_down.index(m["id"]) if m["id"] in turned_down else -1,
+                                              hashlib.sha256(f"{day}/{m['id']}".encode()).digest()))
+                used.add(one["id"])
+                found[day] = Idea(one["id"], one["title"], len(fit) > 1, items=len(one["items"]))
+        return found
+
+    def turn_down(self, day: date, meal_id: int = 0) -> None:
+        """Suggest another one for this day, or nothing at all."""
+        with self.db() as db:
+            db.execute("INSERT OR REPLACE INTO turned_down VALUES (?, ?)", (day.isoformat(), meal_id))
 
     # Habits
 
@@ -338,6 +403,25 @@ class Together:
                 if meal not in found.setdefault(day, []):
                     found[day].append(meal)
         return {day: ", ".join(meals) for day, meals in found.items()}
+
+    def idea(self, today: date, last: str = "") -> Idea | None:
+        """What to suggest for tonight, if nothing is planned on any of the lists.
+
+        It comes from a shared list if one has meals, starting with the one with number `last`, so what's on a screen
+        at home is from everyone's own meals. Someone's private ones are for when they share none."""
+        if today in self.dinners():
+            return None
+        for c, one in sorted(self.each(), key=lambda pair: (pair[0]["id"] is None, str(pair[0]["id"]) != last)):
+            if one.meals():
+                found = one.ideas(today).get(today)
+                return found and replace(found, cal=c["id"])
+        return None
+
+    def saved_for(self, day: date) -> tuple[Idea, ...]:
+        """The dinners planned for this day that are saved as a meal, for their ingredients."""
+        planned = [(c, one, title.casefold()) for c, one in self.each() if (title := one.dinners().get(day))]
+        return tuple(Idea(m["id"], m["title"], cal=c["id"], items=len(m["items"]))
+                     for c, one, title in planned for m in one.meals() if m["title"].casefold() == title)
 
     def clear_done(self) -> None:
         for _, one in self.each():
