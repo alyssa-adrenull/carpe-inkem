@@ -34,6 +34,8 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Keyboard shortcuts:** `/` to type an event, `n` for a new one, `t` for today, arrows for the month before or after, and `g` then a letter for every page. `?` shows them all, and can turn them off.
 - **Installs like an app** on iPhone, Android and computers, with its own icon and no browser around it. "Get the app" at the bottom of every page shows how.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
+- **Time to leave:** add how many minutes away an event is, and get an alert when it's time to go. It works on shared, Google and linked
+  calendars too, and each person sets their own.
 - **Morning summary:** one alert a day, at a time you pick, with your plans, the weather, dinner and a pun. Off until you turn it on.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
@@ -161,6 +163,9 @@ Alerts use Web Push, so they pass through the browser maker's service, such as A
 to sign up for. The server makes its own signing key the first time it starts and keeps it with the accounts. Each
 alert is encrypted for the phone it goes to and always the same size, so those services can't read it. By default the
 alert only says the time, since a locked phone can be seen by others. Each person can choose to show everything.
+
+An event with a travel time alerts when it's time to leave, only for the person who set it. The travel time is typed in, since
+the site doesn't look up routes or traffic. On a linked calendar it counts for every event with the same name and place.
 
 The morning summary is on the same page. It's off until someone turns it on, and goes to all their devices with alerts on,
 at the time they pick on their own clock. It either counts the day's plans or names them, and the page shows what today's would say.
