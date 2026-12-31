@@ -10,20 +10,23 @@
 
 <h2>Your account</h2>
 <ul>
-  <li>Keep your password to yourself. The same goes for your screen's address, which shows your calendar to anyone who has it.</li>
+  <li>Keep your password to yourself. The same goes for your screen's address. Anyone who has it can see your calendar, and on a tablet, monitor or TV they can also check things off.</li>
   <li>What you add stays yours. We only use it to run the site for you, as the <a href="{{ url_for('privacy') }}">privacy page</a> describes.</li>
+{% if can_google %}
+  <li>If you connect Google Calendar, what you change or delete here changes in Google too, for everyone who shares that calendar. This site can't undo it.</li>
+{% endif %}
   <li>You can stop at any time by deleting your account on the Account page.</li>
 </ul>
 
 <h2>Be fair to others</h2>
 <ul>
-  <li>Only link calendars and add photos you're allowed to use.</li>
+  <li>Only {% if can_google %}connect or {% endif %}link calendars and add photos you're allowed to use.{% if can_google %} Only have Google email an event's guests about changes they'd want to hear about.{% endif %}</li>
   <li>On a shared calendar, everyone can add, change and delete events, to-dos, groceries and dinners. Put things there that you're happy for all of them to see.</li>
   <li>Don't use the site for anything illegal or to harm anyone. Don't try to break it or get into other people's calendars.</li>
 </ul>
 
 <h2>Don't rely on it alone</h2>
-<p>Reminders and alerts can be late, wrong or missing. <b>Keep another plan for medication, medical visits and anything else you can't miss.</b> This site isn't a medical service. Weather and holidays can be wrong too.</p>
+<p>Reminders and alerts can be late, wrong or missing. <b>Keep another plan for medication, medical visits and anything else you can't miss.</b> This site isn't a medical service. Weather and holidays can be wrong too, and the zodiac readings are just for fun.</p>
 
 <h2>What we can't promise</h2>
 <ul>
