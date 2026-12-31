@@ -100,7 +100,7 @@ A new Postmark account can only send to addresses on your own domain until Postm
 This is optional. With it, people can connect their Google account on the **Screen** page, and add, change and delete Google
 events from the site. Without it, they can still link a Google calendar with its private link, which is read-only.
 
-Google has no shared key for this, so each site makes its own. It needs a Google account and about 15 minutes.
+Google has no shared key for this, so each site makes its own. It needs a Google account.
 
 **In [Google Cloud](https://console.cloud.google.com/)**, make a project, and then:
 
