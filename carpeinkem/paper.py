@@ -11,7 +11,7 @@ from datetime import date, time, timedelta
 
 from flask import abort, g, render_template, request
 
-from . import checkins, moods, repeats
+from . import checkins, moods, repeats, resets
 from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
@@ -38,6 +38,7 @@ class Page:
 PAGES = {
     "day": Page("Daily page", "Plans, to-dos, dinner and room to write", 0, "day"),
     "week": Page("Weekly page", "Seven days and space for notes", 0, "week"),
+    "reset": Page("Monthly reset", "What's unfinished, what to do with it, and a focus", 0, "month"),
     "journal": Page("One line a day", "A month of short journal lines", 0, "month"),
     "lines": Page("Lined page", "For longer entries", 0, saved=False),
     "dots": Page("Dot grid", "For drawing your own layouts", 0, saved=False),
@@ -124,6 +125,13 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
     def a_journal(day, fill):
         lines = {l["day"]: l["line"] for l in g.store.journal.year(day.year)} if fill else {}
         return [table(f"{day:%B}", [Column("", .62, "date"), Column("One line a day")], [[f"{d:%a} {d.day}", lines.get(d, "")] for d in month_days(day)], sub=day.year)]
+
+    def a_reset(day, fill):
+        now, focuses = today(), g.store.resets.all() if fill else {}
+        left = resets.waiting(g.together, now) if fill and day == resets.month_for(now) else []
+        return [table(f"{day:%B}", [Column("Unfinished"), Column("Move", .6, "tick"), Column("On a day", 1.1), Column("Drop", .6, "tick")], [[t["title"], False, "", False] for t in left],
+                      sub=f"{day.year} reset", room=True, above=[(f"{step('month', day, -1):%B}'s focus", focuses.get(step("month", day, -1), "")), ("What went well", ""), ("What I'm letting go of", "")],
+                      below=[("My goals: what's next", "", 3), (f"My focus for {day:%B}", focuses.get(day, ""), 2)])]
 
     def lines(day, fill):
         return [{"kind": "lines"}]
@@ -233,7 +241,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
-    make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "reset": a_reset, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
             "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
 
     @app.get("/paper")
@@ -249,7 +257,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         try:
             day = date.fromisoformat(request.args.get("day", ""))
         except ValueError:
-            day = now
+            day = resets.month_for(now) if name == "reset" else now
         if day.year not in years[1:-1]:  # so the pages before and after are fine too
             day = now
         day = {"week": start_of_week(day, week_start()), "month": day.replace(day=1), "quarter": day.replace(day=1), "year": day.replace(month=1, day=1)}.get(span, day)

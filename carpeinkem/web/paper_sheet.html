@@ -51,6 +51,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 {% if s.kind == 'table' %}
   {# As many rows as fit. The script below takes away the ones that long words push off the page. #}
   {% set space = high - head - (0.5 if s.named else 0.27) - 0.34 * (s.above or [])|length - (0.12 if s.above else 0) - ((0.17 * (s.key or [])|length + 0.1) if s.key else 0) %}
+  {% set space = space - (s.below or [])|sum(attribute=2) * (0.28 if small else 0.3) - 0.42 * (s.below or [])|length %}
   {% set row = 0.3 * (s.tall or 1) %}
   {% set empty = [(space / row)|int - s.rows|length, 0]|max if s.room or not s.rows else 0 %}
   {{ heading(s) }}
@@ -62,10 +63,11 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
     <tbody>
     {% for r in s.rows %}<tr>{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look == 'box' %}<i></i>{% elif c.look == 'tick' %}<i{% if r[loop.index0] %} class="yes"{% endif %}></i>{% else %}{{ r[loop.index0] }}{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
-    {% for _ in range(empty) %}<tr class="spare">{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look == 'box' %}<i></i>{% endif %}</td>{% endfor %}</tr>
+    {% for _ in range(empty) %}<tr class="spare">{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i></i>{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody>
   </table>
+  {% for title, words, lines in s.below or [] %}<div class="gap"></div><h3>{{ title }}</h3><div class="rule lots">{{ words }}</div>{{ rules(lines - 1) }}{% endfor %}
   {% if s.key %}<p class="legend">{% for k in s.key %}{{ k }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
 {% elif s.kind == 'year' %}
   {% set space = high - head - 0.3 - 0.5 %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Monthly reset{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
+.steps { max-width: 760px; } .steps h2 { margin: 34px 0 4px; } .steps h2 + p { margin: 0 0 10px; }
+.left { list-style: none; margin: 0; padding: 0; } .left > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; }
+.left b { font-weight: 600; overflow-wrap: anywhere; } .left small { display: block; font-size: 14px; color: var(--quiet); }
+.left fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; } .left fieldset label { position: relative; flex: 1 0 auto; font-size: 15px; }
+.left fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.left fieldset span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--line); margin-left: -1.5px; background: var(--paper); }
+.left label:first-of-type span { border-radius: 6px 0 0 6px; } .left label:last-of-type span { border-radius: 0 6px 6px 0; } .left fieldset input:hover + span { background: var(--soft); }
+.left fieldset input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); } .left fieldset input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; position: relative; z-index: 1; }
+.left .on { grid-column: 2; display: none; } li:has([value=day]:checked) .on { display: block; }
+.all { display: flex; justify-content: flex-end; margin: 0; }
+.steps details { margin-top: 12px; } .steps summary { cursor: pointer; padding: 8px 0; font-weight: 600; } .plainly { margin: 0; padding: 0 0 0 20px; } .plainly li { overflow-wrap: anywhere; padding: 2px 0; }
+.said { font-size: 20px; font-weight: 700; line-height: 1.3; margin: 2px 0 0; overflow-wrap: anywhere; } .last { background: var(--softer); border-radius: 8px; padding: 14px 18px; margin: 20px 0 0; max-width: 760px; } .last p { margin: 0; }
+.end { margin-top: 22px; } .end button { min-width: 170px; justify-content: center; }
+.months { list-style: none; margin: 0; padding: 0; } .months li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .left > li { grid-template-columns: minmax(0, 1fr); } .left .on { grid-column: 1; } .left fieldset span { padding: 6px 8px; } .end button { width: 100%; } .months li { grid-template-columns: minmax(0, 1fr) auto; } .months .note { grid-column: 1 / -1; padding-top: 8px; } }
+{% endblock %}
+{% set name = month.strftime('%B') %}
+{% block body %}
+{% include "_personal.html" %}
+<h1>Monthly reset <span>for {{ name }}</span></h1>
+<p>Clear out what's left over, then pick what matters next. Rather use a pen? <a href="{{ url_for('paper_sheet', name='reset', day=month) }}" style="color:inherit">Print a page</a></p>
+{% if last_focus %}<div class="last"><p class="note">Your focus for {{ before.strftime('%B') }} was</p><p class="said">{{ last_focus }}</p></div>{% endif %}
+
+<form class="steps" method="post" action="{{ url_for('save_reset') }}" autocomplete="off">
+<h2>Unfinished to-dos</h2>
+{% if left %}
+<p class="note">Move each one to {{ name }}, put it on a day, or drop it. Dropping is fine: if it kept waiting, maybe it doesn't matter. You can also leave some for later.</p>
+{% if left|length > 2 %}<p class="all"><button type="button" class="plain" id="move-all">Move the rest to {{ name }}</button></p>{% endif %}
+<ul class="left">
+{% for t in left %}{% set k = t.key %}{% set pick = typed['do-%s' % k] %}
+<li>
+  <div><b id="t{{ k }}">{{ t.title }}</b>{% if t.moves or t.on %}<small>{% if t.on %}{{ t.on }}, for everyone on it{% endif %}{% if t.moves %}{{ ' · ' if t.on }}Moved {{ 'once' if t.moves == 1 else 'twice' if t.moves == 2 else '%d times' % t.moves }} before{% endif %}</small>{% endif %}</div>
+  <input type="hidden" name="was-{{ k }}" value="{{ mark(t) }}">
+  <fieldset aria-labelledby="t{{ k }}">
+    {% for value, words in [('move', 'Move'), ('day', 'Pick a day'), ('drop', 'Drop')] %}<label><input type="radio" name="do-{{ k }}" value="{{ value }}"{% if pick == value %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}
+  </fieldset>
+  <label class="on">Day <input type="date" name="day-{{ k }}" value="{{ typed['day-%s' % k] or start }}" min="{{ today }}" max="{{ last }}"></label>
+</li>
+{% endfor %}
+</ul>
+{% elif moved %}<p>You've been through all of them.</p>
+{% else %}<p>Nothing left over. That's a clean slate!</p>{% endif %}
+{% if moved %}<details{% if not left %} open{% endif %}><summary>Moved to {{ name }} ({{ moved|length }})</summary>
+<ul class="plainly">{% for t in moved %}<li>{{ t.title }}</li>{% endfor %}</ul>
+<p class="note">They're still on <a href="{{ url_for('widgets_page') }}#todos">your to-do list</a>.</p></details>{% endif %}
+
+<h2>Your focus for {{ name }}</h2>
+<p class="note">One thing to come back to when the month gets busy. It shows above {{ name }} on your Calendar page.</p>
+<label>Focus <input name="focus" data-type value="{{ typed.focus if 'focus' in typed else focus }}" maxlength="{{ longest }}" placeholder="Slow mornings"></label>
+<p class="end"><button class="main">Save my reset</button></p>
+</form>
+
+{% if earlier %}
+<div class="steps"><details><summary>Earlier months</summary>
+<ul class="months">{% for m, f in earlier.items() %}<li><span class="note">{{ m.strftime('%B %Y') }}</span><span>{{ f }}</span><form method="post" action="{{ url_for('remove_focus', month=m.strftime('%Y-%m')) }}"><button class="plain" aria-label="Remove the focus for {{ m.strftime('%B %Y') }}">Remove</button></form></li>{% endfor %}</ul></details></div>
+{% endif %}
+<p class="note" style="margin-top:28px">Chores that repeat aren't listed, since they come back by themselves. Your focus is only shown to you, never on your screens, shared calendars or alerts. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read it. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+<script>
+document.getElementById('move-all')?.addEventListener('click', () => {
+  for (const set of document.querySelectorAll('.left fieldset')) if (!set.querySelector(':checked')) set.querySelector('[value=move]').checked = true;
+});
+</script>
+{% include "_won.html" %}
+{% endblock %}

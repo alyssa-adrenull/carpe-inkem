@@ -55,7 +55,7 @@ def test_saved_things_only_show_when_asked_for(app, client):
     fill_in(app.store, day)
     client.post("/reminders", data={"title": "Zanzibar", "reminder": "doctor", "repeat": "none", "first_day": str(day), "times": ""})
     client.post("/bills", data={"kind": "subscription", "title": "Zanzibar", "first_day": str(day), "amount": "5", "repeat": "monthly", "ahead": "7"})
-    named = {"day", "week", "journal", "wins", "habits", "todos", "dinners", "meals", "reminders", "bigdays", "bills"}
+    named = {"day", "week", "reset", "journal", "wins", "habits", "todos", "dinners", "meals", "reminders", "bigdays", "bills"}
     client.get("/")  # shows any message
     assert not [name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}").text]
     assert {name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}?fill=1").text} == named
