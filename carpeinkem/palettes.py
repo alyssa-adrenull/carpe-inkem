@@ -1,6 +1,7 @@
 """What each kind of screen can show, and the color themes for it. Templates never name a color directly."""
 from __future__ import annotations
 
+import colorsys
 import re
 from dataclasses import dataclass, replace
 
@@ -71,6 +72,10 @@ class Theme:
         """The highlight for words, unless it would be hard to read on this paper."""
         return self.highlight if contrast(self.highlight, self.paper) >= 3 else self.ink
 
+    @property
+    def shade(self) -> str:
+        return "light" if text_on(self.paper) == BLACK else "dark"
+
     def mix(self, amount: float) -> RGB:
         """The paper with some of the ink in it."""
         return tuple(round(p + (i - p) * amount) for p, i in zip(self.paper, self.ink))
@@ -81,39 +86,58 @@ def _rich(name: str, paper: str, ink: str, highlight: str, *accents: str) -> The
     return replace(theme, light=theme.mix(.055))
 
 
+SHADES = {"light": "Light", "dark": "Dark"}
+# Every theme comes in both, under the same names.
 FULL = {
-    "classic": _rich("Classic", "#ffffff", "#111111", "#c80000", "#003cbe", "#c80000", "#00783c", "#f0c800"),
-    "ocean": _rich("Ocean", "#f0f8fc", "#0b2a3c", "#00658f", "#00658f", "#c93f53", "#2a7a66", "#edae49"),
-    "garden": _rich("Garden", "#f5f8ec", "#1f2d1c", "#2f6b3a", "#2f6b3a", "#b5482a", "#5b5ea6", "#d9a514"),
-    "sunny": _rich("Sunny", "#fff4cc", "#33260a", "#c0400c", "#c0400c", "#1d5fa8", "#3f7a2a", "#e0a100"),
-    "rose": _rich("Rose", "#fff1f4", "#3d1522", "#b3245a", "#b3245a", "#5a4fb0", "#2b7a78", "#e39b2d"),
-    "lavender": _rich("Lavender", "#f6f2fe", "#2a2140", "#6b45b8", "#6b45b8", "#c03a66", "#2a7f86", "#d9a21b"),
-    "old-paper": _rich("Old paper", "#f5ecd9", "#3b2a1a", "#8f3b1b", "#8f3b1b", "#3d5f7d", "#5a672b", "#c58a1e"),
-    "blueprint": _rich("Blueprint", "#12355b", "#f2f7fc", "#ffd84d", "#ffd84d", "#ff9e8a", "#8fe0b0", "#9fd0ff"),
-    "night": _rich("Night", "#14161a", "#f1f1ee", "#ffb347", "#7fb2ff", "#ff8f87", "#7fd6a0", "#ffd166"),
+    "light": {
+        "classic": _rich("Classic", "#ffffff", "#111111", "#c80000", "#003cbe", "#c80000", "#00783c", "#f0c800"),
+        "ocean": _rich("Ocean", "#f0f8fc", "#0b2a3c", "#00658f", "#00658f", "#c93f53", "#2a7a66", "#edae49"),
+        "garden": _rich("Garden", "#f5f8ec", "#1f2d1c", "#2f6b3a", "#2f6b3a", "#b5482a", "#5b5ea6", "#d9a514"),
+        "sunny": _rich("Sunny", "#fff4cc", "#33260a", "#c0400c", "#c0400c", "#1d5fa8", "#3f7a2a", "#e0a100"),
+        "rose": _rich("Rose", "#fff1f4", "#3d1522", "#b3245a", "#b3245a", "#5a4fb0", "#2b7a78", "#e39b2d"),
+        "lavender": _rich("Lavender", "#f6f2fe", "#2a2140", "#6b45b8", "#6b45b8", "#c03a66", "#2a7f86", "#d9a21b"),
+        "old-paper": _rich("Old paper", "#f5ecd9", "#3b2a1a", "#8f3b1b", "#8f3b1b", "#3d5f7d", "#5a672b", "#c58a1e"),
+        "blueprint": _rich("Blueprint", "#eef5fc", "#12355b", "#1f5fa8", "#1f5fa8", "#c2452f", "#23794f", "#d99a1c"),
+    },
+    "dark": {
+        "classic": _rich("Classic", "#14161a", "#f1f1ee", "#ffb347", "#7fb2ff", "#ff8f87", "#7fd6a0", "#ffd166"),
+        "ocean": _rich("Ocean", "#0a202d", "#e4f1f8", "#5cc3ec", "#5cc3ec", "#ff8f9c", "#7ad1b6", "#f2c063"),
+        "garden": _rich("Garden", "#152117", "#e8f0dd", "#8ccb8f", "#8ccb8f", "#f09a78", "#b0b4f2", "#e8bd4a"),
+        "sunny": _rich("Sunny", "#291e0b", "#fff0c9", "#ff9f4a", "#ff9f4a", "#8bbcf5", "#a5cf86", "#ffd04d"),
+        "rose": _rich("Rose", "#2b141d", "#fce8ee", "#ff8fb4", "#ff8fb4", "#b8aefc", "#7fd0cb", "#f0bd63"),
+        "lavender": _rich("Lavender", "#1e182e", "#eee9fb", "#b9a0f5", "#b9a0f5", "#f58fb0", "#7ccbd1", "#ebc25a"),
+        "old-paper": _rich("Old paper", "#261c12", "#f1e4cb", "#e39a6f", "#e39a6f", "#9bbdd9", "#b5c77f", "#e5b560"),
+        "blueprint": _rich("Blueprint", "#12355b", "#f2f7fc", "#ffd84d", "#ffd84d", "#ff9e8a", "#8fe0b0", "#9fd0ff"),
+    },
 }
 COLOR6 = {
-    "ocean": Theme("Ocean", WHITE, BLACK, BLUE, (BLUE, GREEN, RED, YELLOW)),
-    "garden": Theme("Garden", WHITE, BLACK, GREEN, (GREEN, BLUE, RED, YELLOW)),
-    "sunny": Theme("Sunny", YELLOW, BLACK, RED, (RED, BLUE, GREEN, BLACK)),
-    "night": Theme("Night", BLACK, WHITE, YELLOW, (YELLOW, RED, GREEN, WHITE)),
+    "light": {
+        "classic": Theme("Classic", WHITE, BLACK, RED, (BLUE, RED, GREEN, YELLOW)),
+        "ocean": Theme("Ocean", WHITE, BLACK, BLUE, (BLUE, GREEN, RED, YELLOW)),
+        "garden": Theme("Garden", WHITE, BLACK, GREEN, (GREEN, BLUE, RED, YELLOW)),
+        "sunny": Theme("Sunny", YELLOW, BLACK, RED, (RED, BLUE, GREEN, BLACK)),
+    },
+    "dark": {  # blue hardly shows on black, so it isn't used there
+        "classic": Theme("Classic", BLACK, WHITE, YELLOW, (YELLOW, RED, GREEN, WHITE)),
+        "ocean": Theme("Ocean", BLUE, WHITE, YELLOW, (YELLOW, WHITE, YELLOW, WHITE)),  # the only two that show on blue
+        "garden": Theme("Garden", BLACK, WHITE, GREEN, (GREEN, YELLOW, RED, WHITE)),
+        "sunny": Theme("Sunny", BLACK, WHITE, RED, (RED, YELLOW, GREEN, WHITE)),
+    },
 }
 SIX_NAMES = {"Black": BLACK, "White": WHITE, "Red": RED, "Yellow": YELLOW, "Blue": BLUE, "Green": GREEN}
 OWN_COLORS = ("paper", "highlight", "c0", "c1", "c2", "c3")  # what someone picks for a theme of their own
 
 
-def themes(palette: str) -> dict[str, Theme]:
-    """The ready-made themes a kind of screen can show. Classic is always first."""
-    if palette == "full":
-        return FULL
+def themes(palette: str, shade: str = "light") -> dict[str, Theme]:
+    """The ready-made themes a kind of screen can show, light or dark. Classic is always first."""
+    if palette in ("full", "color6"):
+        return (FULL if palette == "full" else COLOR6)[shade]
     p = PALETTES[palette]
-    classic = Theme("Classic", WHITE, BLACK, RED if RED in p.colors else BLACK, p.accents, p.light)
-    if palette == "color6":
-        return {"classic": classic} | COLOR6
+    if shade == "light":
+        return {"classic": Theme("Classic", WHITE, BLACK, RED if RED in p.colors else BLACK, p.accents, p.light)}
     grays = [c for c in p.colors if len(set(c)) == 1]
     lighter = tuple(c for c in reversed(grays) if c[0] > 100)  # the ones that show up on black
-    night = Theme("Night", BLACK, WHITE, WHITE, lighter[::3][:3] or (WHITE,), grays[2] if len(grays) > 4 else None)
-    return {"classic": classic, "night": night}
+    return {"classic": Theme("Classic", BLACK, WHITE, WHITE, lighter[::3][:3] or (WHITE,), grays[2] if len(grays) > 4 else None)}
 
 
 def can_mix(palette: str) -> bool:
@@ -139,9 +163,47 @@ def colors_of(theme: Theme) -> dict[str, str]:
     return {k: to_hex(v) for k, v in zip(OWN_COLORS, values)}
 
 
-def pick_theme(palette: str, name: str = "classic", own: dict[str, str] | None = None) -> Theme:
-    """The theme with this name, or Classic if this screen can't show it."""
+def _toward(color: RGB, paper: RGB, least: float) -> RGB:
+    """The same color, lighter or darker until it shows up on this paper."""
+    step = .02 if text_on(paper) == WHITE else -.02
+    hue, light, vivid = colorsys.rgb_to_hls(*(v / 255 for v in color))
+    while contrast(color, paper) < least and 0 < light + step < 1:
+        light += step
+        color = tuple(round(v * 255) for v in colorsys.hls_to_rgb(hue, light, vivid))
+    return color
+
+
+def other_shade(palette: str, theme: Theme) -> Theme:
+    """The dark version of someone's own light theme, or the light version of a dark one."""
+    dark = theme.shade == "light"
+    if palette == "full":
+        hue, _, vivid = colorsys.rgb_to_hls(*(v / 255 for v in theme.paper))
+        paper = tuple(round(v * 255) for v in colorsys.hls_to_rgb(hue, .11 if dark else .96, min(vivid, .4)))
+        fit = lambda c: _toward(c, paper, 4.5 if dark else 3)
+    else:
+        paper = BLACK if dark else WHITE
+        fit = lambda c: c if contrast(c, paper) >= (3 if dark else 1.2) else text_on(paper)
+    new = Theme(theme.name, paper, text_on(paper), fit(theme.highlight), tuple(map(fit, theme.accents)))
+    return replace(new, light=new.mix(.055)) if palette == "full" else new
+
+
+def settle(palette: str, name: str, own: dict[str, str] | None = None, shade: str = "") -> tuple[str, str]:
+    """The theme and shade that saved settings come down to on this screen. `shade` is empty for someone who never picked one."""
+    # Themes used to come in one shade each. Night was one, and is now the dark Classic. On the site, "auto" was another.
+    if name in ("night", "auto"):
+        name, shade = "classic", shade or {"night": "dark", "auto": "auto"}[name]
     if name == "own" and can_mix(palette):
-        return own_theme(palette, own or {})
-    ready = themes(palette)
-    return ready.get(name, ready["classic"])
+        return name, shade or own_theme(palette, own or {}).shade
+    if name not in themes(palette):
+        name = "classic"
+    return name, shade or ("dark" if name == "blueprint" else "light")
+
+
+def pick_theme(palette: str, name: str = "classic", own: dict[str, str] | None = None, shade: str = "") -> Theme:
+    """The theme with this name, or Classic if this screen can't show it. A shade of "auto" gives the light one."""
+    name, shade = settle(palette, name, own, shade)
+    shade = shade if shade in SHADES else "light"
+    if name == "own":
+        theme = own_theme(palette, own or {})
+        return theme if theme.shade == shade else other_shade(palette, theme)
+    return themes(palette, shade)[name]

@@ -161,11 +161,12 @@ Follow [monitor/README.md](monitor/README.md). It hasn't been tried on a real on
 
 ## Colors
 
-![The nine themes on a full-color screen](docs/themes.png)
+![Each theme on a full-color screen, light and dark](docs/themes.png)
 
-Pick one on the Screen page. Tablets, monitors and TVs get all nine and any colors you mix yourself. Six-color
-e-ink gets five, in the exact colors it has, and your own mix of those six. Other e-ink gets a light and a dark one.
-E-ink and other displays each keep their own choice. The Look page changes the site itself, for you alone.
+Pick one on the Screen page, in its light or dark version. Tablets, monitors and TVs get all eight and any colors you
+mix yourself. Six-color e-ink gets four, in the exact colors it has, and your own mix of those six. Other e-ink gets
+Classic, light or dark. E-ink and other displays each keep their own choice. The Look page changes the site itself,
+for you alone, and can also follow your device between light and dark.
 
 ## Your own template
 

@@ -11,7 +11,7 @@ main { padding-bottom: 60px; }
 <p class="note">Pick how this site looks for you, on every device you sign in on. Nobody else's changes. The colors on your wall are separate, on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
 
 <h2>Colors</h2>
-{{ themes.picker(picker, url_for('save_settings'), 'look', night) }}
+{{ themes.picker(picker, url_for('save_settings'), 'look') }}
 
 <h2>Text size</h2>
 <form method="post" action="{{ url_for('save_settings') }}" class="sizes">

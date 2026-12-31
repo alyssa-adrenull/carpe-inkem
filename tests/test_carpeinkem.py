@@ -16,7 +16,7 @@ from PIL import Image
 from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
-from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
+from carpeinkem.palettes import FULL, PALETTES, SHADES, contrast, other_shade, own_theme, pick_theme, text_on, themes, to_hex
 from carpeinkem.server import create_app, night_left
 from carpeinkem.server import refresh_all
 from carpeinkem.store import occurrences
@@ -669,16 +669,19 @@ def test_how_long_the_night_lasts():
     assert left("22:00", "07:00", 2026, 3, 7, 22) == 8 and left("22:00", "07:00", 2026, 10, 31, 22) == 10  # the clocks change
 
 
+@pytest.mark.parametrize("shade", list(SHADES))
 @pytest.mark.parametrize("palette", list(PALETTES))
-def test_themes_can_be_read_and_shown(palette, tmp_path):
-    assert list(themes(palette))[0] == "classic"
-    for name, theme in themes(palette).items():
-        assert name in FULL  # so switching to another kind of screen keeps it, or falls back to Classic
+def test_themes_can_be_read_and_shown(palette, shade, tmp_path):
+    assert list(themes(palette))[0] == "classic" and list(themes(palette)) == list(themes(palette, "dark"))
+    for name, theme in themes(palette, shade).items():
+        assert theme.shade == shade and pick_theme(palette, name, shade=shade) == theme
+        assert shade == "light" or all(contrast(c, theme.paper) >= 3 for c in (theme.highlight, *theme.accents))
+        assert name in FULL[shade]  # so switching to another kind of screen keeps it, or falls back to Classic
         assert contrast(theme.ink, theme.paper) >= 4.5
         assert contrast(theme.strong, theme.paper) >= 3
         assert all(contrast(text_on(c), c) >= 4.5 for c in (theme.highlight, *theme.accents))
         for template in templates.available():
-            screen = {"width": 800, "height": 480, "palette": palette, "theme": name}
+            screen = {"width": 800, "height": 480, "palette": palette, "theme": name, "shade": shade}
             image = make_image({"template": template, "screen": screen}, tmp_path, date(2026, 12, 30)).convert("RGB")
             assert image.getpixel((1, 1)) == theme.paper
             if PALETTES[palette].exact:
@@ -691,15 +694,25 @@ def test_own_theme_stays_readable():
     # An e-ink panel gets the nearest color it has, and nonsense is left out.
     six = own_theme("color6", {"paper": "#f0f010", "c0": "red;}"})
     assert six.paper in PALETTES["color6"].colors and six.accents == themes("color6")["classic"].accents
+    # Either kind has a version in the other shade.
+    for palette in ("full", "color6"):
+        for paper in ("#fff8b0", "#ffffff", "#102040", "#c80000"):
+            theme = own_theme(palette, {"paper": paper, "highlight": "#003cbe", "c0": paper, "c1": "#ffffff", "c2": "#000000"})
+            other = other_shade(palette, theme)
+            assert {theme.shade, other.shade} == set(SHADES) and contrast(other.ink, other.paper) >= 4.5
+            assert all(c in PALETTES[palette].colors for c in (other.paper, other.highlight, *other.accents)) or palette == "full"
+            assert all(contrast(c, other.paper) >= (3 if other.shade == "dark" or palette == "full" else 1.2) for c in (other.highlight, *other.accents))
 
 
 def test_theme_for_the_screen(app, client):
     url = f"/screen.png?key={app.accounts.all()[0]['screen_key']}"
     corner = lambda: Image.open(io.BytesIO(client.get(url).data)).convert("RGB").getpixel((1, 1))
     assert "Make your own" not in client.get("/screen").text and 'value="ocean"' not in client.get("/screen").text
-    client.post("/settings", data={"theme": "night"})
+    client.post("/settings", data={"theme_shade": "dark"})
     assert corner() == (0, 0, 0)
     client.post("/settings", data={"theme": "rose"})  # not for this screen, so it stays plain
+    assert corner() == (0, 0, 0)
+    client.post("/settings", data={"theme_shade": "light"})
     assert corner() == (255, 255, 255)
     client.post("/settings", data={"screen": "800x480 color6", "theme": "sunny"})
     assert corner() == (240, 200, 0)
@@ -712,17 +725,26 @@ def test_theme_for_the_screen(app, client):
     assert first.headers["X-Paper"] == "#ffffff"
     client.post("/settings", data={"live_theme": "ocean"})
     after = client.get("/display.png?w=800&h=480", headers=key | {"If-None-Match": first.headers["ETag"]})
-    assert after.status_code == 200 and after.headers["X-Paper"] == to_hex(FULL["ocean"].paper)
+    assert after.status_code == 200 and after.headers["X-Paper"] == to_hex(FULL["light"]["ocean"].paper)
+    client.post("/settings", data={"live_shade": "dark"})
+    dark = client.get("/display.png?w=800&h=480", headers=key | {"If-None-Match": after.headers["ETag"]})
+    assert dark.status_code == 200 and dark.headers["X-Paper"] == to_hex(FULL["dark"]["ocean"].paper)
     assert corner() == (0, 60, 190)
 
 
 def test_look_of_the_site(app, client):
     assert "--paper: #ffffff" in client.get("/").text
     assert client.post("/settings", data={"site_theme": "ocean", "back": "look"}).location == "/look"
-    assert f"--paper: {to_hex(FULL['ocean'].paper)}" in client.get("/").text
-    client.post("/settings", data={"site_theme": "auto", "site_text": "large"})
+    assert f"--paper: {to_hex(FULL['light']['ocean'].paper)}" in client.get("/").text
+    client.post("/settings", data={"site_shade": "dark"})
+    client.post("/settings", data={"site_theme": "garden"})  # stays dark
+    page = client.get("/").text
+    assert f"--paper: {to_hex(FULL['dark']['garden'].paper)}" in page and "color-scheme: dark" in page
+    client.post("/settings", data={"site_shade": "auto", "site_text": "large"})
     page = client.get("/reminders").text
-    assert "prefers-color-scheme: dark" in page and "zoom: 1.15" in page
+    light, dark = page.split("prefers-color-scheme: dark")
+    assert to_hex(FULL["light"]["garden"].paper) in light and to_hex(FULL["dark"]["garden"].paper) in dark and "zoom: 1.15" in page
+    client.post("/settings", data={"site_shade": "light"})
     client.post("/settings", data={"site_theme": "own", "paper": "#222244", "highlight": "red}</style><script>"})
     page = client.get("/").text
     assert "--paper: #222244" in page and "--ink: #ffffff" in page and "red}" not in page
@@ -730,6 +752,31 @@ def test_look_of_the_site(app, client):
     assert client.get("/").text == page
     sam = join(app, client, "sam")[0]
     assert "--paper: #ffffff" in sam.get("/").text and "--paper: #ffffff" in app.test_client().get("/login").text
+
+
+def test_colors_picked_before_there_was_light_and_dark(app, client):
+    store = app.accounts.store(app.accounts.all()[0])
+    paper = lambda: re.search("--paper: (#......)", client.get("/").text)[1]
+    for name, shade in (("night", "dark"), ("blueprint", "dark"), ("ocean", "light")):
+        store.save_settings(site_theme=name)
+        assert paper() == to_hex(FULL[shade]["classic" if name == "night" else name].paper)
+    store.save_settings(site_theme="auto")
+    page = client.get("/look").text
+    assert "prefers-color-scheme: dark" in page and re.search('value="auto" aria-pressed="true"', page)
+    client.post("/settings", data={"site_shade": "dark"})
+    assert paper() == to_hex(FULL["dark"]["classic"].paper)
+
+
+def test_own_colors_in_the_other_shade(app, client):
+    paper = lambda: re.search("--paper: (#......)", client.get("/look").text)[1]
+    mine = {"site_theme": "own", "paper": "#f0f0c0"}
+    client.post("/settings", data={"site_shade": "dark"})
+    client.post("/settings", data=mine)
+    assert paper() == "#f0f0c0"  # just as picked
+    client.post("/settings", data={"site_shade": "dark"})
+    assert text_on(tuple(bytes.fromhex(paper()[1:]))) == (255, 255, 255) and "a dark version of these colors" in client.get("/look").text
+    client.post("/settings", data={"site_shade": "light"})
+    assert paper() == "#f0f0c0"
 
 
 # Weather, countdowns and puns

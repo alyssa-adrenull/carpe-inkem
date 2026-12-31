@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from . import looks, puns, sources, templates, widgets
 from .canvas import Canvas
-from .palettes import PALETTES, pick_theme
+from .palettes import PALETTES, SHADES, pick_theme
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
@@ -40,7 +40,7 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     canvas = Canvas(
         int(screen.get("width", 1872)), int(screen.get("height", 1404)),
         palette := screen.get("palette", "gray16"), screen.get("scale"),
-        pick_theme(palette, screen.get("theme", "classic"), screen.get("own_colors")),
+        pick_theme(palette, screen.get("theme", "classic"), screen.get("own_colors"), screen.get("shade", "")),
     )
     extra = base / config["template_dir"] if config.get("template_dir") else None
     template = templates.load(config.get("template", "desk"), extra)
@@ -84,7 +84,8 @@ def main(argv=None) -> int:
     p.add_argument("-t", "--template")
     p.add_argument("--size", help="for example 800x480")
     p.add_argument("--palette", choices=PALETTES)
-    p.add_argument("--theme", help="a color theme, such as ocean or night")
+    p.add_argument("--theme", help="a color theme, such as ocean")
+    p.add_argument("--shade", choices=SHADES, help="the light or dark version of the theme")
     p.add_argument("--date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
     p.add_argument("--sample", action="store_true", help="use made-up events")
     p.add_argument("--list", action="store_true", help="list the templates and stop")
@@ -107,6 +108,8 @@ def main(argv=None) -> int:
             screen["palette"] = a.palette
         if a.theme:
             screen["theme"] = a.theme
+        if a.shade:
+            screen["shade"] = a.shade
         if a.sample:
             config["source"] = [{"type": "sample"}]
             day = a.date or date.today()
