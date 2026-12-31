@@ -43,8 +43,9 @@ GROUPS = {
         Page("Shared calendars", "Plan together with your household or friends.", "shared_page", "h"),
     ],
     "Just for you": [
-        Page("Journal", "One line a day.", "journal_page", "j"),
+        Page("Journal", "One line a day, with a small question if you're stuck.", "journal_page", "j"),
         Page("Small wins", "The good things, however small.", "small_wins_page", "i"),
+        Page("Goals", "A few for the year, in small steps.", "goals_page", "v"),
         Page("Moods", "A color for each day.", "moods_page", "o"),
         Page("Savings goals", "Jars that fill up as you save.", "savings_page"),
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),

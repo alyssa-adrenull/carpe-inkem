@@ -21,6 +21,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .sheet .named th.tick { height: .5in; vertical-align: bottom; } .sheet .named th.tick:empty { border-left: .5pt solid var(--line); }
 .tick i, .box i, .words i { display: inline-block; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; vertical-align: middle; } .tick i.yes, .box i.yes { background: var(--ink); }
 .above { display: flex; align-items: end; height: .34in; } .above span { flex: 1; border-bottom: .5pt solid var(--quiet); margin-left: 6pt; }
+.above.big { font-weight: 600; } .above.big span { font-size: 1.15em; } .above.big b { font-size: 9pt; margin-left: 6pt; white-space: nowrap; } .one-goal .above { height: auto; min-height: .34in; } .one-goal h3 { margin-top: .1in; } .one-goal { break-inside: avoid; } .todo i.yes { background: var(--ink); }
 .legend { margin: 6pt 0 0; font-size: 8.5pt; line-height: 1.35; color: var(--quiet); }
 .rule { height: {{ 0.28 if small else 0.3 }}in; border-bottom: .5pt solid var(--quiet); display: flex; align-items: end; padding-bottom: 2pt; } .rule.lots { height: auto; min-height: .3in; }
 .dots { display: block; width: 100%; height: {{ high }}in; }
@@ -28,6 +29,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .todo { display: flex; align-items: center; gap: 7pt; min-height: .3in; border-bottom: .5pt solid var(--quiet); padding: 1.5pt 0; } .todo i { flex: none; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; } .todo span { min-width: 0; }
 .gap { height: .18in; } .jar { display: block; width: 100%; margin-top: .15in; }
 .of-week { display: grid; grid-template-columns: .95in minmax(0, 1fr); border-top: 1pt solid var(--ink); padding-top: 4pt; break-inside: avoid; } .of-week b { display: block; font-size: 11pt; } .of-week small { color: var(--quiet); font-size: 9pt; }
+.asked { break-inside: avoid; } .asked p { margin: 0; } .asked p + p { margin-top: 4pt; } .asked small { display: block; color: var(--quiet); font-size: 8.5pt; } .asked b { font-weight: 600; }
 .of-week p, .plans p { margin: 0 0 2pt; } .of-week p b, .plans p b { display: inline; font-size: inherit; font-weight: 600; }
 .sheet .year th { text-align: center; padding: 0 0 3pt; border: 0; } .sheet .year { border-collapse: separate; border-spacing: 1.5pt; margin-left: -1.5pt; width: calc(100% + 3pt); }
 .sheet .year td { padding: 0; border: .6pt solid var(--quiet); border-radius: 2pt; } .sheet .year td.none, .sheet .year th.n { border: 0; } .sheet .year th.n { width: .24in; height: auto; vertical-align: middle; color: var(--quiet); font-size: 8pt; font-weight: 400; padding: 0; }
@@ -92,7 +94,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <div class="gap"></div>
   <h3>Dinner</h3><div class="rule lots">{{ s.dinner }}</div>
   <div class="gap"></div>
-  <h3>One line to remember</h3><div class="rule lots">{{ s.line }}</div>
+  <h3>{{ s.ask or 'One line to remember' }}</h3><div class="rule lots">{{ s.line }}</div>
   <div class="gap"></div>
   <h3>Notes</h3><div class="spares">{{ rules((high - head - 0.24 * 4 - 0.3 * lists - 0.18 * 3 - 0.6 - 0.1) / r) }}</div>
 {% elif s.kind == 'week' %}
@@ -101,6 +103,12 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   {% for d, plans in s.days %}<section class="of-week" style="min-height:{{ tall|round(4, 'floor') }}in"><div><b>{{ d.strftime('%A') }}</b><small>{{ d.strftime('%b') }} {{ d.day }}</small></div><div>{% for e in plans %}{{ plan(e, d) }}{% endfor %}</div></section>
   {% endfor %}
   <h3 style="border-top:1pt solid var(--ink);padding-top:4pt">Notes</h3><div class="spares">{{ rules(notes) }}</div>
+{% elif s.kind == 'questions' %}
+  {{ heading(s) }}
+  {# Each day's part is as tall as fits, with lines to write on below its question. #}
+  {% set tall = (high - head - 0.1) / 7 %}{% set r = 0.27 if small else 0.3 %}
+  {% for d, ask, line in s.days %}<section class="asked" style="min-height:{{ tall|round(4, 'floor') }}in"><p><small>{{ d.strftime('%A') }} {{ d.day }}</small><b>{{ ask }}</b></p>{% if line %}<p>{{ line }}</p>{% else %}{{ rules((tall - 0.5) / r) }}{% endif %}</section>
+  {% endfor %}
 {% elif s.kind == 'dinners' %}
   {{ heading(s) }}
   <table style="--row:.32in"><colgroup><col style="width:1.1in"><col></colgroup><tbody>{% for d, meal in s.days %}<tr><td>{{ d.strftime('%A') }}</td><td>{{ meal }}</td></tr>{% endfor %}</tbody></table>
@@ -108,6 +116,15 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <h3>Groceries</h3>
   {% set room = ((high - head - 0.33 * 7 - 0.18 - 0.24 - 0.1) / 0.3)|int * 2 %}
   <div class="two">{% for i in s.groceries %}{{ todo(i) }}{% endfor %}{% for _ in range([room - s.groceries|length, s.groceries|length % 2]|max) %}{{ todo() }}{% endfor %}</div>
+{% elif s.kind == 'goals' %}
+  {{ heading(s) }}
+  {% set block = (high - head - 0.05) / s.goals|length %}{% set boxes = ((block - 1.12) / 0.32)|int * 2 %}
+  {% for one in s.goals %}{% set steps = one.steps if one else [] %}<section class="one-goal" style="min-height:{{ block|round(4, 'floor') }}in">
+    <div class="above big">Goal<span>{{ one.title if one }}</span>{% if one and one.done %}<b>Reached {{ one.done.strftime('%b') }} {{ one.done.day }}</b>{% endif %}</div>
+    <div class="above">Why it matters<span>{{ one.why if one }}</span></div>
+    <h3>Steps</h3>
+    <div class="two">{% for t in steps %}<div class="todo"><i{% if t.done %} class="yes"{% endif %}></i><span>{{ t.title }}</span></div>{% endfor %}{% for _ in range([boxes - steps|length, steps|length % 2]|max) %}{{ todo() }}{% endfor %}</div>
+  </section>{% endfor %}
 {% elif s.kind == 'jar' %}
   {{ heading(s) }}
   {% for a in s.above %}<div class="above">{{ a[0] }}<span>{{ a[1] }}</span></div>{% endfor %}
