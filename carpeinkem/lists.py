@@ -81,6 +81,10 @@ class Lists:
             r["open"] = not r["done"] or bool(r["back"] and r["back"] <= today)
         return rows
 
+    def todos_today(self, today: date) -> list[dict]:
+        """The open ones, and those done today, so a wrong click is easy to undo."""
+        return [t for t in self.todos(today) if t["open"] or t["done"] == today.isoformat()]
+
     def add_todo(self, title: str, every: int) -> None:
         self._add("todos", title=title, every=every)
 
@@ -124,8 +128,8 @@ class Lists:
 
     # Habits
 
-    def habits(self, today: date, first_weekday: int = 6) -> list[tuple[int, Habit]]:
-        """Each with its number, for the week today is in, which starts as in model.week_start. A streak still counts while today isn't ticked yet."""
+    def habits(self, today: date, first_weekday: int = 6) -> list[Habit]:
+        """Each for the week today is in, which starts as in model.week_start. A streak still counts while today isn't ticked yet."""
         days = {}
         for r in self._rows("SELECT * FROM habit_days"):
             days.setdefault(r["habit"], set()).add(date.fromisoformat(r["day"]))
@@ -136,7 +140,7 @@ class Lists:
             streak = 0
             while day - timedelta(streak) in done:
                 streak += 1
-            found.append((r["id"], Habit(r["name"], tuple(start + timedelta(i) in done for i in range(7)), streak, r["id"], (today - start).days)))
+            found.append(Habit(r["name"], tuple(start + timedelta(i) in done for i in range(7)), streak, r["id"], (today - start).days))
         return found
 
     def add_habit(self, name: str) -> None:

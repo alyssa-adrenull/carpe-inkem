@@ -80,9 +80,7 @@ def connect(path: Path):
     from . import vault
     from .store import Connection
 
-    with path.open("rb") as file:
-        plain = file.read(len(vault.PLAIN)) == vault.PLAIN
-    return Connection(path, "" if plain else Path(os.environ[KEY_FILE]).read_text().strip().lower())
+    return Connection(path, "" if vault.is_plain(path) else Path(os.environ[KEY_FILE]).read_text().strip().lower())
 
 
 def copy_data(source: Path, target: Path) -> None:

@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import time as clock
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from . import backup, push
 from .accounts import Accounts
-from .store import occurrences
-from .templates import View
+from .store import days_of
+from .templates import clock_words
 
 MORNING = time(9)  # when a reminder without a time alerts
 LATE = 3600  # seconds an alert can still go out after it was due, such as after a restart
@@ -27,10 +27,8 @@ def due(rows: list[tuple[dict, ZoneInfo]], tz: ZoneInfo, after: float, now: floa
         start, end = (datetime.fromtimestamp(t, zone).date() for t in (after, now))
         # Whole days go by the calendar, so "1 day before" keeps its hour when the clocks change.
         days, minutes = divmod(r["alert"], 1440)
-        until = date.fromisoformat(r["until"]) if r["until"] else None
         at = time.fromisoformat(r["start_time"]) if r["start_time"] else MORNING
-        for day in occurrences(date.fromisoformat(r["first_day"]), r["repeat"], start + timedelta(days),
-                               end + timedelta(days + 2), until):
+        for day in days_of(r, start + timedelta(days), end + timedelta(days + 2)):
             when = datetime.combine(day - timedelta(days), at, zone).timestamp() - minutes * 60
             if after < when <= now:
                 found.setdefault(when, []).append((r, datetime.combine(day, at, zone).astimezone(tz)))
@@ -40,11 +38,10 @@ def due(rows: list[tuple[dict, ZoneInfo]], tz: ZoneInfo, after: float, now: floa
 def message(when: float, reminders: list[tuple[dict, datetime]], settings: dict, tz: ZoneInfo) -> dict:
     """What the phone shows. Unless the person chose otherwise, it doesn't say what the reminder is."""
     alert_day = datetime.fromtimestamp(when, tz).date()
-    show_time = View(alert_day, [], clock=int(settings["clock"])).time
 
     def at(r, begins):
         words = [] if begins.date() == alert_day else [f"{begins:%a, %b} {begins.day}"]
-        words += [show_time(begins.time())] if r["start_time"] else [] if words else ["Today"]
+        words += [clock_words(begins, int(settings["clock"]))] if r["start_time"] else [] if words else ["Today"]
         return ", ".join(words)
 
     reminders = sorted(reminders, key=lambda x: (x[1], x[0]["title"]))

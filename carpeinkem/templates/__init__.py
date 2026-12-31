@@ -7,13 +7,23 @@ from __future__ import annotations
 
 import importlib.util
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 
 from ..model import Event, sort_events
 from ..weather import Weather
 
 BUILT_IN = Path(__file__).parent
+
+
+def clock_words(t: datetime | time, clock: int, short: bool = False) -> str:
+    """A time as 3:30 pm, 15:30 on a 24-hour clock, or 3:30p where room is tight."""
+    if clock == 24:
+        return f"{t:%H:%M}"
+    hour = t.hour % 12 or 12
+    minutes = "" if t.minute == 0 else f":{t.minute:02}"
+    half = "a" if t.hour < 12 else "p"
+    return f"{hour}{minutes}{half}" if short else f"{hour}{minutes} {half}m"
 
 
 @dataclass
@@ -38,13 +48,8 @@ class View:
         """What belongs in a month grid: everything except quiet events."""
         return [e for e in self.events if not e.quiet]
 
-    def time(self, t: datetime, short: bool = False) -> str:
-        if self.clock == 24:
-            return f"{t:%H:%M}"
-        hour = t.hour % 12 or 12
-        minutes = "" if t.minute == 0 else f":{t.minute:02}"
-        half = "a" if t.hour < 12 else "p"
-        return f"{hour}{minutes}{half}" if short else f"{hour}{minutes} {half}m"
+    def time(self, t, short: bool = False) -> str:
+        return clock_words(t, self.clock, short)
 
 
 def available(extra: Path | None = None) -> dict[str, Path]:

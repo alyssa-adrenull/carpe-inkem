@@ -1,16 +1,14 @@
 """Pieces shared by several templates."""
-import calendar
 from datetime import timedelta
 
-from carpeinkem.model import week_start
+from carpeinkem.model import month_grid, week_start
 from carpeinkem.palettes import text_on
 
 
 def mini_month(c, v, x, y, width, day_h=17):
     u = c.u
     first = v.today.replace(day=1)
-    start = week_start(first, v.first_weekday)
-    weeks = ((first + timedelta(calendar.monthrange(first.year, first.month)[1] - 1)) - start).days // 7 + 1
+    start, weeks = month_grid(first, v.first_weekday)
     step, h = width / 7, u(day_h)
     for i in range(7):
         c.text(x + step * (i + .5), y + h / 2, f"{start + timedelta(i):%a}"[0], 10, "semibold", anchor="mm")
@@ -25,6 +23,12 @@ def mini_month(c, v, x, y, width, day_h=17):
         else:
             c.text(cx, cy, day.day, 11, "bold" if any(not e.quiet for e in v.on(day)) else "regular", anchor="mm")
     return y + h * (weeks + 1)
+
+
+def week_days(v):
+    """The seven days of a week view. The `rolling` option starts it today instead of at the start of the week."""
+    first = v.today if v.options.get("rolling") else week_start(v.today, v.first_weekday)
+    return [first + timedelta(i) for i in range(7)]
 
 
 def day_name(day, today):

@@ -34,7 +34,7 @@ DEFAULTS = {
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
-REPEATS = ("none", "daily", "weekly", "monthly", "yearly")
+REPEATS = {"none": "Never", "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly", "yearly": "Yearly"}
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
 ALERTS = {0: "At the time", 10: "10 minutes before", 30: "30 minutes before", 60: "1 hour before",
           120: "2 hours before", 1440: "1 day before", -1: "No alert"}  # minutes before
@@ -73,6 +73,12 @@ def occurrences(first: date, repeat: str, start: date, end: date, until: date | 
         if repeat == "none":
             return
         n += 1
+
+
+def days_of(row: dict, start: date, end: date):
+    """The days in [start, end) that a saved event starts on."""
+    until = date.fromisoformat(row["until"]) if row["until"] else None
+    return occurrences(date.fromisoformat(row["first_day"]), row["repeat"], start, end, until)
 
 
 def counted(big_day: dict, years: int) -> str:
@@ -190,10 +196,8 @@ class Store:
     def own_events(self, start: date, end: date) -> list[tuple[Event, dict]]:
         found = []
         for r in self.own_rows():
-            first, last = date.fromisoformat(r["first_day"]), date.fromisoformat(r["last_day"])
-            length = last - first
-            until = date.fromisoformat(r["until"]) if r["until"] else None
-            for day in occurrences(first, r["repeat"], start - length, end, until):
+            length = date.fromisoformat(r["last_day"]) - date.fromisoformat(r["first_day"])
+            for day in days_of(r, start - length, end):
                 if r["start_time"]:
                     s = datetime.combine(day, time.fromisoformat(r["start_time"]))
                     e = datetime.combine(day + length, time.fromisoformat(r["end_time"]))
@@ -221,6 +225,14 @@ class Store:
             if db.execute("SELECT COUNT(*) FROM big_days").fetchone()[0] > MAX_BIG_DAYS:
                 raise ValueError(f"That's the most big days one calendar can hold ({MAX_BIG_DAYS}).")
 
+    @staticmethod
+    def _big_day_dates(b: dict, start: date, end: date):
+        """When a big day is in [start, end), and its title each time."""
+        # Counted from a leap year, so February 29 is kept, and shown on the 28th in other years.
+        first = date(b["year"] or b["since"] or 1904, b["month"], b["day"])
+        for day in occurrences(first, "none" if b["year"] else "yearly", start, end):
+            yield day, counted(b, day.year - b["since"]) if b["since"] else b["title"]
+
     def countdowns(self, today: date, most: int = 3) -> list[tuple[str, int]]:
         """The next big days and how many days away they are, soonest first.
 
@@ -228,10 +240,8 @@ class Store:
         The next one that happens once always has a spot, however many birthdays come before it."""
         found = []
         for b in self.big_days():
-            first = date(b["year"] or b["since"] or 1904, b["month"], b["day"])
             ahead = timedelta(366 if b["year"] else 61)
-            for day in occurrences(first, "none" if b["year"] else "yearly", today + timedelta(1), today + ahead):
-                title = counted(b, day.year - b["since"]) if b["since"] else b["title"]
+            for day, title in self._big_day_dates(b, today + timedelta(1), today + ahead):
                 found.append(((day - today).days, title, bool(b["year"])))
         found.sort()
         shown = found[:most]
@@ -255,11 +265,8 @@ class Store:
     def big_day_events(self, start: date, end: date) -> list[Event]:
         events = []
         for b in self.big_days():
-            # Counted from a leap year, so February 29 is kept, and shown on the 28th in other years.
-            first = date(b["year"] or b["since"] or 1904, b["month"], b["day"])
-            for day in occurrences(first, "none" if b["year"] else "yearly", start, end):
+            for day, title in self._big_day_dates(b, start, end):
                 midnight = datetime.combine(day, time())
-                title = counted(b, day.year - b["since"]) if b["since"] else b["title"]
                 events.append(Event(title, midnight, midnight + timedelta(1), True))
         return events
 
@@ -294,6 +301,8 @@ class Store:
             new = {"fetched": now, "days": weather.fetch(place)}
         except Exception:
             new = {"fetched": last["fetched"], "days": last["days"]}
+        if self.settings()["weather_place"] != place:  # changed or removed while we waited
+            return
         self.save_settings(forecast=new | {"tried": now, "place": [place["lat"], place["lon"]]})
 
     def weather(self, now: datetime, steady: bool = False, keep: bool = False) -> dict[date, weather.Weather]:
@@ -347,8 +356,8 @@ class Store:
                 reason = f"error {error.code}" if hasattr(error, "code") else type(error).__name__
                 values = (link["events"], link["fetched"], clock.time(), reason)
             with self.db() as db:
-                db.execute("UPDATE links SET events = ?, fetched = ?, tried = ?, error = ? WHERE id = ?",
-                           (*values, link["id"]))
+                db.execute("UPDATE links SET events = ?, fetched = ?, tried = ?, error = ? WHERE id = ? AND url = ?",
+                           (*values, link["id"], link["url"]))  # a new link can get the number of one removed just now
 
     def linked_events(self, start: date, end: date, tz) -> list[Event]:
         events = []

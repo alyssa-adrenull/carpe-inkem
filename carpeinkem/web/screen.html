@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_forms.html" as forms %}
 {% import "_themes.html" as themes %}
 {% block title %}Screen{% endblock %}
 {% block style %}
@@ -80,11 +81,11 @@ main { padding-bottom: 60px; }
   <label>Text size <select name="live_text">{% for k in text_sizes %}<option value="{{ k }}" {% if k == s.live_text %}selected{% endif %}>{{ k|capitalize }}</option>{% endfor %}</select></label>
   <label>At night <select name="live_dim"><option value="0">Stay bright</option><option value="1" {% if s.live_dim %}selected{% endif %}>Dim from 10 pm to 7 am</option></select></label>
   {% else %}
-  <label>Screen <select name="screen">{% for k, name in screens.items() %}<option value="{{ k }}" {% if k == current %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Screen <select name="screen">{{ forms.options(screens, current) }}</select></label>
   {% endif %}
   <label>Week starts <select name="week_starts">{% for d in weekdays %}<option value="{{ d }}" {% if d == s.week_starts %}selected{% endif %}>{{ d|capitalize }}</option>{% endfor %}</select></label>
   <label>Clock <select name="clock"><option value="12">12 hour</option><option value="24" {% if s.clock == 24 %}selected{% endif %}>24 hour</option></select></label>
-  <label>Holidays <select name="holidays"><option value="">None</option>{% for code, name in countries.items() %}<option value="{{ code }}" {% if code == s.holidays %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Holidays <select name="holidays"><option value="">None</option>{{ forms.options(countries, s.holidays) }}</select></label>
   <label>Time zone <input name="timezone" value="{{ s.timezone }}" placeholder="America/New_York"></label>
   <button class="main" style="justify-self:start">Save settings</button>
 </form>

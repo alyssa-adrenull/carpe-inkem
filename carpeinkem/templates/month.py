@@ -1,8 +1,7 @@
 """The whole month in a grid, with events in each day."""
-import calendar
 from datetime import timedelta
 
-from carpeinkem.model import lay_out_row, week_start
+from carpeinkem.model import lay_out_row, month_grid
 from carpeinkem.palettes import text_on
 from carpeinkem.templates._extras import corner, day_weather, strip
 
@@ -10,9 +9,7 @@ from carpeinkem.templates._extras import corner, day_weather, strip
 def render(c, v):
     u, m = c.u, c.u(10)
     first = v.today.replace(day=1)
-    last = first.replace(day=calendar.monthrange(first.year, first.month)[1])
-    start = week_start(first, v.first_weekday)
-    weeks = (last - start).days // 7 + 1
+    start, weeks = month_grid(first, v.first_weekday)
 
     c.text(m, u(8), f"{first:%B}", 28, "bold")
     c.text(m + c.width(f"{first:%B} ", 28, "bold"), u(8), first.year, 28)

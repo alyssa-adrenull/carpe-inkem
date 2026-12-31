@@ -30,6 +30,7 @@ INVITE_DAYS, RESET_DAYS = 7, 1
 EMAILED_HOURS = 1  # how long a link or code sent by email works
 MAX_CODE_TRIES = 5
 MAX_PHONES = 10  # per account
+USED = "That link has been used or has expired."
 # Checked when there's no such user, so a wrong name takes as long as a wrong password.
 _NOBODY = generate_password_hash(secrets.token_urlsafe())
 
@@ -90,15 +91,15 @@ class Accounts:
                 key = row and row[0].strip('"')
                 new.execute("DELETE FROM settings WHERE key IN ('screen_key', 'session_key')")
             os.replace(part, home / "carpeinkem.db")
-        self._insert(name, generate_password_hash(password), owner=True, key=key)
+        with self.db() as db:
+            self._insert(db, name, generate_password_hash(password), owner=True, key=key)
         if earlier.exists():
             earlier.rename(self.folder / "before-accounts.db")
 
-    def _insert(self, name: str, password_hash: str, owner: bool = False, key: str | None = None) -> int:
-        with self.db() as db:
-            return db.execute(
-                "INSERT INTO accounts (name, password, owner, screen_key, joined) VALUES (?, ?, ?, ?, ?)",
-                (name, password_hash, owner, key or secrets.token_urlsafe(24), clock.time())).lastrowid
+    def _insert(self, db, name: str, password_hash: str, owner: bool = False, key: str | None = None) -> int:
+        return db.execute(
+            "INSERT INTO accounts (name, password, owner, screen_key, joined) VALUES (?, ?, ?, ?, ?)",
+            (name, password_hash, owner, key or secrets.token_urlsafe(24), clock.time())).lastrowid
 
     def _meta(self, key: str) -> str:
         with self.db() as db:
@@ -316,7 +317,7 @@ class Accounts:
         """Join with an invite, or set the new password a reset link allows."""
         found = self.look_up(token)
         if not found:
-            raise ValueError("That link has been used or has expired.")
+            raise ValueError(USED)
         name = name.strip().lower()
         self._check(name if found["account"] is None else None, password)
         hashed = generate_password_hash(password)
@@ -324,11 +325,9 @@ class Accounts:
             with self.db() as db:
                 # Deleting it first means two people can't use the same link.
                 if not db.execute("DELETE FROM invites WHERE token = ?", (found["token"],)).rowcount:
-                    raise ValueError("That link has been used or has expired.")
+                    raise ValueError(USED)
                 if found["account"] is None:
-                    account_id = db.execute(
-                        "INSERT INTO accounts (name, password, screen_key, joined) VALUES (?, ?, ?, ?)",
-                        (name, hashed, secrets.token_urlsafe(24), clock.time())).lastrowid
+                    account_id = self._insert(db, name, hashed)
                     (self.folder / "users" / str(account_id)).mkdir(parents=True, exist_ok=True, mode=0o700)
                 else:
                     account_id = found["account"]

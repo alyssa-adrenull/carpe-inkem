@@ -1004,7 +1004,7 @@ def test_habit_streaks(app, client):
 
     def mark(ago, done=1):
         client.post(f"/widgets/habits/1?done={done}", data={"day": str(now - timedelta(ago))})
-        return mine.habits(now)[0][1].streak
+        return mine.habits(now)[0].streak
 
     assert [mark(1), mark(2), mark(0), mark(0)] == [1, 2, 3, 3]
     assert mark(4) == 3 and mark(3) == 5 and mark(1, 0) == 1
@@ -1016,10 +1016,10 @@ def test_habit_streaks(app, client):
     assert not mine.habits(now) and not mine._rows("SELECT * FROM habit_days")
     # The boxes are for this week, from the day it starts on, and the days to come can't be ticked yet.
     mine.add_habit("Walk")
-    day, number = date(2026, 12, 31), mine.habits(now)[0][0]  # a Thursday
+    day, number = date(2026, 12, 31), mine.habits(now)[0].id  # a Thursday
     for ago in (0, 2, 5):
         mine.mark(number, day - timedelta(ago), True)
-    sunday, monday = mine.habits(day)[0][1], mine.habits(day, 0)[0][1]
+    sunday, monday = mine.habits(day)[0], mine.habits(day, 0)[0]
     assert sunday.week == (False, False, True, False, True, False, False) and sunday.today == 4
     assert monday.week == (False, True, False, True, False, False, False) and monday.today == 3
     client.post("/widgets/show/habits")
@@ -1106,7 +1106,7 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     page = client.get("/").text
     assert "Light rain, 70%" in page and "Open-Meteo.com" in page and "Soup" in page and 'src="/widgets/photos/1.jpg"' in page
     client.post("/widgets/habits/1?done=1", data={"day": now.isoformat(), "back": "calendar"})
-    assert mine.habits(now)[0][1].streak == 1
+    assert mine.habits(now)[0].streak == 1
 
 
 def test_checking_off_on_the_display(app, client):
@@ -1148,7 +1148,7 @@ def test_checking_off_on_the_display(app, client):
     assert lists["habits"][1]["week"] == [i == lists["today"] for i in range(7)] and lists["days"][lists["today"]] == now.isoformat()
     assert {t[1]: t[6] for t in taps() if t[0] == "habit"} == {1: 0, 2: 1}
     check(kind="habit", id=2, done=1, day=now - timedelta(1))
-    assert mine.habits(now)[1][1].streak == 2
+    assert mine.habits(now)[1].streak == 2
     for bad in ({"id": "x"}, {"kind": "notes"}, {"day": "soon"}, {"day": now + timedelta(1)}, {"day": now - timedelta(9)}):
         assert check(**{"kind": "habit", "id": 1, "done": 1} | bad).status_code == 400
     assert check(kind="todo", done=1).status_code == 400 and check(kind="todo", id=99, done=1).status_code == 404
@@ -2023,3 +2023,45 @@ def test_a_copy_opens_with_the_same_key(app, client, tmp_path, tmp_path_factory,
     monkeypatch.setenv("CARPEINKEM_KEY_FILE", str(vault.key_file(tmp_path)))
     restored = create_app(to).accounts
     assert restored.all() == app.accounts.all() and restored.store({"id": 1}).own_rows()[0]["title"] == "Dentist"
+
+
+def test_a_browser_without_a_known_time_zone_is_only_asked_once(app, client):
+    app.store.save_settings(timezone="")
+    assert 'id="zone"' in client.get("/").text
+    page = client.post("/settings", data={"timezone": "Etc/Unknown", "back": "index"}, follow_redirects=True).text
+    assert "in UTC for now" in page and 'id="zone"' not in page  # or the page would send it again forever
+    app.store.save_settings(timezone="America/New_York")
+    client.post("/settings", data={"timezone": "Etc/Unknown", "back": "index"})  # from a page that was still open
+    assert app.store.settings()["timezone"] == "America/New_York"
+
+
+def test_too_many_photos_at_once_says_so(client):
+    big = (io.BytesIO(b"x" * (lists.PHOTO_BYTES + 1)), "big.jpg")
+    answer = client.post("/widgets/photos", data={"photo": big}, content_type="multipart/form-data")
+    assert answer.status_code == 302 and "too much at once" in client.get("/widgets").text
+
+
+def test_a_slow_download_never_lands_in_another_link(app, monkeypatch):
+    first = app.store.add_link("First", "https://first.example/a.ics")
+
+    def slow(url):
+        app.store.delete_link(first)
+        assert app.store.add_link("Second", "https://second.example/b.ics") == first  # the number is used again
+        return ICS
+
+    monkeypatch.setattr(store_module, "download", slow)
+    app.store.refresh()
+    second, = app.store.links()
+    assert second["name"] == "Second" and not second["events"] and not second["tried"]
+
+
+def test_a_place_removed_during_a_download_stays_removed(app, monkeypatch):
+    app.store.save_settings(weather_place={"name": "Here", "lat": 40.7, "lon": -74.0})
+
+    def slow(place):
+        app.store.save_settings(weather_place=None, forecast=None)
+        return {today().isoformat(): [0, 20.0, 10.0, 0.0]}
+
+    monkeypatch.setattr(weather, "fetch", slow)
+    app.store.refresh_weather()
+    assert not app.store.settings()["forecast"]

@@ -28,15 +28,15 @@ def key_file(folder: Path) -> Path:
     return Path(os.environ.get("CARPEINKEM_KEY_FILE") or folder.with_name(folder.name + ".key"))
 
 
+def is_plain(path: Path) -> bool:
+    """Whether a database isn't encrypted."""
+    with path.open("rb") as file:
+        return file.read(len(PLAIN)) == PLAIN
+
+
 def databases(folder: Path, encrypted: bool) -> list[Path]:
     """The saved databases that are encrypted, or the ones that aren't."""
-    found = []
-    for path in sorted(folder.rglob("*.db")):
-        with path.open("rb") as file:
-            start = file.read(len(PLAIN))
-        if start and (start != PLAIN) == encrypted:
-            found.append(path)
-    return found
+    return [p for p in sorted(folder.rglob("*.db")) if p.stat().st_size and is_plain(p) != encrypted]
 
 
 def load_key(folder: Path) -> str:

@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .forms import UNKNOWN_ZONE, known_zone
 from .model import Event
 from .store import Store
 
@@ -74,10 +75,8 @@ class Shared:
         name = name.strip()[:60]
         if not name:
             raise ValueError("Give the calendar a name.")
-        try:
-            ZoneInfo(timezone)
-        except Exception:
-            raise ValueError("That time zone isn't one I know. Use a name like America/New_York.") from None
+        if not known_zone(timezone):
+            raise ValueError(UNKNOWN_ZONE)
         return name, timezone
 
     def create(self, account: dict, name: str, timezone: str) -> int:
