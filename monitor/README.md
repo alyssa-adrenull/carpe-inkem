@@ -52,6 +52,7 @@ in your router's list of devices and use it instead, like `ssh aly@192.168.1.23`
 ## Use it
 
 - **Changes show up within about a minute.** The template, colors, text size and night mode are on the site's Screen page.
+- **Dark at sunset**, one of the color choices there, works on its own. There's nothing to install again for it.
 - **Night mode** makes the picture darker or black. It doesn't turn the monitor's own light off, so in a dark room black can still glow a little.
 - **To turn it off,** unplug it. It starts again when the power is back.
 - **If the Wi-Fi or the site is down,** the last calendar stays up. After 10 minutes, a note says how old it is.
