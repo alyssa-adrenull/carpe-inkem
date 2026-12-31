@@ -18,9 +18,9 @@
   <li><b>Your email address,</b> only if you add one. It's used for resetting your password and nothing else, and other people on the site can't see it.</li>
   <li><b>Two-step sign-in,</b> only if you turn it on: the key your authenticator app uses to make codes, and your backup codes in a scrambled form that can't be read back. No company is involved, and the site learns nothing about your phone.</li>
   <li><b>What you add:</b> events, reminders and big days, with their names, dates, times and places. Reminders and birthdays can say a lot about you and others, such as which medication someone takes. You decide what to write, and “Morning pills” works as well as the real name.</li>
-  <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients, habits with the days you ticked, photos, and which widgets you've folded away. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
-  <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places.</li>
-  {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, and whether it has guests, but not who they are or the description.</li>
+  <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients, habits with the days you ticked, photos, which widgets you've folded away, and the words you hide from “On this day”. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
+  <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places, and whether they're marked private.</li>
+  {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, whether it's marked private, and whether it has guests, but not who they are or the description.</li>
   {% endif %}<li><b>Shared calendars:</b> who is in them or invited, their events, and their to-dos, groceries, dinners and meal ideas. For the family view, also the names you add for people without an account, who each event is for, and how much of your own calendar you chose to show.</li>
   <li><b>Your screens:</b> what each is called, which starts as the kind of device, such as “iPad”, when you added it, about when it last showed your calendar, and its key in a scrambled form that can't be read back.</li>
   <li><b>Alerts:</b> for each device you turn them on for, the address and keys its browser gives for alerts, the kind of device, such as “iPhone”, and when you added it.</li>
@@ -31,7 +31,11 @@
 <ul>
   <li><b>The person who runs this server.</b> The site shows them your user name, the day you joined and whether you use two-step sign-in. It doesn't show them your calendar, but they have the key to what's saved (see below), so they could read everything except your password. They can also make a link that sets a new password for your account, and turn off two-step sign-in for it.</li>
   <li><b>People on a shared calendar with you.</b> They see its events, to-dos, groceries, dinners and meal ideas, and the user names of everyone in it or invited to it. They don't see your own calendar or lists. The one exception is the family view, and only if you turn it on there: you can show them when you're busy, or everything on your own calendar, linked{% if can_google %} and Google{% endif %} calendars included. That goes for people who join later and for everyone's screens too. Your own reminders and big days are never part of it. You can turn it off at any time.</li>
+<<<<<<< HEAD
   <li><b>Anyone who can see or use one of your screens.</b> It shows your calendar with the widgets you put there, including the photo of the day. On a tablet, monitor or TV, they can also see all of your to-dos, groceries and habits, and check them off, if you put those widgets there. That goes for the to-dos and groceries on your shared calendars too. E-ink screens and Raspberry Pis have an address, and anyone who gets hold of it sees the same. You can remove any screen on the Screen page.</li>
+=======
+  <li><b>Anyone who has your screen's address.</b> It shows the same picture your screen does, with the widgets you put there, including the photo of the day and, if you turn on “On this day”, names of past events. On a tablet, monitor or TV, they can also see all of your to-dos, groceries and habits, and check them off, if you put those widgets there. That goes for the to-dos and groceries on your shared calendars too. If it gets out, make a new one on the Screen page.</li>
+>>>>>>> claude/project-thread-66nzfq
 </ul>
 <p>Apart from that, nobody else who uses this site can see your calendar.</p>
 
@@ -53,7 +57,7 @@
 <ul>
   <li><b>Email:</b> <a href="https://postmarkapp.com/">Postmark</a> delivers the messages with your code or your link to a new password. It gets your address, your user name and the message, and normally keeps them for 45 days. The code and link stop working after an hour. Nothing from your calendar is sent, and the messages don't track whether you open them.</li>
 </ul>
-<p>Holidays, quick add, the moon and sun, words, quotes, puns, the garlands and the lettering all come from this server. So does the year in review, which is counted from what's already saved each time you open it.</p>
+<p>Holidays, quick add, the moon and sun, words, quotes, puns, the garlands and the lettering all come from this server. So does the year in review, which is counted from what's already saved each time you open it, and “On this day”, which picks from the events already saved.</p>
 
 {% if can_google %}
 <h2 id="google">What this site does with your Google data</h2>
