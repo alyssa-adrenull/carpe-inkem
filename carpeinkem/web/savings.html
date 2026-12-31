@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% import "_jar.html" as jars_ %}
+{% block title %}Savings goals{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 65ch; } h1 + p a { color: inherit; }
+.shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 40px; }
+.shelf > li { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 20px; align-content: start; border-top: 1px solid var(--line); padding: 20px 0 12px; scroll-margin-top: 12px; }
+.jar { display: block; width: 100%; } .shelf h2 { margin: 0; overflow-wrap: anywhere; line-height: 1.25; } .shelf p { margin: 4px 0 0; }
+.much b { font-size: 26px; letter-spacing: -.02em; line-height: 1.2; } .much { overflow-wrap: anywhere; }
+.move { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .move input:not([type=checkbox]) { flex: 1 1 90px; width: 90px; margin: 0; }
+.shelf details { grid-column: 1 / -1; } summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 10px 0; min-height: 44px; } details details summary { font-weight: 400; color: var(--quiet); }
+.moves { list-style: none; margin: 0 0 16px; padding: 0; max-height: 300px; overflow: auto; } .moves li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); } .moves b { min-width: 84px; font-variant-numeric: tabular-nums; } .moves form { margin-left: auto; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 14px; align-items: end; max-width: 760px; } .fields .wide { grid-column: 1 / -1; } .fields input { font-weight: 400; } .fields button { justify-self: start; }
+.rises { animation: rise 1.2s cubic-bezier(.2, .8, .3, 1); } @keyframes rise { from { transform: translateY(var(--from)); } }
+@media (prefers-reduced-motion: reduce) { .rises { animation: none; } }
+@media (max-width: 480px) { .move input:not([type=checkbox]) { flex-basis: 100%; } .shelf > li { grid-template-columns: 88px minmax(0, 1fr); gap: 0 16px; } }
+{% endblock %}
+{% macro fields(title='', goal='', until='', first=None) %}
+<label class="wide">What for? <input name="title" value="{{ title }}" required maxlength="{{ longest }}" autocomplete="off"{% if first %} placeholder="A week at the beach"{% endif %}></label>
+<label>How much? <input name="goal" value="{{ goal }}" required maxlength="40" inputmode="decimal" autocomplete="off"{% if first %} placeholder="500"{% endif %}></label>
+<label>By when? (optional) <input type="date" name="until" value="{{ until or '' }}" max="{{ last }}"></label>
+{% endmacro %}
+{% block body %}
+{% include "_personal.html" %}
+<h1>Savings goals</h1>
+<p>Each goal is a jar that fills up as you save. Write down what you put aside, wherever you keep it. Rather color it in? <a href="{{ url_for('paper_sheet', name='savings') }}">Print a jar</a></p>
+{% if jars %}
+<ul class="shelf">
+{% for j in jars %}
+<li id="jar{{ j.id }}">
+  <div data-box="jar/{{ j.id }}">{{ jars_.jar(j.id, j.share, j.before if burst == 'jar/%d' % j.id else None) }}</div>
+  <div>
+    <h2>{{ j.title }}</h2>
+    <p class="much"><b>{{ j.in_it }}</b> of {{ j.goal }}</p>
+    <p class="note">{% if j.full %}Full! You did it.{% else %}{{ j.percent }}% full, {{ j.left }} to go. {{ j.pace }}{% endif %}</p>
+    <form class="move" method="post" action="{{ url_for('move_savings', jar_id=j.id) }}">
+      <input name="amount" required maxlength="40" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="20" aria-label="Amount for {{ j.title }}">
+      <button class="main">Put in</button><button name="way" value="out">Take out</button>
+    </form>
+  </div>
+  <details><summary>History and changes</summary>
+    {% if j.listed %}<ul class="moves" tabindex="0" aria-label="What went in and out">{% for m in j.listed %}<li><b>{{ m.amount }}</b> <span class="note">{{ m.on }}</span>
+      <form method="post" action="{{ url_for('undo_savings', jar_id=j.id, move_id=m.id) }}"><button class="plain" aria-label="Remove {{ m.amount }} from {{ m.on }}">Remove</button></form></li>{% endfor %}</ul>{% endif %}
+    <form class="fields" method="post" action="{{ url_for('change_jar', jar_id=j.id) }}">{{ fields(j.title, j.goal, j.until) }}<button class="main">Save</button></form>
+    <p><a class="button" href="{{ url_for('paper_sheet', name='savings', fill=1, only=j.id) }}">Print this jar</a></p>
+    <details><summary>Delete this jar</summary>
+      <form method="post" action="{{ url_for('delete_jar', jar_id=j.id) }}"><p class="note" style="margin-bottom:8px">This deletes the goal and its history. It can't be undone.</p><button>Yes, delete it</button></form></details>
+  </details>
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+<h2 id="new">{{ 'Start another jar' if jars else 'Start a jar' }}</h2>
+<form class="fields" method="post">{{ fields(form.title, form.goal, form.until, True) }}
+  <label>Saved so far (optional) <input name="start" value="{{ form.start or '' }}" maxlength="40" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+  <button class="main wide">Add the jar</button>
+</form>
+<p class="note" style="margin-top:28px">This page is only shown to you, and it isn't connected to any bank. Your goals and amounts never go on your screens, shared calendars, alerts, printed months or year in review. They only go on paper if you print them yourself. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+{% include "_won.html" %}
+{% endblock %}

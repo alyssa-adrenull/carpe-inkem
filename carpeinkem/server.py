@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, palettes, paper, parties, push, quick, repeats, screens, sky, small_wins, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, palettes, paper, parties, push, quick, repeats, savings, screens, sky, small_wins, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1524,6 +1524,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     find.register(app, accounts, in_shared, today, zone, show_time)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
+    savings.register(app, today)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)
 
     # How the site looks

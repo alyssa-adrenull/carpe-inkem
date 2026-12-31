@@ -16,6 +16,7 @@ from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
 from .repeats import days_of
+from .savings import full, long_day, share
 
 MARGIN = .45  # inches
 HOLES = {"no": "Normal", "yes": "Room for holes"}
@@ -23,6 +24,7 @@ HOLES_MARGIN = .9
 MOST = {"day": 31, "week": 26, "month": 12, "quarter": 4, "year": 5, "": 20}  # copies at once, by how much time one page covers
 COMING = {"yes": "Yes", "maybe": "Maybe", "no": "No"}
 COLUMNS = 7  # habits on one page
+STEPS = 20  # lines on a savings jar
 GROUPS = ("To write in", "How you're doing", "Around the house")
 
 
@@ -54,6 +56,7 @@ PAGES = {
     "gifts": Page("Gift ideas", "Who it's for, the idea, and whether you got it", 2, saved=False),
     "guests": Page("Guest list", "Who's invited, who's coming, and what they bring", 2),
     "bills": Page("Renewals and bills", "What's due, when, and what it costs", 2),
+    "savings": Page("Savings jar", "A jar to color in as you save", 2),
 }
 
 
@@ -233,8 +236,17 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
+    def savings(day, fill):
+        jars, only = g.store.savings.all() if fill else [], request.args.get("only", type=int)
+        # One that's picked can be full too, to hang up.
+        picked = [j for j in jars if j["id"] == only] or [j for j in jars if not full(j)]
+        return [{"kind": "jar", "title": "Savings jar", "share": share(j), "above": [("Saving for", j["title"]), ("Goal", written(j["cents"], j["money"])), ("By", long_day(j["until"]) if j["until"] else "")],
+                 # Whole amounts, unless the goal is a small one.
+                 "steps": [written(j["cents"] if i == STEPS else int(round(j["cents"] * i / STEPS, 0 if j["cents"] < 10_000 else -2)), j["money"]) for i in range(1, STEPS + 1)]}
+                for j in picked] or [{"kind": "jar", "title": "Savings jar", "share": 0, "above": [("Saving for", ""), ("Goal", ""), ("By", "")], "steps": [""] * STEPS}]
+
     make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
-            "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
+            "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings}
 
     @app.get("/paper")
     def paper_page():
