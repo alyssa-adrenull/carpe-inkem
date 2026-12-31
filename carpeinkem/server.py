@@ -1119,6 +1119,30 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if year >= (now - timedelta(31)).year else [],
         )
 
+    # Period tracking. All that comes here is a box locked in the browser: see periods.py for what that promises.
+
+    @app.get("/periods")
+    def periods_page():
+        return render_template("periods.html", page="periods", saved=g.store.periods.saved(), zone=zone().key, week_start=week_start(), backups=backup.status())
+
+    @app.post("/periods")
+    def save_periods():
+        sent = request.get_json()
+        try:
+            kept = g.store.periods.save(sent["box"], int(sent["rev"]))
+        except (KeyError, TypeError, ValueError):
+            abort(400)
+        return "", 204 if kept else 409
+
+    @app.post("/periods/off")
+    def periods_off():
+        g.store.periods.clear()
+        if "again" in request.form:
+            flash("Your dates are deleted.")
+            return redirect(url_for("periods_page"))
+        flash("Period tracking is off, and everything on its page is deleted.")
+        return redirect(url_for("account_page", _anchor="periods"))
+
     # Shared calendars
 
     def managed(calendar_id: int) -> dict:
@@ -1375,7 +1399,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/account")
     def account_page():
-        return render_template("account.html", page="account", user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
+        return render_template("account.html", page="account", periods=bool(g.store.periods.saved()), user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
                                codes_left=accounts.two_step.codes_left(g.user["id"]), **accounts.email(g.user["id"]))
 
     @app.post("/account/name")

@@ -1,4 +1,5 @@
-{# Keyboard shortcuts, on every page for people who are signed in. To add a page, give it a letter in `places`. To give a
+{# Keyboard shortcuts, on every page for people who are signed in. To add a page, give it a letter in `places`.
+   Period tracking is left out on purpose, so this list doesn't show that someone uses it. To give a
    button or link a key of its own, set data-press on it and list it below. The box that / goes to has data-type. #}
 {% set places = [('c', 'Calendar', url_for('index')), ('w', 'Widgets', url_for('widgets_page')), ('g', 'Groceries', url_for('groceries_page')),
   ('m', 'Meal ideas', url_for('meals_page')), ('b', 'Big days', url_for('big_days')), ('i', 'Gift ideas', url_for('gifts_page')), ('r', 'Reminders', url_for('reminders')),

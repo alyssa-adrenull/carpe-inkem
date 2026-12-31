@@ -20,6 +20,7 @@
   <li><b>What you add:</b> events, reminders and big days, with their names, dates, times and places. Reminders and birthdays can say a lot about you and others, such as which medication someone takes. You decide what to write, and “Morning pills” works as well as the real name.</li>
   <li><b>Gift ideas:</b> what you jot down for a big day, and which ones you got and for which date.</li>
   <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients and when you last had them, which suggested dinners you turned down, habits with the days you ticked, photos, which widgets you've folded away, and the words you hide from “On this day”. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
+  <li><b>Period tracking,</b> only if you turn it on: the first and last day of each period you add, locked so that only you can read them. See <a href="#periods">Period tracking</a>.</li>
   <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places, and whether they're marked private.</li>
   {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, whether it's marked private, and whether it has guests, but not who they are or the description.</li>
   {% endif %}<li><b>Shared calendars:</b> who is in them or invited, their events, and their to-dos, groceries, dinners and meal ideas. For the family view, also the names you add for people without an account, who each event is for, and how much of your own calendar you chose to show.</li>
@@ -30,16 +31,29 @@
 
 <h2>Who can see it</h2>
 <ul>
-  <li><b>The person who runs this server.</b> The site shows them your user name, the day you joined and whether you use two-step sign-in. It doesn't show them your calendar, but they have the key to what's saved (see below), so they could read everything except your password. They can also make a link that sets a new password for your account, and turn off two-step sign-in for it.</li>
+  <li><b>The person who runs this server.</b> The site shows them your user name, the day you joined and whether you use two-step sign-in. It doesn't show them your calendar, but they have the key to what's saved (see below), so they could read everything except your password and what you keep in <a href="#periods">period tracking</a>. They can also make a link that sets a new password for your account, and turn off two-step sign-in for it.</li>
   <li><b>People on a shared calendar with you.</b> They see its events, to-dos, groceries, dinners and meal ideas, and the user names of everyone in it or invited to it. They don't see your own calendar or lists. The one exception is the family view, and only if you turn it on there: you can show them when you're busy, or everything on your own calendar, linked{% if can_google %} and Google{% endif %} calendars included. That goes for people who join later and for everyone's screens too. Either one also lets them find a time when you're free, which can show them what time it is where you are. Your own reminders, big days and gift ideas are never part of it. You can turn it off at any time.</li>
   <li><b>Anyone who can see or use one of your screens.</b> It shows your calendar with the widgets you put there, including the photo of the day and, if you turn on “On this day”, names of past events. On a tablet, monitor or TV, they can also see all of your to-dos, groceries and habits, and check them off, if you put those widgets there. That goes for the to-dos and groceries on your shared calendars too. E-ink screens and Raspberry Pis have an address, and anyone who gets hold of it sees the same. You can remove any screen on the Screen page.</li>
 </ul>
 <p>Apart from that, nobody else who uses this site can see your calendar. Your gift ideas never go on a screen, a shared calendar or a printed month, whatever you turn on.</p>
 
+<h2 id="periods">Period tracking</h2>
+<p>This is off unless you turn it on, on the Account page. <b>We at Carpe Inkem don't look at it, and we don't sell it.</b> We also can't read what's saved: your dates are locked in your browser with a passphrase that's never sent to this site.</p>
+<ul>
+  <li>What's saved here is a locked copy. It can't be read by the person who runs the server, by someone who breaks in and copies it, or by anyone who makes us hand it over. The one way into that copy is guessing the passphrase, so pick one that's hard to guess.</li>
+  <li>If you forget your passphrase, the recovery code you got at the start sets a new one. We don't have a copy of either. Without both, nobody can open your dates, and all you can do is delete them and start over. A new password for your account doesn't open them.</li>
+  <li>The site never puts any of it on your calendar, screens, shared calendars, family view, “Find a time”, alerts, morning summary, printed months or year in review.</li>
+  <li>It isn't sent to any other company{% if backups %}, except as a locked copy inside the encrypted backups{% endif %}.</li>
+  <li>What isn't hidden: the site doesn't show the person who runs the server who uses this, but they could find out from the saved files that you turned it on, and from logs, if they keep them, when you opened it.</li>
+  <li>The locking is done by this site's own page. So you're still trusting us, and anyone who might break in, not to swap that page for one that copies your passphrase as you type it. We won't. The code is <a href="https://github.com/alyssa-adrenull/carpeinkem">open for anyone to check</a>.</li>
+  <li>You can remove any of it, or turn it off, which deletes all of it from the site right away.{% if backups %} Locked copies in the backups are gone after up to about five weeks.{% else %} If the person who runs this server keeps backups, locked copies can stay in those for a while.{% endif %}</li>
+</ul>
+<p>What you write yourself in an event, reminder or note isn't part of this, and shows wherever those do.</p>
+
 <h2>How it's protected</h2>
 <p>Everything under “What's saved” is encrypted where it's saved, and the key is kept in a separate place on the server. Someone who gets hold of the saved files alone, such as from a stray copy, can't read them.</p>
-<p>It isn't hidden from the server itself, which has to read your events to draw your screen, update linked calendars and send alerts. So it doesn't protect against the person who runs the server, or someone who breaks into it or gets a copy of the whole machine, key included. Copies made before the site started encrypting, if there are any, aren't encrypted.</p>
-<p>If the key is ever lost, nobody can open what was saved, and it can't be brought back.</p>
+<p>Apart from period tracking, it isn't hidden from the server itself, which has to read your events to draw your screen, update linked calendars and send alerts. So it doesn't protect against the person who runs the server, or someone who breaks into it or gets a copy of the whole machine, key included. Copies made before the site started encrypting, if there are any, aren't encrypted.</p>
+<p>If the server's key is ever lost, nobody can open what was saved, and it can't be brought back.</p>
 
 <h2>What goes to other companies</h2>
 <p>These only happen if you use the feature. Unless it says otherwise, the server makes the requests, so they don't carry your user name or your own internet address.</p>
@@ -87,11 +101,12 @@
   <li>An event, reminder, big day, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
   <li>Removing a big day also deletes the gift ideas you saved for it. The site asks first.</li>
   <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.</li>
+  <li>Turning off period tracking deletes everything on its page.</li>
   <li>Your email address goes when you remove it on the Account page. One you never confirm is deleted after about an hour.</li>
   <li>Turning off two-step sign-in deletes its key and backup codes. A setup you don't finish is deleted after about an hour.</li>
   <li>Removing a screen deletes what's saved about it.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}widgets, photos, settings, screens, devices, email address and two-step sign-in. Events, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}widgets, photos, period tracking, settings, screens, devices, email address and two-step sign-in. Events, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
