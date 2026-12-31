@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Find a time{% endblock %}
+{% block style %}
+.ask { max-width: 640px; margin-top: 20px; }
+.who { border: 0; padding: 0; margin: 0 0 16px; } .who legend { font-weight: 600; font-size: 14px; padding: 0; }
+.who label { display: flex; gap: 10px; align-items: center; min-height: 40px; font-size: 16px; font-weight: 400; } .who input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); } .who span { min-width: 0; overflow-wrap: anywhere; } .who .no { color: var(--quiet); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.free { list-style: none; padding: 0; margin: 0; max-width: 640px; } .free li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 6px 0; min-height: 56px; }
+.free div { min-width: 0; margin-right: auto; overflow-wrap: anywhere; } .free b { font-weight: 600; } .free small { display: block; font-size: 14px; color: var(--quiet); } .free .button { flex: none; }
+.date { font-size: 17px; margin: 24px 0 6px; }
+main { padding-bottom: 60px; }
+{% endblock %}
+{% block body %}
+<h1>Find a time</h1>
+<p class="note">See when people in {{ calendar.name }} are all free. It never shows what anyone is doing. <a href="{{ url_for('family_page', cal=calendar.id) }}">Back to the family view</a></p>
+<form class="ask">
+  <fieldset class="who"><legend>Who</legend>
+    {% for p in people %}<label{% if p.why %} class="no"{% endif %}><input type="checkbox" name="who" value="{{ p.key }}" {% if p in picked %}checked{% endif %} {% if p.why %}disabled{% endif %}> <span>{{ p.name }}{% if p.me %} (you){% endif %}{% if p.why %}: {{ p.why }}{% endif %}</span></label>{% endfor %}
+  </fieldset>
+  <div class="fields">
+    <label>How long <select name="length">{{ forms.options(lengths, form.length) }}</select></label>
+    <label>Starting <input type="date" name="day" value="{{ form.day }}" min="{{ today }}" required></label>
+    <label>Look through <select name="days">{{ forms.options(spans, form.days) }}</select></label>
+    <label>Which days <select name="on">{{ forms.options(kinds, form.on) }}</select></label>
+    <label>Not before <input type="time" name="from" value="{{ form.from }}" required></label>
+    <label>Not after <input type="time" name="until" value="{{ form.until }}" required></label>
+  </div>
+  <button class="main">Find a time</button>
+</form>
+
+<h2>When {{ 'you\'re' if picked == [me] else 'everyone picked is' }} free</h2>
+{% if not picked %}<p>Pick someone first.</p>
+{% else %}
+<p class="note">Included: {% for p in picked %}{{ 'you' if p.me else p.name }}{{ ', ' if not loop.last }}{% endfor %}.{% if left_out %} <b>Not included:</b> {% for p in left_out %}{{ 'you' if p.me else p.name }}{{ ', ' if not loop.last }}{% endfor %}, who might be busy at these times.{% endif %}</p>
+{% for day, times in by_day.items() %}
+<h3 class="date">{{ day.strftime('%A') }}, {{ day.strftime('%B') }} {{ day.day }}</h3>
+<ul class="free">{% for t in times %}<li><div><b>{{ t.when }}</b>{% for when, names in t.others.items() %}<small>{{ when }} for {{ names|join(', ') }}</small>{% endfor %}</div> <a class="button" href="{{ t.add }}" aria-label="Add an event on {{ day.strftime('%A') }}, {{ t.when }}">Add event</a></li>{% endfor %}</ul>
+{% else %}<p>There's no time that long when everyone is free. Try a shorter time, more days, or other hours.</p>{% endfor %}
+{% endif %}
+
+<h2>What counts</h2>
+<p class="note">Events with a time on {{ calendar.name }}, and on the own calendars of the people included. All-day events, reminders and other shared calendars don't count, so it's worth asking before you book. The hours are on everyone's own clock.</p>
+{% if people|selectattr('why')|list %}<p class="note">Someone who isn't included can open the family view for {{ calendar.name }} and pick “when I'm busy” under “Your own column”. Only they can turn that on.</p>{% endif %}
+{% if not me.agreed %}
+<h2>Let others include you</h2>
+<p class="note">Your own times count here because only you see this page. Others in {{ calendar.name }} can't include you yet. If you turn it on, they can, which can show them what time it is where you are. They also see when you're busy in the family view and on their screens, without names or places. You can turn it off there.</p>
+<form method="post" action="{{ url_for('save_family_shows', calendar_id=calendar.id) }}"><input type="hidden" name="shows" value="busy"><input type="hidden" name="back" value="find"><button>Show others when I'm busy</button></form>
+{% endif %}
+{% endblock %}

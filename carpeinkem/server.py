@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, google, holidays, looks, mail, memories, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, google, holidays, looks, mail, memories, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1143,6 +1143,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
+    find.register(app, accounts, in_shared, today, zone, show_time)
 
     # How the site looks
 

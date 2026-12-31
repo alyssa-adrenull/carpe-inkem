@@ -32,7 +32,7 @@ main { padding-bottom: 60px; }
       {% if mine and p.id != g.user.id %}<form method="post" action="{{ url_for('remove_from_shared', calendar_id=c.id, account_id=p.id) }}"><button class="plain" aria-label="Remove {{ p.name }} from {{ c.name }}">Remove</button></form>{% endif %}</li>
     {% endfor %}
   </ul>
-  <p><a class="button" href="{{ url_for('family_page', cal=c.id) }}">Family view</a></p>
+  <p><a class="button" href="{{ url_for('family_page', cal=c.id) }}">Family view</a> <a class="button" href="{{ url_for('find_page', calendar_id=c.id) }}">Find a time</a></p>
   {% if mine %}
   <form method="post" action="{{ url_for('invite_to_shared', calendar_id=c.id) }}" class="line">
     <label>Invite by user name <input name="name" maxlength="30" autocomplete="off" autocapitalize="none" required></label>

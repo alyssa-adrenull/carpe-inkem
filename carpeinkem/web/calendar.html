@@ -385,15 +385,16 @@ document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick =
 });
 document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => open(JSON.parse(b.dataset.event)));
 
-// The family view opens an event here, or starts one in someone's column.
+// The family view opens an event here, or starts one in someone's column. Find a time starts one at a time that's free.
 const from = new URLSearchParams(location.search);
 if (from.has('edit') || from.has('add')) {
   const same = [...document.querySelectorAll('[data-event]')].map(b => JSON.parse(b.dataset.event)).find(e => String(e.id) === from.get('edit') && String(e.cal) === from.get('cal'));
   if (same || from.has('add')) {
     open(same || null, from.get('add'));
+    if (!same && from.has('at')) { f.start_time.value = from.get('at'); f.end_time.value = from.get('to'); f.last_day.value = from.get('last'); }
     if (!same && f.calendar) {
       f.calendar.value = from.get('cal');
-      document.querySelectorAll('.for [name=who]').forEach(x => x.checked = x.value === from.get('who') && x.closest('.for').dataset.cal === from.get('cal'));
+      document.querySelectorAll('.for [name=who]').forEach(x => x.checked = from.getAll('who').includes(x.value) && x.closest('.for').dataset.cal === from.get('cal'));
       sync();
     }
     f.back.value = 'family';
