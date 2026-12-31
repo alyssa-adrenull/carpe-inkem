@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, backup, holidays, mail, palettes, push, quick, templates, weather, widget_pages
+from . import alerts, backup, holidays, mail, palettes, push, quick, templates, weather, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -506,7 +506,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=show_time(),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
-            around=on_calendar(), added=added, added_when=added and quick.describe(added, now, show_time()),
+            around=on_calendar(), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
@@ -743,6 +743,26 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def delete_big_day(big_day_id):
         g.store.delete_big_day(big_day_id)
         return redirect(url_for("big_days"))
+
+    @app.get("/year")
+    @app.get("/year/<int:year>")
+    def year_page(year=None):
+        """The year so far, or in January the one that just ended."""
+        now = today()
+        year = year or now.year - (now.month == 1)
+        if not YEARS[0] <= year <= now.year:
+            abort(404)
+        start, end = date(year, 1, 1), date(year + 1, 1, 1)
+        big, holiday = g.store.big_day_events(start, end), g.store.holiday_events(start, end)
+        events = [e for e, row in all_events(start, end) if not (row and row.get("big_day"))]
+        habits = [(name, days) for _, name, days in g.store.lists.habit_days()]
+        kept = date.today() - BACK
+        return render_template(
+            "year.html", page="year", today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
+            r=year_review.review(year, now, events, big, holiday, habits), cut=kept if g.store.links() and start < kept else None,
+            ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
+            if year >= (now - timedelta(31)).year else [],
+        )
 
     # Shared calendars
 

@@ -2065,3 +2065,45 @@ def test_a_place_removed_during_a_download_stays_removed(app, monkeypatch):
     monkeypatch.setattr(weather, "fetch", slow)
     app.store.refresh_weather()
     assert not app.store.settings()["forecast"]
+
+
+# Year in review
+
+
+def test_year_in_review_counts():
+    from carpeinkem.year import review
+
+    def at(month, day, title="Yoga", days=0, **kw):
+        start = datetime(2026, month, day, 9)
+        return Event(title, start, start + timedelta(days, 3600), **kw)
+
+    holiday = Event("New Year's Day", datetime(2026, 1, 1), datetime(2026, 1, 2), True)
+    events = [at(3, 2), at(3, 9), at(3, 16), at(3, 16), at(3, 16, "Lunch"), at(6, 1, "Trip", 2), at(12, 31, "Not yet"),
+              at(5, 5, "Pills", quiet=True), holiday, Event("Ski", datetime(2025, 12, 30), datetime(2026, 1, 3), True)]
+    big = [Event("Sam turns 30", datetime(2026, 7, 4), datetime(2026, 7, 5), True)]
+    habit = {date(2025, 12, 31), date(2026, 1, 1), date(2026, 3, 1), date(2026, 3, 2), date(2026, 3, 3), date(2026, 8, 1)}
+    r = review(2026, date(2026, 12, 30), events, big, [holiday], [("Read", habit), ("Run", set())])
+    assert r["events"] == 5  # once for a copy, and none for the holiday, the daily reminder, or what starts in another year
+    assert (r["month"], r["day"], r["weekday"], r["often"]) == ((3, 4), (date(2026, 3, 16), 2), (0, 5), ("Yoga", 3))
+    assert r["habits"] == [{"name": "Read", "days": 5, "run": 3}]
+    assert r["seized"] == 12  # January 1 and 2, March 1, 2, 3, 9 and 16, June 1 to 3, July 4 and August 1
+    assert not r["over"] and r["months"][11]["days"][30]["ahead"] and r["months"][2]["days"][1]["says"] == "March 2: 1 event, 1 habit"
+    assert review(2026, date(2027, 2, 1), events, [], [], [])["over"]
+
+
+def test_year_in_review_page(app, client):
+    now = today()
+    page = f"/year/{now.year}"
+    assert "A blank page" in client.get(page).text and "Add a habit" in client.get(page).text
+    client.post("/events", data=event(title="<b>Party</b>"))
+    client.post("/widgets/habits", data={"name": "Read"})
+    client.post("/widgets/habits/1?done=1", data={"day": str(now)})
+    client.post("/big-days", data={"kind": "birthday", "name": "Robin", "month": now.month, "day": now.day, "year": now.year - 30})
+    text = client.get(page).text
+    assert "<b>1</b> day" in text and "&lt;b&gt;Party" not in text and "Robin turns 30" in text and "<b>Read</b> <span>1 day</span>" in text
+    assert "Linked calendars only" not in text
+    app.store.add_link("Work", "https://example.com/a.ics")
+    assert "Linked calendars only go back to" in client.get(f"/year/{now.year - 2}").text
+    assert client.get("/year").status_code == 200
+    assert client.get(f"/year/{now.year + 1}").status_code == client.get("/year/1").status_code == 404
+    assert app.test_client().get(page).location == "/login"
