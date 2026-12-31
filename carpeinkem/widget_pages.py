@@ -45,12 +45,12 @@ def named(todo: dict) -> str:
     return f"{todo['title']} ({todo['who']})" if todo["who"] and todo["open"] else todo["title"]
 
 
-def contents(store, together, now: datetime, zone, live: bool, readings, past, keep: bool = False,
+def contents(store, together, now: datetime, zone, live: bool, readings, past, due, keep: bool = False,
              picks: dict | None = None) -> tuple[dict, dict]:
     """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
 
     `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `birthday` beside them.
-    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, and `past` the memories.Past for "On this day"."""
+    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, `past` the memories.Past for "On this day", and `due` the renewals and bills that are close."""
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
@@ -74,6 +74,7 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, k
         "weather": lambda: store.weather(now, steady=not live, keep=keep),
         "sky": lambda: sky.for_day(day, zone, s["weather_place"]),
         "countdowns": lambda: store.countdowns(day),
+        "bills": due,
         "past": lambda: past().on(day),
         "word": lambda: daily.word_for(day),
         "quote": lambda: daily.quote_for(day),
@@ -91,7 +92,7 @@ def wins(store, together, day: date) -> dict[str, str]:
     return together.wins(day, dict(widgets.picks(s, True)["on"])) if s["confetti"] else {}
 
 
-def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past):
+def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
     To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
@@ -159,7 +160,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def on_calendar() -> dict | None:
         """The widgets on someone's screen, in the same places around the Calendar page. Nothing if none has anything to show."""
         now, mine = today(), g.store.lists
-        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past)
+        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past, due)
 
         def ready(items):
             for name, data in items:
