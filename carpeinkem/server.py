@@ -152,6 +152,17 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             found += g.store.google.events(start, end, zone(), len(g.store.links()) + len(g.shared) + 1)
         return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
 
+    def calendars() -> dict[str, str]:
+        """The name of everything that has a color, in the order all_events numbers them."""
+        found = {"own": "Only you" if g.shared or g.google else "This calendar"}
+        for kind, some in (("link", g.store.links()), ("shared", g.shared), ("google", g.google)):
+            found |= {f"{kind}{c['id']}": c["name"] for c in some}
+        country = holidays.COUNTRIES.get(g.store.settings()["holidays"])
+        return found | {"holidays": f"Holidays ({country})" if country else ""}
+
+    def color_places() -> list[tuple[int, str]]:
+        return g.store.place_calendars(list(calendars()))
+
     def in_shared(calendar_id: int) -> dict:
         """A shared calendar, if this person is in it."""
         return next((c for c in g.shared if c["id"] == calendar_id), None) or abort(404)
@@ -209,6 +220,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
                     "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": s["live_shade"],
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
+        look["calendars"] = color_places()
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
@@ -238,9 +250,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def look() -> dict:
         """How the site looks for whoever is signed in. Everyone else gets the usual one."""
         s = g.store.settings() if "store" in g else DEFAULTS
-        dark = dark_too(s)
+        dark, places = dark_too(s), color_places() if "store" in g else []
+
+        def colors(theme: palettes.Theme) -> dict[str, str]:
+            each = palettes.for_calendars("full", theme, places)
+            return css_colors(theme) | {f"cal{i}": palettes.to_hex(c) for i, c in enumerate(each)}
+
         return {
-            "look": css_colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and css_colors(dark),
+            "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
             "can_google": bool(client), "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
@@ -252,11 +269,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         chosen, shade = palettes.settle(*saved)
         now = palettes.pick_theme(*saved)
         ready = palettes.themes(palette, "light" if shade == "auto" else shade)
-        shows = [["Your events"], [], [], []]  # what each of the four calendar colors is for
-        for i, one in enumerate(g.store.links() + g.shared + g.google, 1):
-            shows[i % 4].append(one["name"])
-        if s["holidays"]:
-            shows[3].append("Holidays")
+        shows = [[], [], [], []]  # what each of the four calendar colors is for
+        for name, (slot, color) in zip((calendars() | {"own": "Your events"}).values(), color_places()):
+            if name and not color:
+                shows[slot % 4].append(name)
         # Colors picked before come back, and otherwise it starts from the theme in use.
         start = palettes.own_theme(palette, s[COLORS_FOR[kind]]) if s[COLORS_FOR[kind]] and palettes.can_mix(palette) else now
         return {
@@ -266,7 +282,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "changed": chosen == "own" and shade != "auto" and start.shade != shade, "css": css_colors, "can_mix": palettes.can_mix(palette),
             "own": palettes.colors_of(start), "own_css": css_colors(start),
             "labels": {"paper": "Background", "highlight": "Today"} | {
-                f"c{i}": ", ".join(names) or f"Linked calendar {i}" for i, names in enumerate(shows)},
+                f"c{i}": ", ".join(names) or f"Spare color {i + 1}" for i, names in enumerate(shows)},
             "only": {n: palettes.to_hex(c) for n, c in palettes.SIX_NAMES.items()} if palette == "color6" else None,
         }
 
@@ -580,7 +596,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=show_time(),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
-            holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
+            calendars=list(calendars().values()), typed=typed,
             google_stopped=bool(client) and g.store.google.stopped(),
             around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
@@ -964,9 +980,38 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/look")
     def look_page():
+        dark = dark_too(g.store.settings())
         return render_template(
-            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"),
+            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
+            hues=hue_colors(saved_theme("site_theme")), hues_dark=dark and hue_colors(dark),
         )
+
+    def hue_colors(theme: palettes.Theme) -> dict[str, str]:
+        return {hue: palettes.to_hex(palettes.fitted("full", theme, hue)) for hue in palettes.HUES}
+
+    def calendar_choices() -> list[dict]:
+        """Each calendar with its color, for the Look page."""
+        theme, found = saved_theme("site_theme"), []
+        for i, ((key, name), (slot, color)) in enumerate(zip(calendars().items(), places := color_places())):
+            if name:
+                now = color if color.startswith("#") else palettes.to_hex(palettes.for_calendars("full", theme, places)[i])
+                usual = palettes.to_hex(theme.accents[slot % len(theme.accents)])
+                found.append({"key": key, "name": name, "place": i, "color": color, "now": now, "usual": usual})
+        return found
+
+    @app.post("/look/calendars")
+    def save_calendar_colors():
+        picked = dict(g.store.settings()["calendar_colors"])
+        for key in calendars():
+            color = request.form.get(key)
+            if color == "own":
+                color = request.form.get(f"{key}-own", "").lower()
+            if color == "":
+                picked.pop(key, None)
+            elif color in palettes.HUES or re.fullmatch("#[0-9a-f]{6}", color or ""):
+                picked[key] = color
+        g.store.save_settings(calendar_colors=picked)
+        return redirect(url_for("look_page", _anchor="calendars"))
 
     # Screen settings and linked calendars
 

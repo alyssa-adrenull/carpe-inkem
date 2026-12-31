@@ -30,6 +30,8 @@ DEFAULTS = {
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
     # Light or dark, or auto for the site. Empty until someone picks, for what palettes.settle makes of it.
     "theme_shade": "", "live_shade": "", "site_shade": "",
+    # By calendar, as in place_calendars: the colors picked, from palettes.HUES or "#rrggbb", and which of a theme's own the others get.
+    "calendar_colors": {}, "calendar_slots": {},
     "alert_text": "private",  # or full, for what a phone alert says
     "holidays": "US",  # a two-letter country code, or empty for none
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
@@ -166,6 +168,23 @@ class Store:
         with self.db() as db:
             db.executemany("INSERT OR REPLACE INTO settings VALUES (?, ?)",
                            [(k, json.dumps(v)) for k, v in values.items()])
+
+    def place_calendars(self, keys: list[str]) -> list[tuple[int, str]]:
+        """Which of a theme's colors each calendar gets, and the one picked instead, or empty. Holidays are last.
+
+        A calendar keeps its place when others come and go, and a new one gets the first that's free."""
+        s = self.settings()
+        slots, picked = s["calendar_slots"], s["calendar_colors"]
+        others = keys[1:-1]  # their own is always first
+        if set(slots) != set(others):
+            slots = {k: n for k, n in slots.items() if k in others}
+            for key in others:
+                if key not in slots:
+                    slots[key] = next(n for n in range(1, len(others) + 1) if n not in slots.values())
+            # The number of a removed link can be used again, and shouldn't bring its color back.
+            picked = {k: c for k, c in picked.items() if k in keys or not k.startswith("link")}
+            self.save_settings(calendar_slots=slots, calendar_colors=picked)
+        return [(slot, picked.get(k, "")) for k, slot in zip(keys, (0, *(slots[k] for k in others), holidays.CALENDAR))]
 
     # Our own events
 

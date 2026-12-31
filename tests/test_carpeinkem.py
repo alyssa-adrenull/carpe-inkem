@@ -16,7 +16,7 @@ from PIL import Image
 from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
-from carpeinkem.palettes import FULL, PALETTES, SHADES, contrast, other_shade, own_theme, pick_theme, text_on, themes, to_hex
+from carpeinkem.palettes import FULL, HUES, PALETTES, SHADES, contrast, fitted, other_shade, own_theme, pick_theme, text_on, themes, to_hex
 from carpeinkem.server import create_app, night_left
 from carpeinkem.server import refresh_all
 from carpeinkem.store import occurrences
@@ -2483,3 +2483,76 @@ def test_year_in_review_page(app, client):
     assert client.get("/year").status_code == 200
     assert client.get(f"/year/{now.year + 1}").status_code == client.get("/year/1").status_code == 404
     assert app.test_client().get(page).location == "/login"
+
+
+def test_every_theme_has_its_own_calendar_colors():
+    for shade, ready in FULL.items():
+        for theme in ready.values():
+            shown = [fitted("full", theme, hue) for hue in HUES]
+            assert len(set(shown)) == len(HUES) and all(contrast(c, theme.paper) >= (3 if shade == "dark" else 1.5) for c in shown)
+        assert len({theme.hues for theme in ready.values()}) == len(ready)
+    # Anyone's own color, on any paper, is kept unless it would hardly show up.
+    light, dark = (pick_theme("full", "classic", shade=s) for s in SHADES)
+    assert to_hex(fitted("full", light, "#123456")) == "#123456" != to_hex(fitted("full", dark, "#123456"))
+    for paper in ("#ffffff", "#000000", "#777777", "#ffff00"):
+        theme = own_theme("full", {"paper": paper})
+        assert all(contrast(fitted("full", theme, c), theme.paper) >= 2 for c in (*HUES, "#ffffff", "#000000", paper))
+    for shade in SHADES:
+        for theme in themes("color6", shade).values():
+            shown = {fitted("color6", theme, c) for c in (*HUES, "#ffffff", "#fefe00")}
+            assert shown <= set(PALETTES["color6"].colors) - {theme.paper}
+    assert fitted("color6", themes("color6")["classic"], "blue") == (0, 60, 190)
+
+
+def test_calendar_colors(app, client, household):
+    def color(name):
+        """What a calendar shows as on the Calendar page."""
+        page = client.get("/").text
+        place = re.search(rf'<li style="--c:var\(--(cal\d+)\)">{re.escape(name)}<', page)[1]
+        return re.search(rf"--{place}: (#\w+);", page)[1]
+
+    classic = FULL["light"]["classic"]
+    usual = [to_hex(c) for c in classic.accents]
+    first, second = (app.store.add_link(name, "https://example.com/x") for name in ("Work", "Family"))
+    # Nothing changes for someone who doesn't pick.
+    assert [color(n) for n in ("Only you", "Work", "Family", "Household", "Holidays (United States)")] == [*usual, usual[3]]
+    client.post("/look/calendars", data={"own": "purple", f"link{second}": "own", f"link{second}-own": "#12AB56", "holidays": "red;}", "link99": "red"})
+    assert app.store.settings()["calendar_colors"] == {"own": "purple", f"link{second}": "#12ab56"}
+    assert color("Only you") == to_hex(classic.hues[HUES.index("purple")]) and color("Family") == "#12ab56"
+    page = client.get("/look").text
+    assert 'name="own" value="purple" checked' in page and f'name="link{second}-own" value="#12ab56"' in page
+    # Removing one leaves the others as they were, and a new one gets the free color.
+    client.post(f"/links/{first}/delete")
+    assert color("Family") == "#12ab56" and color("Household") == usual[3]
+    app.store.add_link("Club", "https://example.com/x")
+    assert color("Club") == usual[1] and color("Household") == usual[3]
+    # A pick goes with its calendar, also when the number is used again.
+    client.post("/look/calendars", data={"link3": "pink"})
+    client.post("/links/3/delete")
+    client.get("/look")
+    assert app.store.add_link("School", "https://example.com/x") == 3 and color("School") == usual[1]
+    # It follows the theme, and it's this person's alone.
+    client.post("/settings", data={"site_theme": "ocean", "site_shade": "dark"})
+    assert color("Only you") == to_hex(FULL["dark"]["ocean"].hues[HUES.index("purple")])
+    assert household[1].settings()["calendar_colors"] == {}
+    client.post("/look/calendars", data={"own": ""})
+    assert "own" not in app.store.settings()["calendar_colors"]
+
+
+def test_calendar_colors_on_the_wall(app, client):
+    client.post("/events", data=event(start_time="", end_time="", all_day="1"))
+
+    def colors(path):
+        image = Image.open(io.BytesIO(client.get(path).data)).convert("RGB")
+        return {c for _, c in image.getcolors(1 << 24)}
+
+    client.post("/settings", data={"screen": "800x480 gray4"})
+    before = client.get("/preview/month.png").data
+    client.post("/look/calendars", data={"own": "green"})
+    assert client.get("/preview/month.png").data == before  # it has no color to show
+    client.post("/settings", data={"screen": "800x480 color6"})
+    assert (0, 120, 60) in colors("/preview/month.png")
+    client.post("/settings", data={"display": "live", "live_theme": "garden"})
+    assert FULL["light"]["garden"].hues[HUES.index("green")] in colors("/preview/month.png")
+    client.post("/look/calendars", data={"own": "own", "own-own": "#7b2ff7"})
+    assert (0x7b, 0x2f, 0xf7) in colors("/preview/month.png")

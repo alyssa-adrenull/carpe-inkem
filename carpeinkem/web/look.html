@@ -5,6 +5,15 @@
 main { padding-bottom: 60px; }
 .sizes { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .sizes button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 {{ themes.style() }}
+{% macro vars(all) %}{% for hue, c in all.items() %}--{{ hue }}: {{ c }}; {% endfor %}{% endmacro %}
+.cals { {{ vars(hues) }}max-width: 860px; } {% if hues_dark %}@media (prefers-color-scheme: dark) { .cals { {{ vars(hues_dark) }}} }{% endif %}
+
+.cals fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 0 0 12px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cals legend { float: left; width: 100%; margin: 12px 0 4px; border-left: 5px solid var(--c); padding: 1px 0 1px 9px; font-weight: 600; overflow-wrap: anywhere; }
+.cals [type=radio] { appearance: none; flex: none; width: 36px; height: 36px; margin: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.cals [type=radio]:checked { box-shadow: 0 0 0 2.5px var(--ink); }
+.cals label { display: flex; align-items: center; gap: 8px; cursor: pointer; } .cals .auto { margin-right: 10px; } @media (min-width: 721px) { .cals .mine { margin-left: 10px; } }
+.cals [type=color] { width: 52px; min-height: 36px; margin: 0; padding: 3px; cursor: pointer; } .cals .main { margin-top: 8px; }
 {% endblock %}
 {% block body %}
 <h1>Look</h1>
@@ -12,6 +21,33 @@ main { padding-bottom: 60px; }
 
 <h2>Colors</h2>
 {{ themes.picker(picker, url_for('save_settings'), 'look') }}
+
+<h2 id="calendars">Calendar colors</h2>
+<p class="note">Pick a color for each calendar. These are for this site and for what's on your wall, and only you see them. The ready-made ones change to match the colors you use, and one you mix yourself gets a bit lighter or darker where it would be hard to see. E-ink with few colors shows the nearest one it has, and black and white e-ink shows grays.</p>
+<form method="post" action="{{ url_for('save_calendar_colors') }}" class="cals">
+  {% for c in calendars %}
+  {% set mixed = c.color.startswith('#') %}
+  <fieldset>
+    <legend style="--c:var(--cal{{ c.place }})">{{ c.name }}</legend>
+    <label class="auto"><input type="radio" name="{{ c.key }}" value="" {% if not c.color %}checked{% endif %} style="--c:{{ c.usual }}"><span>Automatic</span></label>
+    {% for hue in hues %}<input type="radio" name="{{ c.key }}" value="{{ hue }}" {% if c.color == hue %}checked{% endif %} style="--c:var(--{{ hue }})" aria-label="{{ hue|capitalize }}" title="{{ hue|capitalize }}">
+    {% endfor %}
+    <label class="mine"><input type="radio" name="{{ c.key }}" value="own" {% if mixed %}checked{% endif %} style="--c:{{ c.now }}"><span>Your own</span><input type="color" name="{{ c.key }}-own" value="{{ c.now }}" aria-label="Your own color for {{ c.name }}"></label>
+  </fieldset>
+  {% endfor %}
+  <button class="main">Save calendar colors</button>
+</form>
+<script>
+document.querySelector('.cals').oninput = e => {
+  const all = e.target.closest('fieldset');
+  if (e.target.type === 'color') {
+    const own = all.querySelector('[value=own]');
+    own.checked = true;
+    own.style.setProperty('--c', e.target.value);
+  }
+  all.querySelector('legend').style.setProperty('--c', all.querySelector(':checked').style.getPropertyValue('--c'));
+};
+</script>
 
 <h2>Text size</h2>
 <form method="post" action="{{ url_for('save_settings') }}" class="sizes">
