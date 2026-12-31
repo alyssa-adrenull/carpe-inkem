@@ -3,6 +3,7 @@
 {% import "_themes.html" as themes %}
 {% block title %}Screen{% endblock %}
 {% block style %}
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; max-width: 860px; margin-bottom: 14px; } .top h1 { margin: 0; }
 .now { display: block; width: 100%; max-width: 860px; border: 1.5px solid var(--ink); border-radius: 4px; }
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
 .choice { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px; }
@@ -21,7 +22,10 @@ code { font-size: 13px; overflow-wrap: anywhere; background: var(--soft); paddin
 main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
-<h1 style="margin-bottom:14px">Display type</h1>
+<div class="top">
+<h1>Display type</h1>
+{% if live %}<form method="post" action="{{ url_for('screen_here') }}"><button class="main">Show on this device</button></form>{% endif %}
+</div>
 <form method="post" action="{{ url_for('save_settings') }}" class="choices">
   {% for key, (name, about) in displays.items() %}
   <button class="choice kind" name="display" value="{{ key }}" aria-pressed="{{ 'true' if key == s.display else 'false' }}"><b>{{ name }}</b><small>{{ about }}</small></button>
@@ -169,7 +173,6 @@ document.querySelector('.made').scrollIntoView({block: 'center'});
   <button class="main" style="justify-self:start">Connect</button>
 </form>
 <p class="note">Only type a code from a screen in front of you. It can show your calendar after that, and check off the to-dos, groceries and habits on it, but not change anything else.</p>
-<form method="post" action="{{ url_for('screen_here') }}"><button>Show on this device</button></form>
 <details><summary>Connect a Raspberry Pi</summary>
 <p class="note">For a plain monitor, a small Raspberry Pi can show the calendar without a browser. <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/monitor/README.md">See how</a>. It needs an address, which you make here.</p>
 <form method="post" action="{{ url_for('add_screen') }}" class="fields"><input type="hidden" name="kind" value="pi">
