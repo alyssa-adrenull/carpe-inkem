@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, screens, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, screens, shelf, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1257,7 +1257,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         kept = date.today() - BACK
         return render_template(
             "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)]), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
             moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
@@ -1536,6 +1536,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     setup_left, finish_step = start.register(app, accounts, client, WEEKDAYS)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
+    shelf.register(app, today, YEARS[0])
     goals.register(app, today, YEARS[0])
     collections_page.register(app, accounts, store_for)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)

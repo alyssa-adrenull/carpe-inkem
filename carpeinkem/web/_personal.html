@@ -1,5 +1,5 @@
 {# Links between the pages someone keeps for themselves, at the top of each. The More page lists them too. #}
-{% set personal = [('journal', 'Journal', url_for('journal_page')), ('small_wins', 'Small wins', url_for('small_wins_page')), ('moods', 'Moods', url_for('moods_page')), ('goals', 'Goals', url_for('goals_page'))] %}
+{% set personal = [('journal', 'Journal', url_for('journal_page')), ('small_wins', 'Small wins', url_for('small_wins_page')), ('moods', 'Moods', url_for('moods_page')), ('goals', 'Goals', url_for('goals_page')), ('shelf', 'Shelf', url_for('shelf_page'))] %}
 <style>
 .personal { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0 0 10px; } .personal a { padding: 8px 0; font-weight: 600; color: var(--quiet); } .personal a[aria-current] { color: var(--ink); text-decoration: none; }
 </style>

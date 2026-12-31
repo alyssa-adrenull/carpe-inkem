@@ -20,6 +20,10 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .sheet .date { color: var(--quiet); font-size: .9em; white-space: nowrap; } .sheet .mid, .sheet .tick { text-align: center; padding-left: 5pt; } .sheet td.mid, .sheet td.tick { border-left: .5pt solid var(--line); }
 .sheet .named th.tick { height: .5in; vertical-align: bottom; } .sheet .named th.tick:empty { border-left: .5pt solid var(--line); }
 .tick i, .box i, .words i { display: inline-block; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; vertical-align: middle; } .tick i.yes, .box i.yes { background: var(--ink); }
+.sheet .stars { white-space: nowrap; padding-right: 0; } .stars svg { width: {{ 0.122 if small else 0.145 }}in; height: {{ 0.122 if small else 0.145 }}in; vertical-align: middle; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; } .stars svg.yes { fill: var(--ink); } .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.spines { display: flex; align-items: end; gap: 2pt; padding: .12in .1in 0; border-bottom: 4pt solid var(--ink); break-inside: avoid; } .spines div { flex: 1 1 0; min-width: 0; border: .8pt solid var(--ink); border-bottom: 0; border-radius: 3pt 3pt 0 0; padding: 9pt 0; display: flex; justify-content: center; }
+.spines .b1 { border-radius: 0; } .spines .b2 { background: linear-gradient(var(--ink) 0 .8pt, transparent 0) 0 .1in / 100% 100% no-repeat; padding-top: .17in; } .spines .b3 { border-radius: 8pt 8pt 0 0; }
+.spines span { writing-mode: vertical-rl; min-height: 0; max-width: 100%; overflow: hidden; font-size: {{ 7.5 if small else 9 }}pt; line-height: 1.15; }
 .above { display: flex; align-items: end; height: .34in; } .above span { flex: 1; border-bottom: .5pt solid var(--quiet); margin-left: 6pt; }
 .above.big { font-weight: 600; } .above.big span { font-size: 1.15em; } .above.big b { font-size: 9pt; margin-left: 6pt; white-space: nowrap; } .one-goal .above { height: auto; min-height: .34in; } .one-goal h3 { margin-top: .1in; } .one-goal { break-inside: avoid; } .todo i.yes { background: var(--ink); }
 .legend { margin: 6pt 0 0; font-size: 8.5pt; line-height: 1.35; color: var(--quiet); }
@@ -48,6 +52,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 {% macro plan(e, d) %}<p>{% if not e.is_bar and e.first_day == d %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</p>{% endmacro %}
 {% macro rules(n) %}{% for _ in range([n|int, 0]|max) %}<div class="rule"></div>{% endfor %}{% endmacro %}
 {% macro todo(what='') %}<div class="todo"><i></i><span>{{ what }}</span></div>{% endmacro %}
+{% macro stars(n=0) %}{% for i in range(5) %}<svg viewBox="0 0 24 24"{% if i < n %} class="yes"{% endif %} aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg>{% endfor %}{% if n %}<span class="said">{{ n }}</span>{% endif %}{% endmacro %}
 {% macro sheet(s) %}
 {% set head = 0.45 if small else 0.58 %}
 {% if s.kind == 'table' %}
@@ -62,9 +67,9 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
     <colgroup>{% for c in s.columns %}<col{% if c.wide %} style="width:{{ c.wide * (0.8 if small and c.wide > 0.7 else 1) }}in"{% endif %}>{% endfor %}</colgroup>
     <thead><tr>{% for c in s.columns %}<th class="{{ c.look }}">{{ c.name }}</th>{% endfor %}</tr></thead>
     <tbody>
-    {% for r in s.rows %}<tr>{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i{% if r[loop.index0] %} class="yes"{% endif %}></i>{% else %}{{ r[loop.index0] }}{% endif %}</td>{% endfor %}</tr>
+    {% for r in s.rows %}<tr>{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i{% if r[loop.index0] %} class="yes"{% endif %}></i>{% elif c.look == 'stars' %}{{ stars(r[loop.index0]) }}{% else %}{{ r[loop.index0] }}{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
-    {% for _ in range(empty) %}<tr class="spare">{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look == 'box' %}<i></i>{% endif %}</td>{% endfor %}</tr>
+    {% for _ in range(empty) %}<tr class="spare">{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look == 'box' %}<i></i>{% elif c.look == 'stars' %}{{ stars() }}{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody>
   </table>
@@ -79,6 +84,12 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   </table>
   {% if s.words %}<ul class="words">{% for c, word in s.words %}<li><i style="background:var(--m-{{ c }});border-color:var(--m-{{ c }})"></i>{{ word }}</li>{% endfor %}</ul>{% endif %}
   {% if s.key %}<p class="legend">{{ s.key[0] }}</p>{% endif %}
+{% elif s.kind == 'shelf' %}
+  {# Every shelf has the same twelve places, some wider and some shorter, so it works at any size of paper. #}
+  {{ heading(s) }}
+  {% set tall = (high - head - 0.1) / s.rows|length %}
+  {% for some in s.rows %}{% set turn = loop.index0 * 5 %}<div class="spines" style="height:{{ tall|round(3, 'floor') }}in">{% for name in some %}{% set i = (loop.index0 + turn) % 12 %}<div class="b{{ i % 4 }}" style="flex-grow:{{ [10, 13, 9, 12, 10, 14, 11, 9, 13, 10, 12, 9][i] }};height:{{ [88, 80, 92, 74, 85, 90, 70, 86, 78, 93, 82, 76][i] }}%"><span>{{ name }}</span></div>{% endfor %}</div>
+  {% endfor %}
 {% elif s.kind == 'lines' %}{{ rules((high - 0.05) / (0.28 if small else 0.3)) }}
 {% elif s.kind == 'dots' %}
   {% set across, down = ((size[0] - left - margin) / 0.1969)|int, (high / 0.1969)|int %}{# five millimeters apart #}
