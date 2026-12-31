@@ -36,7 +36,7 @@ main() {
 
     # The keyboard is read directly, because this script itself may be coming in through a pipe.
     echo
-    echo "On your calendar site, open Screen, pick \"Tablet, monitor or TV\", then \"Show address\" near the bottom."
+    echo "On your calendar site, open Screen, pick \"Tablet, monitor or TV\", then \"Connect a Raspberry Pi\" near the bottom, and make its address."
     while true; do
         if [ -s "$SAVED" ]; then
             read -rp "Paste the address, or press Enter to keep the one you have: " address </dev/tty

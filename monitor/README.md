@@ -34,7 +34,7 @@ No keyboard or mouse.
 
 1. Put the card in the Pi, connect the monitor and turn it on. On a Pi 4 or 5, use the HDMI port next to the power plug.
    Then plug in the Pi. The first start takes a few minutes.
-2. On your calendar site, open **Screen** and pick **Tablet, monitor or TV**. Near the bottom, press **Show address** and copy all of it.
+2. On your calendar site, open **Screen** and pick **Tablet, monitor or TV**. Near the bottom, open **Connect a Raspberry Pi**, press **Make its address** and copy it. It's only shown once.
 3. On your computer, open **Terminal** from the Start menu and connect to the Pi, with the name you chose:
 
        ssh aly@calendar.local
@@ -62,7 +62,7 @@ in your router's list of devices and use it instead, like `ssh aly@192.168.1.23`
 - **To remove it,** run the same command with `-s -- --remove` added after `bash`.
 
 The address and your Wi-Fi password are saved on the card, and aren't encrypted there. Anyone with the
-address can see your calendar, and check off to-dos and habits if those widgets are on it, but not change anything else. If the Pi is lost, press **Make a new address** on the Screen page.
+address can see your calendar, and check off to-dos and habits if those widgets are on it, but not change anything else. If the Pi is lost, remove it under **Your screens** on the Screen page.
 
 ## First time on a real Pi
 

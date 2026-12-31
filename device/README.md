@@ -29,7 +29,7 @@ This replaces the program the screen came with. To go back, use Seeed's own
 ## Set it up
 
 1. On your calendar site, open **Screen**. Under Settings, set Screen to **10.3 inch gray, wide
-   (reTerminal E1003)**, or the tall one. Near the bottom, press **Show address** and copy all of it.
+   (reTerminal E1003)**, or the tall one. Near the bottom, under **Connect an e-ink screen**, press **Make its address** and copy it. It's only shown once.
 2. The screen shows a Wi-Fi name, "Carpe Inkem", and an 8 digit password. Join it from your phone or laptop.
 3. A setup page opens. If it doesn't, go to http://192.168.4.1. Pick your Wi-Fi, type its password,
    paste the address and press **Save**.

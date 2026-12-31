@@ -19,7 +19,7 @@ from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from . import push, vault, zodiac
+from . import push, screens, vault, zodiac
 from .mail import clean
 from .shared import Shared
 from .store import Connection, Store
@@ -72,6 +72,7 @@ class Accounts:
         self.path.chmod(0o600)
         self.shared = Shared(self)
         self.two_step = TwoStep(self.db)
+        self.screens = screens.Screens(self.db)
         if not self.all():
             self._first_account(first_name, first_password)
 
@@ -102,7 +103,7 @@ class Accounts:
     def _insert(self, db, name: str, password_hash: str, owner: bool = False, key: str | None = None) -> int:
         return db.execute(
             "INSERT INTO accounts (name, password, owner, screen_key, joined) VALUES (?, ?, ?, ?, ?)",
-            (name, password_hash, owner, key or secrets.token_urlsafe(24), clock.time())).lastrowid
+            (name, password_hash, owner, key or screens.no_shared_key(), clock.time())).lastrowid
 
     def _meta(self, key: str) -> str:
         with self.db() as db:
@@ -154,8 +155,9 @@ class Accounts:
     def get(self, account_id) -> dict | None:
         return self._one("id", account_id)
 
-    def by_screen_key(self, key: str) -> dict | None:
-        return self._one("screen_key", key) if key else None
+    def by_shared_key(self, key: str) -> dict | None:
+        """For screens from before each had a key of its own."""
+        return self._one("screen_key", key) if key and not key.startswith(screens.OFF) else None
 
     def home(self, account: dict) -> Path:
         return self.folder / "users" / str(account["id"])
@@ -197,15 +199,16 @@ class Accounts:
             db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
             db.execute("DELETE FROM phones WHERE account = ? AND token != ?", (account_id, keep_phone))
 
-    def new_screen_key(self, account_id: int) -> None:
+    def shared_key_off(self, account_id: int) -> None:
         with self.db() as db:
-            db.execute("UPDATE accounts SET screen_key = ? WHERE id = ?", (secrets.token_urlsafe(24), account_id))
+            db.execute("UPDATE accounts SET screen_key = ? WHERE id = ?", (screens.no_shared_key(), account_id))
 
     def remove(self, account: dict) -> None:
         if account["owner"]:
             raise ValueError("The owner's account can't be deleted.")
         self.shared.forget(account["id"])
         self.two_step.turn_off(account["id"])
+        self.screens.forget(account["id"])
         with self.db() as db:
             db.execute("DELETE FROM invites WHERE account = ?", (account["id"],))
             db.execute("DELETE FROM phones WHERE account = ?", (account["id"],))

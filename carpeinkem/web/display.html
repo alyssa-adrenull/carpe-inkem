@@ -34,6 +34,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
 #sheet .week button:disabled { opacity: .35; cursor: default; }
 #sheet .week .box { display: block; width: 34px; height: 34px; margin: 0 auto 4px; font-size: 18px; line-height: 30px; }
 #sheet .streak { float: right; margin-left: 12px; font-size: 16px; line-height: 28px; }
+#pair { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); box-sizing: border-box; width: 560px; max-width: 94%; max-height: 100%; overflow: auto; padding: 16px; text-align: center; font-size: 20px; }
+#pair svg { display: block; width: 180px; height: 180px; margin: 0 auto; }
+#pair p { margin: 0 0 12px; } #pair b { overflow-wrap: anywhere; }
+#code { font-size: 64px; line-height: 1.3; letter-spacing: .06em; white-space: nowrap; } #pair .small { font-size: 16px; color: #555; }
+@media (max-width: 480px) { #code { font-size: 48px; } }
+@media (max-height: 460px) { #qr, #pair .small { display: none; } #pair { font-size: 16px; } #code { font-size: 40px; } }
 #full { position: fixed; right: 16px; bottom: 16px; min-height: 44px; padding: 8px 16px; font: inherit; border: 0; border-radius: 6px; background: #111; color: #fff; cursor: pointer; }
 .idle #full { opacity: 0; pointer-events: none; } .idle, .idle #taps button { cursor: none; }
 button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
@@ -44,6 +50,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
 <img id="picture" alt="Your calendar" hidden>
 <div id="taps"></div>
 <div id="message" class="alone" role="status"><span>Loading the calendar…</span></div>
+<div id="pair" role="status" hidden><div id="qr" aria-hidden="true"></div><p>To show your calendar here, open <b id="where"></b> on your phone or computer and type in</p><p id="code"></p><p class="small">Pick “Tablet, monitor or TV” there if you haven't yet.</p></div>
 <button id="full" hidden>Full screen</button>
 <div id="list" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"><button id="close">Close</button><h1 id="heading"></h1><div id="rows"></div></div></div>
 <div id="toast" role="status" hidden><div><span></span><button>Undo</button></div></div>
@@ -87,36 +94,74 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     light();
   }
 
+  // Connecting this screen to a calendar. It shows a code, and asks every few seconds whether someone has typed it in.
+  // The key is in a cookie this page can't read. Screens from before that have one in the address, after the #.
+  var pairBox = document.getElementById("pair"), pairEnds = 0, pairTimer = null;
+
+  function keyed() {
+    var key = "";
+    try { key = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+    return /^[\x21-\x7e]+$/.test(key) ? { "X-Screen-Key": key } : {};
+  }
+
+  function pair() {
+    if (Date.now() < pairEnds) return;
+    return fetch("/display/pair", { method: "POST", cache: "no-store", credentials: "same-origin" }).then(function (answer) {
+      if (!answer.ok) throw new Error(answer.status);
+      return answer.json();
+    }).then(function (made) {
+      document.getElementById("qr").innerHTML = made.qr;
+      document.getElementById("where").textContent = made.where;
+      document.getElementById("code").textContent = made.code;
+      pairEnds = Date.now() + made.seconds * 1000;
+      pairBox.hidden = false;
+      say("");
+      if (!pairTimer) pairTimer = setInterval(update, 5000);
+    }).catch(function (problem) {
+      pairBox.hidden = true;  // an old code wouldn't work
+      throw problem;
+    });
+  }
+
+  function paired() {
+    clearInterval(pairTimer);
+    pairTimer = null;
+    pairEnds = 0;
+    pairBox.hidden = true;
+  }
+
   function failed() {
     light();
+    if (!pairBox.hidden) return;
     if (picture.hidden) say("Can't reach the calendar. Trying again every minute.");
     else if (Date.now() - good > 10 * EVERY) say("Can't update. Showing the calendar from " + new Date(good).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + ".");
   }
 
   function update() {
     if (busy) { again = true; return; }
-    var key = decodeURIComponent(location.hash.slice(1)), wanted = size();
-    if (!/^[\x21-\x7e]+$/.test(key)) { say("This address is incomplete. Copy all of it from the Screen page."); return; }
+    var wanted = size(), headers = keyed();
     busy = true;
-    var headers = { "X-Screen-Key": key }, stop = window.AbortController ? new AbortController() : null;
+    var stop = window.AbortController ? new AbortController() : null;
     if (tag && tagSize === wanted) headers["If-None-Match"] = tag;
     var timer = setTimeout(function () { if (stop) stop.abort(); }, 50 * 1000);
-    fetch("/display.png?" + wanted, { headers: headers, cache: "no-store", credentials: "omit", signal: stop ? stop.signal : undefined })
+    fetch("/display.png?" + wanted, { headers: headers, cache: "no-store", credentials: "same-origin", signal: stop ? stop.signal : undefined })
       .then(function (answer) {
         if (answer.status === 403) {
           tag = null;
           nightEnds = 0;
           light();
-          picture.hidden = true;  // the owner made a new address, so stop showing the calendar
+          picture.hidden = true;  // it isn't connected, or not anymore
           picture.removeAttribute("src");
           taps = [];
           won = null;
           place();
           close();
-          say("This address no longer works. Get the new one from the Screen page.");
-          return;
+          document.documentElement.style.background = document.body.style.background = "#fff";
+          if (location.hash) history.replaceState(null, "", location.pathname);
+          return pair();
         }
         if (answer.status !== 200 && answer.status !== 304) throw new Error(answer.status);
+        paired();
         var paper = answer.headers.get("X-Paper") || "#ffffff";
         document.documentElement.style.background = document.body.style.background = sheet.style.background = paper;
         sheet.style.color = parseInt(paper.slice(1, 3), 16) * .3 + parseInt(paper.slice(3, 5), 16) * .59 + parseInt(paper.slice(5, 7), 16) * .11 > 128 ? "#111" : "#fff";
@@ -156,12 +201,12 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   var taps = [], lists = {}, won = null, open = "", opener = null, toastTimer, closeTimer;
 
   function ask(path, sent) {
-    var headers = { "X-Screen-Key": decodeURIComponent(location.hash.slice(1)) }, body;
+    var headers = keyed(), body;
     if (sent) {
       headers["Content-Type"] = "application/x-www-form-urlencoded";
       body = Object.keys(sent).map(function (k) { return k + "=" + encodeURIComponent(sent[k]); }).join("&");
     }
-    return fetch(path, { method: sent ? "POST" : "GET", headers: headers, body: body, cache: "no-store", credentials: "omit" }).then(function (answer) {
+    return fetch(path, { method: sent ? "POST" : "GET", headers: headers, body: body, cache: "no-store", credentials: "same-origin" }).then(function (answer) {
       if (!answer.ok) throw new Error(answer.status);
       return answer.json();
     });

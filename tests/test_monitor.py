@@ -88,7 +88,7 @@ def test_shows_the_calendar_and_fetches_it_only_when_it_changes(site):
 def test_a_new_key_takes_the_calendar_down(site):
     calendar = display.Calendar(site.address)
     display.turn(calendar, SMALL)
-    site.accounts.new_screen_key(site.accounts.all()[0]["id"])
+    site.accounts.shared_key_off(site.accounts.all()[0]["id"])
     image, _ = display.turn(calendar, SMALL)
     assert calendar.picture is None and image.getpixel((0, 0)) == (255, 255, 255)
     assert "doesn't know" in display.check(site.address)

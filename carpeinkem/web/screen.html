@@ -16,6 +16,7 @@
 .links form { margin-left: auto; } details { margin: 10px 0; max-width: 65ch; } summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .google { border-top: 1px solid var(--line); padding: 12px 0 18px; max-width: 860px; } .google h3 { font-size: 16px; margin: 0 0 6px; overflow-wrap: anywhere; } .google .flash { margin: 6px 0; }
 .google label { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: 16px; font-weight: 400; } .google input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); } .google div { margin-top: 8px; }
+.made { border: 1.5px solid var(--ink); border-radius: 8px; padding: 14px; max-width: 640px; margin: 16px 0; } .made input { margin-bottom: 10px; } h3 { font-size: 16px; margin: 28px 0 6px; } h3 ~ form { margin: 14px 0; }
 code { font-size: 13px; overflow-wrap: anywhere; background: var(--soft); padding: 2px 5px; }
 main { padding-bottom: 60px; }
 {% endblock %}
@@ -127,16 +128,60 @@ It works with any colors, light or dark, and goes by the clock. To switch to dar
 </form>
 {% endif %}
 
-<h2>For the display</h2>
-{% if live %}
-<p class="note">Open this page on the tablet, monitor or TV and leave it open. It updates by itself within about a minute of a change. Tap or click a to-do or habit there to check it off.</p>
-<p><a class="button" href="{{ live_url }}">Show on this device</a></p>
-<p class="note">To put it on another device, open the address below in its browser. No sign-in is needed there, so anyone who has the address can see your calendar and check off the to-dos and habits on it, but not change anything else.</p>
-<p class="note">For a plain monitor, a small Raspberry Pi can show the calendar without a browser. <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/monitor/README.md">See how</a>.</p>
-{% else %}
-<p class="note">The e-ink screen downloads its picture from this address. Anyone who has it can see your calendar.</p>
+<h2 id="screens">Your screens</h2>
+{% if new %}
+<div class="made" role="status">
+  <label>The address for “{{ new.name }}”. Paste it where the screen asks for it.
+  <input id="address" readonly value="{{ new.address }}"></label>
+  <button type="button" id="copy">Copy address</button>
+  <p class="note">It's only for this one screen, and won't be shown again. Anyone who has it can see your calendar.</p>
+</div>
+<script>
+document.getElementById('copy').onclick = async e => {
+  const box = document.getElementById('address'); box.select();
+  try { await navigator.clipboard.writeText(box.value); } catch { document.execCommand('copy'); }
+  e.target.textContent = 'Copied';
+};
+document.querySelector('.made').scrollIntoView({block: 'center'});
+</script>
 {% endif %}
-<details><summary>Show address</summary><p><code>{{ live_url if live else screen_url }}</code></p>
-<form method="post" action="{{ url_for('new_screen_key') }}"><button>Make a new address</button></form>
-<p class="note">Use this if someone else got hold of it. All your screens, e-ink ones too, need their new address after that.</p></details>
+{% if own_screens %}
+{% macro day(t) %}{% set d = ago(t) %}{{ d.strftime('%b') }} {{ d.day }}, {{ d.year }}{% endmacro %}
+<ul class="links">
+  {% for one in own_screens %}
+  <li><div><b>{{ one.name }}</b><br><span class="note">Added {{ day(one.added) }}. {% if not one.seen %}Hasn't shown your calendar yet.{% elif stamp - one.seen < 3600 %}On now, or within the last hour.{% else %}Last there {{ day(one.seen) }}.{% endif %}</span></div>
+    <form method="post" action="{{ url_for('remove_screen', screen_id=one.id) }}"><button class="plain" aria-label="Remove {{ one.name }}">Remove</button></form></li>
+  {% endfor %}
+</ul>
+<p class="note">Don't recognize one? Remove it, and it stops showing your calendar.</p>
+{% endif %}
+{% if live %}
+<h3>Connect a tablet, monitor or TV</h3>
+<p class="note">Open <b>{{ url_for('live_page', _external=True).split('//')[1] }}</b> in its browser. It shows a code. Type that here:</p>
+<form method="post" action="{{ url_for('pair_screen') }}" class="fields">
+  <label>Code on the screen <input name="code" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <label>Name, if you like <input name="name" maxlength="40" placeholder="Kitchen" autocomplete="off"></label>
+  <button class="main" style="justify-self:start">Connect</button>
+</form>
+<p class="note">Only type a code from a screen in front of you. It can show your calendar after that, and check off the to-dos, groceries and habits on it, but not change anything else.</p>
+<form method="post" action="{{ url_for('screen_here') }}"><button>Show on this device</button></form>
+<details><summary>Connect a Raspberry Pi</summary>
+<p class="note">For a plain monitor, a small Raspberry Pi can show the calendar without a browser. <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/monitor/README.md">See how</a>. It needs an address, which you make here.</p>
+<form method="post" action="{{ url_for('add_screen') }}" class="fields"><input type="hidden" name="kind" value="pi">
+  <label>Name, if you like <input name="name" maxlength="40" autocomplete="off"></label>
+  <button style="justify-self:start">Make its address</button>
+</form></details>
+{% else %}
+<h3>Connect an e-ink screen</h3>
+<p class="note">It downloads its picture from an address of its own, which you make here and paste into the screen's setup page.</p>
+<form method="post" action="{{ url_for('add_screen') }}" class="fields"><input type="hidden" name="kind" value="eink">
+  <label>Name, if you like <input name="name" maxlength="40" placeholder="Desk" autocomplete="off"></label>
+  <button class="main" style="justify-self:start">Make its address</button>
+</form>
+{% endif %}
+{% if shared_key %}
+<h3>The old shared address</h3>
+<p class="note">All your screens used to share one address, and it still works for anyone who has it. Screens you set up with it aren't in a list here. Turn it off, then connect each of them again. If a tablet or TV doesn't show a code, reload its page.</p>
+<form method="post" action="{{ url_for('shared_address_off') }}"><button>Turn off the old address</button></form>
+{% endif %}
 {% endblock %}
