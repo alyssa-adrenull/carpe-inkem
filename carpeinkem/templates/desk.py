@@ -1,20 +1,17 @@
 """The month, today beside it, and this week along the bottom."""
-import calendar
 from datetime import timedelta
 
-from carpeinkem.model import lay_out_row, week_start
+from carpeinkem.model import lay_out_row, month_grid
 from carpeinkem.palettes import text_on
 from carpeinkem.templates._extras import Footer, day_weather, today_weather
-from carpeinkem.templates._parts import when
+from carpeinkem.templates._parts import week_days, when
 
 
 def month(c, v, x0, y0, x1, y1):
     """Month grid. Events show as titles where there is room, otherwise as marks."""
     u = c.u
     first = v.today.replace(day=1)
-    last = first.replace(day=calendar.monthrange(first.year, first.month)[1])
-    start = week_start(first, v.first_weekday)
-    weeks = (last - start).days // 7 + 1
+    start, weeks = month_grid(first, v.first_weekday)
     c.text(x0, y0, f"{first:%B}", 26, "bold")
     c.text(x0 + c.width(f"{first:%B} ", 26, "bold"), y0, first.year, 26)
     names = y0 + u(35)
@@ -69,9 +66,8 @@ def today(c, v, x0, y0, x1, y1):
     number = c.width(str(v.today.day), 72, "bold")
     c.text(x0, y0 + u(28), v.today.day, 72, "bold", c.strong, "lm")
     c.text(x0 + number + u(12), y0 + u(12), "Today", 13, anchor="lm")
-    room, size = x1 - x0 - number - u(12), 20
-    while size > 10 and c.width(f"{v.today:%A}", size, "bold") > room:
-        size -= 1
+    room = x1 - x0 - number - u(12)
+    size = c.size_for(f"{v.today:%A}", 20, room, 10)
     c.text(x0 + number + u(12), y0 + u(35), f"{v.today:%A}", size, "bold", anchor="lm", max_px=room)
     y = y0 + u(66)
     c.line(x0, y, x1, y, width=u(2))
@@ -103,8 +99,7 @@ def today(c, v, x0, y0, x1, y1):
 
 def week(c, v, x0, y0, x1, y1):
     u = c.u
-    first = v.today if v.options.get("rolling") else week_start(v.today, v.first_weekday)
-    days = [first + timedelta(i) for i in range(7)]
+    days = week_days(v)
     col = (x1 - x0) / 7
     xs = [round(x0 + col * i) for i in range(8)]
     head = u(23)

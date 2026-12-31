@@ -88,13 +88,14 @@ shows in `contents` in `carpeinkem/widget_pages.py`.
 
 ## Weather
 
-Each person picks a place on the Screen page. The forecast comes from [Open-Meteo](https://open-meteo.com/)
+Each person picks a place on the Widgets page, under "Choose widgets". The forecast comes from [Open-Meteo](https://open-meteo.com/)
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), which is free without an account for non-commercial use.
 If you run a site with ads or subscriptions, you need [a plan of theirs](https://open-meteo.com/en/pricing). The server sends
 them the place, rounded to about a kilometer, and nothing about the person or their calendar. No place means no requests.
 
 E-ink screens move to a newer forecast at most twice a day: with the date, when they redraw anyway, and once after noon.
 Other displays get one every three hours.
+
 ## Alerts
 
 Reminders on shared calendars alert everyone in the calendar who has alerts on.

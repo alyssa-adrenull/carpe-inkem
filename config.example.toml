@@ -6,7 +6,7 @@ template = "desk"            # python -m carpeinkem --list shows them all
 [screen]
 width = 1872
 height = 1404
-palette = "gray16"           # bw, gray4, gray16, bwr, bwy, bwry color6 or full
+palette = "gray16"           # bw, gray4, gray16, bwr, bwy, bwry, color6 or full
 # theme = "night"            # color6 and full have more, such as ocean
 # scale = 1.8                # bigger number, bigger text
 

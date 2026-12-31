@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_widgets.html" import widget %}
+{% import "_forms.html" as forms %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
 {% block style %}
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
@@ -37,7 +38,6 @@ dialog form { display: grid; gap: 14px; }
 .added { margin-bottom: 14px; }
 .read.unsure { border-color: var(--highlight); }
 .read .plain { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-[hidden] { display: none !important; }
 {% if around %}
 .widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 24px 28px; align-content: start; align-items: start; }
 .row { display: flex; flex-wrap: wrap; border-top: 1.5px solid var(--ink); padding: 20px 0 32px; } .row > .widget { flex: 1 1 230px; } .row > .choose { flex: 0 0 100%; }
@@ -173,10 +173,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <h2 id="editor-title">Add event</h2>
   <form method="post" id="form">
     <label>Title <input name="title" required maxlength="200"></label>
-    {% if g.shared %}
-    <label>Calendar <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}" data-zone="{{ c.timezone if c.timezone != zone }}">{{ c.name }}</option>{% endfor %}</select></label>
-    <p class="note" id="away" style="margin:0" hidden></p>
-    {% endif %}
+    {% if g.shared %}{{ forms.calendars(g.shared, zone) }}{% endif %}
     <label class="check"><input type="checkbox" name="all_day" value="1"> All day</label>
     <div class="two">
       <label>Starts <input type="date" name="first_day" required></label>
@@ -189,7 +186,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <label>Place <input name="location" maxlength="200"></label>
     <div class="two">
       <label>Repeats <select name="repeat">
-        {% for r in repeats %}<option value="{{ r }}">{{ 'Never' if r == 'none' else r|capitalize }}</option>{% endfor %}
+        {{ forms.options(repeats) }}
       </select></label>
       <label id="until">Until (optional) <input type="date" name="until"></label>
     </div>
@@ -211,7 +208,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <form method="post" action="{{ url_for('save_settings') }}" id="zone" hidden><input name="timezone"><input name="back" value="index"></form>
 {% endif %}
 <script>
-const $ = id => document.getElementById(id), form = $('form'), f = form.elements, box = $('editor');
+{{ forms.zone_script() }}const $ = id => document.getElementById(id), form = $('form'), f = form.elements, box = $('editor');
 const zone = $('zone');
 if (zone) { zone.elements.timezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone; zone.submit(); }
 function sync() {
@@ -219,8 +216,7 @@ function sync() {
   f.start_time.required = f.end_time.required = !f.all_day.checked;
   $('until').hidden = f.repeat.value === 'none';
   f.last_day.min = f.first_day.value;
-  const at = f.calendar && f.calendar.selectedOptions[0].dataset.zone;
-  if (f.calendar) { $('away').hidden = !at; $('away').textContent = `Times on this calendar are in the ${at} time zone.`; }
+  showZone(f.calendar);
 }
 function open(e, day, typed) {  // typed is what the quick add box understood
   form.reset();

@@ -23,8 +23,9 @@ from . import alerts, backup, holidays, mail, palettes, push, quick, templates, 
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
-from .model import sort_events, week_start
-from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS, REPEATS, occurrences
+from .forms import UNKNOWN_ZONE, known_zone, telling
+from .model import month_grid, sort_events
+from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS, REPEATS, days_of
 
 SCREENS = {
     "1600x1200 color6": "13.3 inch color, wide (reTerminal E1004)",
@@ -45,6 +46,10 @@ SITE_TEXT = {"normal": 1, "large": 1.15, "largest": 1.3}
 LIVE_SIDE = range(240, 3841)  # pixels, each way
 NIGHT = (22, 7)  # hours, when a live display can dim
 YEARS = range(1970, 2101)
+CHOICES = {  # settings that are one of a few words
+    "display": DISPLAYS, "live_text": TEXT_SIZES, "site_text": SITE_TEXT, "alert_text": ("private", "full"),
+    "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
+}
 # What to call a device that gets alerts, by a word in what its browser says it is.
 DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
@@ -103,6 +108,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def today() -> date:
         return datetime.now(zone()).date()
+
+    def show_time():
+        """What writes a time the way this person likes it."""
+        hours = int(g.store.settings()["clock"])
+        return lambda t: templates.clock_words(t, hours)
 
     def own_templates() -> Path | None:
         """Template files are code, so only the owner's account gets the extra ones on the server."""
@@ -282,6 +292,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                     failures[visitor()].remove(now)
         return account
 
+    def check_password() -> None:
+        """For changes that take more than an open browser. Raises ValueError if the current password is wrong."""
+        if not confirm(g.user["name"], request.form.get("current", "")):
+            raise ValueError("That isn't your current password.")
+
     @app.errorhandler(429)
     def slow_down(_):
         flash("Too many tries. Wait 15 minutes and try again.")
@@ -347,10 +362,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 account = accounts.use_link(token, request.form.get("name", ""), request.form.get("password", ""))
                 start_session(account)
                 if address:
-                    try:
+                    with telling():
                         send_code(account, address)
-                    except ValueError as error:
-                        flash(str(error))
                     return redirect(url_for("account_page"))
                 return redirect(url_for("index"))
             except ValueError as error:
@@ -408,14 +421,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     # The screen
 
+    def use_key(key: str = "") -> None:
+        """Lets in a display that sends its key, or gives one in its address where that's allowed."""
+        use(accounts.by_screen_key(request.headers.get("X-Screen-Key") or key) or abort(403))
+
     @app.get("/screen.png")
     def screen():
         """What the display downloads. It sends back the last ETag and gets an
         empty 304 answer when the picture is the same, so it can skip the redraw."""
-        account = accounts.by_screen_key(request.headers.get("X-Screen-Key") or request.args.get("key", ""))
-        if not account:
-            abort(403)
-        use(account)
+        use_key(request.args.get("key", ""))
         image = picture(None, None, True)
         turn = request.args.get("turn", "0")
         if turn not in ("0", "90", "180", "270"):
@@ -423,13 +437,6 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if turn != "0":  # for a display hung on its side
             image = image.rotate(-int(turn), expand=True)
         return png(image)
-
-    def use_key() -> None:
-        """For what the page below asks for."""
-        account = accounts.by_screen_key(request.headers.get("X-Screen-Key", ""))
-        if not account:
-            abort(403)
-        use(account)
 
     @app.get("/display")
     def live_page():
@@ -485,24 +492,21 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 raise ValueError
         except ValueError:
             shown = now.replace(day=1)
-        first_weekday = WEEKDAYS.index(s["week_starts"])
         last = shown.replace(day=calendar.monthrange(shown.year, shown.month)[1])
-        start = week_start(shown, first_weekday)
-        count = ((last - start).days // 7 + 1) * 7
-        days = [start + timedelta(i) for i in range(count)]
+        start, weeks = month_grid(shown, WEEKDAYS.index(s["week_starts"]))
+        days = [start + timedelta(i) for i in range(weeks * 7)]
         found = all_events(days[0], days[-1] + timedelta(1))
         rows = {id(e): row for e, row in found}
         by_day = {d: sort_events(e for e, _ in found if e.on(d) and not e.quiet) for d in days}
-        clock_view = templates.View(now, [], clock=int(s["clock"]))
         # An event that was just typed is shown once, so it can be changed or undone.
         new = session.pop("added", None)
         added = next((r for r in g.store.own_rows() if r["id"] == new), None) if new else None
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
-            earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=clock_view.time,
+            earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=show_time(),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
-            around=on_calendar(), added=added, added_when=added and quick.describe(added, now, clock_view.time),
+            around=on_calendar(), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
@@ -515,8 +519,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             last = date.fromisoformat(f.get("last_day") or f["first_day"])
             start = end = None
             if not f.get("all_day"):
-                start = time.fromisoformat(f.get("start_time", ""))
-                end = time.fromisoformat(f.get("end_time") or f["start_time"])
+                start = time.fromisoformat(f.get("start_time", "")).replace(tzinfo=None)
+                end = time.fromisoformat(f.get("end_time") or f["start_time"]).replace(tzinfo=None)
             until = date.fromisoformat(f["until"]) if f.get("until") else None
         except ValueError:
             raise ValueError("Check the dates and times.") from None
@@ -550,9 +554,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def quick_read():
         """What the box understood so far. It's a POST so the words stay out of server logs."""
         fields, event, problem = read_typed()
-        clock_view = templates.View(today(), [], clock=int(g.store.settings()["clock"]))
         return {"fields": fields, "problem": problem, "title": fields["title"],
-                "when": quick.describe(event, today(), clock_view.time) if event else ""}
+                "when": quick.describe(event, today(), show_time()) if event else ""}
 
     @app.route("/quick", methods=["GET", "POST"])
     def quick_add():
@@ -600,7 +603,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if request.method == "POST":
             f = request.form
             form = f.to_dict() | {"times": f.getlist("times")}
-            try:
+            with telling():  # everything typed stays on the page
                 kind = f.get("reminder")
                 if kind not in REMINDERS:
                     raise ValueError("Pick what kind of reminder it is.")
@@ -614,18 +617,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 for row in rows:
                     put_event(row | {"reminder": kind, "alert": int(alert)}, event_id)
                 return redirect(url_for("reminders"))
-            except ValueError as error:  # everything typed stays on the page
-                flash(str(error))
         for r in saved:
             r["today"] = datetime.now(ZoneInfo(r["on"]["timezone"])).date() if "on" in r else now
             r["at"] = r["start_time"] and time.fromisoformat(r["start_time"])
-            until = date.fromisoformat(r["until"]) if r["until"] else None
-            coming = occurrences(date.fromisoformat(r["first_day"]), r["repeat"], r["today"], date(YEARS[-1] + 1, 1, 1), until)
-            r["next"] = next(coming, None)
+            r["next"] = next(days_of(r, r["today"], date(YEARS[-1] + 1, 1, 1)), None)
         saved.sort(key=lambda r: (r["next"] is None, r["next"] or now, r["start_time"] or "", r["title"]))
         return render_template(
             "reminders.html", page="calendar", form=form, editing=event_id, saved=saved, kinds=REMINDERS,
-            repeats=REPEATS, today=now, zone=zone().key, time=templates.View(now, [], clock=int(g.store.settings()["clock"])).time,
+            repeats=REPEATS, today=now, zone=zone().key, time=show_time(),
             alerts=ALERTS, phones=len(accounts.phones(g.user["id"])),
         )
 
@@ -664,12 +663,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         except ValueError as error:
             flash(str(error))
             return response
-        if not g.store.settings()["timezone"] and f.get("timezone"):
-            try:
-                ZoneInfo(f["timezone"])
-                g.store.save_settings(timezone=f["timezone"])
-            except Exception:
-                pass  # the calendar page asks for it
+        if not g.store.settings()["timezone"] and known_zone(f.get("timezone", "")):
+            g.store.save_settings(timezone=f["timezone"])  # otherwise the calendar page asks for it
         if not f.get("moved"):
             flash("Alerts are on for this device. Send a test to see one.")
         response.set_cookie("phone", token, max_age=86400 * 400, httponly=True, secure=https, samesite="Lax")
@@ -713,15 +708,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             columns = [f.getlist(k) for k in ("kind", "name", "month", "day", "year")]
             typed = [[v.strip()[:100] for v in row] for row in zip(*columns)]
             typed = typed[:1] if editing else [row for row in typed if any(row[1:])]
-            try:
+            with telling():  # everything typed stays on the page
                 rows = [read_big_day(*row) for row in typed]
                 if editing and rows:
                     g.store.change_big_day(big_day_id, rows[0])
                 elif not editing:
                     g.store.add_big_days(rows)
                 return redirect(url_for("big_days"))
-            except ValueError as error:  # everything typed stays on the page
-                flash(str(error))
         return render_template(
             "big_days.html", page="calendar", saved=saved, editing=editing, months=list(calendar.month_name),
             typed=typed + [["birthday", "", "", "", ""]] * (0 if editing else max(1, 6 - len(typed))),
@@ -761,11 +754,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def shared_page():
         typed = request.form.get("name", "")
         if request.method == "POST":
-            try:
+            with telling():
                 accounts.shared.create(g.user, typed, zone().key)
                 return redirect(url_for("shared_page"))
-            except ValueError as error:
-                flash(str(error))
         return render_template(
             "shared.html", page="shared", typed=typed, invitations=accounts.shared.of(g.user["id"], joined=False),
             calendars=[c | {"people": accounts.shared.people(c)} for c in g.shared],
@@ -773,19 +764,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.post("/shared/<int:calendar_id>/invite")
     def invite_to_shared(calendar_id):
-        try:
+        with telling():
             name = accounts.shared.invite(managed(calendar_id), request.form.get("name", ""))
             flash(f"{name} is invited, and can join from the Shared page.")
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("shared_page"))
 
     @app.post("/shared/<int:calendar_id>/accept")
     def accept_shared(calendar_id):
-        try:
+        with telling():
             accounts.shared.accept(calendar_id, g.user["id"])
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("shared_page"))
 
     @app.post("/shared/<int:calendar_id>/leave")
@@ -802,10 +789,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.post("/shared/<int:calendar_id>/change")
     def change_shared(calendar_id):
-        try:
+        with telling():
             accounts.shared.change(managed(calendar_id), request.form.get("name", ""), request.form.get("timezone", ""))
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("shared_page"))
 
     @app.post("/shared/<int:calendar_id>/delete")
@@ -852,10 +837,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         for field in ("template", "live_template"):
             if f.get(field) in templates.available(own_templates()):
                 values[field] = f[field]
-        if f.get("display") in DISPLAYS:
-            values["display"] = f["display"]
-        if f.get("live_text") in TEXT_SIZES:
-            values["live_text"] = f["live_text"]
+        values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         if f.get("live_dim") in ("0", "1"):
             values["live_dim"] = f["live_dim"] == "1"
         for kind, colors in COLORS_FOR.items():
@@ -864,27 +846,19 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if f.get(kind) == "own":
                 picked = {k: f.get(k, "").lower() for k in palettes.OWN_COLORS}
                 values[colors] = {k: v for k, v in picked.items() if re.fullmatch("#[0-9a-f]{6}", v)}
-        if f.get("alert_text") in ("private", "full"):
-            values["alert_text"] = f["alert_text"]
-        if f.get("site_text") in SITE_TEXT:
-            values["site_text"] = f["site_text"]
         if f.get("screen") in SCREENS:
             size, values["palette"] = f["screen"].split()
             values["width"], values["height"] = map(int, size.split("x"))
-        if f.get("week_starts") in WEEKDAYS:
-            values["week_starts"] = f["week_starts"]
         if f.get("clock") in ("12", "24"):
             values["clock"] = int(f["clock"])
-        if f.get("holidays") in ("", *holidays.COUNTRIES):
-            values["holidays"] = f["holidays"]
-        if f.get("weather_units") in weather.UNITS:
-            values["weather_units"] = f["weather_units"]
         if f.get("timezone"):
-            try:
-                ZoneInfo(f["timezone"])
+            if known_zone(f["timezone"]):
                 values["timezone"] = f["timezone"]
-            except Exception:
-                flash("That time zone isn't one I know. Use a name like America/New_York.")
+            elif f.get("back") == "index" and not g.store.settings()["timezone"]:  # from the browser, which would send it again and again until there is one
+                values["timezone"] = "UTC"
+                flash("I couldn't tell your time zone, so times are in UTC for now. Pick yours on the Screen page, under Settings.")
+            else:
+                flash(UNKNOWN_ZONE)
         g.store.save_settings(**values)
         return redirect(url_for({"index": "index", "look": "look_page", "alerts": "alerts_page", "widgets": "pick_widgets"}.get(f.get("back"), "screen_page")))
 
@@ -927,47 +901,37 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.post("/account/name")
     def change_name():
-        try:
+        with telling():
             accounts.rename(g.user["id"], request.form.get("name", ""))
             flash("Your user name is changed.")
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("account_page"))
 
     @app.post("/account/password")
     def change_password():
-        try:
-            if not confirm(g.user["name"], request.form.get("current", "")):
-                raise ValueError("That isn't your current password.")
+        with telling():
+            check_password()
             if request.form.get("password") != request.form.get("again"):
                 raise ValueError("The two new passwords don't match.")
             accounts.set_password(g.user["id"], request.form.get("password", ""), request.cookies.get("phone", ""))
             start_session(accounts.get(g.user["id"]))
             flash("Your password is changed. Other devices are signed out.")
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("account_page"))
 
     @app.post("/account/email")
     def change_email():
         if not mailer:
             abort(404)
-        try:
+        with telling():
             # Whoever gets this mail can get into the account, so it takes more than an open browser.
-            if not confirm(g.user["name"], request.form.get("current", "")):
-                raise ValueError("That isn't your current password.")
+            check_password()
             send_code(g.user, request.form.get("email", ""))
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("account_page"))
 
     @app.post("/account/email/code")
     def confirm_email():
-        try:
+        with telling():
             accounts.confirm_email(g.user["id"], request.form.get("code", ""))
             flash("Your email address is confirmed. You can use it if you forget your password.")
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("account_page"))
 
     @app.post("/account/email/remove")
@@ -979,8 +943,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/account/delete")
     def delete_account():
         try:
-            if not confirm(g.user["name"], request.form.get("current", "")):
-                raise ValueError("That isn't your current password.")
+            check_password()
             accounts.remove(g.user)
         except ValueError as error:
             flash(str(error))
@@ -993,7 +956,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "people.html", page="people", people=accounts.all(), link=link, about=about, user=g.user,
             site=accounts.about(), invites=accounts.open_invites(), days=INVITE_DAYS, joined=lambda t: datetime.fromtimestamp(t, zone()),
-            backups=backup.status(), clock=templates.View(today(), [], clock=int(g.store.settings()["clock"])).time,
+            backups=backup.status(), clock=show_time(),
         )
 
     @app.get("/people")
@@ -1004,11 +967,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/people/about")
     def save_about():
         owner_only()
-        try:
+        with telling():
             accounts.set_about(request.form.get("name", ""), request.form.get("contact", ""))
             flash("Saved. The terms and privacy pages show it now.")
-        except ValueError as error:
-            flash(str(error))
         return redirect(url_for("people_page"))
 
     @app.post("/people/invite")

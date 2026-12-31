@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_forms.html" as forms %}
 {% block title %}Choose widgets{% endblock %}
 {% block style %}
 main { padding-bottom: 60px; }
@@ -69,7 +70,7 @@ main { padding-bottom: 60px; }
 </form>
 {% if s.weather_place %}<form method="post" action="{{ url_for('save_place') }}"><button class="plain" name="remove" value="1">Remove the place</button></form>{% endif %}
 <form method="post" action="{{ url_for('save_settings') }}" class="fields" style="margin-top:14px"><input type="hidden" name="back" value="widgets">
-  <label>Temperature <select name="weather_units">{% for k, name in units.items() %}<option value="{{ k }}" {% if k == s.weather_units %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Temperature <select name="weather_units">{{ forms.options(units, s.weather_units) }}</select></label>
   <button style="justify-self:start">Save temperature</button>
 </form>
 <p class="note">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, rounded). They're sent the place, to within about a kilometer, and nothing about you or your calendar. This stops when the weather is off on both types of display. Sunrise, sunset and the moon are worked out on this server.{% if not live %} To save battery, the e-ink screen gets a new forecast at most twice a day.{% endif %}</p>

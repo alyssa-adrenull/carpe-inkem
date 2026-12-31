@@ -80,6 +80,12 @@ class Canvas:
                 over = middle
         return text[:fits].rstrip() + "…" if fits else ""
 
+    def size_for(self, text: str, size: float, max_px: int, least: float, step: float = 1) -> float:
+        """The biggest bold size, from `size` down to `least`, that fits in this width."""
+        while size > least and self.width(text, size, "bold") > max_px:
+            size -= step
+        return size
+
     def wrap(self, text: str, size: float, weight: str, max_px: int, max_lines: int) -> list[str]:
         words, lines = clean(text).split(), []
         while words and len(lines) < max_lines:

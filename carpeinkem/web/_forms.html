@@ -1,0 +1,16 @@
+{# Parts of forms that several pages share. #}
+{% macro options(names, chosen='') %}{% for k, name in names.items() %}<option value="{{ k }}" {% if k|string == chosen|string %}selected{% endif %}>{{ name }}</option>{% endfor %}{% endmacro %}
+
+{# Which calendar something is on, for someone who shares any. The page's script calls showZone() when the pick changes. #}
+{% macro calendars(shared, zone, chosen='') %}
+<label>Calendar <select name="calendar"><option value="">Only you</option>{% for c in shared %}<option value="{{ c.id }}" data-zone="{{ c.timezone if c.timezone != zone }}" {% if c.id|string == chosen %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+<p class="note wide" id="away" style="margin:0" hidden></p>
+{% endmacro %}
+{% macro zone_script() %}
+function showZone(calendar) {
+  if (!calendar) return;
+  const at = calendar.selectedOptions[0].dataset.zone, away = document.getElementById('away');
+  away.hidden = !at;
+  away.textContent = `Times on this calendar are in the ${at} time zone.`;
+}
+{% endmacro %}

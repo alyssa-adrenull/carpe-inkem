@@ -1,9 +1,10 @@
 """Seven days side by side on an hour timeline, showing busy and free time."""
 from datetime import datetime, time, timedelta
 
-from carpeinkem.model import lay_out_row, week_start
+from carpeinkem.model import lay_out_row
 from carpeinkem.palettes import text_on
 from carpeinkem.templates._extras import day_weather, icon, strip
+from carpeinkem.templates._parts import week_days
 
 
 def columns(events):
@@ -30,9 +31,7 @@ def columns(events):
 
 def render(c, v):
     u, m = c.u, c.u(8)
-    # `rolling` starts at today instead of at the start of the week.
-    first = v.today if v.options.get("rolling") else week_start(v.today, v.first_weekday)
-    days = [first + timedelta(i) for i in range(7)]
+    days = week_days(v)
     gutter = u(34)
     col = (c.w - m - gutter) / 7
     xs = [round(gutter + col * i) for i in range(8)]

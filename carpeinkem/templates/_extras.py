@@ -105,8 +105,13 @@ def today_weather(c, v, x, y, room, size=16):
     return h
 
 
+def days_until(days):
+    """The words after the number in a countdown."""
+    return f"day{'' if days == 1 else 's'} until"
+
+
 def countdown(days, title):
-    return f"{days} day{'' if days == 1 else 's'} until {title}"
+    return f"{days} {days_until(days)} {title}"
 
 
 class Footer:
@@ -115,7 +120,7 @@ class Footer:
     def __init__(self, c, v, width):
         self.c, self.v, self.width = c, v, width
         self.line = ""  # one countdown in small type, when that's all there's room for
-        self.counts = [(str(days), f"day{'' if days == 1 else 's'} until", c.wrap(title, 12, "semibold", width - c.u(46), 2))
+        self.counts = [(str(days), days_until(days), c.wrap(title, 12, "semibold", width - c.u(46), 2))
                        for title, days in v.countdowns]
         self.pun = c.wrap(v.pun, 10.5, "regular", width, 3) if v.pun else []
         if self.pun and self.pun[-1].endswith("…"):  # half a pun is no pun
@@ -154,9 +159,7 @@ class Footer:
         y += u(9)
         for days, until, lines in self.counts:
             h = u(18) + len(lines) * u(15)
-            size = 24
-            while size > 12 and c.width(days, size, "bold") > u(40):
-                size -= 1
+            size = c.size_for(days, 24, u(40), 12)
             c.text(x, y + (h - u(5)) / 2, days, size, "bold", c.strong, "lm")
             c.text(x + u(46), y + u(5), until, 10.5, anchor="lm")
             for i, line in enumerate(lines):

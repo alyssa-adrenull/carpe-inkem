@@ -60,7 +60,7 @@ in your router's list of devices and use it instead, like `ssh aly@192.168.1.23`
 - **To remove it,** run the same command with `-s -- --remove` added after `bash`.
 
 The address and your Wi-Fi password are saved on the card, and aren't encrypted there. Anyone with the
-address can see your calendar, but not change it. If the Pi is lost, press **Make a new address** on the Screen page.
+address can see your calendar, and check off to-dos and habits if those widgets are on it, but not change anything else. If the Pi is lost, press **Make a new address** on the Screen page.
 
 ## First time on a real Pi
 

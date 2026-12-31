@@ -14,6 +14,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 from . import daily, lists, puns, sky, weather, widgets, zodiac
 from .cli import WEEKDAYS
+from .forms import telling
 from .model import week_start
 from .templates._extras import _mask
 
@@ -57,7 +58,7 @@ def contents(store, now: datetime, zone, live: bool, readings, keep: bool = Fals
         "todos": lambda: [widgets.Todo(t["id"], t["title"]) for t in mine.todos(day) if t["open"]],
         "notes": lambda: [n["body"] for n in mine.notes(day)],
         "dinner": dinner,
-        "habits": lambda: [h for _, h in mine.habits(day, WEEKDAYS.index(s["week_starts"]))],
+        "habits": lambda: mine.habits(day, WEEKDAYS.index(s["week_starts"])),
         "photo": photo,
         "weather": lambda: store.weather(now, steady=not live, keep=keep),
         "sky": lambda: sky.for_day(day, zone, s["weather_place"]),
@@ -101,9 +102,8 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
 
         def ready(items):
             for name, data in items:
-                if name == "todos":  # ones done today stay, so a wrong click is easy to undo
-                    data = [t for t in mine.todos(now) if t["open"] or t["done"] == now.isoformat()]
-                    yield name, sorted(data, key=lambda t: not t["open"])
+                if name == "todos":
+                    yield name, sorted(mine.todos_today(now), key=lambda t: not t["open"])
                 elif name == "photo" and data:
                     yield name, mine.photo_id_for(now)
                 elif data and (name != "weather" or now in data):
@@ -135,13 +135,11 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
 
     @app.post("/widgets/todos")
     def add_todo():
-        try:
+        with telling():
             every = int(request.form.get("every", "0"))
             if every not in lists.EVERY:
                 raise ValueError("Pick how often it comes back.")
             g.store.lists.add_todo(text("title", 200, "Write what there is to do."), every)
-        except ValueError as error:
-            flash(str(error))
         return back("todos")
 
     @app.post("/widgets/todos/<int:todo_id>")
@@ -156,15 +154,13 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
 
     @app.post("/widgets/notes")
     def add_note():
-        try:
+        with telling():
             lines = (" ".join(line.split()) for line in request.form.get("body", "").splitlines())
             body = "\n".join(line for line in lines if line)[:lists.LONGEST_NOTE]
             if not body:
                 raise ValueError("The note is empty.")
             days = request.form.get("until", "")
             g.store.lists.add_note(body, today() + timedelta(int(days)) if days and days in lists.UP_FOR else None)
-        except ValueError as error:
-            flash(str(error))
         return back("notes")
 
     @app.post("/widgets/dinners")
@@ -183,10 +179,8 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
 
     @app.post("/widgets/habits")
     def add_habit():
-        try:
+        with telling():
             g.store.lists.add_habit(text("name", 60, "Give the habit a name."))
-        except ValueError as error:
-            flash(str(error))
         return back("habits")
 
     @app.post("/widgets/habits/<int:habit_id>")
@@ -211,6 +205,7 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
                     g.store.lists.add_photo(file.read())
         except RequestEntityTooLarge:
             flash("That's too much at once. Add fewer photos at a time.")
+            return redirect(url_for("widgets_page", _anchor="photo"))  # the form can't be read, so `back` can't either
         except ValueError as error:
             flash(str(error))
         return back("photo")
@@ -232,10 +227,9 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
         now, mine = today(), g.store.lists
         on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {}
         if "todos" in on:
-            todos = [t for t in mine.todos(now) if t["open"] or t["done"] == now.isoformat()]
-            found["todos"] = [{"id": t["id"], "name": t["title"], "done": not t["open"]} for t in todos]
+            found["todos"] = [{"id": t["id"], "name": t["title"], "done": not t["open"]} for t in mine.todos_today(now)]
         if "habits" in on:
-            found["habits"] = [{"id": h.id, "name": h.name, "week": h.week, "streak": h.streak} for _, h in mine.habits(now, week()[0].weekday())]
+            found["habits"] = [{"id": h.id, "name": h.name, "week": h.week, "streak": h.streak} for h in mine.habits(now, week()[0].weekday())]
             found |= {"days": [d.isoformat() for d in week()], "today": week().index(now)}
         return found
 

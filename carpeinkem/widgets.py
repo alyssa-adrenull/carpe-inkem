@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw
 from .palettes import BLACK, contrast
 from .sky import Sky
 from .templates import View
-from .templates._extras import CREDIT, icon
+from .templates._extras import CREDIT, days_until, icon
 from .zodiac import Reading
 
 WIDGETS = {  # in the order they start out in
@@ -275,9 +275,7 @@ def sky(c, v, now: Sky, w):
             lines = [f"Sunrise {v.time(now.sunrise)}", f"Sunset {v.time(now.sunset)}"]
         else:
             lines = [f"Sun: {now.sun.lower()}"] if now.sun else []
-        size = 13.5
-        while size > 9 and c.width(now.phase, size, "bold") > room:
-            size -= .5
+        size = c.size_for(now.phase, 13.5, room, 9, .5)
         y += (c.u(38) - c.u(16) - c.u(14) * len(lines)) / 2
         c.text(left, y, now.phase, size, "bold", max_px=room)
         for i, line in enumerate(lines):
@@ -291,11 +289,9 @@ def countdowns(c, v, items: list[tuple[str, int]], w):
         lines = words(c, w - c.u(46), title, 12, "semibold", most=2)
 
         def draw(x, y):
-            size = 22
-            while size > 10 and c.width(str(days), size, "bold") > c.u(40):
-                size -= 1
+            size = c.size_for(str(days), 22, c.u(40), 10)
             c.text(x, y + (c.u(15) + join(lines)[0]) / 2, days, size, "bold", c.strong, "lm")
-            c.text(x + c.u(46), y, f"day{'' if days == 1 else 's'} until", 10.5)
+            c.text(x + c.u(46), y, days_until(days), 10.5)
             join(lines)[1](x + c.u(46), y + c.u(14))
 
         return c.u(20) + join(lines)[0], draw
@@ -305,9 +301,7 @@ def countdowns(c, v, items: list[tuple[str, int]], w):
 
 def word(c, v, today: tuple[str, str, str], w):
     name, kind, meaning = today
-    size = 17
-    while size > 9 and c.width(name, size, "bold") > w:
-        size -= .5
+    size = c.size_for(name, 17, w, 9, .5)
     return Block("Word of the day", words(c, w, name, size, "bold", most=1) + words(c, w, kind, 10.5, line=1.5) + words(c, w, meaning, 12))
 
 

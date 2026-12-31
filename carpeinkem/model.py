@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import calendar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -47,6 +48,14 @@ def sort_events(events) -> list[Event]:
 def week_start(day: date, first_weekday: int) -> date:
     """first_weekday: 0 is Monday, 6 is Sunday."""
     return day - timedelta(days=(day.weekday() - first_weekday) % 7)
+
+
+def month_grid(day: date, first_weekday: int) -> tuple[date, int]:
+    """The first day to show in a grid of the month `day` is in, and how many weeks it takes."""
+    first = day.replace(day=1)
+    last = first.replace(day=calendar.monthrange(first.year, first.month)[1])
+    start = week_start(first, first_weekday)
+    return start, (last - start).days // 7 + 1
 
 
 @dataclass
