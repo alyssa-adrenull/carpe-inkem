@@ -16,6 +16,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Widgets** beside your calendar or along the bottom: to-dos, sticky notes, tonight's dinner, habit streaks, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
+- **Year in review:** the days you seized, your busiest month, best habit streaks and big days, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.

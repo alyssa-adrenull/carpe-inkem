@@ -19,7 +19,7 @@ main { padding-bottom: 60px; }
 {% block body %}
 <h1>{{ 'Change big day' if editing else 'Big days' }}</h1>
 {% if not editing %}
-<p class="note">Birthdays, anniversaries, weddings and anything else worth a spot on the wall. Fill in as many as you like and save them together. Birthdays and anniversaries come back every year. Add the year they started, if you know it, to show the age or how many years it has been.</p>
+<p class="note">Birthdays, anniversaries, weddings and anything else worth a spot on the wall. Fill in as many as you like and save them together. Birthdays and anniversaries come back every year. Add the year they started, if you know it, to show the age or how many years it has been. <a href="{{ url_for('year_page') }}">See your year in review</a></p>
 {% endif %}
 <form method="post" class="new">
   {% for kind, name, month, day, year in typed %}
