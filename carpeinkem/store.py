@@ -35,6 +35,7 @@ DEFAULTS = {
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
+    "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
     "folded": [],  # the widgets folded down to their heading on the Calendar page
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
@@ -78,7 +79,8 @@ class Store:
                     start_time TEXT, end_time TEXT, repeat TEXT NOT NULL DEFAULT 'none', until TEXT,
                     reminder TEXT NOT NULL DEFAULT '',  -- a kind from REMINDERS, or empty
                     alert INTEGER NOT NULL DEFAULT 0,  -- one of ALERTS, for reminders
-                    step INTEGER NOT NULL DEFAULT 1, pattern TEXT NOT NULL DEFAULT '');  -- see repeats.py
+                    step INTEGER NOT NULL DEFAULT 1, pattern TEXT NOT NULL DEFAULT '',  -- see repeats.py
+                    who TEXT NOT NULL DEFAULT '');  -- on a shared calendar, a list of the people it's for from family.py, or empty for everyone
                 CREATE TABLE IF NOT EXISTS links (
                     id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL,
                     events TEXT, fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
@@ -97,6 +99,7 @@ class Store:
                                     ("events", "alert", "INTEGER NOT NULL DEFAULT 0"),
                                     ("events", "step", "INTEGER NOT NULL DEFAULT 1"),
                                     ("events", "pattern", "TEXT NOT NULL DEFAULT ''"),
+                                    ("events", "who", "TEXT NOT NULL DEFAULT ''"),
                                     ("big_days", "since", "INTEGER NOT NULL DEFAULT 0"),
                                     ("todos", "turns", "TEXT NOT NULL DEFAULT ''")):
             with self.db() as db:
@@ -146,6 +149,8 @@ class Store:
         if "reminder" in values:  # otherwise a reminder stays one
             cols += ("reminder", "alert")
             values = {"alert": 0} | values
+        if "who" in values:  # the same goes for who it's for
+            cols += ("who",)
         row = [values.get(c) for c in cols]
         with self.db() as db:
             if event_id is None:
