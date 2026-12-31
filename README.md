@@ -165,7 +165,9 @@ Follow [monitor/README.md](monitor/README.md). It hasn't been tried on a real on
 
 Pick one on the Screen page, in its light or dark version. Tablets, monitors and TVs get all eight and any colors you
 mix yourself. Six-color e-ink gets four, in the exact colors it has, and your own mix of those six. Other e-ink gets
-Classic, light or dark. E-ink and other displays each keep their own choice. The Look page changes the site itself,
+Classic, light or dark. Tablets, monitors and TVs can also turn dark at sunset and light again at sunrise. That goes by the
+place on the Widgets page, or from 7 pm to 7 am without one. E-ink doesn't have it, because paper doesn't glow and each
+switch would cost it a redraw. E-ink and other displays each keep their own choice. The Look page changes the site itself,
 for you alone, and can also follow your device between light and dark.
 
 ## Your own template

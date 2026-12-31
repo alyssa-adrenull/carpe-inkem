@@ -49,12 +49,12 @@ main { padding-bottom: 60px; }
 <p class="note">On a tall or small display, the column moves to the bottom. A widget with nothing to show yet takes up no room. Ones tucked into the calendar are left out on a full day, because your events come first.</p>
 
 <h2 id="place">Place</h2>
-<p class="note">For the weather, sunrise and sunset.</p>
+<p class="note">For the weather, sunrise and sunset, and for a display that turns dark at sunset.</p>
 {% if s.weather_place %}
 <p>Your place is <b>{{ s.weather_place.name }}</b></p>
 {% if on.weather and not has_weather %}<p class="note">The forecast isn't here yet. It shows up by itself, usually within 15 minutes.</p>{% endif %}
 {% else %}
-<p>Pick a place to see them.</p>
+<p>No place yet.</p>
 {% endif %}
 {% if places %}
 <p class="note">Which one?</p>
