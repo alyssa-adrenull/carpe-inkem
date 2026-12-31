@@ -65,7 +65,7 @@ CHOICES = {  # settings that are one of a few words
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
 OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
-ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
+ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
 def css_colors(theme: palettes.Theme) -> dict[str, str]:
@@ -531,7 +531,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     # What lets a phone keep the site on its Home Screen and get alerts. Nothing here is private.
 
-    @app.get("/<any('sw.js', 'icon-192.png', 'icon-512.png', 'badge.png'):name>")
+    @app.get("/<any('sw.js', 'icon-192.png', 'icon-512.png', 'icon-round-192.png', 'icon-round-512.png', 'badge.png'):name>")
     def app_file(name):
         return send_from_directory(Path(__file__).parent / "web", name, max_age=0 if name == "sw.js" else 86400)
 
@@ -540,12 +540,17 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response = app.json.response({
             "name": "Carpe Inkem", "short_name": "Carpe Inkem", "id": "/", "start_url": "/", "scope": "/", "display": "standalone",
             "background_color": "#ffffff", "theme_color": "#ffffff",
-            "icons": [{"src": f"/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
+            # Phones cut the square ones to their own shape. Computers show the round ones as they are.
+            "icons": [{"src": f"/icon-{'round-' if p == 'any' else ''}{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
                       for n in (192, 512) for p in ("any", "maskable")],
             "shortcuts": [{"name": "Groceries", "url": url_for("groceries_page")}],
         })
         response.mimetype = "application/manifest+json"
         return response
+
+    @app.get("/app")
+    def app_page():
+        return render_template("app.html", page="app" if "user" in g else "", qr=Markup(twostep.picture(url_for("app_page", _external=True))))
 
     welcome_page = welcome.register(app, accounts, css_colors)
 
