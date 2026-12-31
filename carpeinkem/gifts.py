@@ -76,8 +76,8 @@ def due(store, tz: ZoneInfo, after: float, now: float) -> list[tuple[float, list
     """When alerts in (after, now] were due, and the big days each is about."""
     found, day = [], datetime.fromtimestamp(after, tz).date()
     while day <= datetime.fromtimestamp(now, tz).date():
-        # A moment early, so it's never at the same time as a reminder or the morning summary, and each is tried again by itself.
-        when = datetime.combine(day, AT, tz).timestamp() - .002
+        # A moment early, so it's never at the same time as a reminder, the morning summary or a time to leave, and each is tried again by itself.
+        when = datetime.combine(day, AT, tz).timestamp() - .003
         if after < when <= now and (days := [d for d in waiting(store, day) if d["next"] == day + AHEAD]):
             found.append((when, days))
         day += timedelta(1)
