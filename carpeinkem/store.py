@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, checkins, gifts, google, holidays, journal, looks, periods, trips, vault, weather, widgets
+from . import bills, checkins, gifts, google, holidays, journal, looks, periods, small_wins, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -83,7 +83,8 @@ class Store:
         self.gifts = gifts.Gifts(self.db)
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
-        self.checkins = checkins.Checkins(self.db)  # this too
+        self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
+        self.checkins = checkins.Checkins(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -115,7 +116,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + trips.TABLES + checkins.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES + trips.TABLES + checkins.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

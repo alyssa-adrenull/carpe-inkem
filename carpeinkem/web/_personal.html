@@ -1,0 +1,6 @@
+{# Links between the pages someone keeps for themselves, at the top of each. The calendar has a button for the first one only, since its bar is full. #}
+{% set personal = [('journal', 'Journal', url_for('journal_page')), ('small_wins', 'Small wins', url_for('small_wins_page'))] %}
+<style>
+.personal { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0 0 10px; } .personal a { padding: 8px 0; font-weight: 600; color: var(--quiet); } .personal a[aria-current] { color: var(--ink); text-decoration: none; }
+</style>
+<nav class="personal" aria-label="Just for you">{% for name, words, url in personal %}<a href="{{ url }}" {% if page == name %}aria-current="page"{% endif %}>{{ words }}</a>{% endfor %}</nav>
