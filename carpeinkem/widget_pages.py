@@ -13,6 +13,8 @@ from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from . import daily, lists, puns, sky, weather, widgets, zodiac
+from .cli import WEEKDAYS
+from .model import week_start
 from .templates._extras import _mask
 
 
@@ -55,7 +57,7 @@ def contents(store, now: datetime, zone, live: bool, readings, keep: bool = Fals
         "todos": lambda: [widgets.Todo(t["id"], t["title"]) for t in mine.todos(day) if t["open"]],
         "notes": lambda: [n["body"] for n in mine.notes(day)],
         "dinner": dinner,
-        "habits": lambda: [h for _, h in mine.habits(day)],
+        "habits": lambda: [h for _, h in mine.habits(day, WEEKDAYS.index(s["week_starts"]))],
         "photo": photo,
         "weather": lambda: store.weather(now, steady=not live, keep=keep),
         "sky": lambda: sky.for_day(day, zone, s["weather_place"]),
@@ -76,6 +78,10 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
 
     def is_live() -> bool:
         return g.store.settings()["display"] == "live"
+
+    def week() -> list[date]:
+        start = week_start(today(), WEEKDAYS.index(g.store.settings()["week_starts"]))
+        return [start + timedelta(i) for i in range(7)]
 
     def back(part: str):
         if request.form.get("back") == "calendar":
@@ -121,7 +127,7 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
         on = dict(widgets.picks(s, is_live())["on"])
         return render_template(
             "widgets.html", page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
-            todos=mine.todos(now), notes=mine.notes(now), habits=mine.habits(now), week=[now - timedelta(i) for i in range(6, -1, -1)],
+            todos=mine.todos(now), notes=mine.notes(now), habits=mine.habits(now, week()[0].weekday()), week=week(),
             dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
             photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
@@ -229,8 +235,8 @@ def register(app, accounts, today, zone, scene, draw, png, loading, use_key):
             todos = [t for t in mine.todos(now) if t["open"] or t["done"] == now.isoformat()]
             found["todos"] = [{"id": t["id"], "name": t["title"], "done": not t["open"]} for t in todos]
         if "habits" in on:
-            found["habits"] = [{"id": h.id, "name": h.name, "week": h.week, "streak": h.streak} for _, h in mine.habits(now)]
-            found["days"] = [(now - timedelta(i)).isoformat() for i in range(6, -1, -1)]
+            found["habits"] = [{"id": h.id, "name": h.name, "week": h.week, "streak": h.streak} for _, h in mine.habits(now, week()[0].weekday())]
+            found |= {"days": [d.isoformat() for d in week()], "today": week().index(now)}
         return found
 
     @app.get("/display/lists")

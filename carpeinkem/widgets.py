@@ -25,7 +25,7 @@ WIDGETS = {  # in the order they start out in
     "todos": ("To-dos", "Things to do, and chores that come back."),
     "notes": ("Sticky notes", "Write one on your phone and it shows up here."),
     "dinner": ("Tonight's dinner", "From the meals you fill in for the week."),
-    "habits": ("Habit streaks", "The last seven days, and how long you've kept it up."),
+    "habits": ("Habit streaks", "This week, and how long you've kept it up."),
     "photo": ("Photo of the day", "A different one of your photos each day."),
     "weather": ("Weather", "Today and the days ahead."),
     "sky": ("Moon and sun", "The moon's phase, sunrise and sunset."),
@@ -62,9 +62,10 @@ class Todo:
 @dataclass(frozen=True)
 class Habit:
     name: str
-    week: tuple[bool, ...]  # the last seven days, today last
+    week: tuple[bool, ...]  # each day of this week
     streak: int
     id: int = 0
+    today: int = 6  # which of them is today
 
 
 @dataclass(frozen=True)
@@ -201,12 +202,16 @@ def habits(c, v, items: list[Habit], w):
             size, step = c.u(11), c.u(16)
             for i, done in enumerate(habit.week):
                 left, top = x + i * step, y + c.u(18)
+                if i > habit.today:  # still to come, so there's no box to tick yet
+                    dot, by = c.u(3), (size - c.u(3)) // 2
+                    c.rect(left + by, top + by, left + by + dot, top + by + dot, fill=c.ink)
+                    continue
                 c.rect(left, top, left + size, top + size, fill=c.strong if done else None,
                        outline=c.strong if done else c.ink, width=c.u(1), radius=c.u(3))
             # The name and today's box check off today. The other boxes are too close together, so they open the list.
-            today = 6 * step - (step - size) // 2
-            c.taps += [("habit", habit.id, x, y, w, c.u(17), int(habit.week[-1])),
-                       ("habit", habit.id, x + today, y + c.u(17), w - today, c.u(37) - c.u(17), int(habit.week[-1]))]
+            left, done = max(0, habit.today * step - (step - size) // 2), int(habit.week[habit.today])
+            c.taps += [("habit", habit.id, x, y, w, c.u(17), done),
+                       ("habit", habit.id, x + left, y + c.u(17), step, c.u(37) - c.u(17), done)]
 
         return c.u(37), draw
 
