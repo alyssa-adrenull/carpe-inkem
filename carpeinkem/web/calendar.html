@@ -22,7 +22,7 @@ button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--foc
 .event b { font-weight: 600; }
 .long { display: none; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 14px 0 40px; font-size: 14px; list-style: none; margin: 0; }
-.key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .change { border: 0; padding: 0; } .key a { color: inherit; }
+.key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .to { border: 0; padding: 0; } .to a { color: inherit; } .key .print { margin-left: auto; }
 dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog h2 { margin: 0 0 14px; }
@@ -175,7 +175,8 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 </div>
 <ul class="key">
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
-  <li class="change"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
+  <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
+  <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}

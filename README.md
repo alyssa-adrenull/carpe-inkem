@@ -20,6 +20,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
 - **Year in review:** the days you seized, your busiest month, best habit streaks and big days, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
+- **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
@@ -165,8 +166,14 @@ Follow [monitor/README.md](monitor/README.md). It hasn't been tried on a real on
 
 Pick one on the Screen page, in its light or dark version. Tablets, monitors and TVs get all eight and any colors you
 mix yourself. Six-color e-ink gets four, in the exact colors it has, and your own mix of those six. Other e-ink gets
-Classic, light or dark. E-ink and other displays each keep their own choice. The Look page changes the site itself,
+Classic, light or dark. Tablets, monitors and TVs can also turn dark at sunset and light again at sunrise. That goes by the
+place on the Widgets page, or from 7 pm to 7 am without one. E-ink doesn't have it, because paper doesn't glow and each
+switch would cost it a redraw. E-ink and other displays each keep their own choice. The Look page changes the site itself,
 for you alone, and can also follow your device between light and dark.
+
+Each calendar gets one of the theme's colors by itself. To pick instead, go to Calendar colors on the Look page: ten
+ready-made colors that every theme has its own version of, or any color you mix. A pick shows on the site and on the
+wall, and gets a bit lighter or darker where it would be hard to see.
 
 ## Your own template
 

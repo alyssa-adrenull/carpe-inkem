@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
+{% block style %}
+/* The sheet is in real inches, so nothing else may scale it. */
+body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; } .top h1 { margin-right: auto; }
+.top form { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; } .top label { flex: 0 1 150px; }
+fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 18px; } legend { float: left; font-weight: 600; font-size: 14px; padding: 8px 0; }
+.top .check { flex: none; display: flex; gap: 8px; align-items: center; min-height: 40px; font-weight: 400; max-width: 100%; overflow-wrap: anywhere; } .check input { flex: none; width: 20px; height: 20px; accent-color: var(--ink); }
+.desk { overflow: hidden; margin-bottom: 24px; }
+.sheet { {% for k, v in sheet_colors.items() %}{{ 'color-scheme' if k == 'scheme' else '--' ~ k }}: {{ v }}; {% endfor %}--strong: {{ strong }};
+  width: {{ size[0] }}in; height: {{ size[1] - 0.02 }}in; padding: .45in; overflow: hidden; background: #fff; color: var(--ink); font-size: 11pt; line-height: 1.25;
+  display: flex; flex-direction: column; box-shadow: inset 0 0 0 1px var(--line); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.sheet h2 { margin: 0 0 .1in; font-size: 30pt; line-height: 1; letter-spacing: -.02em; color: var(--strong); } .sheet h2 span { font-weight: 400; color: var(--ink); }
+.names, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.names { background: var(--highlight); color: var(--on-highlight); font-weight: 600; font-size: 10pt; } .names div { padding: 3pt 5pt; }
+/* A week with more in it gets a taller row. */
+.grid { flex: 1 0 0; height: 0; min-height: 0; grid-auto-rows: minmax(.5in, auto); font-size: var(--size, 11pt); }
+.grid.even { grid-auto-rows: minmax(0, 1fr); }
+.day { min-height: 0; border-bottom: 1pt solid var(--ink); border-right: .5pt solid var(--line); padding: 3pt 3pt 4pt; }
+.even .day { overflow: hidden; } .day:nth-child(7n+1) { border-left: .5pt solid var(--line); }
+.day > b { display: block; font-size: 12pt; line-height: 1.2; padding-left: 2pt; }
+.out > b { font-weight: 400; color: var(--quiet); font-size: 10pt; }
+.event { border-left: 2.5pt solid var(--c); padding-left: 3pt; margin-top: 2pt; overflow-wrap: anywhere; } .event b { font-weight: 600; }
+.more { font-weight: 600; margin-top: 1pt; }
+.key { display: flex; flex-wrap: wrap; gap: 2pt 14pt; list-style: none; margin: 0; padding: 6pt 0 0; font-size: 9pt; } .key li { border-left: 2.5pt solid var(--c); padding-left: 4pt; }
+@media (max-width: 480px) { .top h1 { flex-basis: 100%; } .top .button, .top > .main { flex: 1; justify-content: center; } }
+@page { size: {{ size[0] }}in {{ size[1] }}in; margin: 0; }
+@media print {
+  html, body { background: #fff; } header, footer, .top, .flash { display: none; }
+  main { max-width: none; margin: 0; padding: 0; } .desk { height: auto !important; margin: 0; } .sheet { zoom: 1 !important; box-shadow: none; }
+}
+{% endblock %}
+{% block body %}
+<div class="top">
+  <h1>Print a month</h1>
+  <a class="button" href="{{ url_for('print_page', month=earlier.strftime('%Y-%m'), **rest) }}" aria-label="Previous month">←</a>
+  <a class="button" href="{{ url_for('print_page', month=later.strftime('%Y-%m'), **rest) }}" aria-label="Next month">→</a>
+  <button class="main" id="print">Print</button>
+  <form id="picks" autocomplete="off">
+    <input type="hidden" name="month" value="{{ shown.strftime('%Y-%m') }}"><input type="hidden" name="some" value="1">
+    <label>Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
+    <label>Shape <select name="shape">{{ forms.options(shapes, picked.shape) }}</select></label>
+    <label>Colors <select name="colors">{{ forms.options(themes, picked.colors) }}</select></label>
+    <fieldset><legend>Show</legend>{% for k, (name, _) in groups.items() %}<label class="check"><input type="checkbox" name="show" value="{{ k }}" {% if k in on %}checked{% endif %}> {{ name }}</label>{% endfor %}</fieldset>
+  </form>
+</div>
+<div class="desk" id="desk"><section class="sheet" id="sheet" aria-label="The page to print">
+  <h2>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h2>
+  <div class="names">{% for d in days[:7] %}<div>{{ d.strftime('%A') }}</div>{% endfor %}</div>
+  <div class="grid" id="grid">
+    {% for d in days %}
+    <div class="day{{ ' out' if d.month != shown.month }}"><b>{{ d.strftime('%b') ~ ' ' if d.day == 1 and d.month != shown.month }}{{ d.day }}</b>
+      {% for e in by_day[d] %}<div class="event" style="--c:var(--cal{{ e.calendar % calendars }})">{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% if on|length > 1 %}<ul class="key">{% for k, (name, color) in groups.items() if k in on %}<li style="--c:var(--cal{{ color }})">{{ name }}</li>{% endfor %}</ul>{% endif %}
+</section></div>
+<script>
+const $ = id => document.getElementById(id), sheet = $('sheet'), grid = $('grid'), desk = $('desk');
+$('picks').onchange = () => $('picks').submit();
+$('print').onclick = () => print();
+// The biggest words that fit the page. If even small ones don't, a crowded day ends with "+2 more".
+function fill() {
+  const full = x => x.scrollHeight > x.clientHeight + 1;
+  sheet.style.zoom = 1;
+  for (let size = 11; size >= 7; size -= .5) {
+    grid.style.setProperty('--size', size + 'pt');
+    if (!full(grid)) return;
+  }
+  grid.classList.add('even');
+  for (const day of grid.children) {
+    if (!full(day)) continue;
+    const events = [...day.querySelectorAll('.event')], more = day.appendChild(document.createElement('div'));
+    more.className = 'more';
+    for (let n = events.length; n-- && full(day);) {
+      events[n].hidden = true;
+      more.textContent = `+${events.length - n} more`;
+    }
+  }
+}
+// On the screen, the whole page shows at whatever size there's room for.
+const show = () => { sheet.style.zoom = Math.min(1, desk.clientWidth / {{ size[0] * 96 }}); };
+Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`))).then(() => { fill(); show(); addEventListener('resize', show); });
+</script>
+{% endblock %}

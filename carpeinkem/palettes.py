@@ -88,7 +88,7 @@ def _rich(name: str, paper: str, ink: str, highlight: str, *accents: str) -> The
 
 
 SHADES = {"light": "Light", "dark": "Dark"}
-# Every theme comes in both, under the same names.
+# Every theme comes in both, under the same names. Each color keeps its hue, so it's clearly the same theme.
 FULL = {
     "light": {
         "classic": _rich("Classic", "#ffffff", "#111111", "#c80000", "#003cbe", "#c80000", "#00783c", "#f0c800"),
@@ -98,13 +98,13 @@ FULL = {
         "rose": _rich("Rose", "#fff1f4", "#3d1522", "#b3245a", "#b3245a", "#5a4fb0", "#2b7a78", "#e39b2d"),
         "lavender": _rich("Lavender", "#f6f2fe", "#2a2140", "#6b45b8", "#6b45b8", "#c03a66", "#2a7f86", "#d9a21b"),
         "old-paper": _rich("Old paper", "#f5ecd9", "#3b2a1a", "#8f3b1b", "#8f3b1b", "#3d5f7d", "#5a672b", "#c58a1e"),
-        "blueprint": _rich("Blueprint", "#eef5fc", "#12355b", "#1f5fa8", "#1f5fa8", "#c2452f", "#23794f", "#d99a1c"),
+        "blueprint": _rich("Blueprint", "#eef5fc", "#12355b", "#ffcf33", "#b98900", "#c2452f", "#23794f", "#1f6fb8"),
     },
     "dark": {
-        "classic": _rich("Classic", "#14161a", "#f1f1ee", "#ffb347", "#7fb2ff", "#ff8f87", "#7fd6a0", "#ffd166"),
+        "classic": _rich("Classic", "#14161a", "#f1f1ee", "#ff5c3d", "#7ba4ff", "#ff5c3d", "#4fc585", "#f5d030"),
         "ocean": _rich("Ocean", "#0a202d", "#e4f1f8", "#5cc3ec", "#5cc3ec", "#ff8f9c", "#7ad1b6", "#f2c063"),
         "garden": _rich("Garden", "#152117", "#e8f0dd", "#8ccb8f", "#8ccb8f", "#f09a78", "#b0b4f2", "#e8bd4a"),
-        "sunny": _rich("Sunny", "#291e0b", "#fff0c9", "#ff9f4a", "#ff9f4a", "#8bbcf5", "#a5cf86", "#ffd04d"),
+        "sunny": _rich("Sunny", "#291e0b", "#fff0c9", "#ff8a4c", "#ff8a4c", "#8bbcf5", "#a5cf86", "#ffd04d"),
         "rose": _rich("Rose", "#2b141d", "#fce8ee", "#ff8fb4", "#ff8fb4", "#b8aefc", "#7fd0cb", "#f0bd63"),
         "lavender": _rich("Lavender", "#1e182e", "#eee9fb", "#b9a0f5", "#b9a0f5", "#f58fb0", "#7ccbd1", "#ebc25a"),
         "old-paper": _rich("Old paper", "#261c12", "#f1e4cb", "#e39a6f", "#e39a6f", "#9bbdd9", "#b5c77f", "#e5b560"),
@@ -145,10 +145,10 @@ COLOR6 = {
         "sunny": Theme("Sunny", YELLOW, BLACK, RED, (RED, BLUE, GREEN, BLACK)),
     },
     "dark": {  # blue hardly shows on black, so it isn't used there
-        "classic": Theme("Classic", BLACK, WHITE, YELLOW, (YELLOW, RED, GREEN, WHITE)),
+        "classic": Theme("Classic", BLACK, WHITE, RED, (WHITE, RED, GREEN, YELLOW)),
         "ocean": Theme("Ocean", BLUE, WHITE, YELLOW, (YELLOW, WHITE, YELLOW, WHITE)),  # the only two that show on blue
-        "garden": Theme("Garden", BLACK, WHITE, GREEN, (GREEN, YELLOW, RED, WHITE)),
-        "sunny": Theme("Sunny", BLACK, WHITE, RED, (RED, YELLOW, GREEN, WHITE)),
+        "garden": Theme("Garden", BLACK, WHITE, GREEN, (GREEN, WHITE, RED, YELLOW)),
+        "sunny": Theme("Sunny", BLACK, WHITE, YELLOW, (RED, YELLOW, GREEN, WHITE)),
     },
 }
 SIX_NAMES = {"Black": BLACK, "White": WHITE, "Red": RED, "Yellow": YELLOW, "Blue": BLUE, "Green": GREEN}
@@ -164,7 +164,8 @@ def themes(palette: str, shade: str = "light") -> dict[str, Theme]:
         return {"classic": Theme("Classic", WHITE, BLACK, RED if RED in p.colors else BLACK, p.accents, p.light)}
     grays = [c for c in p.colors if len(set(c)) == 1]
     lighter = tuple(c for c in reversed(grays) if c[0] > 100)  # the ones that show up on black
-    return {"classic": Theme("Classic", BLACK, WHITE, WHITE, lighter[::3][:3] or (WHITE,), grays[2] if len(grays) > 4 else None)}
+    accents = tuple(WHITE if c == BLACK else c for c in p.accents) if len(grays) < len(p.colors) else lighter[::3][:3]
+    return {"classic": Theme("Classic", BLACK, WHITE, RED if RED in p.colors else WHITE, accents, grays[2] if len(grays) > 4 else None)}
 
 
 def can_mix(palette: str) -> bool:
@@ -227,7 +228,7 @@ def settle(palette: str, name: str, own: dict[str, str] | None = None, shade: st
 
 
 def pick_theme(palette: str, name: str = "classic", own: dict[str, str] | None = None, shade: str = "") -> Theme:
-    """The theme with this name, or Classic if this screen can't show it. A shade of "auto" gives the light one."""
+    """The theme with this name, or Classic if this screen can't show it. A shade of "auto" or "sun" gives the light one."""
     name, shade = settle(palette, name, own, shade)
     shade = shade if shade in SHADES else "light"
     if name == "own":
