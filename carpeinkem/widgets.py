@@ -15,6 +15,7 @@ from typing import Callable
 
 from PIL import Image, ImageDraw
 
+from .memories import Memory
 from .palettes import BLACK, contrast
 from .sky import Sky
 from .templates import View
@@ -31,6 +32,7 @@ WIDGETS = {  # in the order they start out in
     "weather": ("Weather", "Today and the days ahead."),
     "sky": ("Moon and sun", "The moon's phase, sunrise and sunset."),
     "countdowns": ("Countdowns", "Days until your next big days."),
+    "past": ("On this day", "Something you did a year ago, or a few months back."),
     "word": ("Word of the day", "A good word and what it means."),
     "quote": ("Quote of the day", "A line from a classic book or play."),
     "zodiac": ("Daily zodiac", "A reading for your sign, from your birthday."),
@@ -309,6 +311,13 @@ def countdowns(c, v, items: list[tuple[str, int]], w):
     return Block("Coming up", [row(*i) for i in items], 1, count=False) if items else None
 
 
+def past(c, v, items: list[Memory], w):
+    def row(one):
+        return join(words(c, w, one.when, 10.5) + words(c, w, one.title, 13, "semibold", most=3), c.u(5))
+
+    return Block("On this day", [row(i) for i in items], 1, count=False) if items else None
+
+
 def word(c, v, today: tuple[str, str, str], w):
     name, kind, meaning = today
     size = c.size_for(name, 17, w, 9, .5)
@@ -334,7 +343,7 @@ def pun(c, v, text: str, w):
 
 
 BUILD = {"todos": todos, "groceries": groceries, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
-         "countdowns": countdowns, "word": word, "quote": quote, "zodiac": zodiac, "pun": pun}
+         "countdowns": countdowns, "past": past, "word": word, "quote": quote, "zodiac": zodiac, "pun": pun}
 
 
 @dataclass

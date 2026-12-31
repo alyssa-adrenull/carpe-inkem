@@ -37,7 +37,7 @@ SIGN_IN, TOKENS, API = "https://accounts.google.com/o/oauth2/v2/auth", "oauth2.g
 CALENDARS = "/calendar/v3/users/me/calendarList"
 MAX_ACCOUNTS, MAX_CALENDARS, MAX_PAGES, MAX_BYTES = 5, 100, 8, 10 * 2**20
 LIST_EVERY = 6 * 3600  # seconds between looks for new calendars
-FIELDS = ("id,updated,etag,status,summary,location,start,end,recurringEventId,eventType,locked,guestsCanModify,"
+FIELDS = ("id,updated,etag,status,visibility,summary,location,start,end,recurringEventId,eventType,locked,guestsCanModify,"
           "organizer/self,attendees(self,responseStatus),attendeesOmitted")
 GONE = "That event isn't in Google Calendar anymore, so nothing was changed."
 CHANGED = "That event was changed in Google since you opened it, so nothing was saved. Here's how it looks now."
@@ -149,7 +149,8 @@ def compact(item: dict) -> dict | None:
     if not start or item.get("status") == "cancelled" or item.get("eventType") == "workingLocation" or turned_down:
         return None
     return {
-        "row": [str(item.get("summary", "")).strip()[:300] or "(no title)", start, end or start, str(item.get("location", "")).strip()[:300]],
+        "row": [str(item.get("summary", "")).strip()[:300] or "(no title)", start, end or start, str(item.get("location", "")).strip()[:300]]
+        + [True] * (item.get("visibility") in ("private", "confidential")),
         "id": item["id"], "updated": item.get("updated", ""), "series": bool(item.get("recurringEventId")),
         "guests": bool(item.get("attendees") or item.get("attendeesOmitted")), "change": can_change(item),
     }
