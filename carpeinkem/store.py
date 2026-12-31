@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, google, holidays, journal, looks, periods, small_wins, trips, vault, weather, widgets
+from . import bills, checkins, google, holidays, journal, looks, periods, small_wins, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -42,6 +42,7 @@ DEFAULTS = {
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
     "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
     "folded": [],  # the widgets folded down to their heading on the Calendar page
+    "checkin": "", "checkin_asks": list(checkins.USUAL),  # wellbeing check-ins: a pace from checkins.PACES, or empty when they're off, and what they ask
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "past_hidden": [],  # words that keep an event out of "On this day"
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner
@@ -82,6 +83,7 @@ class Store:
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
         self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
+        self.checkins = checkins.Checkins(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -101,7 +103,7 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            """ + TABLES + google.TABLES + bills.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES + trips.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES + trips.TABLES + checkins.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

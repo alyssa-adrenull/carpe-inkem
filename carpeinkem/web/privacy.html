@@ -23,6 +23,7 @@
   <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients and when you last had them, which suggested dinners you turned down, habits with the days you ticked, photos, which widgets you've folded away, and the words you hide from “On this day”. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
   <li><b>Your journal,</b> if you write in it: each line, its day, and whether you starred it.</li>
   <li><b>Your small wins,</b> if you write any down: what each says and its day.</li>
+  <li><b>Wellbeing check-ins,</b> only if you turn them on: how often you want one, which questions you picked, and your answers, from 1 to 5, with their dates. See <a href="#checkins">Wellbeing check-ins</a>.</li>
   <li><b>Period tracking,</b> only if you turn it on: the first and last day of each period you add, locked so that only you can read them. See <a href="#periods">Period tracking</a>.</li>
   <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places, and whether they're marked private.</li>
   {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, whether it's marked private, and whether it has guests, but not who they are or the description.</li>
@@ -40,6 +41,15 @@
 </ul>
 <p>Apart from that, nobody else who uses this site can see your calendar.</p>
 <p>Your journal is only on its own page and, for the lines you star, in your year in review. Both are shown only to you, when you're signed in. The site never puts your lines on your screens, shared calendars, family view, alerts, morning summary or printed months. Your small wins are only on their own page, and your year in review counts them without saying what they are. They stay off the same places. The person who runs this server could still read your lines and wins with the key. The passphrase lock below is only for period tracking.</p>
+
+<h2 id="checkins">Wellbeing check-ins</h2>
+<p>These are off unless you turn them on. Your answers say something about your health, so they only show on the check-in page, to you.</p>
+<ul>
+  <li>The site never puts them on your calendar, screens, shared calendars, family view, alerts, morning summary, printed months or year in review. When one is due, your own Calendar page shows a “Check in” button, and that's all it shows.</li>
+  <li>They aren't sold, or sent to any other company{% if backups %}, except inside the encrypted backups{% endif %}. Nobody watches the answers or gets told about a low one.</li>
+  <li>Unlike period tracking, they aren't locked with a passphrase of your own. The site doesn't show them to the person who runs the server, but that person has the key and could read them.</li>
+  <li>You can remove any check-in from the last week. Turning them off deletes every answer.</li>
+</ul>
 
 <h2 id="periods">Period tracking</h2>
 <p>This is off unless you turn it on, on the Account page. <b>We at Carpe Inkem don't look at it, and we don't sell it.</b> We also can't read what's saved: your dates are locked in your browser with a passphrase that's never sent to this site.</p>
@@ -104,12 +114,12 @@
 <ul>
   <li>An event, reminder, big day, renewal or bill, journal line, small win, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
   <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.</li>
-  <li>Turning off period tracking deletes everything on its page.</li>
+  <li>Turning off wellbeing check-ins deletes every answer, and turning off period tracking deletes everything on its page.</li>
   <li>Your email address goes when you remove it on the Account page. One you never confirm is deleted after about an hour.</li>
   <li>Turning off two-step sign-in deletes its key and backup codes. A setup you don't finish is deleted after about an hour.</li>
   <li>Removing a screen deletes what's saved about it.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}journal, small wins, widgets, photos, period tracking, settings, screens, devices, email address and two-step sign-in. Events, renewals, bills, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}journal, small wins, widgets, photos, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in. Events, renewals, bills, to-dos, groceries, dinners and meal ideas you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 

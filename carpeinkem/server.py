@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, family, find, google, holidays, journal, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, small_wins, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, family, find, google, holidays, journal, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, small_wins, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -744,7 +744,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,
             google_stopped=bool(client) and g.store.google.stopped(),
-            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
+            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
@@ -1204,6 +1204,62 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         flash("Period tracking is off, and everything on its page is deleted.")
         return redirect(url_for("account_page", _anchor="periods"))
 
+    # Wellbeing check-ins. No other page may show an answer: see checkins.py.
+
+    @app.get("/checkin")
+    def checkin_page():
+        s, now = g.store.settings(), today()
+        pace, days = s["checkin"], [now - timedelta(n) for n in reversed(range(checkins.DAYS_BACK + 1))]
+        day = g.store.checkins.day_for(pace, now, week_start())
+        if pace == "day" and "day" in request.args:
+            day = next((d for d in days if d.isoformat() == request.args["day"]), now)
+        return render_template(
+            "checkin.html", page="checkin", pace=pace, picked=s["checkin_asks"], all=checkins.ASKS, paces=checkins.PACES, today=now, day=day, days=days,
+            answers=g.store.checkins.answers(pace, day), done=g.store.checkins.done(pace, days[0], now),
+            back=g.store.checkins.look_back(now, week_start()) if pace else None)
+
+    def checkin_day() -> tuple[str, date]:
+        """The check-in that was sent. The page may have been open since yesterday, so it says which one it was for."""
+        now, pace = today(), g.store.settings()["checkin"]
+        try:
+            day = date.fromisoformat(request.form.get("day", ""))
+        except ValueError:
+            abort(400)
+        if not pace or not now - timedelta(checkins.DAYS_BACK + 1) <= day <= now:
+            abort(400)
+        if request.form.get("pace") != pace:  # changed on another device since
+            abort(409)
+        return pace, g.store.checkins.day_for(pace, day, week_start())
+
+    @app.post("/checkin")
+    def save_checkin():
+        pace, day = checkin_day()
+        with telling():
+            g.store.checkins.save(pace, day, request.form)
+            flash("Checked in. Thanks for asking yourself." if pace == "week" or day == today() else f"Saved for {day:%A}.")
+        return redirect(url_for("checkin_page", day=day if pace == "day" and day != today() else None))
+
+    @app.post("/checkin/remove")
+    def remove_checkin():
+        pace, day = checkin_day()
+        g.store.checkins.remove(pace, day)
+        flash("That check-in is deleted.")
+        return redirect(url_for("checkin_page", day=day if pace == "day" and day != today() else None))
+
+    @app.post("/checkin/settings")
+    def checkin_settings():
+        with telling():
+            pace, asks = checkins.read_picks(request.form.get("pace", ""), request.form.getlist("ask"))
+            g.store.save_settings(checkin=pace, checkin_asks=asks)
+        return redirect(url_for("checkin_page"))
+
+    @app.post("/checkin/off")
+    def checkin_off():
+        g.store.checkins.clear()
+        g.store.save_settings(checkin="", checkin_asks=list(checkins.USUAL))
+        flash("Check-ins are off, and your answers are deleted.")
+        return redirect(url_for("account_page", _anchor="checkins"))
+
     # Shared calendars
 
     def managed(calendar_id: int) -> dict:
@@ -1462,7 +1518,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/account")
     def account_page():
-        return render_template("account.html", page="account", periods=bool(g.store.periods.saved()), user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
+        return render_template("account.html", page="account", checkin=g.store.settings()["checkin"], periods=bool(g.store.periods.saved()), user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
                                codes_left=accounts.two_step.codes_left(g.user["id"]), **accounts.email(g.user["id"]))
 
     @app.post("/account/name")
