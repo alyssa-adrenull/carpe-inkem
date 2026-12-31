@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, morning, pages, palettes, parties, push, quick, repeats, screens, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, parties, push, quick, repeats, screens, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1254,7 +1254,73 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)]), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
+            moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
         )
+
+    # Moods: a color for each day. See moods.py for where these may show.
+
+    def mood_colors() -> dict:
+        """Each color with the one for words on it, in the site's theme and in its dark one if the device picks."""
+        s = g.store.settings()
+
+        def both(theme):
+            return {k: (c, palettes.to_hex(palettes.text_on(palettes.rgb(c)))) for k, c in moods.shown(s, hue_colors(theme)).items()}
+
+        dark = dark_too(s)
+        return {"light": both(saved_theme("site_theme")), "dark": dark and both(dark)}
+
+    def mood_day(typed: str | None) -> date:
+        try:
+            day = date.fromisoformat(typed or "")
+        except ValueError:
+            abort(400)
+        if day.year not in YEARS or day > today():
+            abort(400)
+        return day
+
+    @app.get("/moods")
+    def moods_page():
+        now, s = today(), g.store.settings()
+        day = mood_day(request.args["day"]) if request.args.get("day") else now
+        start, weeks = month_grid(day, WEEKDAYS.index(s["week_starts"]))
+        days, first = [start + timedelta(i) for i in range(weeks * 7)], day.replace(day=1)
+        return render_template(
+            "moods.html", page="moods", today=now, day=day, days=days, names=moods.words(s), called=moods.called, longest=moods.LONGEST,
+            picked=g.store.moods.between(days[0], days[-1]), started=g.store.moods.any(), mood_colors=mood_colors(),
+            chosen=s["mood_palette"], ready={"theme": ("Match the site", {k: hue_colors(saved_theme("site_theme"))[k] for k in moods.NAMES})} | moods.PALETTES,
+            own=s["mood_colors"], earlier=first - timedelta(1) if first > date(YEARS[0], 1, 1) else None, later=(first + timedelta(31)).replace(day=1),
+        )
+
+    @app.post("/moods")
+    def pick_mood():
+        day, color = mood_day(request.form.get("day")), request.form.get("color", "")
+        if color and color not in moods.NAMES:
+            abort(400)
+        g.store.moods.pick(day, color)
+        if request.form.get("back") == "widgets":
+            return redirect(url_for("widgets_page", _anchor="mood"))
+        return redirect(url_for("moods_page", day=None if day == today() else day))
+
+    @app.post("/moods/look")
+    def change_moods():
+        names = {c: " ".join(request.form.get(c, "").split())[:moods.LONGEST] for c in moods.NAMES}
+        with telling():
+            if not any(names.values()):
+                raise ValueError("Keep a word for at least one color.")
+            palette = request.form.get("palette", "theme")
+            if palette not in ("theme", "own", *moods.PALETTES):
+                abort(400)
+            # Mixed colors stay saved when someone tries a ready-made palette.
+            mixed = {"mood_colors": moods.clean_colors(request.form)} if palette == "own" else {}
+            g.store.save_settings(mood_palette=palette, mood_names={c: n for c, n in names.items() if n != moods.NAMES[c]}, **mixed)
+            flash("Your colors and words are saved.")
+        return redirect(url_for("moods_page"))
+
+    @app.post("/moods/clear")
+    def clear_moods():
+        g.store.moods.clear()
+        flash("Every mood is deleted.")
+        return redirect(url_for("moods_page"))
 
     # The journal
 
@@ -1446,7 +1512,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due)
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, lambda: mood_colors())
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)

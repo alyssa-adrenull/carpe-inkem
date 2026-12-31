@@ -43,6 +43,7 @@ GROUPS = {
     "Just for you": [
         Page("Journal", "One line a day.", "journal_page", "j"),
         Page("Small wins", "The good things, however small.", "small_wins_page", "i"),
+        Page("Moods", "A color for each day.", "moods_page", "o"),
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
         Page("Year in review", "The days you seized.", "year_page", "y"),

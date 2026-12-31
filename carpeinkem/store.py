@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, checkins, gifts, google, holidays, journal, looks, periods, small_wins, trips, vault, weather, widgets
+from . import bills, checkins, gifts, google, holidays, journal, looks, moods, periods, small_wins, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -47,6 +47,8 @@ DEFAULTS = {
     "widgets_open": [],  # the parts of the Widgets page left open, by the name in their address
     "checkin": "", "checkin_asks": list(checkins.USUAL),  # wellbeing check-ins: a pace from checkins.PACES, or empty when they're off, and what they ask
     "birthday": "",  # month and day, "MM-DD", for the zodiac
+    "mood_palette": "theme", "mood_colors": {},  # or one of moods.PALETTES, or "own" for the colors they mixed
+    "mood_names": {},  # the words someone changed, by color, as in moods.NAMES
     "past_hidden": [],  # words that keep an event out of "On this day"
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
@@ -86,8 +88,9 @@ class Store:
         self.gifts = gifts.Gifts(self.db)
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
+        self.moods = moods.Moods(self.db)  # only for its owner's own pages
         self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
-        self.checkins = checkins.Checkins(self.db)  # only for its own page
+        self.checkins = checkins.Checkins(self.db)  # this too
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -119,7 +122,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + small_wins.TABLES + trips.TABLES + checkins.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + trips.TABLES + checkins.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
