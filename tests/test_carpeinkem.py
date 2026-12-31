@@ -652,6 +652,35 @@ def test_night_mode(app, client):
     assert '<option value="dim" selected>' in client.get("/screen").text
 
 
+def test_dark_at_sunset(app, client, monkeypatch):
+    url = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+    client.post("/settings", data={"timezone": "America/New_York"})
+    before = client.get(url).data
+    client.post("/settings", data={"display": "live", "live_theme": "garden", "live_shade": "sun"})
+    assert "from 7 pm to 7 am" in client.get("/screen").text
+    paper = lambda r: next(shade for shade in SHADES if r.headers["X-Paper"] == to_hex(FULL[shade]["garden"].paper))
+    down = [False]
+    monkeypatch.setattr("carpeinkem.sky.is_dark", lambda *_: down[0])
+    day = live(app)
+    assert paper(day) == "light" and live(app, day.headers["ETag"]).status_code == 304
+    down[0] = True
+    night = live(app, day.headers["ETag"])
+    assert paper(night) == "dark" and night.status_code == 200
+    assert Image.open(io.BytesIO(night.data)).convert("RGB").getpixel((1, 1)) == FULL["dark"]["garden"].paper
+    assert live(app, night.headers["ETag"]).status_code == 304
+    client.post("/settings", data={"live_theme": "own", "paper": "#f0f0c0"})  # one's own colors switch too
+    assert app.store.settings()["live_shade"] == "sun"
+    assert text_on(tuple(bytes.fromhex(live(app).headers["X-Paper"][1:]))) == (255, 255, 255)
+    down[0] = False
+    assert live(app).headers["X-Paper"] == "#f0f0c0"
+    client.post("/settings", data={"theme_shade": "sun", "site_shade": "sun"})  # only for live displays
+    s = app.store.settings()
+    assert (s["theme_shade"], s["site_shade"]) == ("", "") and client.get(url).data == before
+    app.store.save_settings(weather_place={"name": "New York", "lat": 40.7, "lon": -74})
+    page = client.get("/screen").text
+    assert "in New York" in page and "Add your city" not in page
+
+
 def test_night_mode_needs_two_different_times(app, client):
     for start, end in (("23:00", "23:00"), ("", "07:00"), ("late", "07:00")):
         client.post("/settings", data={"live_night_from": start, "live_night_until": end})
@@ -1271,6 +1300,17 @@ def test_moon_and_sun():
     assert (now.sunrise, now.sunset) == (datetime(2026, 12, 30, 7, 20), datetime(2026, 12, 30, 16, 38))
     assert sky.for_day(date(2026, 12, 21), utc, {"lat": 78, "lon": 15}).sun == "Down all day"
     assert sky.for_day(date(2026, 6, 21), utc, {"lat": 90, "lon": 0}).sun == "Up all day"
+
+
+def test_when_it_is_dark():
+    york, utc = {"lat": 40.7, "lon": -74}, ZoneInfo("UTC")
+    at = lambda h, m=0, tz=NY: datetime(2026, 12, 30, h, m, tzinfo=tz)
+    assert [sky.is_dark(at(*t), york) for t in ((0,), (7, 18), (7, 22), (12,), (16, 36), (16, 40), (23, 59))] == [True, True, False, False, False, True, True]
+    assert [sky.is_dark(at(h)) for h in (0, 6, 7, 18, 19)] == [True, True, False, False, True]  # nobody said where
+    # Noon and midnight in Auckland, on a clock that's a day behind.
+    assert not sky.is_dark(at(23, tz=utc), {"lat": -36.8, "lon": 174.8}) and sky.is_dark(at(12, tz=utc), {"lat": -36.8, "lon": 174.8})
+    assert sky.is_dark(at(12, tz=utc), {"lat": 78, "lon": 15})
+    assert not sky.is_dark(datetime(2026, 6, 21, 0, tzinfo=utc), {"lat": 78, "lon": 15})
 
 
 def day_of_readings(url, text="{sign} on {day}. More for {sign}."):

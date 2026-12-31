@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, backup, google, holidays, looks, mail, memories, palettes, push, quick, templates, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, google, holidays, looks, mail, memories, palettes, push, quick, sky, templates, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -44,6 +44,7 @@ DISPLAYS = {
 TEXT_SIZES = {"normal": 1, "large": 1.25, "largest": 1.5}
 COLORS_FOR = {"theme": "theme_colors", "live_theme": "live_colors", "site_theme": "site_colors"}  # settings
 SHADE_FOR = {"theme": "theme_shade", "live_theme": "live_shade", "site_theme": "site_shade"}
+MORE_SHADES = {"site_theme": {"auto": "Match my device"}, "live_theme": {"sun": "Dark at sunset"}}  # besides light and dark
 SITE_TEXT = {"normal": 1, "large": 1.15, "largest": 1.3}
 LIVE_SIDE = range(240, 3841)  # pixels, each way
 NIGHT_MODES = {  # what a live display does at night, and how much of its brightness is left
@@ -215,9 +216,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 "theme": s["theme"], "own_colors": s["theme_colors"], "shade": s["theme_shade"]}
         if live:
             w, h, ratio = live
+            shade = s["live_shade"]
+            if shade == "sun":
+                shade = "dark" if sky.is_dark(datetime.now(zone()), s["weather_place"]) else "light"
             # Sharper screens get the same size text, drawn with more pixels.
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
-                    "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": s["live_shade"],
+                    "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": shade,
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
@@ -261,7 +265,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         palette, *_ = saved = theme_settings(kind, s)
         chosen, shade = palettes.settle(*saved)
         now = palettes.pick_theme(*saved)
-        ready = palettes.themes(palette, "light" if shade == "auto" else shade)
+        ready = palettes.themes(palette, shade if shade in palettes.SHADES else "light")
         shows = [["Your events"], [], [], []]  # what each of the four calendar colors is for
         for i, one in enumerate(g.store.links() + g.shared + g.google, 1):
             shows[i % 4].append(one["name"])
@@ -271,9 +275,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         start = palettes.own_theme(palette, s[COLORS_FOR[kind]]) if s[COLORS_FOR[kind]] and palettes.can_mix(palette) else now
         return {
             "kind": kind, "chosen": chosen, "ready": ready, "shade_kind": SHADE_FOR[kind], "shade": shade,
-            "shades": palettes.SHADES | ({"auto": "Match my device"} if kind == "site_theme" else {}),
-            "dark": palettes.themes(palette, "dark") if shade == "auto" else None,  # to show beside the light ones
-            "changed": chosen == "own" and shade != "auto" and start.shade != shade, "css": css_colors, "can_mix": palettes.can_mix(palette),
+            "shades": palettes.SHADES | MORE_SHADES.get(kind, {}),
+            "dark": palettes.themes(palette, "dark") if shade not in palettes.SHADES else None,  # to show beside the light ones
+            "changed": chosen == "own" and shade in palettes.SHADES and start.shade != shade, "css": css_colors, "can_mix": palettes.can_mix(palette),
             "own": palettes.colors_of(start), "own_css": css_colors(start),
             "labels": {"paper": "Background", "highlight": "Today"} | {
                 f"c{i}": ", ".join(names) or f"Linked calendar {i}" for i, names in enumerate(shows)},
@@ -526,6 +530,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 and round(w * ratio) in LIVE_SIDE and round(h * ratio) in LIVE_SIDE):
             abort(400)
         drawing = scene(None, (w, h, ratio))
+        look = drawing[0]["screen"]
         # Named after what goes into it, so the usual "nothing changed" answer skips the drawing.
         path = templates.available(own_templates()).get(drawing[0]["template"])
         made_from = (started, path and path.stat().st_mtime_ns, drawing)
@@ -535,7 +540,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         s = g.store.settings()
         left = night_left(datetime.now(zone()), *(time.fromisoformat(s[k]) for k in ("live_night_from", "live_night_until")))
         brightness = NIGHT_MODES[night_mode(s)][1] if left else 100
-        response.headers["X-Paper"] = palettes.to_hex(saved_theme("live_theme").paper)
+        response.headers["X-Paper"] = palettes.to_hex(palettes.pick_theme("full", look["theme"], look["own_colors"], look["shade"]).paper)
         response.headers["X-Brightness"] = str(brightness)
         response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
         response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
@@ -990,6 +995,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             night_modes={k: name for k, (name, _) in NIGHT_MODES.items()}, night_mode=night_mode(s),
+            sun=sky.for_day(today(), zone(), s["weather_place"]), no_place=(sky.DARK_FROM, sky.DARK_UNTIL), show_time=show_time(),
             picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
             links=g.store.links(), google_accounts=g.store.google.accounts() if client else [],
             doubles=g.store.google.doubles(g.store.links()) if client else [], stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
@@ -1020,8 +1026,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             shade = palettes.settle(palette, *saved)[1]
             if f.get(kind) in ("own", *palettes.themes("full")):
                 # A ready-made theme comes in the shade that's in use, and new colors just as they were picked.
-                values |= {kind: f[kind], SHADE_FOR[kind]: shade if f[kind] != "own" or shade == "auto" else ""}
-            if f.get(SHADE_FOR[kind]) in palettes.SHADES or kind == "site_theme" and f.get(SHADE_FOR[kind]) == "auto":
+                values |= {kind: f[kind], SHADE_FOR[kind]: shade if f[kind] != "own" or shade not in palettes.SHADES else ""}
+            if f.get(SHADE_FOR[kind]) in palettes.SHADES | MORE_SHADES.get(kind, {}):
                 values[SHADE_FOR[kind]] = f[SHADE_FOR[kind]]
             if f.get(kind) == "own":
                 picked = {k: f.get(k, "").lower() for k in palettes.OWN_COLORS}
