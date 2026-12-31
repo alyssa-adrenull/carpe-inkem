@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_shelf.html" as shelf_ with context %}
+{% block title %}Books, shows and movies{% endblock %}
+{% block style %}
+{{ shelf_.style() }}
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; }
+.thing { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; max-width: 760px; align-items: end; } .thing .wide { grid-column: 1 / -1; }
+.thing fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .thing legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; }
+.kinds div { display: flex; flex-wrap: wrap; gap: 6px; } .kinds label, .rate label { position: relative; } .kinds input, .rate input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kinds span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 16px; } .kinds input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.kinds input:focus-visible + span, .rate input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* A star is filled when it or one after it is picked. */
+.rate div { display: flex; align-items: center; min-height: 44px; } .rate span { display: flex; align-items: center; justify-content: center; width: 38px; height: 44px; font-size: 27px; line-height: 1; border-radius: 6px; color: var(--ink); }
+.rate .star span { opacity: .25; } .rate .star:has(input:checked) span, .rate .star:has(~ .star input:checked) span { opacity: 1; }
+.rate .none span { width: auto; padding: 0 8px; margin-left: 6px; font-size: 14px; font-weight: 400; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; } .rate:has(.none input:checked) .none { visibility: hidden; }
+.end { display: flex; gap: 8px; }
+.year { display: flex; align-items: center; gap: 8px; max-width: 820px; margin: 40px 0 16px; } .year h2 { margin: 0 auto 0 0; }
+.things { list-style: none; margin: 28px 0 0; padding: 0; max-width: 820px; } .things > li { border-top: 1px solid var(--line); scroll-margin-top: 16px; } .things > li:target { background: var(--softer); }
+summary { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto auto; gap: 4px 16px; align-items: baseline; padding: 12px 6px; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; } summary:hover { background: var(--soft); }
+summary > span { font-size: 14px; color: var(--quiet); } summary div { min-width: 0; overflow-wrap: anywhere; } summary div span { color: var(--quiet); } summary p { margin: 2px 0 0; font-size: 15px; } summary .stars { font-size: 16px; color: var(--ink); } summary .edit { text-decoration: underline; text-underline-offset: 3px; }
+details .thing { padding: 6px 6px 18px; }
+@media (max-width: 560px) { .thing { grid-template-columns: minmax(0, 1fr); } summary { grid-template-columns: minmax(0, 1fr) auto; } summary .when { grid-column: 1; grid-row: 2; } summary .stars { grid-column: 2; grid-row: 1; } summary .edit { grid-column: 2; grid-row: 2; text-align: right; } }
+{% endblock %}
+{% macro fields(t) %}
+  <input type="hidden" name="year" value="{{ year }}">
+  <fieldset class="kinds wide"><legend>What was it?</legend><div>{% for k, name in kinds.items() %}<label><input type="radio" name="kind" value="{{ k }}"{% if k == t.kind %} checked{% endif %}><span>{{ name }}</span></label>{% endfor %}</div></fieldset>
+  <label>Title <input name="title" value="{{ t.title }}" required maxlength="{{ longest.title }}" autocomplete="off"{% if not t.id %} data-type{% endif %}></label>
+  <label>Who it's by (optional) <input name="who" value="{{ t.who }}" maxlength="{{ longest.who }}" autocomplete="off"></label>
+  <fieldset class="rate"><legend>Your rating</legend><div>{% for n in range(1, 6) %}<label class="star"><input type="radio" name="stars" value="{{ n }}" aria-label="{{ n }} star{{ '' if n == 1 else 's' }}"{% if n == t.stars %} checked{% endif %}><span aria-hidden="true">★</span></label>{% endfor %}<label class="none"><input type="radio" name="stars" value="0" aria-label="No rating"{% if not t.stars %} checked{% endif %}><span aria-hidden="true">Clear</span></label></div></fieldset>
+  <label>Finished on <input type="date" name="day" value="{{ t.day }}" min="{{ first }}" max="{{ today }}" required></label>
+  <label class="wide">What you thought (optional) <input name="note" value="{{ t.note }}" maxlength="{{ longest.note }}" autocomplete="off"></label>
+{% endmacro %}
+{% block body %}
+{% include "_personal.html" %}
+<h1>Books, shows and movies</h1>
+<p>Put what you've finished on your shelf. Rather use a pen? <a href="{{ url_for('paper_sheet', name='shelf') }}" style="color:inherit">Print a list</a> or <a href="{{ url_for('paper_sheet', name='bookshelf') }}" style="color:inherit">a bookshelf to color in</a></p>
+<form class="thing" method="post" action="{{ url_for('add_to_shelf') }}">
+  {{ fields({'kind': kind, 'day': today, 'stars': 0}) }}
+  <div class="end wide"><button class="main">Add to the shelf</button></div>
+</form>
+
+<div class="year">
+  <h2>{{ year }}{% if counted %} <span class="note">{{ counted }}</span>{% endif %}</h2>
+  {% if before %}<a class="button" href="{{ url_for('shelf_page', year=before) }}" aria-label="{{ before }}" data-press="ArrowLeft">←</a>{% endif %}
+  {% if after %}<a class="button" href="{{ url_for('shelf_page', year=after if after != today.year else None) }}" aria-label="{{ after }}" data-press="ArrowRight">→</a>{% endif %}
+</div>
+{% if things %}
+{{ shelf_.row(things, year, today) }}
+<ul class="things">{% for t in things|reverse %}
+  <li id="t{{ t.id }}"><details><summary><span class="when">{{ t.day.strftime('%b') }} {{ t.day.day }}</span>
+      <div><b>{{ t.title }}</b> <span>{{ kinds[t.kind] }}{% if t.who %}, {{ t.who }}{% endif %}</span>{% if t.note %}<p>{{ t.note }}</p>{% endif %}</div>
+      {{ shelf_.stars(t.stars) or '<span></span>'|safe }}<span class="edit">Change</span></summary>
+    <form class="thing" method="post" action="{{ url_for('change_on_shelf', thing_id=t.id) }}">
+      {{ fields(t) }}
+      <div class="end wide"><button class="main">Save</button><button class="plain" formaction="{{ url_for('take_off_shelf', thing_id=t.id) }}" formnovalidate>Delete</button></div>
+    </form></details></li>
+{% endfor %}</ul>
+{% else %}<p>{% if year == today.year %}Nothing yet this year. What did you finish last?{% else %}Nothing on the shelf from {{ year }}.{% endif %}</p>{% endif %}
+<p class="note" style="margin-top:28px">Only you can see your shelf, here and in your <a href="{{ url_for('year_page', year=year) }}">year in review</a>. It never goes on your screens, shared calendars, alerts or printed months, and only goes on paper if you <a href="{{ url_for('paper_sheet', name='shelf', day='%d-01-01' % year, fill=1) }}">print it yourself</a>. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read it. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+<script>
+// A spine leads to what it stands for, and opens nothing else.
+document.querySelectorAll('.shelf a').forEach(a => a.onclick = () => document.querySelectorAll('.things details[open]').forEach(d => { d.open = false; }));
+</script>
+{% include "_won.html" %}
+{% endblock %}
