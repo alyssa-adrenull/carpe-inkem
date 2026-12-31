@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Period tracking{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.now { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; margin: 24px 0 4px; } .now + p { margin: 0 0 16px; max-width: 60ch; }
+.do { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+.dates { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 4px 0 12px; } .dates label { flex: 0 1 180px; min-width: 0; }
+.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 24px 36px; margin: 32px 0 0; }
+.months table { width: 100%; align-self: start; border-collapse: separate; border-spacing: 0 3px; table-layout: fixed; text-align: center; font-size: 14px; }
+.months caption { text-align: left; font-weight: 600; font-size: 16px; padding-bottom: 4px; } .months th { font-size: 12px; font-weight: 600; color: var(--quiet); }
+.months td { padding: 0; height: 34px; } .months span { display: grid; place-items: center; width: 32px; height: 32px; margin: auto; border-radius: 50%; border: 2px solid transparent; }
+.on { background: var(--ink); color: var(--paper); font-weight: 600; } .months .maybe { border: 2px dashed var(--ink); } .months .is-today { outline: 2px solid var(--highlight); outline-offset: 1px; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; } .key span { display: inline-flex; align-items: center; gap: 7px; } .key i { width: 16px; height: 16px; border-radius: 50%; } .key .maybe { border: 2px dashed var(--ink); } .key .is-today { border: 2px solid var(--highlight); }
+.code { font: 600 19px/1.6 ui-monospace, Menlo, Consolas, monospace; border: 1.5px solid var(--ink); border-radius: 8px; padding: 12px 18px; margin: 12px 0; width: max-content; max-width: 100%; overflow-wrap: anywhere; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; } .check input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); }
+.bad { border-left: 4px solid var(--highlight); background: var(--soft); padding: 10px 14px; max-width: 65ch; } section p a { color: inherit; } input.user { display: none !important; }
+@media print { header, footer, .do, #keep { display: none; } }
+.list { list-style: none; padding: 0; margin: 0; max-width: 720px; } .list li { border-top: 1px solid var(--line); padding: 4px 0; }
+.list summary { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; } .list summary b { margin-right: auto; } .list summary span { color: var(--quiet); font-weight: 400; font-size: 14px; } .list summary::after { content: 'Change'; font-weight: 400; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.plain-list { max-width: 65ch; padding-left: 22px; } .plain-list li { margin: 6px 0; }
+{% endblock %}
+{% macro words(label, id, kind) %}<label>{{ label }} <input type="password" id="{{ id }}" autocomplete="{{ kind }}-password" {% if kind == 'new' %}minlength="12" {% endif %}maxlength="200" required></label>{% endmacro %}
+{# A name for password managers, so they don't mix the passphrase up with the password for the site. #}
+{% macro user() %}<input class="user" type="text" autocomplete="username" value="period tracking" readonly tabindex="-1" aria-hidden="true">{% endmacro %}
+{% block body %}
+<h1>Period tracking</h1>
+<p class="bad" id="bad" role="alert" hidden></p>
+<noscript><p class="bad">This page needs JavaScript, because your dates are locked and unlocked in your browser.</p></noscript>
+
+{# None of the boxes for a passphrase, code or date have a name, so a browser could never send them, even if the script didn't run. #}
+<section id="setup" hidden>
+<p>Add the days your period starts and ends, and this page shows when to expect the next one.</p>
+<ul class="plain-list">
+  <li><b>Only you can read it.</b> Your dates are locked in your browser with a passphrase that's never sent to us. We don't look at them or sell them, and we couldn't read what's saved if we tried. The <a href="{{ url_for('privacy') }}#periods" style="color:inherit">privacy page</a> has the details.</li>
+  <li><b>It stays on this page.</b> It never goes on your calendar, screens, shared calendars or alerts.</li>
+  <li><b>You can change your mind.</b> Turning it off deletes everything on this page.</li>
+</ul>
+<h2>Pick a passphrase</h2>
+<p class="note">Four or more random words work well. Don't use your password for this site, or anything easy to guess. You'll type it each time you open this page.</p>
+<form id="new" class="stack">{{ user() }}{{ words('Passphrase, at least 12 characters', 'new-words', 'new') }}{{ words('Passphrase again', 'new-again', 'new') }}<button class="main">Next</button></form>
+</section>
+
+<section id="code" hidden>
+<h2>Save your recovery code</h2>
+<p>If you forget your passphrase, this code lets you set a new one and keep your dates. Keep it in a password manager or on paper. We don't have a copy and can't make one for you.</p>
+<p class="code" id="code-text"></p>
+<div class="do"><button type="button" id="copy">Copy</button> <button type="button" id="print">Print</button></div>
+<form id="keep" class="stack"><label class="check"><input type="checkbox" required> I've saved my recovery code</label><button class="main" id="keep-button"></button></form>
+</section>
+
+<section id="locked" hidden>
+<p class="note">Your dates are locked. Only your passphrase opens them.</p>
+<form id="unlock" class="stack">{{ user() }}{{ words('Passphrase', 'words', 'current') }}<button class="main">Unlock</button></form>
+<details><summary>I forgot my passphrase</summary>
+<form id="recover" class="stack">{{ user() }}<label>Recovery code <input id="old-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" required></label>
+{{ words('New passphrase, at least 12 characters', 'reset-words', 'new') }}{{ words('New passphrase again', 'reset-again', 'new') }}<button>Set new passphrase</button></form>
+<p class="note">Lost the recovery code too? Then nobody can open your dates, not even us. You can delete them and start again.</p>
+<form method="post" action="{{ url_for('periods_off') }}"><input type="hidden" name="again" value="1"><button>Delete my dates and start over</button></form>
+</details>
+</section>
+
+<section id="open" hidden>
+<p class="note">Only you can read this page. <a href="{{ url_for('privacy') }}#periods">How it's kept private</a></p>
+<p class="now" id="now"></p><p id="next"></p>
+<div class="do"><button type="button" class="main" id="quick"></button> <button type="button" id="lock">Lock</button></div>
+<details id="other"><summary>Add other dates</summary>
+<form id="add" class="dates"><label>First day <input type="date" id="add-first" required></label><label>Last day, if it's over <input type="date" id="add-last"></label><button>Add</button></form></details>
+<div class="months" id="months"></div>
+<p class="note key"><span><i class="on"></i> Period</span><span id="maybe-key"><i class="maybe"></i> Expected</span><span><i class="is-today"></i> Today</span></p>
+<div id="past"><h2>Your periods</h2><p class="note" id="usual"></p><ul class="list" id="list"></ul></div>
+<p class="note" style="margin-top:32px">The expected days are a guess from the dates you add. Don't use them to prevent or plan a pregnancy, and ask a doctor about anything that worries you.</p>
+<details><summary>Change passphrase</summary>
+<form id="change" class="stack">{{ user() }}{{ words('New passphrase, at least 12 characters', 'change-words', 'new') }}{{ words('New passphrase again', 'change-again', 'new') }}<button>Change passphrase</button></form></details>
+<details><summary>Get a new recovery code</summary>
+<p class="note">Your earlier code stops working once you've saved the new one.</p><p><button type="button" id="new-code">Make a new code</button></p></details>
+<details><summary>Turn it off</summary>
+<p class="note">This deletes every date on this page for good.{% if backups %} Locked copies in the encrypted backups are gone after up to about five weeks.{% endif %}</p>
+<form method="post" action="{{ url_for('periods_off') }}"><button>Turn off and delete everything</button></form></details>
+</section>
+
+<script>
+{% include "periods.js" %}
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id), sections = ['setup', 'code', 'locked', 'open'];
+  let { box, rev } = {{ (saved or {'box': none, 'rev': 0})|tojson }}, key = null, dates = [], idle;
+  // Today where the person is, looked up each time because the page can stay open past midnight.
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: {{ zone|tojson }}, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const show = id => { for (const s of sections) $(s).hidden = s !== id; };
+  const tell = text => { $('bad').textContent = text; $('bad').hidden = !text; if (text) $('bad').scrollIntoView({ block: 'nearest' }); };
+  const el = (tag, set = {}, ...inside) => { const e = Object.assign(document.createElement(tag), set); e.append(...inside); return e; };
+  const count = n => `${n} day${n === 1 ? '' : 's'}`;
+  const said = (day, options) => new Date(day + 'T00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
+  const long = day => said(day, { month: 'long', day: 'numeric', ...(day.slice(0, 4) !== today().slice(0, 4) && { year: 'numeric' }) });
+
+  // Runs what a button does, once at a time, and shows what went wrong.
+  let busy = false;
+  async function run(work) {
+    if (busy) return;
+    busy = true; tell(''); document.body.style.cursor = 'progress';
+    try { await work(); } catch (error) { tell(error.message); }
+    finally { busy = false; document.body.style.cursor = ''; }
+  }
+  const onSubmit = (id, work) => { $(id).onsubmit = e => { e.preventDefault(); run(work); }; };
+
+  async function send(next) {
+    let answer;
+    try { answer = await fetch({{ url_for('save_periods')|tojson }}, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ box: next, rev }) }); }
+    catch { throw new Error("That wasn't saved. Check your connection and try again."); }
+    if (answer.status === 409) throw new Error("That wasn't saved, because this page changed on another device. Load it again to see the latest.");
+    if (answer.status !== 204) throw new Error("That wasn't saved. Load this page again. You may have been signed out.");
+    box = next; rev += 1;
+  }
+  async function keepDates(changed) {
+    const using = key;
+    await send(await Periods.withDates(box, using, changed));
+    if (key === using) { dates = changed; draw(); }  // it can lock while this waits
+  }
+  const picked = (words, again) => {
+    if ($(words).value.length < 12) throw new Error('Use at least 12 characters.');
+    if ($(words).value !== $(again).value) throw new Error("The two passphrases don't match.");
+    return $(words).value;
+  };
+  function wipe() { for (const input of document.querySelectorAll('section input:not([type=hidden], .user, [type=checkbox])')) input.value = ''; }
+  function lock() {
+    key = null; dates = []; wipe();
+    for (const id of ['now', 'next', 'months', 'list', 'usual', 'code-text']) $(id).replaceChildren();
+    show(box ? 'locked' : 'setup');
+  }
+  function opened(found) { key = found.key; dates = found.dates; wipe(); draw(); show('open'); rest(); }
+  function rest() { clearTimeout(idle); idle = setTimeout(() => key && lock(), 10 * 60000); }  // locks after ten minutes of nothing
+  for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, rest);
+
+  function showCode(code, button, then) {
+    $('code-text').textContent = code; $('keep-button').textContent = button; $('keep').reset(); $('copy').textContent = 'Copy';
+    show('code'); scrollTo(0, 0);
+    onSubmit('keep', async () => { await then(); $('code-text').textContent = ''; });
+  }
+  $('print').onclick = () => print();
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('code-text').textContent); } catch { getSelection().selectAllChildren($('code-text')); document.execCommand('copy'); }
+    $('copy').textContent = 'Copied';
+  };
+
+  onSubmit('new', async () => {
+    const made = await Periods.create(picked('new-words', 'new-again'));
+    wipe();
+    showCode(made.code, 'Turn on period tracking', async () => { await send(made.box); opened({ key: made.key, dates: [] }); });
+  });
+  onSubmit('unlock', async () => {
+    const found = await Periods.open(box, $('words').value);
+    if (!found) throw new Error("That passphrase isn't right.");
+    opened(found);
+  });
+  onSubmit('recover', async () => {
+    const words = picked('reset-words', 'reset-again'), found = await Periods.open(box, $('old-code').value, true);
+    if (!found) throw new Error("That recovery code isn't right.");
+    await send(await Periods.withWords(box, found.key, words));
+    opened(found);
+    tell('Your passphrase is changed. Your recovery code still works, so keep it.');
+  });
+  onSubmit('change', async () => {
+    const using = key;
+    await send(await Periods.withWords(box, using, picked('change-words', 'change-again')));
+    $('change').reset(); $('change').parentElement.open = false;
+    tell('Your passphrase is changed.');
+  });
+  $('new-code').onclick = () => run(async () => {
+    const found = { key, dates }, made = await Periods.withNewCode(box, key);
+    showCode(made.code, 'Use this code', async () => { await send(made.box); opened(found); });
+  });
+  $('lock').onclick = lock;
+  onSubmit('add', async () => {
+    await keepDates(Periods.put(dates, $('add-first').value, $('add-last').value, today()));
+    $('add').reset();
+  });
+
+  function draw() {
+    const now = today(), o = Periods.outlook(dates, now), last = dates.at(-1), set = (big, small) => { $('now').textContent = big; $('next').textContent = small; };
+    if (o.day) set(`Day ${o.day}`, `It started ${o.day === 1 ? 'today' : `on ${long(last[0])}`}.${o.expected ? ` Expect the next one around ${long(o.expected[0])}.` : ''}`);
+    else if (o.open) set('Did it end?', `The one that started on ${long(o.open)} has no last day yet. Add it under “Your periods” below.`);
+    else if (o.expected) {
+      const left = Periods.between(now, o.expected[0]);
+      set(left > 0 ? `Expected in ${count(left)}` : left ? `${count(-left)} later than expected` : 'Expected today',
+        `${left > 0 ? 'Around' : 'It was expected around'} ${long(o.expected[0])}, going by your last few.`);
+    } else if (last) set(`${count(Periods.between(last[0], now))} since the last one started`, o.cycle
+      ? "That's much longer than usual for you, so there's no guess for the next one. If one is missing below, add it."
+      : 'Add one more, now or when it comes, and this page can guess the next.');
+    else set('Nothing here yet', 'Add your last period, and an earlier one if you remember it. With two, this page can guess the next.');
+
+    const ends = o.open && o.day;
+    $('quick').hidden = !ends && Boolean(o.open || o.day);
+    $('quick').textContent = ends ? 'Today is the last day' : 'It started today';
+    $('quick').onclick = () => run(() => keepDates(ends ? Periods.put(dates, o.open, today(), today(), o.open) : Periods.put(dates, today(), '', today())));
+    if (!dates.length) $('other').open = true;
+    $('add-first').max = $('add-last').max = now;
+
+    const names = Array.from({ length: 7 }, (_, i) => said(`2024-01-0${(i + {{ week_start }}) % 7 + 1}`, { weekday: 'long' }));  // January 1, 2024 was a Monday
+    $('months').replaceChildren(...Periods.months(dates, o.expected, now, {{ week_start }}).map(m => el('table', {},
+      el('caption', { textContent: said(m.first, { month: 'long', year: 'numeric' }) }),
+      el('thead', {}, el('tr', {}, ...names.map(name => el('th', { scope: 'col', abbr: name, textContent: name.slice(0, 2) })))),
+      el('tbody', {}, ...m.weeks.map(week => el('tr', {}, ...week.map(d => {
+        if (!d) return el('td');
+        const mark = el('span', { className: `${d.kind}${d.day === now ? ' is-today' : ''}`, textContent: Number(d.day.slice(8)) });
+        if (d.kind) { mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', `${mark.textContent}, ${d.kind === 'on' ? 'period' : 'expected'}`); }
+        return el('td', {}, mark);
+      })))))));
+    $('maybe-key').hidden = !o.expected;
+
+    $('past').hidden = !dates.length;
+    $('usual').textContent = o.cycle ? `Usually ${count(o.cycle)} from one start to the next${o.low === o.high ? '' : `, and between ${o.low} and ${o.high} lately`}.` : '';
+    $('list').replaceChildren(...dates.map(([a, b], i) => {
+      const from = el('input', { type: 'date', value: a, max: now, required: true }), to = el('input', { type: 'date', value: b, max: now });
+      const remove = el('button', { type: 'button', className: 'plain', textContent: 'Remove', onclick: () => run(() => keepDates(dates.filter(p => p[0] !== a))) });
+      const form = el('form', { className: 'dates', onsubmit: e => { e.preventDefault(); run(() => keepDates(Periods.put(dates, from.value, to.value, today(), a))); } },
+        el('label', {}, 'First day ', from), el('label', {}, 'Last day ', to), el('button', { textContent: 'Save' }), remove);
+      const length = b ? count(Periods.between(a, b) + 1) : 'No last day yet';
+      return el('li', {}, el('details', {}, el('summary', {}, el('b', { textContent: long(a) + (b && b !== a ? ` to ${long(b)}` : '') }), ' ',
+        el('span', { textContent: length + (i < dates.length - 1 ? `, next one ${count(o.cycles[i])} later` : '') })), form));
+    }).reverse());
+  }
+
+  if (window.crypto?.subtle) lock();
+  else tell('This page only works over a secure connection, with an address that starts with https.');
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });  // not the way it was left, after the Back button
+}
+</script>
+{% endblock %}

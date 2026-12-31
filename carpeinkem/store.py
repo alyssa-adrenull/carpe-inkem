@@ -11,7 +11,7 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import google, holidays, journal, looks, vault, weather, widgets
+from . import google, holidays, journal, looks, periods, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -78,6 +78,7 @@ class Store:
         self.lists = Lists(self.db)  # what the widgets show
         self.google = google.Google(self.db)
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
+        self.periods = periods.Periods(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -97,7 +98,7 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            """ + TABLES + google.TABLES + journal.TABLES)
+            """ + TABLES + google.TABLES + journal.TABLES + periods.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
