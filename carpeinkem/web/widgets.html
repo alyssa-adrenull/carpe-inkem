@@ -23,7 +23,7 @@ textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-
 .meals { display: grid; gap: 8px; margin-bottom: 14px; } .meals label { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; }
 .meals input { margin: 0 !important; } .meals a { justify-self: end; font-size: 14px; color: var(--quiet); padding: 10px 0; }
 .idea { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: -4px 0 4px 108px; font-size: 15px; color: var(--quiet); overflow-wrap: anywhere; } .idea > span { margin-right: 16px; min-width: 0; } .idea span + button { margin-left: -8px; } .idea .check { color: var(--ink); font-size: 14px; padding: 12px 8px; }
-@media (max-width: 600px) { .idea { margin-left: 0; } }
+@media (max-width: 600px) { .idea { margin-left: 0; } .idea > span { flex: 1 0 100%; margin-right: 0; } }
 .idea button { min-height: 44px; padding: 4px 8px; border-color: transparent; background: none; color: var(--ink); font-size: 14px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .first { position: absolute; width: 1px; height: 1px; min-height: 0 !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
