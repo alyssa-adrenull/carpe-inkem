@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, find, google, holidays, journal, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, google, holidays, journal, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -193,18 +193,24 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """Save to the calendar picked in the form. ?cal= in the address is the one the event is on now."""
         now = request.args.get("cal", "")
         to = request.form.get("calendar", now)
-        source = store_for(now)
+        source, minutes = store_for(now), trips.read(request.form)
         if to.startswith("g"):
             return put_in_google(values, int(to[1:]) if to[1:].isdecimal() else 0, source, event_id)
         target = store_for(to)
         if "for" in request.form:  # sent with the names, since none of them ticked sends nothing
             values = values | {"who": accounts.family.mark(in_shared(int(to)), request.form.getlist("who")) if to else ""}
+        travelers = {}
         if event_id is None or source.path == target.path:
-            target.save_event(values, event_id)
+            saved = target.save_event(values, event_id)
         else:
             before = source.own_row(event_id)
-            target.save_event({"reminder": before["reminder"], "alert": before["alert"]} | values)
+            saved = target.save_event({"reminder": before["reminder"], "alert": before["alert"]} | values)
+            # Travel times move along, for whoever is on the other calendar too.
+            there = {g.user["id"]} | {p["id"] for p in (accounts.shared.people(in_shared(int(to))) if to else ()) if p["joined"]}
+            travelers = {k: v for k, v in source.travelers(event_id).items() if k in there}
             source.delete_event(event_id)
+        for account_id, n in (travelers | ({} if minutes is None else {g.user["id"]: minutes})).items():
+            target.save_trip(str(saved), account_id, n)
 
     def put_in_google(values: dict, calendar_id: int, source, event_id: int | None) -> None:
         """Add an event to Google Calendar, or move one of ours there."""
@@ -212,9 +218,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(404)
         if values.get("reminder") or event_id is not None and source.own_row(event_id)["reminder"]:
             raise ValueError("Reminders stay on Carpe Inkem, so it can alert you.")
-        g.store.google.add(client, calendar_id, values, zone())
+        minutes = trips.read(request.form)
+        if minutes is None and event_id is not None:
+            minutes = source.travelers(event_id).get(g.user["id"])
+        made = g.store.google.add(client, calendar_id, values, zone())
         if event_id is not None:
             source.delete_event(event_id)
+        if minutes and made:
+            g.store.save_trip(trips.in_google(calendar_id, made), g.user["id"], minutes)
         catch_up()
 
     def catch_up() -> None:
@@ -707,7 +718,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         s, now = g.store.settings(), today()
         shown, days, earlier, later = asked_month(now, s)
         found = all_events(days[0], days[-1] + timedelta(1))
-        rows = {id(e): row for e, row in found}
+        travel = accounts.trips(g.user["id"], g.store, g.shared)
+
+        def for_editor(e, row):
+            """The row with this person's travel time. Events that can't be changed here get one too, if they can have a travel time."""
+            if not e.trip or not row and e.all_day:
+                return row
+            extra = {"trip": e.trip, "travel": travel.get(((row or {}).get("cal", 0), e.trip), 0)}
+            return row | extra if row else google.as_form(e) | extra | {"fixed": True}
+
+        rows = {id(e): for_editor(e, row) for e, row in found}
         by_day = {d: sort_events(e for e, _ in found if e.on(d) and not e.quiet) for d in days}
         # An event that was just typed is shown once, so it can be changed or undone.
         new = session.pop("added", None)
@@ -715,6 +735,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
             earlier=earlier, later=later, time=show_time(),
+            phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,
             google_stopped=bool(client) and g.store.google.stopped(),
@@ -844,6 +865,21 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             return redirect(url_for("family_page", cal=request.form.get("calendar"), day=values["first_day"]))
         return redirect(url_for("index", month=values["first_day"][:7]))
 
+    @app.post("/travel")
+    def save_travel():
+        """A travel time for an event on a calendar that's kept somewhere else."""
+        with telling():
+            put_trip(request.form.get("trip", ""), trips.read(request.form))
+        return redirect(url_for("index", month=request.form.get("month")))
+
+    def put_trip(trip: str, minutes: int | None) -> None:
+        if minutes is None:
+            return
+        known = [f"l{c['id']}:" for c in g.store.links()] + [f"g{c['id']}:" for c in g.google]
+        if len(trip) > 1100 or not trip.startswith(tuple(known)):
+            raise ValueError("That calendar isn't there anymore, so nothing was changed.")
+        g.store.save_trip(trip, g.user["id"], minutes)
+
     @app.post("/events/<int:event_id>/delete")
     def delete_event(event_id):
         store_for(request.args.get("cal")).delete_event(event_id)
@@ -902,9 +938,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if request.endpoint == "delete_google_event":
                 g.store.google.delete(client, calendar_id, event_id, **which)
             else:
-                values = read_event_form(f)
+                values, minutes = read_event_form(f), trips.read(f)
                 month = values["first_day"][:7]
                 g.store.google.change(client, calendar_id, event_id, values, zone(), f.get("updated", ""), **which)
+                if f.get("trip", "").startswith(f"g{calendar_id}:"):
+                    put_trip(f["trip"], minutes)
         catch_up()
         return redirect(url_for("index", month=month))
 
@@ -915,7 +953,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         saved = [r | {"calendar": ""} for r in g.store.own_rows() if r["reminder"]]
         for c in g.shared:
             saved += [r | {"calendar": str(c["id"]), "on": c} for r in accounts.shared.store(c).own_rows() if r["reminder"]]
-        form = next((r | {"times": [r["start_time"]]} for r in saved
+        form = next((r | {"times": [r["start_time"]], "travel": store_for(r["calendar"]).travelers(r["id"]).get(g.user["id"])} for r in saved
                      if r["id"] == event_id and r["calendar"] == request.args.get("cal", "")), None)
         if event_id is not None and not form:
             return redirect(url_for("reminders"))
@@ -998,7 +1036,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 says = g.store.settings()["morning"]
                 summary = "morning" in request.form and says != "off"
                 result = push.send(accounts.push_key(), phone, morning.message(accounts, g.user["id"], datetime.now(zone()), says) if summary else {
-                    "title": "It works!", "body": "Your reminders will show up like this.", "tag": "test"})
+                    "title": "It works!", "body": "Your alerts will show up like this.", "tag": "test"})
             finally:
                 testing.release()
             if result == "gone":

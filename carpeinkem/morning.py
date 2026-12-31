@@ -30,7 +30,7 @@ def due(settings: dict, tz: ZoneInfo, after: float, now: float) -> float | None:
     return None
 
 
-def _short(text: str, most: int = LONGEST) -> str:
+def short(text: str, most: int = LONGEST) -> str:
     return text if len(text) <= most else text[:most - 1].rstrip() + "…"
 
 
@@ -50,7 +50,7 @@ def message(accounts, account_id: int, now: datetime, says: str) -> dict:
         if e.private:
             return "Private event"
         # Reminders can be about someone's health, so they stay hidden here unless their own alerts may say it.
-        return "Reminder" if rows[e].get("reminder") and s["alert_text"] != "full" else _short(e.title)
+        return "Reminder" if rows[e].get("reminder") and s["alert_text"] != "full" else short(e.title)
 
     def begins(e) -> str:
         return clock_words(e.start, int(s["clock"]))
@@ -71,6 +71,6 @@ def message(accounts, account_id: int, now: datetime, says: str) -> dict:
         wet = f", {w.chance}% chance of {'snow' if w.kind == 'snow' else 'rain'}" if w.chance >= 20 else ""
         lines.append(f"{w.words}, {w.high}° / {w.low}°{wet}")
     if dinner := Together(store.lists, shared, lambda c: accounts.shared.store(c).lists).dinners().get(day):
-        lines.append(f"Dinner: {_short(dinner, 100)}")
+        lines.append(f"Dinner: {short(dinner, 100)}")
     lines.append(puns.for_day(day))
     return {"title": f"{day:%A, %B} {day.day}", "body": "\n".join(lines), "tag": "morning", "url": "/"}
