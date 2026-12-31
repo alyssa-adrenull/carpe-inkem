@@ -35,8 +35,8 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
 {% block body %}
 <div class="top">
   <h1>Print a month</h1>
-  <a class="button" href="{{ url_for('print_page', month=earlier.strftime('%Y-%m'), **rest) }}" aria-label="Previous month">←</a>
-  <a class="button" href="{{ url_for('print_page', month=later.strftime('%Y-%m'), **rest) }}" aria-label="Next month">→</a>
+  <a class="button" href="{{ url_for('print_page', month=earlier.strftime('%Y-%m'), **rest) }}" aria-label="Previous month" data-press="ArrowLeft">←</a>
+  <a class="button" href="{{ url_for('print_page', month=later.strftime('%Y-%m'), **rest) }}" aria-label="Next month" data-press="ArrowRight">→</a>
   <button class="main" id="print">Print</button>
   <form id="picks" autocomplete="off">
     <input type="hidden" name="month" value="{{ shown.strftime('%Y-%m') }}"><input type="hidden" name="some" value="1">

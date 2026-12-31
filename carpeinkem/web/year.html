@@ -24,8 +24,8 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 {% macro big(items) %}{% for e in items %}<li><span class="when">{{ e.start.strftime('%b') }} {{ e.start.day }}</span> <b>{{ e.title }}</b></li>{% endfor %}{% endmacro %}
 {% block body %}
 <div class="top"><h1>{{ r.year }} <span>in review</span></h1>
-  {% if r.year > first %}<a class="button" href="{{ url_for('year_page', year=r.year - 1) }}">← {{ r.year - 1 }}</a>{% endif %}
-  {% if r.year < today.year %}<a class="button" href="{{ url_for('year_page', year=r.year + 1) }}">{{ r.year + 1 }} →</a>{% endif %}
+  {% if r.year > first %}<a class="button" href="{{ url_for('year_page', year=r.year - 1) }}" data-press="ArrowLeft">← {{ r.year - 1 }}</a>{% endif %}
+  {% if r.year < today.year %}<a class="button" href="{{ url_for('year_page', year=r.year + 1) }}" data-press="ArrowRight">{{ r.year + 1 }} →</a>{% endif %}
 </div>
 {% if r.seized %}
 <p class="hero">You seized <b>{{ '{:,}'.format(r.seized) }}</b> day{{ '' if r.seized == 1 else 's' }}{{ '' if r.over else ' so far' }}</p>

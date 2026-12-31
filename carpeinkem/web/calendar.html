@@ -134,16 +134,16 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <div class="around"><div class="cal">
 <div class="bar">
   <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
-  <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month">←</a>
-  <a class="button now-link" href="{{ url_for('index') }}">Today</a>
-  <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month">→</a>
+  <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month" data-press="ArrowLeft">←</a>
+  <a class="button now-link" data-press="t" href="{{ url_for('index') }}">Today</a>
+  <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month" data-press="ArrowRight">→</a>
   <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
   <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
   {% if g.shared %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
   {% if review %}<a class="button big review" href="{{ url_for('year_page') }}">{{ review }} in review</a>{% endif %}
-  <button id="add">Add event</button>
+  <button id="add" data-press="n">Add event</button>
   <form class="quick" id="quick" method="post" action="{{ url_for('quick_add') }}">
-    <input name="text" value="{{ typed }}" required maxlength="300" placeholder="Try: dentist Tuesday 3pm" aria-label="Type an event with its day and time" autocomplete="off" enterkeyhint="done">
+    <input name="text" data-type value="{{ typed }}" required maxlength="300" placeholder="Try: dentist Tuesday 3pm" aria-label="Type an event with its day and time" autocomplete="off" enterkeyhint="done">
     <button class="main">Add</button>
     <div class="read" id="read" hidden><p role="status"><b></b><span></span></p><button type="button" class="plain" id="fix">Change</button></div>
   </form>
@@ -401,6 +401,11 @@ if (from.has('edit') || from.has('add')) {
   }
   history.replaceState(null, '', `?month=${from.get('month')}`);  // so a reload doesn't open it again
 }
+
+// The / and n keys lead here from the other pages.
+if (location.hash === '#type') words.focus();
+if (location.hash === '#new') $('add').click();
+if (['#type', '#new'].includes(location.hash)) history.replaceState(null, '', location.pathname + location.search);
 
 // The app has no reload button, and a phone can bring back the page from yesterday. So load it again after a while away,
 // unless something is half typed or open.

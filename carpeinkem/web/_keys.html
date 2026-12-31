@@ -1,0 +1,91 @@
+{# Keyboard shortcuts, on every page for people who are signed in. To add a page, give it a letter in `places`. To give a
+   button or link a key of its own, set data-press on it and list it below. The box that / goes to has data-type. #}
+{% set places = [('c', 'Calendar', url_for('index')), ('w', 'Widgets', url_for('widgets_page')), ('g', 'Groceries', url_for('groceries_page')),
+  ('m', 'Meal ideas', url_for('meals_page')), ('b', 'Big days', url_for('big_days')), ('r', 'Reminders', url_for('reminders')),
+  ('y', 'Year in review', url_for('year_page')), ('s', 'Screen', url_for('screen_page')), ('h', 'Shared', url_for('shared_page')),
+  ('l', 'Look', url_for('look_page')), ('a', 'Account', url_for('account_page'))] %}
+{% if g.shared %}{% set places = places + [('f', 'Family', url_for('family_page'))] %}{% endif %}
+{% if g.user.owner %}{% set places = places + [('p', 'People', url_for('people_page'))] %}{% endif %}
+<style>
+#keys { width: min(620px, calc(100% - 24px)); padding: 20px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); }
+#keys::backdrop { background: rgb(0 0 0 / .4); }
+#keys h2 { margin: 0 0 14px; } #keys h3 { font-size: 14px; margin: 0 0 4px; }
+#keys .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px 32px; } #keys section { min-width: 0; }
+#keys dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 15px; align-items: baseline; } #keys dt { white-space: nowrap; } #keys dd { margin: 0; }
+#keys kbd { display: inline-block; min-width: 26px; padding: 1px 6px; border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 5px; font: 600 13px/1.4 Inter, system-ui, sans-serif; text-align: center; }
+#keys .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 18px; }
+#keys .end label { display: flex; gap: 10px; align-items: center; } #keys .end input { width: 20px; height: 20px; accent-color: var(--ink); }
+</style>
+<dialog id="keys" aria-labelledby="keys-title">
+  <h2 id="keys-title">Keyboard shortcuts</h2>
+  <div class="lists">
+    <section>
+      <h3>Do something</h3>
+      <dl>
+        <dt><kbd>/</kbd></dt><dd>Type an event, or a grocery on that page</dd>
+        <dt><kbd>n</kbd></dt><dd>New event, with every detail</dd>
+        <dt><kbd>t</kbd></dt><dd>Today</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Earlier or later</dd>
+        <dt><kbd>?</kbd></dt><dd>Show or hide this list</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close a window, or leave a box</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Go somewhere</h3>
+      <dl>
+        {% for key, name, url in places %}<dt><kbd>g</kbd> then <kbd>{{ key }}</kbd></dt><dd>{{ name }}</dd>
+        {% endfor %}
+      </dl>
+    </section>
+  </div>
+  <div class="end">
+    <label><input type="checkbox" id="keys-on"> Use shortcuts in this browser</label>
+    <button type="button" class="main" id="keys-close">Close</button>
+  </div>
+</dialog>
+<script>
+{
+  const keys = document.getElementById('keys'), on = document.getElementById('keys-on'), calendar = {{ url_for('index')|tojson }};
+  const places = { {% for key, name, url in places %}{{ key }}: {{ url|tojson }}, {% endfor %}};
+  let went = 0;  // when g was pressed
+  try { on.checked = localStorage.getItem('shortcuts') !== 'off'; } catch { on.checked = true; }
+  on.onchange = () => { try { on.checked ? localStorage.removeItem('shortcuts') : localStorage.setItem('shortcuts', 'off'); } catch {} };
+  const show = () => { keys.showModal(); document.getElementById('keys-close').focus(); };
+  document.getElementById('keys-close').onclick = () => keys.close();
+  document.getElementById('keys-link').onclick = show;
+  keys.onclick = e => {
+    const b = keys.getBoundingClientRect();
+    if (e.target === keys && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) keys.close();
+  };
+  // What a key does here, or nothing.
+  function press(key) {
+    if (key === '?') return keys.open ? () => keys.close() : show;
+    if (keys.open) return;
+    if (key === '/') {
+      const box = document.querySelector('[data-type]');
+      return () => { if (box) { box.focus(); box.select(); } else location.href = `${calendar}#type`; };
+    }
+    if (key === 'n') return () => { const add = document.querySelector('[data-press=n]'); if (add) add.click(); else location.href = `${calendar}#new`; };
+    const there = document.querySelector(`[data-press="${CSS.escape(key)}"]`);
+    return there && (() => there.click());
+  }
+  addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]') && e.target !== on) {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) e.target.blur();
+      return;
+    }
+    // Another window that's open, such as the one to edit an event, keeps its keys to itself.
+    if (!on.checked || document.querySelector('dialog[open]:not(#keys)')) return;
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === 'Shift') return;
+    let act;
+    if (went && Date.now() - went < 1500) {
+      went = 0;
+      act = Object.hasOwn(places, key) && (() => { location.href = places[key]; });
+    } else if (key === 'g') act = () => { went = Date.now(); };
+    else { went = 0; act = !(e.shiftKey && key.startsWith('Arrow')) && press(key); }
+    if (act) { e.preventDefault(); act(); }
+  });
+}
+</script>
