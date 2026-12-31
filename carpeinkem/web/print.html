@@ -52,11 +52,11 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
   <div class="grid" id="grid">
     {% for d in days %}
     <div class="day{{ ' out' if d.month != shown.month }}"><b>{{ d.strftime('%b') ~ ' ' if d.day == 1 and d.month != shown.month }}{{ d.day }}</b>
-      {% for e in by_day[d] %}<div class="event" style="--c:var(--c{{ e.calendar % 4 }})">{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
+      {% for e in by_day[d] %}<div class="event" style="--c:var(--cal{{ e.calendar % calendars }})">{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
     </div>
     {% endfor %}
   </div>
-  {% if on|length > 1 %}<ul class="key">{% for k, (name, color) in groups.items() if k in on %}<li style="--c:var(--c{{ color }})">{{ name }}</li>{% endfor %}</ul>{% endif %}
+  {% if on|length > 1 %}<ul class="key">{% for k, (name, color) in groups.items() if k in on %}<li style="--c:var(--cal{{ color }})">{{ name }}</li>{% endfor %}</ul>{% endif %}
 </section></div>
 <script>
 const $ = id => document.getElementById(id), sheet = $('sheet'), grid = $('grid'), desk = $('desk');

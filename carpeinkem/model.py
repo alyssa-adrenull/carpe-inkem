@@ -10,7 +10,7 @@ class Event:
     """One event, already converted to the calendar's local time (naive datetimes).
 
     `end` is exclusive, so an all-day event on the 5th ends at 00:00 on the 6th.
-    `calendar` is the position of the source it came from, used to pick a color.
+    `calendar` is the position of the source it came from, used to pick a color. The last one, -1, is for holidays.
     `quiet` events, such as daily medication, are left out of month grids so they don't fill every day.
     `private` ones were marked that way in the calendar they're from. They show as usual, but never come up again later.
     """

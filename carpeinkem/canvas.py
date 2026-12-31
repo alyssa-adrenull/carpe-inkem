@@ -51,7 +51,8 @@ class Canvas:
         return max(1, round(units * self.scale)) if units > 0 else round(units * self.scale)
 
     def accent(self, calendar: int):
-        return self.theme.accents[calendar % len(self.theme.accents)]
+        colors = self.theme.calendars or self.theme.accents
+        return colors[calendar % len(colors)]
 
     @property
     def highlight(self):

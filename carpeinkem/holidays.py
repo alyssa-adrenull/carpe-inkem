@@ -22,7 +22,7 @@ US_NAMES = {
     "Washington's Birthday": "Presidents' Day",
     "Juneteenth National Independence Day": "Juneteenth",
 }
-CALENDAR = -1  # the last color, since linked calendars count up from the first
+CALENDAR = -1  # the last one, since linked calendars count up from the first
 
 
 def _countries() -> dict[str, str]:

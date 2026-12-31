@@ -5,13 +5,14 @@ import io
 import os
 import sys
 import tomllib
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import looks, puns, sources, templates, widgets
 from .canvas import Canvas
-from .palettes import PALETTES, SHADES, pick_theme
+from .palettes import PALETTES, SHADES, for_calendars, pick_theme
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
@@ -37,10 +38,13 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
         int(cal.get("clock", 12)), config.get("options", {}),
         **(config.get("extras") or {}),
     )
+    palette = screen.get("palette", "gray16")
+    theme = pick_theme(palette, screen.get("theme", "classic"), screen.get("own_colors"), screen.get("shade", ""))
+    if screen.get("calendars"):
+        theme = replace(theme, calendars=for_calendars(palette, theme, screen["calendars"]))
     canvas = Canvas(
         int(screen.get("width", 1872)), int(screen.get("height", 1404)),
-        palette := screen.get("palette", "gray16"), screen.get("scale"),
-        pick_theme(palette, screen.get("theme", "classic"), screen.get("own_colors"), screen.get("shade", "")),
+        palette, screen.get("scale"), theme,
     )
     extra = base / config["template_dir"] if config.get("template_dir") else None
     template = templates.load(config.get("template", "desk"), extra)

@@ -66,6 +66,8 @@ class Theme:
     highlight: RGB  # today
     accents: tuple[RGB, ...]  # one per calendar, repeating. The last one is for holidays.
     light: RGB | None = None  # a pale fill, or None for sparse dots
+    calendars: tuple[RGB, ...] = ()  # the color of each of someone's calendars, or empty to go by the accents
+    hues: tuple[RGB, ...] = ()  # what each of HUES looks like in it, or empty for whatever Classic makes of them
 
     @property
     def strong(self) -> RGB:
@@ -110,6 +112,32 @@ FULL = {
         "blueprint": _rich("Blueprint", "#12355b", "#f2f7fc", "#ffd84d", "#ffd84d", "#ff9e8a", "#8fe0b0", "#9fd0ff"),
     },
 }
+# What someone can pick for a calendar. Each theme has its own version of every one, so a pick fits whatever theme it shows in.
+HUES = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "brown", "gray")
+_HUES = {
+    "light": {
+        "classic": "c80000 d9640a f0c800 00783c 00808a 003cbe 6a2fb0 d6337c 7a4a21 6b7076",
+        "ocean": "c93f53 d9743a edae49 2a7a66 1795a3 00658f 5f5aa8 c65d92 7d5f4c 5f7480",
+        "garden": "b5482a d27a24 d9a514 2f6b3a 2f8577 3a6f9e 5b5ea6 b5527a 73502c 6c7565",
+        "sunny": "a81e22 c0400c e0a100 3f7a2a 1f8580 1d5fa8 75489c c9427a 7b5220 75694f",
+        "rose": "c2332f d9692f e39b2d 4a7d3f 2b7a78 3567b0 5a4fb0 b3245a 80503a 7c6a70",
+        "lavender": "a82a1e cf6c2c d9a21b 3f8052 2a7f86 3c62c4 6b45b8 c03a66 77533f 706a80",
+        "old-paper": "8f3b1b b8622a c58a1e 5a672b 3f7a70 3d5f7d 6b4f7d a8536a 6b4a2e 766c5e",
+        "blueprint": "c2452f d4702a b98900 23794f 1c8494 1f6fb8 5f52b0 bb4a86 76573f 5f7183",
+    },
+    "dark": {
+        "classic": "ff5c3d ffa04d f5d030 4fc585 4fc9d0 7ba4ff b794ff ff8cc6 c9a27e b4b9c2",
+        "ocean": "ff8f9c f7a072 f2c063 7ad1b6 3fb8bd 5cc3ec b3aef5 f3a3cf c4a48c a5b9c4",
+        "garden": "f09a78 f0a04b e8bd4a 8ccb8f 74c7b8 8fbfe8 b0b4f2 eba0bf bf9c74 b3bda9",
+        "sunny": "ff6b5e ff8a4c ffd04d a5cf86 7fd0c0 8bbcf5 c9adf0 ffa0bd cda26c c4b899",
+        "rose": "ff8a7a ffa766 f0bd63 9bd08f 7fd0cb 8fbaf5 b8aefc ff8fb4 cba088 c4b0b7",
+        "lavender": "ff8d7d f7a968 ebc25a 90d09b 7ccbd1 8fb2fb b9a0f5 f58fb0 c7a38c b5afc4",
+        "old-paper": "e5857a e39a6f e5b560 b5c77f 8cc4b4 9bbdd9 c3a9d6 e3a0b0 c09a76 bdb09b",
+        "blueprint": "ff9e8a ffb570 ffd84d 8fe0b0 7fe0e0 9fd0ff cdbcff ffb0d8 d6b596 c3cfdb",
+    },
+}
+FULL = {shade: {name: replace(theme, hues=tuple(rgb("#" + h) for h in _HUES[shade][name].split())) for name, theme in ready.items()}
+        for shade, ready in FULL.items()}
 COLOR6 = {
     "light": {
         "classic": Theme("Classic", WHITE, BLACK, RED, (BLUE, RED, GREEN, YELLOW)),
@@ -208,3 +236,32 @@ def pick_theme(palette: str, name: str = "classic", own: dict[str, str] | None =
         theme = own_theme(palette, own or {})
         return theme if theme.shade == shade else other_shade(palette, theme)
     return themes(palette, shade)[name]
+
+
+def _panel_color(color: RGB, theme: Theme) -> RGB:
+    """The six-color e-ink color that comes closest and shows up on this paper."""
+    hue, _, vivid = colorsys.rgb_to_hls(*(v / 255 for v in color))
+    if vivid < .2:
+        return theme.ink
+    away = lambda c: abs((colorsys.rgb_to_hls(*c)[0] - hue + .5) % 1 - .5)
+    seen = [c for c in (RED, YELLOW, GREEN, BLUE) if contrast(c, theme.paper) >= (3 if theme.shade == "dark" else 1.2)]
+    return min(seen, key=away, default=theme.ink)
+
+
+def fitted(palette: str, theme: Theme, color: str) -> RGB:
+    """A color someone picked, one of HUES or "#rrggbb", as this theme shows it. It gets a bit lighter or darker if it would be hard to see."""
+    if color in HUES:
+        hues = theme.hues or FULL[theme.shade]["classic"].hues
+        shown = hues[HUES.index(color)]
+        if theme.hues:
+            return shown
+    else:
+        shown = rgb(color)
+    return _toward(shown, theme.paper, 3 if theme.shade == "dark" else 2) if palette == "full" else _panel_color(shown, theme)
+
+
+def for_calendars(palette: str, theme: Theme, calendars: list[tuple[int, str]]) -> tuple[RGB, ...]:
+    """The color of each calendar, from its place among the theme's own colors and what someone picked instead, or empty.
+    Screens without color can't show picks, and use a gray from the theme."""
+    return tuple(fitted(palette, theme, color) if color and can_mix(palette) else theme.accents[slot % len(theme.accents)]
+                 for slot, color in calendars)

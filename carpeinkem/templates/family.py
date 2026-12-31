@@ -35,7 +35,7 @@ def today_event(c, v, e, color, x, y, w, bottom):
 def column(c, v, one):
     """Fills a canvas with one person's day and what's ahead. Returns whether all of it fit."""
     u, x, y, w, bottom = c.u, 0, 0, c.w, c.h
-    color = c.ink if one.everyone else c.accent(one.color)
+    color = c.ink if one.everyone else c.theme.accents[one.color % len(c.theme.accents)]
     c.rect(x, y, x + w, y + u(25), fill=color, radius=u(3))
     c.text(x + u(8), y + u(12.5), one.name, 15, "bold", text_on(color), "lm", w - u(16))
     y += u(33)
