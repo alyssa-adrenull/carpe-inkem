@@ -1,7 +1,8 @@
 """Who can sign in. Each account's calendar lives in its own folder, users/<id>/.
 
 New people join with an invite link that works once. To set a new password from
-the server itself: `python -m carpeinkem.accounts NAME`
+the server itself: `python -m carpeinkem.accounts NAME`. With `--two-step-off`, it turns off
+two-step sign-in for them instead.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ from . import push, vault, zodiac
 from .mail import clean
 from .shared import Shared
 from .store import Connection, Store
+from .twostep import TwoStep
 from .vault import sqlite3  # the kind that encrypts
 
 NAME = re.compile(r"[a-z0-9][a-z0-9._-]{1,29}")
@@ -69,6 +71,7 @@ class Accounts:
             db.execute("INSERT OR IGNORE INTO meta VALUES ('push_key', ?)", (push.new_key(),))
         self.path.chmod(0o600)
         self.shared = Shared(self)
+        self.two_step = TwoStep(self.db)
         if not self.all():
             self._first_account(first_name, first_password)
 
@@ -167,7 +170,7 @@ class Accounts:
 
     # Changes
 
-    def _check(self, name: str | None, password: str | None) -> None:
+    def check(self, name: str | None, password: str | None) -> None:
         if name is not None and not NAME.fullmatch(name):
             raise ValueError("A user name is 2 to 30 letters, numbers, dots, dashes or underscores.")
         if password is not None and not MIN_PASSWORD <= len(password) <= 200:
@@ -175,7 +178,7 @@ class Accounts:
 
     def rename(self, account_id: int, name: str) -> None:
         name = name.strip().lower()
-        self._check(name, None)
+        self.check(name, None)
         try:
             with self.db() as db:
                 db.execute("UPDATE accounts SET name = ? WHERE id = ?", (name, account_id))
@@ -184,7 +187,11 @@ class Accounts:
 
     def set_password(self, account_id: int, password: str, keep_phone: str = "") -> None:
         """Signs out every other device, so alerts stop on those too."""
-        self._check(None, password)
+        self.check(None, password)
+        self.sign_out_others(account_id, password, keep_phone)
+
+    def sign_out_others(self, account_id: int, password: str, keep_phone: str = "") -> None:
+        """Saves the password with a new hash, even if it's the same one. Sessions and links from before stop working."""
         with self.db() as db:
             db.execute("UPDATE accounts SET password = ? WHERE id = ?", (generate_password_hash(password), account_id))
             db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
@@ -198,6 +205,7 @@ class Accounts:
         if account["owner"]:
             raise ValueError("The owner's account can't be deleted.")
         self.shared.forget(account["id"])
+        self.two_step.turn_off(account["id"])
         with self.db() as db:
             db.execute("DELETE FROM invites WHERE account = ?", (account["id"],))
             db.execute("DELETE FROM phones WHERE account = ?", (account["id"],))
@@ -319,7 +327,7 @@ class Accounts:
         if not found:
             raise ValueError(USED)
         name = name.strip().lower()
-        self._check(name if found["account"] is None else None, password)
+        self.check(name if found["account"] is None else None, password)
         hashed = generate_password_hash(password)
         try:
             with self.db() as db:
@@ -341,22 +349,29 @@ class Accounts:
 
 def main() -> int:
     folder = Path(os.environ.get("CARPEINKEM_DATA", "data"))
-    if len(sys.argv) != 2 or not (folder / "accounts.db").exists():
-        print(f"Usage: CARPEINKEM_DATA=folder python -m carpeinkem.accounts NAME (no accounts found in {folder})"
-              if len(sys.argv) == 2 else "Usage: python -m carpeinkem.accounts NAME")
+    names = [a for a in sys.argv[1:] if a != "--two-step-off"]
+    if len(names) != 1 or names[0].startswith("-") or not (folder / "accounts.db").exists():
+        print(f"Usage: CARPEINKEM_DATA=folder python -m carpeinkem.accounts NAME [--two-step-off] (no accounts found in {folder})"
+              if len(names) == 1 and not names[0].startswith("-") else "Usage: python -m carpeinkem.accounts NAME [--two-step-off]")
         return 1
     try:
         accounts = Accounts(folder)
     except ValueError as error:
         print(f"carpeinkem: {error}")
         return 1
-    account = accounts._one("name", sys.argv[1].lower())
+    account = accounts._one("name", names[0].lower())
     if not account:
         print("No such user. These exist: " + ", ".join(a["name"] for a in accounts.all()))
         return 1
+    if "--two-step-off" in sys.argv:
+        accounts.two_step.turn_off(account["id"])
+        print(f"Two-step sign-in is off for {account['name']}. The password is still the same.")
+        return 0
     password = secrets.token_urlsafe(12)
     accounts.set_password(account["id"], password)
     print(f"New password for {account['name']}: {password}")
+    if accounts.two_step.on(account["id"]):
+        print("Two-step sign-in is still on. To turn it off, run this again with --two-step-off at the end.")
     return 0
 
 

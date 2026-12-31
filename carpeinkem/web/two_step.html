@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Two-step sign-in{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } ol { max-width: 65ch; padding-left: 22px; } ol > li { margin: 0 0 24px; padding-left: 4px; }
+.qr { display: block; width: 220px; height: 220px; margin: 14px 0; border-radius: 6px; }
+.key { font-weight: 600; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; } summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
+{% endblock %}
+{% block body %}
+<h1>{{ 'Use a new phone' if on else 'Two-step sign-in' }}</h1>
+<p>{% if on %}Codes from your old phone work until you finish this. You'll also get new backup codes.{% else %}When you sign in, the site will ask for a code from your phone as well as your password.{% endif %}</p>
+<ol>
+  <li><b>Open an authenticator app on your phone.</b> Any of them works, such as Google Authenticator, or Passwords on an iPhone.</li>
+  <li><b>Scan this with it.</b>
+    <span role="img" aria-label="QR code for your authenticator app">{{ qr }}</span>
+    <a class="button" href="{{ link }}">On this phone? Add it here</a>
+    <details><summary>Type it in instead</summary><p>The name is Carpe Inkem, and the key is <span class="key">{{ secret }}</span></p></details></li>
+  <li><b>Type the code the app shows.</b>
+    <form method="post" class="stack" style="margin-top:14px">
+      <label>6-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
+      <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+      <button class="main">{{ 'Use this phone' if on else 'Turn it on' }}</button>
+    </form></li>
+</ol>
+<p class="note">This signs you out on your other devices. Your screens keep working.</p>
+<p class="note"><a href="{{ url_for('account_page') }}#two-step">Back to Account</a></p>
+{% endblock %}
