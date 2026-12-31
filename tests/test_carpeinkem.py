@@ -3435,7 +3435,9 @@ def test_find_a_time_hours():
 def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
-    places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
+    pairs = re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1])
+    places = dict(pairs)
+    assert len(places) == len(pairs)  # no letter twice
     assert set(places) == {p.key for some in pages.GROUPS.values() for p in some if p.key}  # the owner, in a shared calendar
     assert all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":

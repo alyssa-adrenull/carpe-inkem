@@ -21,6 +21,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .sheet .named th.tick { height: .5in; vertical-align: bottom; } .sheet .named th.tick:empty { border-left: .5pt solid var(--line); }
 .tick i, .box i, .words i { display: inline-block; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; vertical-align: middle; } .tick i.yes, .box i.yes { background: var(--ink); }
 .above { display: flex; align-items: end; height: .34in; } .above span { flex: 1; border-bottom: .5pt solid var(--quiet); margin-left: 6pt; }
+.above.big { font-weight: 600; } .above.big span { font-size: 1.15em; } .above.big b { font-size: 9pt; margin-left: 6pt; white-space: nowrap; } .one-goal .above { height: auto; min-height: .34in; } .one-goal h3 { margin-top: .1in; } .one-goal { break-inside: avoid; } .todo i.yes { background: var(--ink); }
 .legend { margin: 6pt 0 0; font-size: 8.5pt; line-height: 1.35; color: var(--quiet); }
 .rule { height: {{ 0.28 if small else 0.3 }}in; border-bottom: .5pt solid var(--quiet); display: flex; align-items: end; padding-bottom: 2pt; } .rule.lots { height: auto; min-height: .3in; }
 .dots { display: block; width: 100%; height: {{ high }}in; }
@@ -108,6 +109,15 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <h3>Groceries</h3>
   {% set room = ((high - head - 0.33 * 7 - 0.18 - 0.24 - 0.1) / 0.3)|int * 2 %}
   <div class="two">{% for i in s.groceries %}{{ todo(i) }}{% endfor %}{% for _ in range([room - s.groceries|length, s.groceries|length % 2]|max) %}{{ todo() }}{% endfor %}</div>
+{% elif s.kind == 'goals' %}
+  {{ heading(s) }}
+  {% set block = (high - head - 0.05) / s.goals|length %}{% set boxes = ((block - 1.12) / 0.32)|int * 2 %}
+  {% for one in s.goals %}{% set steps = one.steps if one else [] %}<section class="one-goal" style="min-height:{{ block|round(4, 'floor') }}in">
+    <div class="above big">Goal<span>{{ one.title if one }}</span>{% if one and one.done %}<b>Reached {{ one.done.strftime('%b') }} {{ one.done.day }}</b>{% endif %}</div>
+    <div class="above">Why it matters<span>{{ one.why if one }}</span></div>
+    <h3>Steps</h3>
+    <div class="two">{% for t in steps %}<div class="todo"><i{% if t.done %} class="yes"{% endif %}></i><span>{{ t.title }}</span></div>{% endfor %}{% for _ in range([boxes - steps|length, steps|length % 2]|max) %}{{ todo() }}{% endfor %}</div>
+  </section>{% endfor %}
 {% elif s.kind == 'months' %}
   {{ heading(s) }}
   <div class="months">{% for name, days in s.months %}<section><h3>{{ name }}</h3>{% for n, what in days %}<p><b>{{ n }}</b><span>{{ what }}</span></p>{% endfor %}{{ rules(3 - 2 * days|length if small else 7 - (days|length * 1.4)|round(0, 'ceil')) }}</section>{% endfor %}</div>
