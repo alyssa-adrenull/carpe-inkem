@@ -95,6 +95,53 @@ repository. If you change the site's address, or the token, run the script again
 
 A new Postmark account can only send to addresses on your own domain until Postmark approves it.
 
+## Changing Google events
+
+This is optional. With it, people can connect their Google account on the **Screen** page, and add, change and delete Google
+events from the site. Without it, they can still link a Google calendar with its private link, which is read-only.
+
+Google has no shared key for this, so each site makes its own. It needs a Google account and about 15 minutes.
+
+**In [Google Cloud](https://console.cloud.google.com/)**, make a project, and then:
+
+1. Search for **Google Calendar API** and press **Enable**.
+2. Open **Google Auth Platform** and press **Get started**. The app name is what people see when they connect. For the
+   audience, pick **External**.
+3. Under **Branding**, add your site's address as the home page, plus its `/privacy` and `/terms` pages, and your domain as
+   an authorized domain.
+4. Under **Data Access**, add these two scopes. The first one is for the events, also on calendars someone else shared with
+   the person, and the second is for the list of calendars to pick from.
+
+       https://www.googleapis.com/auth/calendar.events
+       https://www.googleapis.com/auth/calendar.calendarlist.readonly
+
+5. Under **Audience**, press **Publish app**. Don't skip this one: in testing mode, everyone has to connect again every 7 days.
+6. Under **Clients**, make a client of the type **Web application**. As an authorized redirect URI, add your site's address
+   followed by `/google/back`, such as `https://calendar.example.com/google/back`.
+
+**On your server**, run this. It asks for the client ID and secret, checks them with Google, and saves them only if they work:
+
+    sudo ./deploy/google.sh calendar.example.com
+
+They're kept in `/etc/carpeinkem.env`, which only root can read, and updates leave them there. Don't put them in the
+repository. To turn it off: `sudo ./deploy/google.sh off`
+
+### Google's review
+
+Until Google has reviewed your site, people see a "Google hasn't verified this app" warning when they connect, and
+[only 100 people can ever connect](https://support.google.com/cloud/answer/15549945). That can be fine for a household. For
+more, [ask for the review](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)
+in the **Verification Center**. You need:
+
+- A home page that says what the site is without signing in, and links to the privacy page.
+- Your domain, verified in [Search Console](https://search.google.com/search-console) with the same Google account.
+- A short unlisted YouTube video, in English, that shows someone connecting, including Google's page with the address bar
+  in view, and then adding, changing and deleting an event.
+- For each scope, why the site needs it. For example: "People see their Google events on a wall calendar, and add, change
+  and delete them from the site, including on calendars that family members share with them. Read-only access or access to
+  only the calendars they own doesn't allow that." And: "People pick which of their calendars to show, so the site needs
+  the list of names."
+
 ## Phone alerts
 
 Nothing to set up. The server has to be able to reach the internet on port 443, which it already does for linked

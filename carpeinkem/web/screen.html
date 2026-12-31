@@ -14,6 +14,8 @@
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
 .links { list-style: none; padding: 0; max-width: 860px; } .links li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
 .links form { margin-left: auto; } details { margin: 10px 0; max-width: 65ch; } summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.google { border-top: 1px solid var(--line); padding: 12px 0 18px; max-width: 860px; } .google h3 { font-size: 16px; margin: 0 0 6px; overflow-wrap: anywhere; } .google .flash { margin: 6px 0; }
+.google label { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: 16px; font-weight: 400; } .google input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); } .google div { margin-top: 8px; }
 code { font-size: 13px; overflow-wrap: anywhere; background: var(--soft); padding: 2px 5px; }
 main { padding-bottom: 60px; }
 {% endblock %}
@@ -51,8 +53,26 @@ main { padding-bottom: 60px; }
 <p class="note">To-dos, sticky notes, the weather, photos and more, beside your calendar.</p>
 <p><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>
 
+{% if can_google %}
+<h2 id="google">Google Calendar</h2>
+<p class="note">Connect your account to see your Google events here and on the screen, and to add, change and delete them from this site.</p>
+{% for name in doubles %}<p class="flash">“{{ name }}” below is a private link to a calendar that also shows from your Google account, so its events are there twice. You can remove the link.</p>{% endfor %}
+{% for a in google_accounts %}
+<form method="post" action="{{ url_for('pick_google', account_id=a.id) }}" class="google">
+  <h3>{{ a.name }}</h3>
+  {% if a.stopped %}<p class="flash">Google wants you to sign in again. Until then, this shows the last copy.</p>{% endif %}
+  {% for c in a.calendars %}
+  <label><input type="checkbox" name="show" value="{{ c.id }}" {% if c.shown %}checked{% endif %}> <span>{{ c.name }}{% if not c.writable %} <span class="note">(can't be changed from here)</span>{% endif %}
+    {% if c.shown and c.error and not a.stopped %}<span class="note">Couldn't update ({{ c.error }}).{% if c.fetched %} Showing the copy from {{ ago(c.fetched).strftime('%b %d, %H:%M') }}.{% endif %}</span>{% endif %}</span></label>
+  {% endfor %}
+  <div><button>Show these</button> <button class="plain" formaction="{{ url_for('disconnect_google', account_id=a.id) }}">Disconnect</button></div>
+</form>
+{% endfor %}
+<form method="post" action="{{ url_for('connect_google') }}"><button>{{ 'Connect again, or add another account' if google_accounts else 'Connect Google Calendar' }}</button></form>
+{% endif %}
+
 <h2>Linked calendars</h2>
-<p class="note">Events from these show here and on the screen. To change them, use the calendar app they come from.</p>
+<p class="note">Events from these show here and on the screen. To change them, use the calendar app they come from.{% if can_google %} For Google, you can connect your account above instead.{% endif %}</p>
 <ul class="links">
   {% for l in links %}
   <li><div><b>{{ l.name }}</b><br><span class="note">

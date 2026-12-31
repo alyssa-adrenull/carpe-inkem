@@ -2,8 +2,8 @@
 {% macro options(names, chosen='') %}{% for k, name in names.items() %}<option value="{{ k }}" {% if k|string == chosen|string %}selected{% endif %}>{{ name }}</option>{% endfor %}{% endmacro %}
 
 {# Which calendar something is on, for someone who shares any. The page's script calls showZone() when the pick changes. #}
-{% macro calendars(shared, zone, chosen='') %}
-<label>Calendar <select name="calendar"><option value="">Only you</option>{% for c in shared %}<option value="{{ c.id }}" data-zone="{{ c.timezone if c.timezone != zone }}" {% if c.id|string == chosen %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+{% macro calendars(shared, zone, chosen='', google=[]) %}
+<label>Calendar <select name="calendar"><option value="">Only you</option>{% for c in shared %}<option value="{{ c.id }}" data-zone="{{ c.timezone if c.timezone != zone }}" {% if c.id|string == chosen %}selected{% endif %}>{{ c.name }}</option>{% endfor %}{% for c in google if c.writable %}<option value="g{{ c.id }}">{{ c.name }} (Google)</option>{% endfor %}</select></label>
 <p class="note wide" id="away" style="margin:0" hidden></p>
 {% endmacro %}
 {% macro zone_script() %}

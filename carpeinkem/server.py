@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, backup, holidays, mail, palettes, push, quick, templates, weather, widget_pages
+from . import alerts, backup, google, holidays, mail, palettes, push, quick, templates, weather, widget_pages
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -70,10 +70,11 @@ def css_colors(theme: palettes.Theme) -> dict[str, str]:
 
 
 def create_app(folder: Path, password: str = "", https: bool = False, name: str = "owner",
-               mailer: mail.Mailer | None = None) -> Flask:
+               mailer: mail.Mailer | None = None, client: google.Client | None = None) -> Flask:
     """`password` and `name` are for the first account, and only used until it exists.
-    Without a `mailer`, nobody is offered a password reset by email."""
+    Without a `mailer`, nobody is offered a password reset by email, and without a `client`, nobody can connect Google."""
     accounts = Accounts(folder, password, name)
+    accounts.google = client
     app = Flask(__name__, template_folder="web", static_folder=None)
     app.accounts = accounts
     app.secret_key = accounts.session_key()
@@ -88,11 +89,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     testing = threading.BoundedSemaphore(2)  # test alerts being sent at once
     started = clock.time_ns()  # an update can change how pictures are drawn
 
-    # g.user is the account a request is for, g.store is that account's data, and g.shared the shared calendars it's in.
+    # g.user is the account a request is for, g.store is that account's data, g.shared the shared calendars it's in,
+    # and g.google the Google calendars it shows.
 
     def use(account: dict) -> None:
         g.user, g.store = account, accounts.store(account)
         g.shared = accounts.shared.of(account["id"])
+        g.google = g.store.google.shown() if client else []
 
     def stamp(account: dict) -> str:
         """Changes with the password, which signs out every other device."""
@@ -125,6 +128,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         found += [(e, None) for e in g.store.holiday_events(start, end)]
         for i, shared in enumerate(g.shared, len(g.store.links()) + 1):
             found += [(replace(e, calendar=i), row) for e, row in accounts.shared.events(shared, start, end, zone())]
+        if client:
+            found += g.store.google.events(start, end, zone(), len(g.store.links()) + len(g.shared) + 1)
         return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
 
     def in_shared(calendar_id: int) -> dict:
@@ -141,13 +146,35 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """Save to the calendar picked in the form. ?cal= in the address is the one the event is on now."""
         now = request.args.get("cal", "")
         to = request.form.get("calendar", now)
-        source, target = store_for(now), store_for(to)
+        source = store_for(now)
+        if to.startswith("g"):
+            return put_in_google(values, int(to[1:]) if to[1:].isdecimal() else 0, source, event_id)
+        target = store_for(to)
         if event_id is None or source.path == target.path:
             target.save_event(values, event_id)
         else:
             before = source.own_row(event_id)
             target.save_event({"reminder": before["reminder"], "alert": before["alert"]} | values)
             source.delete_event(event_id)
+
+    def put_in_google(values: dict, calendar_id: int, source, event_id: int | None) -> None:
+        """Add an event to Google Calendar, or move one of ours there."""
+        if not client:
+            abort(404)
+        if values.get("reminder") or event_id is not None and source.own_row(event_id)["reminder"]:
+            raise ValueError("Reminders stay on Carpe Inkem, so it can alert you.")
+        g.store.google.add(client, calendar_id, values, zone())
+        if event_id is not None:
+            source.delete_event(event_id)
+        catch_up()
+
+    def catch_up() -> None:
+        """Get what just changed in Google. If too much is going on, the background round does it soon."""
+        if loading.acquire(blocking=False):
+            try:
+                g.store.google.refresh(client, date.today() - BACK, date.today() + AHEAD, max_age=60)
+            finally:
+                loading.release()
 
     def scene(template: str | None = None, live: tuple[int, int, float] | None = None, keep: bool = False,
               picks: dict | None = None):
@@ -188,7 +215,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": by_day, "look_dark": css_colors(palettes.FULL["night"]) if s["site_theme"] == "auto" else None,
             "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
-            "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
+            "can_google": bool(client), "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
     def theme_choices(kind: str) -> dict:
@@ -199,7 +226,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         ready = palettes.themes(palette)
         chosen = s[kind] if s[kind] in ready or s[kind] == "auto" or s[kind] == "own" and palettes.can_mix(palette) else "classic"
         shows = [["Your events"], [], [], []]  # what each of the four calendar colors is for
-        for i, one in enumerate(g.store.links() + g.shared, 1):
+        for i, one in enumerate(g.store.links() + g.shared + g.google, 1):
             shows[i % 4].append(one["name"])
         if s["holidays"]:
             shows[3].append("Holidays")
@@ -506,6 +533,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=show_time(),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
+            google_stopped=bool(client) and g.store.google.stopped(),
             around=on_calendar(), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
@@ -586,6 +614,65 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def delete_event(event_id):
         store_for(request.args.get("cal")).delete_event(event_id)
         return redirect(url_for("index"))
+
+    # Google calendars
+
+    @app.post("/google/connect")
+    def connect_google():
+        if not client:
+            abort(404)
+        session["google"] = secrets.token_urlsafe(24)  # shows that whoever comes back is who left
+        return redirect(client.sign_in(session["google"]))
+
+    @app.get("/google/back")
+    def google_back():
+        """Where Google sends people after they said yes or no."""
+        if not client:
+            abort(404)
+        expected, there = session.pop("google", None), redirect(url_for("screen_page", _anchor="google"))
+        if not expected or not hmac.compare_digest(expected.encode(), request.args.get("state", "").encode()):
+            flash("That didn't start here, or took too long. Try connecting again.")
+        elif not request.args.get("code"):
+            flash("Google isn't connected, and nothing was changed.")
+        else:
+            with telling():
+                name = g.store.google.connect(client, request.args["code"])
+                catch_up()
+                flash(f"{name} is connected. Your main calendar shows now, and you can pick others.")
+        return there
+
+    @app.post("/google/<int:account_id>/calendars")
+    def pick_google(account_id):
+        if not client:
+            abort(404)
+        g.store.google.show(account_id, {int(n) for n in request.form.getlist("show") if n.isdecimal()})
+        catch_up()
+        return redirect(url_for("screen_page", _anchor="google"))
+
+    @app.post("/google/<int:account_id>/disconnect")
+    def disconnect_google(account_id):
+        if not client:
+            abort(404)
+        g.store.google.disconnect(client, account_id)
+        flash("That Google account is disconnected. Nothing in Google Calendar changed.")
+        return redirect(url_for("screen_page", _anchor="google"))
+
+    @app.post("/google/events/<int:calendar_id>/<event_id>")
+    @app.post("/google/events/<int:calendar_id>/<event_id>/delete", endpoint="delete_google_event")
+    def save_google_event(calendar_id, event_id):
+        if not client:
+            abort(404)
+        f, month = request.form, None
+        which = {"every": f.get("every") == "1", "tell": f.get("tell") == "1"}
+        with telling():
+            if request.endpoint == "delete_google_event":
+                g.store.google.delete(client, calendar_id, event_id, **which)
+            else:
+                values = read_event_form(f)
+                month = values["first_day"][:7]
+                g.store.google.change(client, calendar_id, event_id, values, zone(), f.get("updated", ""), **which)
+        catch_up()
+        return redirect(url_for("index", month=month))
 
     @app.route("/reminders", methods=["GET", "POST"])
     @app.route("/reminders/<int:event_id>", methods=["GET", "POST"])
@@ -826,7 +913,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
-            links=g.store.links(), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+            links=g.store.links(), google_accounts=g.store.google.accounts() if client else [],
+            doubles=g.store.google.doubles(g.store.links()) if client else [], stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
             live_url=url_for("live_page", _external=True, _anchor=g.user["screen_key"]),
         )
@@ -940,11 +1028,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         flash("Your email address is removed.")
         return redirect(url_for("account_page"))
 
+    def remove_account(account: dict) -> None:
+        if not account["owner"]:  # the owner's can't be deleted
+            accounts.store(account).google.disconnect(client)
+        accounts.remove(account)
+
     @app.post("/account/delete")
     def delete_account():
         try:
             check_password()
-            accounts.remove(g.user)
+            remove_account(g.user)
         except ValueError as error:
             flash(str(error))
             return redirect(url_for("account_page"))
@@ -999,7 +1092,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def remove(account_id):
         account = other(account_id)
         if request.form.get("name", "").strip().lower() == account["name"]:
-            accounts.remove(account)
+            remove_account(account)
             flash(f"{account['name']} and their calendar are deleted.")
         else:
             flash("Nothing was deleted, because the name didn't match.")
@@ -1016,6 +1109,8 @@ def refresh_all(accounts: Accounts, max_age: float = 300) -> None:
         try:
             store = accounts.store(account)
             store.refresh(max_age)
+            if accounts.google:
+                store.google.refresh(accounts.google, date.today() - BACK, date.today() + AHEAD, max_age)
             store.refresh_weather()
             return store.wants_readings()
         except Exception as error:  # such as an account deleted a moment ago
@@ -1049,7 +1144,7 @@ def main() -> int:
         print("carpeinkem: CARPEINKEM_HTTPS=1 needs CARPEINKEM_HOST=127.0.0.1, so nothing can skip the HTTPS server")
         return 1
     try:
-        app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https, mailer=mail.from_env())
+        app = create_app(folder, os.environ.get("CARPEINKEM_PASSWORD", ""), https, mailer=mail.from_env(), client=google.from_env())
         for job in (keep_fresh, alerts.keep_sending):
             threading.Thread(target=job, args=(app.accounts,), daemon=True).start()
     except ValueError as error:
