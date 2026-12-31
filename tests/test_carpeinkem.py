@@ -1,3 +1,4 @@
+import colorsys
 import io
 import json
 import re
@@ -715,6 +716,15 @@ def test_themes_can_be_read_and_shown(palette, shade, tmp_path):
             assert image.getpixel((1, 1)) == theme.paper
             if PALETTES[palette].exact:
                 assert {c for _, c in image.getcolors()} <= set(PALETTES[palette].colors)
+
+
+def test_dark_themes_keep_their_colors():
+    hue = lambda color: colorsys.rgb_to_hls(*(v / 255 for v in color))[0] * 360
+    for name, light in FULL["light"].items():
+        dark = FULL["dark"][name]
+        for a, b in zip((light.highlight, *light.accents), (dark.highlight, *dark.accents)):
+            assert abs((hue(a) - hue(b) + 180) % 360 - 180) <= 15, (name, to_hex(a), to_hex(b))
+    assert {themes(p, s)["classic"].highlight for p in ("bwr", "bwry", "color6") for s in SHADES} == {(200, 0, 0)}
 
 
 def test_own_theme_stays_readable():
