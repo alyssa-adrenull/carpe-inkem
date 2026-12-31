@@ -92,7 +92,8 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 @media (min-width: 721px) and (min-height: 560px) and (max-height: 720px) { .around .row { max-height: 22vh; } }
 {% if around and around.column %}
 @media (min-width: 1000px) and (min-height: 560px) {
-  .around { grid-template: {% if around.side == 'left' %}"side cal" minmax(auto, 1fr) "side row" auto / 250px minmax(0, 1fr){% else %}"cal side" minmax(auto, 1fr) "row side" auto / minmax(0, 1fr) 250px{% endif %}; }
+  .around { grid-template: {% if around.side == 'left' %}"side cal" minmax(auto, 1fr) "row row" auto / 250px minmax(0, 1fr){% else %}"cal side" minmax(auto, 1fr) "row row" auto / minmax(0, 1fr) 250px{% endif %}; }
+  .around.tall { grid-template-areas: {% if around.side == 'left' %}"side cal" "side row"{% else %}"cal side" "row side"{% endif %}; }
   .around.two { grid-template-columns: {{ '480px minmax(0, 1fr)' if around.side == 'left' else 'minmax(0, 1fr) 480px' }}; }
   aside.snug .widgets { columns: auto; } .around.two aside .widgets { display: block; columns: 2; column-gap: 24px; } .two aside .widget { break-inside: avoid; padding-bottom: 14px; }
   aside { max-height: none; height: 0; min-height: 100%; }
@@ -339,17 +340,21 @@ function showDay(day) {
 $('day-close').onclick = () => $('day').close();
 function fit() {
   const around = document.querySelector('.around'), side = around.querySelector('aside'), row = around.querySelector('.row');
-  around.classList.remove('two');
+  around.classList.remove('two', 'tall');
   [side, row].forEach(x => x && x.classList.remove('snug'));
-  if (fills.matches) {
-    if (row && tooTall(row)) row.classList.add('snug');
+  // The bottom row runs under the column too, unless the column needs that space to show everything.
+  for (const tall of fills.matches ? [0, 1] : []) {
+    around.classList.toggle('tall', !!tall);
+    if (row) { row.classList.remove('snug'); row.classList.toggle('snug', tooTall(row)); }
+    if (!side) break;
     // Closer together first, then a second column when there's width for it. After that the widgets scroll by themselves.
     for (const [snug, two] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      if (!side || two && innerWidth / {{ zoom }} < 1300) break;
+      if (two && innerWidth / {{ zoom }} < 1300) break;
       side.classList.toggle('snug', !!snug);
       around.classList.toggle('two', !!two);
       if (!tooTall(side)) break;
     }
+    if (!row || !tooTall(side)) break;
   }
   document.querySelectorAll('.day').forEach(fitDay);
 }
