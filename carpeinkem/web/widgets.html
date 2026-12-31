@@ -104,7 +104,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
   <div class="row"><b>{{ h.name }}</b>{% if h.streak %}<span class="note">{{ h.streak }} day{{ '' if h.streak == 1 else 's' }} in a row</span>{% endif %}{{ remove('habits', h.id, h.name) }}</div>
   <form class="days" method="post" action="{{ url_for('mark_habit', habit_id=h.id) }}">
     {% for d in week %}{% set did = h.week[loop.index0] %}
-    <button name="day" value="{{ d }}" {% if did %}class="done"{% endif %} formaction="{{ url_for('mark_habit', habit_id=h.id, done=0 if did else 1) }}" aria-pressed="{{ 'true' if did else 'false' }}" {% if d > today %}disabled {% endif %}aria-label="{{ h.name }}, {{ 'today' if d == today else d.strftime('%A') }}">{{ d.strftime('%a') }}<b style="margin:0">{{ d.day }}</b></button>
+    <button name="day" value="{{ d }}" data-box="{{ h.id }}/{{ d }}" {% if did %}class="done"{% endif %} formaction="{{ url_for('mark_habit', habit_id=h.id, done=0 if did else 1) }}" aria-pressed="{{ 'true' if did else 'false' }}" {% if d > today %}disabled {% endif %}aria-label="{{ h.name }}, {{ 'today' if d == today else d.strftime('%A') }}">{{ d.strftime('%a') }}<b style="margin:0">{{ d.day }}</b></button>
     {% endfor %}
   </form>
 </div>

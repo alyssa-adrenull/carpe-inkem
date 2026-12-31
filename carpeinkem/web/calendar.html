@@ -338,7 +338,7 @@ document.querySelectorAll('.widgets, #big-widget').forEach(all => all.onsubmit =
     if (all.id) fresh.classList.remove('folded');
     $(id).replaceWith(fresh);
     fit();
-    if (page.getElementById('won').dataset.words) celebrate(page.getElementById('won').dataset.words);
+    celebrate(page.getElementById('won').dataset);
     const same = fresh.querySelector(`[data-key="${button.dataset.key}"]`);
     if (same) same.focus({ preventScroll: true });
   } catch { location.reload(); }

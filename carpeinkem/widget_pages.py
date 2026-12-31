@@ -127,14 +127,18 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         g.store.save_settings(last_list=g.store.settings()["last_list"] | {kind: request.args.get("cal", "")})
 
     @contextmanager
-    def cheering():
-        """Around a change to the to-dos or habits. If it finished something, the next page celebrates."""
+    def cheering(small: str = ""):
+        """Around a change to the to-dos or habits. If it finished something, the next page celebrates.
+
+        If not, `small` is the box that gets a little burst of its own, as in its data-box."""
         mine, on = g.together, g.store.settings()["confetti"]
         before = mine.wins(today()) if on else {}
         yield
         new = [words for key, words in (mine.wins(today()) if on else {}).items() if key not in before]
         if new:
             session["won"] = " ".join(new)
+        elif on and small:
+            session["burst"] = small
 
     def text(field: str, most: int, what: str) -> str:
         typed = " ".join(request.form.get(field, "").split())[:most]
@@ -191,7 +195,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
             photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
-            won=session.pop("won", ""),
+            won=session.pop("won", ""), burst=session.pop("burst", ""),
         )
 
     @app.post("/widgets/todos")
@@ -296,8 +300,9 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         except ValueError:
             abort(400)
         if timedelta(0) <= today() - day < timedelta(8):
-            with cheering():
-                g.store.lists.mark(habit_id, day, request.args.get("done") == "1")
+            done = request.args.get("done") == "1"
+            with cheering(f"{habit_id}/{day}" if done else ""):
+                g.store.lists.mark(habit_id, day, done)
         return back("habits")
 
     @app.post("/widgets/photos")
@@ -333,6 +338,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         """The to-dos, groceries and habits, if they're on the display."""
         now, mine = today(), g.store.lists
         on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, now)}
+        found["bursts"] = g.store.settings()["confetti"]  # whether each habit gets a little one
         if "todos" in on:
             found["todos"] = [{"id": t["key"], "name": named(t), "done": not t["open"]} for t in g.together.todos_today(now)]
         if "groceries" in on:

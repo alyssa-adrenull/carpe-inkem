@@ -209,7 +209,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
         if (ALL[t[0]]) { show(t[0], b); return; }
         if (b.className) return;  // it's being saved
         b.className = "on";
-        check({ kind: t[0], id: t[1], done: t[6] === "1" ? 0 : 1 }, function () { b.className = ""; });
+        check({ kind: t[0], id: t[1], done: t[6] === "1" ? 0 : 1 }, function () { b.className = ""; }, b);
       };
       tapsBox.appendChild(b);
       return spot;
@@ -226,10 +226,13 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   }
   picture.onload = place;
 
-  function check(sent, failed) {
+  function check(sent, failed, from) {  // from is the button, for a small burst when a habit is checked off
+    var at = from && sent.kind === "habit" && sent.done ? from.getBoundingClientRect() : null;
     var row = find(sent.kind, sent.id), name = row ? row.name : ALL[sent.kind + "s"][0];
     return ask("/display/check", sent).then(function (found) {
-      tell(got(found) || name + (sent.done ? ": done" : ": not done"), function () {
+      var words = got(found);
+      if (at && !words && found.bursts) confetti(document.getElementById("night"), null, at);
+      tell(words || name + (sent.done ? ": done" : ": not done"), function () {
         var back = { kind: sent.kind, id: sent.id, done: sent.done ? 0 : 1 };
         if (sent.day) back.day = sent.day;
         check(back);
@@ -297,7 +300,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
         b.setAttribute("data-row", r.id + "/" + (sent.day || ""));
         add(b, "span", "box", done ? "✓" : "").setAttribute("aria-hidden", "true");
         add(b, "span", "name", text);
-        b.onclick = function () { stay(); b.disabled = true; check(sent, function () { b.disabled = false; }); };
+        b.onclick = function () { stay(); b.disabled = true; check(sent, function () { b.disabled = false; }, b); };
         return b;
       }
       if (open !== "habits") { button(rows, "todo", r.done, { kind: open.slice(0, -1) }, r.name); return; }
