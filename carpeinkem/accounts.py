@@ -177,11 +177,12 @@ class Accounts:
         """Everything on someone's calendar in [start, end), with the row it came from, or None when it can't be changed on the calendar page.
         `shared` are the shared calendars they're in."""
         found = store.own_events(start, end)
-        found += [(e, {"big_day": True}) for e in store.big_day_events(start, end)]
+        found += [(e, {"big_day": True}) for e in store.big_day_events(start, end)] + store.bills.events(start, end)
         found += [(e, None) for e in store.holiday_events(start, end)]
         links = len(store.links())
         for i, calendar in enumerate(shared, links + 1):
             found += [(replace(e, calendar=i), row) for e, row in self.shared.events(calendar, start, end, zone)]
+            found += self.shared.store(calendar).bills.events(start, end, i, calendar["id"])
         if self.google:
             found += store.google.events(start, end, zone, links + len(shared) + 1)
         return found + [(e, None) for e in store.linked_events(start, end, zone)]
