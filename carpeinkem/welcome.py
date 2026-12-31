@@ -14,7 +14,7 @@ from . import daily, palettes, puns, sky, sources, widgets
 from .cli import make_image
 
 SHAPES = {"wide": (1600, 1000, 1.65), "tall": (900, 1380, 2.1)}  # width, height and size of text. Phones get the tall one.
-LOOKS = {"e-ink": "E-ink"} | {name: theme.name for name, theme in palettes.FULL.items()}
+LOOKS = {"e-ink": "E-ink"} | {name: theme.name for name, theme in palettes.themes("full").items()} | {"night": "Classic, dark"}
 drawing = threading.Lock()
 
 
@@ -70,6 +70,6 @@ def register(app, accounts, css):
     def page():
         return render_template(
             "welcome.html", about=accounts.about(), day=utc_today(), looks=LOOKS, shapes=SHAPES,
-            swatches={"e-ink": css(palettes.themes("gray16")["classic"])} | {k: css(t) for k, t in palettes.FULL.items()})
+            swatches={"e-ink": css(palettes.themes("gray16")["classic"])} | {k: css(palettes.pick_theme("full", k)) for k in LOOKS if k != "e-ink"})
 
     return page

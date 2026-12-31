@@ -43,6 +43,7 @@ DISPLAYS = {
 }
 TEXT_SIZES = {"normal": 1, "large": 1.25, "largest": 1.5}
 COLORS_FOR = {"theme": "theme_colors", "live_theme": "live_colors", "site_theme": "site_colors"}  # settings
+SHADE_FOR = {"theme": "theme_shade", "live_theme": "live_shade", "site_theme": "site_shade"}
 SITE_TEXT = {"normal": 1, "large": 1.15, "largest": 1.3}
 LIVE_SIDE = range(240, 3841)  # pixels, each way
 NIGHT_MODES = {  # what a live display does at night, and how much of its brightness is left
@@ -201,12 +202,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are widgets that aren't saved yet."""
         s, day = g.store.settings(), today()
         look = {"width": s["width"], "height": s["height"], "palette": s["palette"],
-                "theme": s["theme"], "own_colors": s["theme_colors"]}
+                "theme": s["theme"], "own_colors": s["theme_colors"], "shade": s["theme_shade"]}
         if live:
             w, h, ratio = live
             # Sharper screens get the same size text, drawn with more pixels.
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
-                    "theme": s["live_theme"], "own_colors": s["live_colors"],
+                    "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": s["live_shade"],
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
@@ -221,18 +222,25 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def picture(*args):
         return make_image(*scene(*args))
 
+    def theme_settings(kind: str, s: dict) -> tuple[str, str, dict, str]:
+        """What palettes.settle and pick_theme need, for one kind of page or screen."""
+        return s["palette"] if kind == "theme" else "full", s[kind], s[COLORS_FOR[kind]], s[SHADE_FOR[kind]]
+
     def saved_theme(kind: str) -> palettes.Theme:
-        s = g.store.settings()
-        palette = s["palette"] if kind == "theme" else "full"
-        return palettes.pick_theme(palette, s[kind], s[COLORS_FOR[kind]])
+        return palettes.pick_theme(*theme_settings(kind, g.store.settings()))
+
+    def dark_too(s: dict) -> palettes.Theme | None:
+        """The site's dark theme, for someone whose device picks between light and dark."""
+        palette, name, own, shade = theme_settings("site_theme", s)
+        return palettes.pick_theme(palette, name, own, "dark") if palettes.settle(palette, name, own, shade)[1] == "auto" else None
 
     @app.context_processor
     def look() -> dict:
         """How the site looks for whoever is signed in. Everyone else gets the usual one."""
         s = g.store.settings() if "store" in g else DEFAULTS
-        by_day = css_colors(palettes.pick_theme("full", s["site_theme"], s["site_colors"]))
+        dark = dark_too(s)
         return {
-            "look": by_day, "look_dark": css_colors(palettes.FULL["night"]) if s["site_theme"] == "auto" else None,
+            "look": css_colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and css_colors(dark),
             "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
             "can_google": bool(client), "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
@@ -240,10 +248,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def theme_choices(kind: str) -> dict:
         """What the color picker for one kind of page or screen needs."""
         s = g.store.settings()
-        palette = s["palette"] if kind == "theme" else "full"
-        now = saved_theme(kind)
-        ready = palettes.themes(palette)
-        chosen = s[kind] if s[kind] in ready or s[kind] == "auto" or s[kind] == "own" and palettes.can_mix(palette) else "classic"
+        palette, *_ = saved = theme_settings(kind, s)
+        chosen, shade = palettes.settle(*saved)
+        now = palettes.pick_theme(*saved)
+        ready = palettes.themes(palette, "light" if shade == "auto" else shade)
         shows = [["Your events"], [], [], []]  # what each of the four calendar colors is for
         for i, one in enumerate(g.store.links() + g.shared + g.google, 1):
             shows[i % 4].append(one["name"])
@@ -252,7 +260,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         # Colors picked before come back, and otherwise it starts from the theme in use.
         start = palettes.own_theme(palette, s[COLORS_FOR[kind]]) if s[COLORS_FOR[kind]] and palettes.can_mix(palette) else now
         return {
-            "kind": kind, "chosen": chosen, "ready": ready, "css": css_colors, "can_mix": palettes.can_mix(palette),
+            "kind": kind, "chosen": chosen, "ready": ready, "shade_kind": SHADE_FOR[kind], "shade": shade,
+            "shades": palettes.SHADES | ({"auto": "Match my device"} if kind == "site_theme" else {}),
+            "dark": palettes.themes(palette, "dark") if shade == "auto" else None,  # to show beside the light ones
+            "changed": chosen == "own" and shade != "auto" and start.shade != shade, "css": css_colors, "can_mix": palettes.can_mix(palette),
             "own": palettes.colors_of(start), "own_css": css_colors(start),
             "labels": {"paper": "Background", "highlight": "Today"} | {
                 f"c{i}": ", ".join(names) or f"Linked calendar {i}" for i, names in enumerate(shows)},
@@ -541,9 +552,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dress = g.store.dress(day)
         if not dress:
             return None
-        theme = saved_theme("site_theme")
+        tile = lambda theme: looks.tile(dress.motifs, palettes.PALETTES["full"], theme.paper, theme.ink)
+        dark = dark_too(g.store.settings())
         return {"greeting": dress.greeting, "wide": len(dress.motifs) * looks.SPACE, "high": looks.HIGH,
-                "tile": looks.tile(dress.motifs, palettes.PALETTES["full"], theme.paper, theme.ink)}
+                "tile": tile(saved_theme("site_theme")), "tile_dark": dark and tile(dark)}
 
     @app.get("/")
     def index(typed: str = ""):
@@ -954,7 +966,6 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def look_page():
         return render_template(
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"),
-            night=palettes.FULL["night"],
         )
 
     # Screen settings and linked calendars
@@ -995,8 +1006,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 else:
                     values |= {"live_night_from": start, "live_night_until": end}
         for kind, colors in COLORS_FOR.items():
-            if f.get(kind) in ("own", *palettes.FULL) or kind == "site_theme" and f.get(kind) == "auto":
-                values[kind] = f[kind]
+            palette, *saved = theme_settings(kind, g.store.settings())
+            shade = palettes.settle(palette, *saved)[1]
+            if f.get(kind) in ("own", *palettes.themes("full")):
+                # A ready-made theme comes in the shade that's in use, and new colors just as they were picked.
+                values |= {kind: f[kind], SHADE_FOR[kind]: shade if f[kind] != "own" or shade == "auto" else ""}
+            if f.get(SHADE_FOR[kind]) in palettes.SHADES or kind == "site_theme" and f.get(SHADE_FOR[kind]) == "auto":
+                values[SHADE_FOR[kind]] = f[SHADE_FOR[kind]]
             if f.get(kind) == "own":
                 picked = {k: f.get(k, "").lower() for k in palettes.OWN_COLORS}
                 values[colors] = {k: v for k, v in picked.items() if re.fullmatch("#[0-9a-f]{6}", v)}

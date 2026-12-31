@@ -38,7 +38,8 @@ dialog form { display: grid; gap: 14px; }
 {% if dress %}
 .garland { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; font-weight: 700; font-size: 18px; text-align: center; line-height: 1.2; }
 .garland i { flex: 1 1 0; min-width: {{ dress.wide }}px; height: {{ dress.high }}px; background: url({{ dress.tile }}) 0 0 / {{ dress.wide }}px {{ dress.high }}px round; } .garland i:last-child { transform: scaleX(-1); }
-.garland span { overflow-wrap: anywhere; min-width: 0; }
+{% if dress.tile_dark %}@media (prefers-color-scheme: dark) { .garland i { background-image: url({{ dress.tile_dark }}); } }
+{% endif %}.garland span { overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 480px) { .garland { gap: 8px; font-size: 16px; } .garland i { min-width: 34px; background-repeat: repeat-x; } }
 {% endif %}
 .added { margin-bottom: 14px; }

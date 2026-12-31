@@ -11,6 +11,7 @@
 .mini span { display: grid; gap: 6px; align-content: start; } .mini u { height: 11px; border-left: 4px solid var(--a); padding-left: 5px; text-decoration: none; }
 .mini u::before { content: ""; display: block; height: 4px; margin-top: 3.5px; border-radius: 2px; background: var(--k); opacity: .75; }
 .split { position: relative; } .split .mini + .mini { position: absolute; inset: 0; margin: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.shades { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; } .shades button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .mix { max-width: 860px; margin-top: 16px; } .mix form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 10px; align-items: start; }
 .mix form > .mini, .mix form > .wide { grid-column: 1 / -1; } .mix form > .mini { max-width: 260px; height: 104px; margin: 0; } .mix input[type=color] { padding: 4px; cursor: pointer; }
 .mix label { overflow-wrap: anywhere; display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
@@ -20,14 +21,16 @@
 <div class="mini" {% if id %}id="{{ id }}"{% endif %} style="--p:{{ c.paper }};--k:{{ c.ink }};--h:{{ c.highlight }};--t:{{ c['on-highlight'] }}" aria-hidden="true"><i>14</i><span>{% for n in ('c0', 'c1', 'c2', 'c3') if c[n] %}<u style="--a:{{ c[n] }}"></u>{% endfor %}</span></div>
 {% endmacro %}
 
-{% macro picker(p, action, back='', night=None) %}
+{% macro picker(p, action, back='') %}
+<form method="post" action="{{ action }}" class="shades" role="group" aria-label="Light or dark">
+  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  {% for key, label in p.shades.items() %}<button name="{{ p.shade_kind }}" value="{{ key }}" aria-pressed="{{ 'true' if key == p.shade else 'false' }}">{{ label }}</button>
+  {% endfor %}
+</form>
 <form method="post" action="{{ action }}" class="themes">
   {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-  {% if night %}
-  <button class="theme" name="{{ p.kind }}" value="auto" aria-pressed="{{ 'true' if p.chosen == 'auto' else 'false' }}"><div class="split">{{ mini(p.css(p.ready.classic)) }}{{ mini(p.css(night)) }}</div><span class="name">Match my device</span></button>
-  {% endif %}
   {% for key, theme in p.ready.items() %}
-  <button class="theme" name="{{ p.kind }}" value="{{ key }}" aria-pressed="{{ 'true' if key == p.chosen else 'false' }}">{{ mini(p.css(theme)) }}<span class="name">{{ theme.name }}</span></button>
+  <button class="theme" name="{{ p.kind }}" value="{{ key }}" aria-pressed="{{ 'true' if key == p.chosen else 'false' }}">{% if p.dark %}<div class="split">{{ mini(p.css(theme)) }}{{ mini(p.css(p.dark[key])) }}</div>{% else %}{{ mini(p.css(theme)) }}{% endif %}<span class="name">{{ theme.name }}</span></button>
   {% endfor %}
 </form>
 {% if p.can_mix %}
@@ -41,7 +44,7 @@
       {% if p.only %}<select name="{{ key }}">{% for name, value in p.only.items() %}<option value="{{ value }}" {% if value == p.own[key] %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
       {% else %}<input type="color" name="{{ key }}" value="{{ p.own[key] }}">{% endif %}</label>
     {% endfor %}
-    <p class="note wide" style="margin:0">Words turn black or white by themselves, so they stay easy to read.</p>
+    <p class="note wide" style="margin:0">{% if p.changed %}You picked {{ p.shade }}, so what you see is a {{ p.shade }} version of these colors. {% endif %}Words turn black or white by themselves, so they stay easy to read.</p>
     <button class="main wide" name="{{ p.kind }}" value="own" style="justify-self:start">Use these colors</button>
   </form>
 </details>
