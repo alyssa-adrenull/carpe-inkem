@@ -18,8 +18,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
+from markupsafe import Markup
 
-from . import alerts, backup, family, google, holidays, looks, mail, memories, palettes, push, quick, repeats, sky, templates, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, google, holidays, looks, mail, memories, palettes, push, quick, repeats, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -43,6 +44,8 @@ DISPLAYS = {
     "live": ("Tablet, monitor or TV", "Keeps a web page open, in full color."),
 }
 TEXT_SIZES = {"normal": 1, "large": 1.25, "largest": 1.5}
+CODE_MINUTES = 10  # to type in a code after the password
+MAX_WRONG_CODES = 20  # from an app, a day, for each account
 COLORS_FOR = {"theme": "theme_colors", "live_theme": "live_colors", "site_theme": "site_colors"}  # settings
 SHADE_FOR = {"theme": "theme_shade", "live_theme": "live_shade", "site_theme": "site_shade"}
 MORE_SHADES = {"site_theme": {"auto": "Match my device"}, "live_theme": {"sun": "Dark at sunset"}}  # besides light and dark
@@ -61,7 +64,7 @@ CHOICES = {  # settings that are one of a few words
 # What to call a device that gets alerts, by a word in what its browser says it is.
 DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -107,6 +110,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
+    wrong_codes = {}  # for two-step sign-in, by account
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
     testing = threading.BoundedSemaphore(2)  # test alerts being sent at once
     started = clock.time_ns()  # an update can change how pictures are drawn
@@ -129,6 +133,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         session.clear()
         session.permanent = True
         session.update(user=account["id"], ok=stamp(account))
+        with guard:
+            wrong_codes.pop(account["id"], None)
 
     def zone() -> ZoneInfo:
         return ZoneInfo(g.store.settings()["timezone"] or "UTC")
@@ -359,19 +365,37 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             times.setdefault(key, []).append(now)
             return True
 
-    def confirm(name: str, given: str) -> dict | None:
-        """The account, if the password is right. Wrong ones are counted."""
+    def guess(check):
+        """What `check()` finds, unless this visitor has guessed wrong too often. A guess that finds nothing is counted."""
         with guard:
             if too_many(clock.time()):
                 abort(429)
             # Counted first, so many guesses at once can't slip past the limit.
             failures.setdefault(visitor(), []).append(now := clock.time())
-        account = accounts.sign_in(name, given[:200])
-        if account:
+        found = check()
+        if found:
             with guard:
                 if now in failures.get(visitor(), ()):
                     failures[visitor()].remove(now)
-        return account
+        return found
+
+    def confirm(name: str, given: str) -> dict | None:
+        """The account, if the password is right."""
+        return guess(lambda: accounts.sign_in(name, given[:200]))
+
+    def check_code(account: dict, given: str) -> str:
+        """For two-step sign-in. Raises ValueError if the code is wrong, and returns what to tell the person if it's right.
+        Codes from an app are short, so wrong ones are counted per account too, for someone who knows the password and
+        guesses from many addresses. Backup codes are too long to guess, so those keep working and nobody is locked out."""
+        given, key = given[:50], account["id"]
+        if twostep.from_app(given) and not allow(wrong_codes, key, MAX_WRONG_CODES, 86400):
+            raise ValueError("Too many wrong codes for this account today. Use a backup code, or try again tomorrow.")
+        if not guess(lambda: accounts.two_step.use(key, given)):
+            raise ValueError("That code isn't right. Each one works once, so wait for the app to show a new one.")
+        if twostep.from_app(given):
+            return ""
+        left = accounts.two_step.codes_left(key)
+        return f"That backup code is used up. You have {left} left." + (" Make new ones on the Account page." if left < 4 else "")
 
     def check_password() -> None:
         """For changes that take more than an open browser. Raises ValueError if the current password is wrong."""
@@ -390,11 +414,32 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if request.method == "POST":
             name = everyone[0]["name"] if alone else request.form.get("name", "")
             account = confirm(name, request.form.get("password", ""))
+            if account and accounts.two_step.on(account["id"]):
+                session.clear()
+                session.permanent = True  # so it's still there after a look at the authenticator app
+                session.update(half=account["id"], half_ok=stamp(account), half_at=clock.time())
+                return redirect(url_for("login_code"))
             if account:
                 start_session(account)
                 return redirect(url_for("index"))
             flash("That password isn't right." if alone else "That user name and password don't match.")
         return render_template("login.html", ask_name=not alone)
+
+    @app.route("/login/code", methods=["GET", "POST"])
+    def login_code():
+        """The second step, for someone who just gave the right password."""
+        account = accounts.get(session.get("half"))
+        if (not account or not hmac.compare_digest(session.get("half_ok", ""), stamp(account))
+                or session.get("half_at", 0) < clock.time() - CODE_MINUTES * 60):
+            return redirect(url_for("login"))
+        if request.method == "POST":
+            with telling():
+                news = check_code(account, request.form.get("code", ""))
+                start_session(account)
+                if news:
+                    flash(news)
+                return redirect(url_for("index"))
+        return render_template("login_code.html", owner=account["owner"])
 
     def send_reset(address: str) -> None:
         """Runs after the page is sent. Only a confirmed address gets anything."""
@@ -433,15 +478,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.route("/join/<token>", methods=["GET", "POST"])
     def join(token):
         found = accounts.look_up(token)
+        # A link to a new password only stands in for the password, so two-step sign-in still asks for a code.
+        person = accounts.get(found["account"]) if found and found["account"] else None
+        needs_code = bool(person and accounts.two_step.on(person["id"]))
         if found and request.method == "POST":
             try:
                 if request.form.get("password") != request.form.get("again"):
                     raise ValueError("The two passwords don't match.")
+                accounts.check(None, request.form.get("password", ""))
                 address = request.form.get("email", "").strip() if mailer and not found["account"] else ""
                 if address:
                     mail.clean(address)
+                # Last, so a mistake in the rest doesn't use one up.
+                news = check_code(person, request.form.get("code", "")) if needs_code else ""
                 account = accounts.use_link(token, request.form.get("name", ""), request.form.get("password", ""))
                 start_session(account)
+                if news:
+                    flash(news)
                 if address:
                     with telling():
                         send_code(account, address)
@@ -450,8 +503,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             except ValueError as error:
                 flash(str(error))
                 found = accounts.look_up(token)
-        person = accounts.get(found["account"]) if found and found["account"] else None
-        return render_template("join.html", found=found, person=person, shortest=MIN_PASSWORD), 200 if found else 404
+        return render_template("join.html", found=found, person=person, needs_code=needs_code, shortest=MIN_PASSWORD), 200 if found else 404
 
     @app.post("/logout")
     def logout():
@@ -1141,7 +1193,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/account")
     def account_page():
-        return render_template("account.html", page="account", user=g.user, shortest=MIN_PASSWORD, **accounts.email(g.user["id"]))
+        return render_template("account.html", page="account", user=g.user, shortest=MIN_PASSWORD, two_step=accounts.two_step.on(g.user["id"]),
+                               codes_left=accounts.two_step.codes_left(g.user["id"]), **accounts.email(g.user["id"]))
 
     @app.post("/account/name")
     def change_name():
@@ -1184,6 +1237,42 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         flash("Your email address is removed.")
         return redirect(url_for("account_page"))
 
+    # Two-step sign-in. Changes take the password, so an open browser isn't enough to lock someone out.
+
+    def show_codes(codes: list[str], new: bool = False):
+        return render_template("backup_codes.html", page="account", codes=codes, new=new)
+
+    @app.route("/account/two-step", methods=["GET", "POST"])
+    def two_step():
+        """Turns it on, or moves it to a new phone."""
+        if request.method == "POST":
+            with telling():
+                check_password()
+                codes = accounts.two_step.finish(g.user["id"], request.form.get("code", ""))
+                accounts.sign_out_others(g.user["id"], request.form.get("current", "")[:200], request.cookies.get("phone", ""))
+                start_session(accounts.get(g.user["id"]))
+                return show_codes(codes, new=True)
+        secret = accounts.two_step.start(g.user["id"])
+        link = twostep.address(g.user["name"], secret)
+        return render_template("two_step.html", page="account", on=accounts.two_step.on(g.user["id"]), link=link,
+                               qr=Markup(twostep.picture(link)), secret=" ".join(re.findall("....", secret)))
+
+    @app.post("/account/two-step/codes")
+    def new_backup_codes():
+        with telling():
+            check_password()
+            if accounts.two_step.on(g.user["id"]):
+                return show_codes(accounts.two_step.new_codes(g.user["id"]))
+        return redirect(url_for("account_page"))
+
+    @app.post("/account/two-step/off")
+    def two_step_off():
+        with telling():
+            check_password()
+            accounts.two_step.turn_off(g.user["id"])
+            flash("Two-step sign-in is off. Your password is enough to sign in now.")
+        return redirect(url_for("account_page"))
+
     def remove_account(account: dict) -> None:
         if not account["owner"]:  # the owner's can't be deleted
             accounts.store(account).google.disconnect(client)
@@ -1205,7 +1294,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "people.html", page="people", people=accounts.all(), link=link, about=about, user=g.user,
             site=accounts.about(), invites=accounts.open_invites(), days=INVITE_DAYS, joined=lambda t: datetime.fromtimestamp(t, zone()),
-            backups=backup.status(), clock=show_time(),
+            backups=backup.status(), clock=show_time(), two_step=accounts.two_step.everyone(),
         )
 
     @app.get("/people")
@@ -1243,6 +1332,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def reset(account_id):
         account = other(account_id)
         return people(url_for("join", token=accounts.make_link(account_id), _external=True), account)
+
+    @app.post("/people/<int:account_id>/two-step-off")
+    def two_step_off_for(account_id):
+        account = other(account_id)
+        accounts.two_step.turn_off(account_id)
+        flash(f"Two-step sign-in is off for {account['name']}. Their password is enough to sign in now.")
+        return redirect(url_for("people_page"))
 
     @app.post("/people/<int:account_id>/remove")
     def remove(account_id):
@@ -1283,6 +1379,7 @@ def keep_fresh(accounts: Accounts) -> None:
     while True:
         try:
             accounts.drop_stale_emails()
+            accounts.two_step.drop_unfinished()
             refresh_all(accounts)
         except Exception as error:
             print(f"carpeinkem: {type(error).__name__} while refreshing calendars")

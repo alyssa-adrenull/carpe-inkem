@@ -95,6 +95,23 @@ repository. If you change the site's address, or the token, run the script again
 
 A new Postmark account can only send to addresses on your own domain until Postmark approves it.
 
+## Two-step sign-in
+
+Nothing to set up on the server. Anyone can turn it on for themselves on the **Account** page. After that, signing in takes a code from an
+authenticator app as well as the password, and so does a link to a new password. Turn it on for the owner's account at least,
+since that one can let people in. Screens use their own address and don't need a code.
+
+The codes depend on the time, so the server's clock has to be right. `timedatectl` should say it's synchronized.
+
+If someone loses their phone, one of the backup codes they saved gets them in. Without those:
+
+- **They're still signed in somewhere:** they can turn it off there, on the Account page, with their password.
+- **They're not:** on the **People** page, open "Turn off two-step sign-in" under their name. Make sure it's really them asking.
+- **It's you, the owner:** run this on the server. It leaves your password as it is. Use your own user name if you changed it from `owner`.
+
+      cd /opt/carpeinkem/app
+      sudo -u carpeinkem CARPEINKEM_DATA=/var/lib/carpeinkem CARPEINKEM_KEY_FILE=/etc/carpeinkem.key ../venv/bin/python -m carpeinkem.accounts owner --two-step-off
+
 ## Changing Google events
 
 This is optional. With it, people can connect their Google account on the **Screen** page, and add, change and delete Google

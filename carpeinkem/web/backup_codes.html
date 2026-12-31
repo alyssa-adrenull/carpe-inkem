@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Backup codes{% endblock %}
+{% block style %}
+.codes { list-style: none; display: grid; grid-template-columns: repeat(2, max-content); gap: 8px 32px; width: max-content; max-width: 100%; margin: 16px 0; padding: 16px 20px;
+  border: 1.5px solid var(--ink); border-radius: 8px; font: 600 17px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+@media print { header, footer, .row { display: none; } }
+{% endblock %}
+{% block body %}
+{% if new %}<p class="flash" role="status">Two-step sign-in is on.</p>{% endif %}
+<h1>Save your backup codes</h1>
+<p>If you lose your phone, one of these gets you in instead. Each works once. Keep them somewhere other than your phone, such as a password manager or on paper.</p>
+<ul class="codes" id="codes">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ul>
+<div class="row"><button type="button" id="copy">Copy</button> <button type="button" id="print">Print</button> <a class="button" href="{{ url_for('account_page') }}#two-step">I've saved them</a></div>
+<p class="note">They won't be shown again, but you can make new ones on the Account page.{% if not new %} Your earlier backup codes don't work anymore.{% endif %}</p>
+<script>
+document.getElementById('print').onclick = () => print();
+document.getElementById('copy').onclick = async e => {
+  const list = document.getElementById('codes');
+  try { await navigator.clipboard.writeText([...list.children].map(c => c.textContent).join('\n')); }
+  catch { getSelection().selectAllChildren(list); document.execCommand('copy'); }
+  e.target.textContent = 'Copied';
+};
+</script>
+{% endblock %}

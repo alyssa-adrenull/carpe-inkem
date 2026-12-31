@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your code{% endblock %}
+{% block style %}main, footer { max-width: 400px; } main { padding-top: 18vh; } form { margin-top: 20px; } details .stack { margin-top: 4px; }
+details { margin-top: 14px; } summary { cursor: pointer; min-height: 44px; padding: 10px 0; }{% endblock %}
+{% block body %}
+<h1>Your code</h1>
+<p>Type the 6-digit code from your authenticator app.</p>
+<form method="post" class="stack">
+  <label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="none" maxlength="20" required autofocus></label>
+  <button class="main">Sign in</button>
+</form>
+<details><summary>I don't have my phone</summary>
+  <form method="post" class="stack">
+    <label>Backup code <input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
+    <button>Use a backup code</button>
+  </form>
+  <p class="note">These are the ones you saved when you turned on two-step sign-in. Each works once.</p>
+  <p class="note">No codes either? If you're still signed in on another device, you can turn two-step sign-in off on the Account page there.
+  {% if owner %}Otherwise, turn it off on the server itself. The <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/docs/server.md#two-step-sign-in">server guide</a> shows how.{% else %}Otherwise, ask the person who runs this site to turn it off for you.{% endif %}</p>
+</details>
+<p class="note"><a href="{{ url_for('login') }}">Start over</a></p>
+{% endblock %}

@@ -15,6 +15,24 @@
   <label>New password again <input type="password" name="again" autocomplete="new-password" required></label>
   <button>Change password</button>
 </form>
+<h2 id="two-step">Two-step sign-in</h2>
+{% if two_step %}
+<p class="note"><b>It's on.</b> Signing in takes a code from your phone as well as your password. You have {{ codes_left }} backup code{{ '' if codes_left == 1 else 's' }} left, for if you lose the phone.</p>
+<p><a class="button" href="{{ url_for('two_step') }}">Use a new phone</a></p>
+<details><summary>Make new backup codes</summary>
+<form method="post" action="{{ url_for('new_backup_codes') }}" class="stack">
+  <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+  <button>Make new codes</button>
+</form></details>
+<details><summary>Turn it off</summary>
+<form method="post" action="{{ url_for('two_step_off') }}" class="stack">
+  <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+  <button>Turn it off</button>
+</form></details>
+{% else %}
+<p class="note">Ask for a code from your phone as well as your password, so someone who learns your password still can't get in. It's only asked when you sign in, not on every visit.</p>
+<p><a class="button" href="{{ url_for('two_step') }}">Set it up</a></p>
+{% endif %}
 {% if can_mail or email %}
 <h2 id="email">Email</h2>
 <p class="note">{% if email %}If you forget your password, a link to set a new one can go to <b>{{ email }}</b>.{% else %}Add your email address so you can reset your password if you forget it. It isn't used for anything else.{% endif %}</p>

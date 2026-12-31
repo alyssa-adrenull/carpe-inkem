@@ -13,6 +13,8 @@
   {% if not person %}<label>User name <input name="name" value="{{ request.form.name }}" autocomplete="username" autocapitalize="none" required maxlength="30" autofocus></label>{% endif %}
   <label>Password, at least {{ shortest }} characters <input type="password" name="password" autocomplete="new-password" minlength="{{ shortest }}" maxlength="200" required></label>
   <label>Password again <input type="password" name="again" autocomplete="new-password" required></label>
+  {% if needs_code %}<label>Code from your authenticator app, or a backup code <input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="20" required></label>
+  <p class="note" style="margin:-8px 0 0">No phone and no backup codes? Ask the person who runs this site to turn off two-step sign-in for you.</p>{% endif %}
   {% if can_mail and not person %}<label>Email, if you like <input type="email" name="email" value="{{ request.form.email }}" autocomplete="email" maxlength="200" aria-describedby="why"></label>
   <p class="note" id="why" style="margin:-8px 0 0">Only used to reset your password if you forget it.</p>{% endif %}
   <button class="main">{{ 'Save password' if person else 'Create my calendar' }}</button>

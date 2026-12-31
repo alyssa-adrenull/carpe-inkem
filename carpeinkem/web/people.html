@@ -35,6 +35,11 @@ document.getElementById('copy').onclick = async e => {
   <li><div class="row"><b>{{ p.name }}</b> <span class="note">{% if p.owner %}Owner{% else %}Joined {{ joined(p.joined).strftime('%b %d, %Y') }}{% endif %}</span>
     {% if not p.owner %}<form method="post" action="{{ url_for('reset', account_id=p.id) }}"><button class="plain">New password link</button></form>{% endif %}</div>
     {% if not p.owner %}
+    {% if p.id in two_step %}
+    <details><summary>Turn off two-step sign-in for {{ p.name }}</summary>
+      <p class="note">For when they've lost both their phone and their backup codes. Make sure it's really them asking, since their password is enough to get in after this. They can set it up again on their Account page.</p>
+      <form method="post" action="{{ url_for('two_step_off_for', account_id=p.id) }}"><button>Turn it off</button></form></details>
+    {% endif %}
     <details><summary>Delete {{ p.name }}</summary>
       <form method="post" action="{{ url_for('remove', account_id=p.id) }}" class="stack">
         <label>This deletes their calendar for good. Type {{ p.name }} to confirm. <input name="name" autocomplete="off" autocapitalize="none" required></label>
