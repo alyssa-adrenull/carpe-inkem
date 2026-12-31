@@ -1,0 +1,55 @@
+{# The widgets from someone's screen, for the Calendar page. Each is a section, with what widget_pages.on_calendar found for it. #}
+{% macro picture(url, size) %}<span class="shape" style="width:{{ size }}px;height:{{ size }}px;-webkit-mask-image:url({{ url }});mask-image:url({{ url }})" aria-hidden="true"></span>{% endmacro %}
+{% macro from_here(month) %}<input type="hidden" name="back" value="calendar"><input type="hidden" name="month" value="{{ month }}">{% endmacro %}
+{% macro widget(name, data, today, time, month, around) %}
+<section class="widget" id="w-{{ name }}">
+{% if name == 'todos' %}
+<h2><a href="{{ url_for('widgets_page', _anchor='todos') }}">To do</a></h2>
+{% if not data|selectattr('open')|list %}<p><b>All done!</b></p>{% endif %}
+{% for t in data[:12] %}<form method="post" action="{{ url_for('tick_todo', todo_id=t.id) }}">{{ from_here(month) }}<button class="todo{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-pressed="{{ 'false' if t.open else 'true' }}" data-key="t{{ t.id }}"><span class="tick-box" aria-hidden="true">{{ '' if t.open else '✓' }}</span><span class="what">{{ t.title }}</span></button></form>
+{% endfor %}
+{% if data|length > 12 %}<p><a href="{{ url_for('widgets_page', _anchor='todos') }}">+{{ data|length - 12 }} more</a></p>{% endif %}
+{% elif name == 'habits' %}
+<h2><a href="{{ url_for('widgets_page', _anchor='habits') }}">Habits</a></h2>
+{% for h in data %}<form method="post" action="{{ url_for('mark_habit', habit_id=h.id) }}">{{ from_here(month) }}
+<p class="habit"><b>{{ h.name }}</b>{% if h.streak %}<span>{{ h.streak }} day{{ '' if h.streak == 1 else 's' }}</span>{% endif %}</p>
+<div class="week">{% for did in h.week %}{% set d = today - (6 - loop.index0) * around.one_day %}<button name="day" value="{{ d }}" formaction="{{ url_for('mark_habit', habit_id=h.id, done=0 if did else 1) }}" aria-pressed="{{ 'true' if did else 'false' }}" aria-label="{{ h.name }}, {{ 'today' if d == today else d.strftime('%A') }}" title="{{ 'Today' if d == today else d.strftime('%A') }}" data-key="h{{ h.id }}/{{ loop.index }}"><span class="tick-box{{ ' full' if did }}" aria-hidden="true">{{ '✓' if did }}</span>{{ d.strftime('%a')[0] }}</button>{% endfor %}</div></form>
+{% endfor %}
+{% elif name == 'notes' %}
+<h2><a href="{{ url_for('widgets_page', _anchor='notes') }}">Notes</a></h2>
+{% for n in data %}<p class="sticky">{{ n }}</p>{% endfor %}
+{% elif name == 'dinner' %}
+<h2><a href="{{ url_for('widgets_page', _anchor='dinner') }}">Tonight's dinner</a></h2>
+<p class="big-line">{{ data.get(today) or 'Nothing planned' }}</p>
+{% for d, meal in data.items()|sort if d > today %}{% if loop.index <= 2 %}<p>{{ d.strftime('%a') }}: {{ meal }}</p>{% endif %}{% endfor %}
+{% elif name == 'photo' %}
+<h2><a href="{{ url_for('widgets_page', _anchor='photo') }}">Photo of the day</a></h2>
+<img src="{{ url_for('photo', photo_id=data) }}" alt="Today's photo" loading="lazy">
+{% elif name == 'weather' %}
+<h2><a href="{{ url_for('pick_widgets', _anchor='place') }}">Weather</a></h2>
+{% set now = data[today] %}
+<div class="beside">{{ picture(around.icon(now.kind), 48) }}<p><b class="big-line">{{ now.high }}° / {{ now.low }}°</b><br>{{ now.words }}{% if now.chance >= 20 %}, {{ now.chance }}%{% endif %}</p></div>
+{% for d, one in data.items()|sort(attribute='0') if d > today %}{% if loop.index <= 4 %}<p class="ahead"><b>{{ d.strftime('%a') }}</b>{{ picture(around.icon(one.kind), 24) }}<span class="sr">{{ one.words }}</span><span>{{ one.high }}° / {{ one.low }}°</span></p>{% endif %}{% endfor %}
+<p class="small"><a href="https://open-meteo.com/">Open-Meteo.com</a></p>
+{% elif name == 'sky' %}
+<h2>{{ 'Moon and sun' if data.sunrise or data.sun else 'Moon' }}</h2>
+<div class="beside"><span class="moon" aria-hidden="true">{{ picture(around.moon(data.angle, data.south), 46) }}</span><p><b>{{ data.phase }}</b>{% if data.sunrise %}<br>Sunrise {{ time(data.sunrise) }}<br>Sunset {{ time(data.sunset) }}{% elif data.sun %}<br>Sun: {{ data.sun|lower }}{% endif %}</p></div>
+{% elif name == 'countdowns' %}
+<h2><a href="{{ url_for('big_days') }}">Coming up</a></h2>
+{% for title, days in data %}<div class="beside count"><b class="big-line">{{ days }}</b><p>day{{ '' if days == 1 else 's' }} until<br><b>{{ title }}</b></p></div>{% endfor %}
+{% elif name == 'word' %}
+<h2>Word of the day</h2>
+<p class="big-line">{{ data[0] }}</p><p class="small">{{ data[1] }}</p><p>{{ data[2] }}</p>
+{% elif name == 'quote' %}
+<h2>Quote of the day</h2>
+<p>“{{ data[0] }}”</p><p class="small"><b>{{ data[1] }}</b></p>
+{% elif name == 'zodiac' %}
+<h2><a href="{{ url_for('widgets_page', _anchor='stars') }}">Your stars today</a></h2>
+<p class="big-line">{{ data.sign }}</p><p>{{ data.parts[:2]|join(' ') }}</p>
+{% if data.parts|length > 2 %}<p><a href="{{ url_for('widgets_page', _anchor='stars') }}">Read all of it</a></p>{% endif %}
+{% elif name == 'pun' %}
+<h2>Pun of the day</h2>
+<p>{{ data }}</p>
+{% endif %}
+</section>
+{% endmacro %}

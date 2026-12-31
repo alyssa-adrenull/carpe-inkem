@@ -1059,6 +1059,41 @@ def test_live_display_follows_widgets(app, client):
     assert device.get(url, headers=key | {"If-None-Match": tag}).status_code == 200
 
 
+def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
+    mine, now = app.store.lists, today()
+    client.post("/widgets/pick", data=pick())
+    assert 'class="widget"' not in client.get("/").text and "Choose widgets" not in client.get("/").text
+    mine.add_todo("<b>Milk", 0)
+    mine.add_habit("Read")
+    client.post("/widgets/pick", data=pick(("pun", "in"), ("todos", "beside"), ("word", "bottom"), ("notes", "beside"), side="left"))
+
+    def shown():
+        return re.findall(r'class="widget" id="w-(\w+)"', client.get("/").text)
+
+    assert shown() == ["todos", "pun", "word"]  # there's no note to show
+    client.post("/widgets/notes", data={"body": "Hello <i>"})
+    page = client.get("/").text
+    assert shown() == ["todos", "notes", "pun", "word"] and "&lt;b&gt;Milk" in page and "Hello &lt;i&gt;" in page and "e-ink screen" in page
+    # Checking off comes back to the same month, and what's done today can be undone.
+    done = client.post("/widgets/todos/1", data={"done": "1", "back": "calendar", "month": "2027-02"})
+    assert done.location == "/?month=2027-02#w-todos" and not [t for t in mine.todos(now) if t["open"]]
+    assert "All done!" in client.get("/").text and "&lt;b&gt;Milk" in client.get("/").text
+    assert client.post("/widgets/todos/1", data={"done": "0"}).location == "/widgets#todos"
+    # The other type of display has its own.
+    client.post("/settings", data={"display": "live"})
+    client.post("/widgets/pick", data=pick(*((k, "beside") for k in widgets.WIDGETS)))
+    client.post("/widgets/photos", data={"photo": (io.BytesIO(jpeg()), "a.jpg")}, content_type="multipart/form-data")
+    client.post("/widgets/dinners", data={"day": [now.isoformat()], "title": ["Soup"]})
+    app.store.add_big_days([("birthday", "Sam", 0, (now + timedelta(3)).month, (now + timedelta(3)).day, 0)])
+    app.store.save_settings(birthday="08-01", weather_place={"name": "X", "lat": 40, "lon": -74}, forecast={
+        "fetched": datetime.now().timestamp(), "tried": datetime.now().timestamp(), "place": [40, -74], "days": {(now + timedelta(i)).isoformat(): [61, 8, 1, 70] for i in range(5)}})
+    assert set(shown()) == set(widgets.WIDGETS)
+    page = client.get("/").text
+    assert "Light rain, 70%" in page and "Open-Meteo.com" in page and "Soup" in page and 'src="/widgets/photos/1.jpg"' in page
+    client.post("/widgets/habits/1?done=1", data={"day": now.isoformat(), "back": "calendar"})
+    assert mine.habits(now)[0][1].week[-1]
+
+
 def test_checking_off_on_the_display(app, client):
     mine, now = app.store.lists, today()
     for title in ("Milk", "Bread"):

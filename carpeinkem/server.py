@@ -502,7 +502,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             earlier=(shown - timedelta(1)), later=(last + timedelta(1)), time=clock_view.time,
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
-            added=added, added_when=added and quick.describe(added, now, clock_view.time),
+            around=on_calendar(), added=added, added_when=added and quick.describe(added, now, clock_view.time),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
@@ -818,7 +818,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    widget_pages.register(app, accounts, today, zone, scene, draw, png, loading, use_key)
+    on_calendar = widget_pages.register(app, accounts, today, zone, scene, draw, png, loading, use_key)
 
     # How the site looks
 

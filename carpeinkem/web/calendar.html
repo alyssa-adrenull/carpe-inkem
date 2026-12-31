@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_widgets.html" import widget %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
 {% block style %}
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
@@ -37,6 +38,33 @@ dialog form { display: grid; gap: 14px; }
 .read.unsure { border-color: var(--highlight); }
 .read .plain { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 [hidden] { display: none !important; }
+{% if around %}
+.widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 24px 28px; align-content: start; align-items: start; }
+.row { border-top: 1.5px solid var(--ink); padding: 20px 0 32px; }
+.widget { min-width: 0; font-size: 15px; overflow-wrap: anywhere; } .widget h2 { font-size: 14px; margin: 0 0 6px; } .widget h2 a { color: inherit; text-decoration: none; } .widget h2 a:hover { text-decoration: underline; }
+.widget p { margin: 0 0 4px; } .widget a { color: inherit; } .widget img { width: 100%; max-height: 340px; object-fit: contain; object-position: left top; display: block; }
+.widget .big-line { font-size: 20px; font-weight: 700; line-height: 1.25; } .widget .small { font-size: 13px; color: var(--quiet); }
+.widget .beside { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; } .widget .count .big-line { min-width: 48px; font-size: 26px; }
+.widget .ahead { display: flex; align-items: center; gap: 12px; margin: 0; } .ahead b { width: 34px; } .ahead span:last-child { margin-left: auto; }
+.shape { display: inline-block; flex: none; background: var(--ink); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.moon { flex: none; width: 48px; height: 48px; border: 1px solid var(--ink); border-radius: 50%; background: #111; overflow: hidden; line-height: 0; } .moon .shape { background: #f6f6f2; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sticky { background: var(--softer); padding: 10px 12px; margin-bottom: 8px !important; white-space: pre-line; }
+.tick-box { flex: none; width: 20px; height: 20px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 14px; line-height: 1; }
+.tick-box.full, .todo.done .tick-box { background: var(--ink); color: var(--paper); }
+.widget button { border: 0; background: none; font-weight: 400; } .widget button:hover { background: var(--soft); }
+.todo { width: 100%; padding: 6px 4px; gap: 10px; align-items: flex-start; text-align: left; font-size: 15px; } .todo .what { min-width: 0; }
+.todo.done .what { text-decoration: line-through; color: var(--quiet); }
+.widget .habit { display: flex; gap: 10px; margin: 6px 0 0; } .habit b { margin-right: auto; min-width: 0; } .habit span { flex: none; font-size: 13px; color: var(--quiet); }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); } .week button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; min-height: 50px; font-size: 12px; }
+.widgets .choose { grid-column: 1 / -1; font-size: 13px; color: var(--quiet); margin: 0; } .choose a { color: inherit; }
+aside { padding-bottom: 32px; }
+@media (min-width: 1000px) {
+  {% if around.column %}main, header, footer { max-width: 1380px; }
+  .around { display: grid; gap: 32px; grid-template: {% if around.side == 'left' %}"side cal" auto "side row" 1fr / 250px minmax(0, 1fr){% else %}"cal side" auto "row side" 1fr / minmax(0, 1fr) 250px{% endif %}; row-gap: 0; }
+  .cal { grid-area: cal; } .row { grid-area: row; } aside { grid-area: side; grid-template-columns: minmax(0, 1fr) !important; }{% endif %}
+}
+{% endif %}
 @media (max-width: 720px) {
   .grid { display: block; border: 0; } .name { display: none; }
   .day { min-height: 0; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 0 8px; padding: 6px 0; border-top: 1px solid var(--line); border-left: 0 !important; }
@@ -51,6 +79,7 @@ dialog form { display: grid; gap: 14px; }
 {% endblock %}
 {% block body %}
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
+<div class="around"><div class="cal">
 <div class="bar">
   <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
   <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month">←</a>
@@ -98,6 +127,12 @@ dialog form { display: grid; gap: 14px; }
   {% if holidays %}<li style="--c:var(--c3)">Holidays ({{ holidays }})</li>{% endif %}
 </ul>
 {% if beyond and links %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
+{% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
+{% macro choose() %}<p class="choose">From your {{ 'display' if around.live else 'e-ink screen' }}. <a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
+</div>
+{% if around and around.column %}<aside class="widgets" aria-label="Widgets">{{ show(around.column) }}{{ choose() }}</aside>{% endif %}
+{% if around and around.row %}<div class="widgets row">{{ show(around.row) }}{% if not around.column %}{{ choose() }}{% endif %}</div>{% endif %}
+</div>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <h2 id="editor-title">Add event</h2>
@@ -177,6 +212,26 @@ $('delete').onclick = e => {
   e.target.dataset.sure = 1; e.target.textContent = 'Press again to delete';
 };
 box.onclose = () => { delete $('delete').dataset.sure; $('delete').textContent = 'Delete'; };
+
+// Checking something off changes only the widgets, so the page doesn't jump. Without this, the form still works.
+document.querySelectorAll('.widgets').forEach(all => all.onsubmit = async e => {
+  const form = e.target, button = e.submitter;
+  if (!button) return;
+  e.preventDefault();
+  if (all.dataset.busy) return;
+  all.dataset.busy = 1;
+  const body = new URLSearchParams(new FormData(form));
+  body.set(button.name, button.value);
+  try {
+    const answer = await fetch(button.getAttribute('formaction') || form.action, { method: 'POST', body });
+    const id = form.closest('.widget').id, fresh = new DOMParser().parseFromString(await answer.text(), 'text/html').getElementById(id);
+    if (!answer.ok || !fresh) return location.reload();
+    $(id).replaceWith(fresh);
+    const same = fresh.querySelector(`[data-key="${button.dataset.key}"]`);
+    if (same) same.focus({ preventScroll: true });
+  } catch { location.reload(); }
+  finally { delete all.dataset.busy; }
+});
 
 // The quick add box shows what it understood while you type. The server does the reading.
 const quick = $('quick'), words = quick.elements.text, read = $('read');
