@@ -191,6 +191,9 @@ Open `/display` on your site in that device's browser. It shows a short code. On
 address that someone could copy. You can remove each device on the same page. The page fits any shape of screen, checks for changes every minute. Over HTTPS
 it also asks the device to stay awake. If yours still goes to sleep, change that in the device's settings.
 
+Touch the display or move the mouse, and buttons show up at the bottom to switch between views or go full screen. They fade after a few
+seconds. A view picked there is only for that display, and lasts until you pick a template on the Screen page.
+
 **Night mode**, on the same page, turns the display down in the evening and back up in the morning. You pick the hours, and whether
 it gets dim, very dim or black. A touch, a key or the mouse brightens it for a minute. A web page can't turn off a screen's own
 light, so on most tablets and TVs black still glows a little in a dark room. E-ink screens don't glow, so they don't have it.

@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
@@ -639,7 +640,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not (0 < w <= 10000 and 0 < h <= 10000 and 0.1 <= ratio <= 8
                 and round(w * ratio) in LIVE_SIDE and round(h * ratio) in LIVE_SIDE):
             abort(400)
-        drawing = scene(None, (w, h, ratio))
+        s = g.store.settings()
+        # The view that was picked on the display itself. It lasts until one is picked on the site, even the same one again.
+        views = [n for n in templates.available(own_templates()) if n != "family" or g.shared or s["live_template"] == n]
+        since, view = str(s["live_picked"]), request.args.get("view", "")
+        if view not in views or request.args.get("since") != since:
+            view = s["live_template"]
+        drawing = scene(view, (w, h, ratio))
         look = drawing[0]["screen"]
         # Named after what goes into it, so the usual "nothing changed" answer skips the drawing.
         path = templates.available(own_templates()).get(drawing[0]["template"])
@@ -647,13 +654,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response = Response(mimetype="image/png")
         response.set_etag(hashlib.sha256(repr(made_from).encode()).hexdigest()[:32])
         response.headers["Cache-Control"] = "private, no-cache"
-        s = g.store.settings()
         left = night_left(datetime.now(zone()), *(time.fromisoformat(s[k]) for k in ("live_night_from", "live_night_until")))
         brightness = NIGHT_MODES[night_mode(s)][1] if left else 100
         response.headers["X-Paper"] = palettes.to_hex(palettes.pick_theme("full", look["theme"], look["own_colors"], look["shade"]).paper)
         response.headers["X-Brightness"] = str(brightness)
         response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
         response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
+        response.headers["X-Views"] = ",".join(map(quote, views))
+        response.headers["X-View"], response.headers["X-View-Since"] = quote(view), since
         response.headers["X-Won"] = ",".join(sorted(widget_pages.wins(g.store, g.together, today())))
         if response.get_etag()[0] not in request.if_none_match:
             buffer = io.BytesIO()
