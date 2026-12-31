@@ -16,6 +16,7 @@ from http.client import HTTPException, HTTPSConnection
 from urllib.parse import quote, unquote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
+from . import repeats
 from .feed import to_events
 from .forms import known_zone
 from .model import Event
@@ -177,14 +178,10 @@ def times(values: dict, tz: ZoneInfo) -> dict:
 
 
 def rule(values: dict, tz: ZoneInfo) -> list[str]:
-    """How it repeats. Like the site's own events, a month without a 31st uses its last day."""
+    """How it repeats, the way the site's own events do."""
     if values["repeat"] == "none":
         return []
-    first, words = date.fromisoformat(values["first_day"]), f"RRULE:FREQ={values['repeat'].upper()}"
-    if values["repeat"] == "monthly" and first.day > 28:
-        words += f";BYMONTHDAY={','.join(map(str, range(28, first.day + 1)))};BYSETPOS=-1"
-    if values["repeat"] == "yearly" and (first.month, first.day) == (2, 29):
-        words += ";BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1"
+    words = "RRULE:" + repeats.rule(values)
     if values["until"]:
         last = moment(values["until"], "23:59", tz).astimezone(timezone.utc)
         words += f";UNTIL={last:%Y%m%dT%H%M%SZ}" if values["start_time"] else f";UNTIL={values['until'].replace('-', '')}"
@@ -426,9 +423,9 @@ class Google:
     def add(self, client: Client, calendar_id: int, values: dict, tz: ZoneInfo) -> None:
         c, account = self._calendar(calendar_id)
         when = {k: {n: v for n, v in t.items() if v} for k, t in times(values, tz).items()}
-        repeats = rule(values, tz)
+        recurrence = rule(values, tz)
         self._ask(client, account, "POST", self._path(c), body={
-            "summary": values["title"], "location": values["location"]} | when | ({"recurrence": repeats} if repeats else {}))
+            "summary": values["title"], "location": values["location"]} | when | ({"recurrence": recurrence} if recurrence else {}))
         self._touched(c)
 
     def _event(self, client: Client, account: dict, c: dict, event_id: str) -> dict:

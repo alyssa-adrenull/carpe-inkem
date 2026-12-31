@@ -9,10 +9,12 @@ import re
 from calendar import monthrange
 from datetime import date, datetime, time, timedelta
 
+from . import repeats
+from .repeats import DAY_NAMES
+
 LONGEST = 300
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
-DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 NUMBERS = {w: n for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)} | {"a": 1, "an": 1}
 # Hours used for a part of the day when no time is given.
 PARTS = {"morning": 9, "afternoon": 14, "evening": 18, "night": 19}
@@ -23,6 +25,12 @@ MONTH = (r"(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul
          r"|september|sept|sep|october|oct|november|nov|december|dec)\b\.?")
 NUMBER = rf"(?:\d{{1,3}}|{'|'.join(NUMBERS)})"
 NTH = r"(?:st|nd|rd|th)"
+# For repeats: every other week, every Monday and Wednesday, the first Monday of the month.
+STEPS = {"other": 2, "second": 2, "third": 3, "fourth": 4} | NUMBERS
+STEP = rf"(?P<step>\d{{1,2}}{NTH}?|{'|'.join(STEPS)})"
+REPEAT_DAY = r"(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?\b(?!['’])"
+WHICH = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "last": 0}
+WHICH_DAY = rf"(?P<which>{'|'.join(WHICH)})\s+(?P<name>{WEEKDAY[:-len(chr(92) + "b(?!['’])")]})s?\b(?!['’])"
 DAY = rf"\d{{1,2}}(?!\d)(?:{NTH}\b)?(?!\s*[ap]\.?m\b|:\d|/)"  # not the start of a time
 YEAR = r"(?:,?\s+(?P<year>(?:19|20)\d\d)\b)?"
 TO = r"\s*(?:-|\bto\b|\bthrough\b|\bthru\b|\buntil\b|\btill?\b)\s*"
@@ -150,6 +158,8 @@ class Reader:
         self.text = re.sub(r"\s+", " ", re.sub("[\u2012-\u2015]", "-", text.replace(CUT, " "))).strip()[:LONGEST]
         self.now, self.today = now, now.date()
         self.repeat, self.until = "none", None
+        self.step, self.pattern = 1, ""  # see repeats.py
+        self.which = None  # the first Monday of the month is 1, 0, and the last one 0, 0
         self.first = self.last = None
         self.start = self.end = None  # minutes after midnight, and the end can run into later days
         self.part = None
@@ -176,20 +186,18 @@ class Reader:
             self.until = None  # it may not have been worked out
 
     def read_repeat(self) -> None:
-        many = r"(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?\b"
-        if (re.search(r"\bevery\s+(?:other|second|third|few|\d+|two|three|four|six|weekday|weekend)\b|\b(?:biweekly|bi-weekly|fortnightly|quarterly|weekdays)\b", self.text, re.I)
-                or re.search(rf"\b(?:first|second|third|fourth|last|1st|2nd|3rd|4th)\s+{WEEKDAY}\s+(?:of|in|every|each)\b", self.text, re.I)):
-            raise Unclear("Events can repeat every day, week, month or year, but not that way yet.")
-        if re.search(rf"\b{many}\s*(?:,|/|&|\+|and\b|or\b)\s*(?:and\s+)?{many}", self.text, re.I):
-            raise Unclear("That's more than one day. Add them one at a time.")
         every = r"\b(?:every|each)\s+"
-        if m := re.search(rf"{every}(morning|afternoon|evening|night)\b", self.text, re.I):
-            self.repeat, self.part = "daily", m[1].lower()
-            self.cut(*m.span())
-        elif m := re.search(rf"(?:\b(?:of|on)\s+)?{every}(day|week|month|year)\b(?!['’])", self.text, re.I):
-            self.repeat = {"day": "daily"}.get(m[1].lower(), m[1].lower() + "ly")
-            self.cut(*m.span())
-        elif m := re.search(rf"(?:\bon\s+)?{every}(?={WEEKDAY}|(?:{MONTH})\s*\d|the\s+\d)", self.text, re.I):
+        if re.search(rf"{every}(?:few|{NUMBER})\s*(?:minutes?|mins?|hours?|hrs?)\b|{every}few\b|\b(?:hourly|twice a)\b", self.text, re.I):
+            raise Unclear("Events can repeat every so many days, weeks, months or years, but not that way.")
+        self.read_which(every)
+        self.read_step(every)
+        if self.which is None:
+            self.read_days(every)
+        if self.repeat == "weekly":  # the day after it is read with the dates
+            self.text = re.sub(rf"(?:\bon\s+)?{every}(?={WEEKDAY})", "", self.text, count=1, flags=re.I)
+        if self.repeat != "none":
+            return
+        if m := re.search(rf"(?:\bon\s+)?{every}(?={WEEKDAY}|(?:{MONTH})\s*\d|the\s+\d)", self.text, re.I):
             after = self.text[m.end():]
             self.repeat = "weekly" if re.match(WEEKDAY, after, re.I) else "monthly" if after.lower().startswith("the") else "yearly"
             self.text = self.text[:m.start()] + after
@@ -204,6 +212,87 @@ class Reader:
                     self.repeat = {"annually": "yearly"}.get(m[1].lower(), m[1].lower())
                     self.cut(*m.span())
                     break
+
+    def read_which(self, every: str) -> None:
+        """The first Monday of the month, every last Friday, or monthly on the second Tuesday."""
+        if re.search(rf"\b(?:{'|'.join(WHICH)})\s*(?:,|/|&|and\b)\s*(?:the\s+)?{WHICH_DAY}", self.text, re.I):
+            raise Unclear("That's more than one day of the month. Add them one at a time.")
+        m = re.search(rf"(?:\bon\s+)?(?P<every>{every})?(?:\bthe\s+)?\b{WHICH_DAY}(?P<of>\s+(?:of|in)\s+(?:the\s+month\b|(?={every})))?", self.text, re.I)
+        if not m:
+            if re.search(rf"\b(?:fifth|5th)\s+{WEEKDAY}", self.text, re.I):
+                raise Unclear("Not every month has a fifth one. Try the last one of the month.")
+            return
+        which, rest = m["which"].lower(), self.text[m.end():]
+        by_month = rf"{every}(?:{STEP}\s+)?(?:months?|quarter)\b"
+        if not m["of"]:
+            if re.match(rf"\s+(?:of|in)\s+(?:{MONTH}|next\b|this\b)", rest, re.I):
+                raise Unclear("Add the date, like Jan 5, or pick how it repeats with the Change button.")
+            monthly = re.search(r"\bmonthly\s+$", self.text[:m.start()], re.I) or re.match(r"\s+monthly\b", rest, re.I)
+            if monthly:
+                start = m.end() if monthly.re.pattern.startswith(r"\s") else 0
+                self.text = self.text[:start + monthly.start()] + " " * len(monthly[0]) + self.text[start + monthly.end():]
+            elif not re.search(rf"{by_month}|\bquarterly\b", self.text, re.I):
+                if m["every"] and WHICH[which] > 2:
+                    raise Unclear(f"Every {WHICH[which]} weeks, or the {which} one of the month? Add which one.")
+                if not m["every"] or WHICH[which] == 2:  # every second Tuesday is every other one
+                    return
+        self.repeat, self.which = "monthly", (WHICH[which], weekday(m["name"]))
+        self.cut(*m.span())
+
+    def read_step(self, every: str) -> None:
+        """Every day, every other week, every 3 months, every other Tuesday, biweekly or quarterly."""
+        def step(word: str | None) -> int:
+            n = 1 if not word else STEPS.get(word.lower()) or int(re.match(r"\d+", word)[0])
+            if not n:
+                raise Unclear("How often does it repeat? Every 2 weeks, for example.")
+            return n
+
+        units = {"day": "daily", "week": "weekly", "month": "monthly", "year": "yearly", "quarter": "monthly"}
+        if m := re.search(rf"(?:\b(?:of|on)\s+)?{every}(?:{STEP}\s+)?(?P<unit>day|week|month|quarter|year|morning|afternoon|evening|night)s?\b(?!['’])", self.text, re.I):
+            unit = m["unit"].lower()
+            repeat, self.step = units.get(unit, "daily"), step(m["step"]) * (3 if unit == "quarter" else 1)
+            if unit not in units:
+                self.part = unit
+            self.cut(*m.span())
+        elif m := re.search(r"\b(?:(?P<two>bi-?weekly|fortnightly|every fortnight)|quarterly)\b", self.text, re.I):
+            # A quarterly report is a report, like a monthly one.
+            if not m.start() and not re.match(rf"\s+(?:on\b|{WEEKDAY})", self.text[m.end():], re.I):
+                return
+            repeat, self.step = ("weekly", 2) if m["two"] else ("monthly", 3)
+            self.cut(*m.span())
+        elif m := re.search(rf"{every}(?P<gap>{STEP}\s+)(?={REPEAT_DAY}|weekends?\b)", self.text, re.I):
+            repeat, self.step = "weekly", step(m["step"])
+            self.text = self.text[:m.start("gap")] + self.text[m.end("gap"):]  # leaves "every Tuesday"
+        else:
+            return
+        if self.which and repeat != "monthly":
+            self.which = None
+            raise Unclear("That repeats in two ways. Pick one with the Change button.")
+        self.repeat = repeat
+
+    def read_days(self, every: str) -> None:
+        """Every weekday, every weekend, or every Monday and Wednesday."""
+        if m := re.search(rf"(?:\bon\s+)?(?:{every}(?P<one>weekday|weekend)s?|\b(?P<many>weekday|weekend)s)\b(?!['’])", self.text, re.I):
+            days = {5, 6} if (m["one"] or m["many"]).lower() == "weekend" else {0, 1, 2, 3, 4}
+        elif m := re.search(rf"(?:\bon\s+)?{every}(?P<a>{REPEAT_DAY})\s*(?:-|to\b|through\b|thru\b)\s*(?P<b>{REPEAT_DAY})", self.text, re.I):
+            a, b = weekday(m["a"]), weekday(m["b"])
+            days = {(a + n) % 7 for n in range((b - a) % 7 + 1)}
+        elif m := re.search(rf"(?:\bon\s+)?(?P<every>{every})?(?P<days>{REPEAT_DAY}(?:\s*(?:,|/|&|\+|and\b|or\b)\s*(?:(?:and|&)\s+)?(?:{every})?{REPEAT_DAY})+)", self.text, re.I):
+            names = re.findall(REPEAT_DAY, m["days"], re.I)
+            weekly = re.search(r"(?<=\s)weekly\s+$", self.text[:m.start()], re.I)
+            if re.search(r"\bor\b", m["days"], re.I) or not (m["every"] or weekly or self.repeat == "weekly" or all(n.lower().endswith("days") for n in names)):
+                raise Unclear("That's more than one day. Add them one at a time, or say every Monday and Wednesday.")
+            days = {weekday(n) for n in names}
+            if weekly:
+                self.cut(weekly.start(), m.end())
+                self.repeat, self.pattern = "weekly", repeats.in_order(days)
+                return
+        else:
+            return
+        if self.repeat not in ("none", "weekly"):
+            raise Unclear("That repeats in two ways. Pick one with the Change button.")
+        self.repeat, self.pattern = "weekly", repeats.in_order(days)
+        self.cut(*m.span())
 
     def read_until(self) -> None:
         """When a repeat stops. Without a repeat, "until" is the end of the event."""
@@ -358,10 +447,25 @@ class Reader:
             if n:
                 self.last = self.first + timedelta({"day": n - 1, "night": n, "week": 7 * n - 1}[unit])
 
+    def start_on_a_day(self, after: int) -> None:
+        """Without one date to go by, it starts on the first of its days that's still ahead."""
+        first = self.first or self.today
+        first += timedelta(first == self.today and self.start is not None and self.start <= after)
+        if self.pattern:
+            first += timedelta(min((d - first.weekday()) % 7 for d in repeats.weekdays(self.pattern)))
+        else:
+            nth, name = self.which
+            self.pattern = "nth" if nth else "last"
+            months = (add_months(first.replace(day=1), n) for n in range(2))
+            first = next(d for d in (repeats.nth_day(x.year, x.month, name, nth) for x in months) if d >= first)
+        self.first, self.last = first, first + ((self.last or first) - (self.first or first))
+
     def settle(self) -> None:
         vague = re.search(r"\b(?:next|this)\s+(?:week|month|year)\b(?!['’])", self.text, re.I)
         clock = self.now.hour * 60 + self.now.minute
-        if not self.first:
+        if (self.pattern or self.which) and not vague:
+            self.start_on_a_day(clock)
+        elif not self.first:
             if vague or self.repeat not in ("none", "daily") or self.start is None and self.repeat == "none":
                 example = "the 1st" if self.repeat == "monthly" else "Jan 5" if self.repeat == "yearly" else "Tuesday or Jan 5"
                 self.first = self.last = self.today
@@ -387,6 +491,7 @@ class Reader:
             "title": title[:200], "location": location[:200], "first_day": first.isoformat(), "last_day": last.isoformat(),
             "all_day": "1" if start is None else "", "start_time": clock(start), "end_time": clock(end),
             "repeat": self.repeat, "until": self.until.isoformat() if self.until else "",
+            "step": str(self.step), "pattern": self.pattern,
         }
 
     def words(self) -> tuple[str, str]:
@@ -410,7 +515,8 @@ def read(text: str, now: datetime) -> tuple[dict, str]:
     except (OverflowError, ValueError):  # a year nobody has a calendar for
         day = now.date().isoformat()
         return {"title": reader.text.replace(CUT, " ")[:200], "location": "", "first_day": day, "last_day": day, "all_day": "1",
-                "start_time": "", "end_time": "", "repeat": "none", "until": ""}, "That date is too far away."
+                "start_time": "", "end_time": "", "repeat": "none", "until": "",
+                "step": "1", "pattern": ""}, "That date is too far away."
     problems = reader.problems
     if not values["title"] and not problems:
         problems = ["What is it? Add a name, like dentist."]
@@ -434,6 +540,6 @@ def describe(values: dict, today: date, clock) -> str:
     else:
         when = day(first) + (", all day" if first == last else f" to {day(last)}")
     if values["repeat"] != "none":
-        when += {"daily": ", every day", "weekly": ", every week", "monthly": ", every month", "yearly": ", every year"}[values["repeat"]]
+        when += f", {repeats.words(values)}"
         when += f" until {day(values['until'])}" if values["until"] else ""
     return when + (f", at {values['location']}" if values["location"] else "")

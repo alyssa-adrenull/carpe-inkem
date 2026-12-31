@@ -11,9 +11,10 @@ import pytest
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, SHADES, contrast, other_shade, own_theme, pick_theme, text_on, themes, to_hex
@@ -78,6 +79,36 @@ def test_repeats():
         date(2027, 2, 28), date(2028, 2, 29)]
     assert list(occurrences(date(2020, 1, 1), "weekly", date(2026, 12, 28), date(2027, 1, 10), date(2027, 1, 1))) == [
         date(2026, 12, 30)]
+
+
+@pytest.mark.parametrize("repeat, patterns", [
+    ("daily", [""]), ("weekly", ["", "0,1,2,3,4", "6,0", "0,6", "1,3", "5,6"]), ("monthly", ["", "nth", "last"]), ("yearly", ["", "nth", "last"])])
+def test_repeats_match_calendar_programs(repeat, patterns):
+    """Our dates against another program reading the rule we'd give Google, which checks both."""
+    for first in (date(2026, 12, 28) + timedelta(n) for n in range(0, 64, 3)):
+        for pattern in patterns:
+            for step in (1, 2, 3):
+                try:
+                    _, _, begins = repeats.read(repeat, str(step), pattern, first)
+                except ValueError:
+                    continue  # not the last one of its month
+                row = {"repeat": repeat, "step": step, "first_day": begins.isoformat(), "until": None,
+                       "pattern": "last" if pattern == "nth" and begins.day > 28 else pattern}
+                rule = rrulestr(repeats.rule(row), dtstart=datetime.combine(begins, datetime.min.time()))
+                for start in (begins, begins + timedelta(40), begins + timedelta(1000)):
+                    end = start + timedelta(1500 if repeat == "yearly" else 200)
+                    theirs = [d.date() for d in rule.between(datetime.combine(start, datetime.min.time()), datetime.combine(end, datetime.min.time()), inc=True) if d.date() < end]
+                    assert list(repeats.days_of(row, start, end)) == theirs, (row, start)
+
+
+def test_repeat_words():
+    row = {"repeat": "weekly", "step": 2, "pattern": "0,3", "first_day": "2027-01-04"}
+    for change, words in (
+        ({}, "every other week on Monday and Thursday"), ({"step": 1, "pattern": "0,1,2,3,4"}, "every weekday"),
+        ({"repeat": "monthly", "step": 1, "pattern": "nth"}, "every month on the first Monday"),
+        ({"repeat": "yearly", "step": 1, "pattern": "last", "first_day": "2027-05-31"}, "every year on the last Monday of May"),
+        ({"repeat": "daily", "step": 3, "pattern": ""}, "every 3 days"), ({"repeat": "none"}, "")):
+        assert repeats.words(row | change) == words
 
 
 def test_every_event_is_shown_or_counted():
@@ -378,12 +409,15 @@ def test_an_installed_calendar_updates(tmp_path):
                 fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
             CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             INSERT INTO events (title, first_day, last_day) VALUES ('Kept', '2026-12-05', '2026-12-05');
+            INSERT INTO events (title, first_day, last_day, repeat) VALUES ('Weekly', '2027-01-04', '2027-01-04', 'weekly');
             INSERT INTO settings VALUES ('template', '"month"');
         """)
     for _ in range(2):
         store = store_module.Store(tmp_path, KEY)
         (kept, row), = store.own_events(date(2026, 12, 1), date(2027, 1, 1))
         assert kept.title == "Kept" and row["reminder"] == "" and not kept.quiet
+        assert (row["step"], row["pattern"]) == (1, "")
+        assert len(store.own_events(date(2027, 1, 1), date(2027, 2, 1))) == 4  # still weekly
         assert store.settings()["template"] == "month" and store.settings()["holidays"] == "US"
         assert not store.big_days()
 
@@ -1602,13 +1636,65 @@ def test_quick_add_repeats(text, title, first, repeat, until):
     assert tuple(found[k] for k in ("title", "first_day", "repeat", "until")) == (title, first, repeat, until)
 
 
+@pytest.mark.parametrize("text, title, first, how", [
+    ("trash every other tuesday 7am", "Trash", "2027-01-05", "every other week"),
+    ("payday every second friday starting jan 8", "Payday", "2027-01-08", "every other week"),
+    ("1:1 with Sam biweekly tuesday 3pm", "1:1 with Sam", "2027-01-05", "every other week"),
+    ("water plants every 3 days", "Water plants", "2026-12-30", "every 3 days"),
+    ("pills every other morning", "Pills", "2026-12-31", "every other day"),
+    ("taxes quarterly on the 15th", "Taxes", "2027-01-15", "every 3 months"),
+    ("book club first monday of the month 7pm", "Book club", "2027-01-04", "every month on the first Monday"),
+    ("review the last friday of every other month", "Review", "2027-01-29", "every other month on the last Friday"),
+    ("board every 3 months on the second tuesday 10am", "Board", "2027-01-12", "every 3 months on the second Tuesday"),
+    ("team lunch monthly on the third thursday noon", "Team lunch", "2027-01-21", "every month on the third Thursday"),
+    ("drinks every last friday 5pm", "Drinks", "2027-01-29", "every month on the last Friday"),
+    ("standup every weekday 9am", "Standup", "2026-12-31", "every weekday"),
+    ("gym every mon, wed and fri 6pm", "Gym", "2026-12-30", "every week on Monday, Wednesday and Friday"),
+    ("gym every other week on tuesday and thursday", "Gym", "2026-12-31", "every other week on Tuesday and Thursday"),
+    ("soccer every other weekend", "Soccer", "2027-01-02", "every other week on Saturday and Sunday"),
+])
+def test_quick_add_smarter_repeats(text, title, first, how):
+    found, problem = quick.read(text, NOW)
+    assert not problem
+    assert (found["title"], found["first_day"], repeats.words(found)) == (title, first, how)
+
+
 @pytest.mark.parametrize("text, hint", [
     ("dentist", "Which day"), ("lunch next week 3pm", "Which day"), ("rent every month", "the 1st"), ("tuesday 3pm", "What is it"),
     ("", "Which day"), ("dentist feb 30", "Feb 30"), ("Monday jan 5 dentist", "is a Tuesday"), ("trip jan 8-5", "ends before"),
-    ("gym mon and wed 6pm", "one at a time"), ("standup every weekday 9am", "not that way"), ("party in 999 years in 999 years", ""),
+    ("gym mon and wed 6pm", "one at a time"), ("pills every 6 hours", "not that way"), ("chess every third tuesday", "Every 3 weeks, or the third"), ("chess first and third monday of the month", "one at a time"), ("party in 999 years in 999 years", ""),
 ])
 def test_quick_add_asks_when_unsure(text, hint):
     assert hint in quick.read(text, NOW)[1]
+
+
+def test_smarter_repeats_on_the_site(app, client, household):
+    client.post("/events", data=event(title="Trash", first_day="2027-01-05", last_day="2027-01-05", repeat="weekly", step="2"))
+    client.post("/events", data=event(title="Book club", first_day="2027-01-04", last_day="2027-01-04", repeat="monthly", pattern="nth", calendar="1"))
+    january, february = (client.get("/?month=2027-" + m).text for m in ("01", "02"))
+    trash, book = (lambda page: page.count("</b> Trash")), (lambda page: page.count("</b> Book club"))
+    assert (trash(january), book(january), trash(february), book(february)) == (3, 2, 3, 2)  # with the days around the month
+    assert book(household[0].get("/?month=2027-02").text) == 2
+    # Weeks start on Sunday for this person. The first day moves to a day that's picked.
+    client.post("/events", data=event(title="Gym", first_day="2027-01-05", last_day="2027-01-05", repeat="weekly", step="2", pattern="0,6"))
+    row = app.store.own_rows()[-1]
+    assert (row["first_day"], row["last_day"], row["step"], row["pattern"]) == ("2027-01-10", "2027-01-10", 2, "6,0")
+    client.post(f"/events/{row['id']}", data=event(first_day="2027-01-10", last_day="2027-01-10"))
+    assert (app.store.own_rows()[-1]["step"], app.store.own_rows()[-1]["pattern"]) == (1, "")
+    before = app.store.own_rows()
+    for bad in ({"step": "0"}, {"step": "100"}, {"step": "x"}, {"pattern": "7"}, {"pattern": "nth"}, {"repeat": "monthly", "pattern": "last"},
+                {"pattern": "0,1", "last_day": "2027-01-07"}):
+        client.post("/events", data=event(first_day="2027-01-05") | {"last_day": "2027-01-05", "repeat": "weekly"} | bad)
+    assert app.store.own_rows() == before
+    # Quick add saves them, and so do reminders, with their alerts.
+    client.post("/quick", data={"text": "standup every weekday 9am"})
+    assert app.store.own_rows()[-1]["pattern"] == "0,1,2,3,4"
+    client.post("/reminders", data={"reminder": "medication", "title": "Shot", "first_day": "2027-01-01", "times": ["08:00"], "repeat": "monthly", "pattern": "nth"})
+    assert "Every month on the first Friday, next" in client.get("/reminders").text
+    row = app.store.own_rows()[-1]
+    for day, count in (("2027-02-05", 1), ("2027-02-01", 0)):
+        at = datetime.fromisoformat(day + "T08:00").replace(tzinfo=NY).timestamp()
+        assert len(alerts.due([(row, NY)], NY, at - 60, at)) == count
 
 
 def test_quick_add_finds_the_place():
