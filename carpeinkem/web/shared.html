@@ -11,9 +11,9 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Shared calendars</h1>
-<p class="note">For a household or a group. Everyone in one can add, change and delete its events, and they show on each person's site and screen. Your other events stay private.</p>
+<p class="note">For a household or a group. Everyone in one can add, change and delete its events, and they show on each person's site and screen. It has to-dos, chores, dinners and a <a href="{{ url_for('groceries_page') }}">grocery list</a> to share too. Everything you don't put there stays private.</p>
 {% for c in invitations %}
-<div class="asked"><b>{{ c.manager_name }}</b> invited you to <b>{{ c.name }}</b>. If you join, its events show on your calendar and your screen.
+<div class="asked"><b>{{ c.manager_name }}</b> invited you to <b>{{ c.name }}</b>. If you join, its events show on your calendar and your screen, and its to-dos, dinners and groceries on your lists.
   <div><form method="post" action="{{ url_for('accept_shared', calendar_id=c.id) }}"><button class="main">Join</button></form>
   <form method="post" action="{{ url_for('leave_shared', calendar_id=c.id) }}"><button>No thanks</button></form></div>
 </div>
@@ -48,14 +48,14 @@ main { padding-bottom: 60px; }
   {% if c.people|selectattr('joined')|list|length > 1 %}
   <details><summary>Leave {{ c.name }}</summary>
     <form method="post" action="{{ url_for('leave_shared', calendar_id=c.id) }}" class="stack">
-      <p class="note" style="margin:0">Its events stay for everyone else, including ones you added.{% if mine %} Whoever joined first after you will manage it.{% endif %}</p>
+      <p class="note" style="margin:0">Its events and lists stay for everyone else, including what you added.{% if mine %} Whoever joined first after you will manage it.{% endif %}</p>
       <button>Leave</button>
     </form></details>
   {% endif %}
   {% if mine %}
   <details><summary>Delete {{ c.name }}</summary>
     <form method="post" action="{{ url_for('delete_shared', calendar_id=c.id) }}" class="stack">
-      <label>This deletes its events for everyone, for good. Type {{ c.name }} to confirm. <input name="name" autocomplete="off" required></label>
+      <label>This deletes its events and lists for everyone, for good. Type {{ c.name }} to confirm. <input name="name" autocomplete="off" required></label>
       <button>Delete calendar</button>
     </form></details>
   {% endif %}

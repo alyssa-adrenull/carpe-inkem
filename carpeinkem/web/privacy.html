@@ -13,10 +13,10 @@
   <li><b>Your account:</b> your user name, the day you joined, and your password in a scrambled form (a hash) that can't be read back.</li>
   <li><b>Your email address,</b> only if you add one. It's used for resetting your password and nothing else, and other people on the site can't see it.</li>
   <li><b>What you add:</b> events, reminders and big days, with their names, dates, times and places. Reminders and birthdays can say a lot about you and others, such as which medication someone takes. You decide what to write, and “Morning pills” works as well as the real name.</li>
-  <li><b>Your widgets:</b> to-dos and when you did them, sticky notes, the coming week's dinners, habits with the days you ticked, and photos. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
+  <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, habits with the days you ticked, and photos. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
   <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places.</li>
   {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, and whether it has guests, but not who they are or the description.</li>
-  {% endif %}<li><b>Shared calendars:</b> who is in them or invited, and their events.</li>
+  {% endif %}<li><b>Shared calendars:</b> who is in them or invited, their events, and their to-dos, groceries and dinners.</li>
   <li><b>Alerts:</b> for each device you turn them on for, the address and keys its browser gives for alerts, the kind of device, such as “iPhone”, and when you added it.</li>
   <li><b>Settings:</b> your time zone, colors, screen, widgets, the month and day of your birthday if you add it for the zodiac and, if you pick one for the weather and sunrise, a place.</li>
 </ul>
@@ -24,8 +24,8 @@
 <h2>Who can see it</h2>
 <ul>
   <li><b>The person who runs this server.</b> The site doesn't show them your calendar, but they have the key to what's saved (see below), so they could read everything except your password. They can also make a link that sets a new password for your account.</li>
-  <li><b>People on a shared calendar with you.</b> They see its events, and the user names of everyone in it or invited to it. They don't see your own calendar.</li>
-  <li><b>Anyone who has your screen's address.</b> It shows the same picture your screen does, with the widgets you put there, including the photo of the day. On a tablet, monitor or TV, they can also see all of your to-dos and habits, and check them off, if you put those widgets there. If it gets out, make a new one on the Screen page.</li>
+  <li><b>People on a shared calendar with you.</b> They see its events, to-dos, groceries and dinners, and the user names of everyone in it or invited to it. They don't see your own calendar or lists.</li>
+  <li><b>Anyone who has your screen's address.</b> It shows the same picture your screen does, with the widgets you put there, including the photo of the day. On a tablet, monitor or TV, they can also see all of your to-dos, groceries and habits, and check them off, if you put those widgets there. That goes for the to-dos and groceries on your shared calendars too. If it gets out, make a new one on the Screen page.</li>
 </ul>
 <p>Nobody else who uses this site can see your calendar.</p>
 
@@ -74,10 +74,10 @@
 <h2>Deleting things</h2>
 <ul>
   <li>An event, reminder, big day, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
-  <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Dinners that are over are deleted when you save new ones.</li>
+  <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over are deleted when you save new ones.</li>
   <li>Your email address goes when you remove it on the Account page. One you never confirm is deleted after about an hour.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}widgets, photos, settings, devices and email address. Events you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, {% if can_google %}Google connection, {% endif %}widgets, photos, settings, devices and email address. Events, to-dos, groceries and dinners you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 

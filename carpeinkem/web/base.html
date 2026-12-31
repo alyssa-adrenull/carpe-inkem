@@ -50,6 +50,7 @@ footer a { color: var(--quiet); padding: 10px 0; }
 <header>
   <a href="{{ url_for('index') }}" {% if page == 'calendar' %}aria-current="page"{% endif %}>Calendar</a>
   <a href="{{ url_for('widgets_page') }}" {% if page == 'widgets' %}aria-current="page"{% endif %}>Widgets</a>
+  <a href="{{ url_for('groceries_page') }}" {% if page == 'groceries' %}aria-current="page"{% endif %}>Groceries</a>
   <a href="{{ url_for('screen_page') }}" {% if page == 'screen' %}aria-current="page"{% endif %}>Screen</a>
   <a href="{{ url_for('shared_page') }}" {% if page == 'shared' %}aria-current="page"{% endif %}>Shared</a>
   {% if g.user.owner %}<a href="{{ url_for('people_page') }}" {% if page == 'people' %}aria-current="page"{% endif %}>People</a>{% endif %}
