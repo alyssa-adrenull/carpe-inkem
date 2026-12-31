@@ -38,7 +38,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
   That's every day with an event, a big day, a habit you kept, a line in your journal or a small win.</p>
 {% else %}
 <p class="hero">A blank page</p>
-<p>Nothing is on the calendar for {{ r.year }}{{ '' if r.over else ' yet' }}. <a href="{{ url_for('index') }}">Add an event</a> or <a href="{{ url_for('screen_page') }}">link a calendar</a>, and its squares fill in here.</p>
+<p>Nothing is on the calendar for {{ r.year }}{{ '' if r.over else ' yet' }}. <a href="{{ url_for('index') }}">Add an event</a> or <a href="{{ url_for('settings_page') }}#linked">link a calendar</a>, and its squares fill in here.</p>
 {% endif %}
 
 <ol class="year" aria-label="The year, day by day">

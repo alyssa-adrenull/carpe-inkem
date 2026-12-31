@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Settings{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
+.links { list-style: none; padding: 0; max-width: 860px; } .links li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
+.links form { margin-left: auto; } details { margin: 10px 0; max-width: 65ch; } summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.google { border-top: 1px solid var(--line); padding: 12px 0 18px; max-width: 860px; } .google h3 { font-size: 16px; margin: 0 0 6px; overflow-wrap: anywhere; } .google .flash { margin: 6px 0; }
+.google label { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: 16px; font-weight: 400; } .google input { width: 20px; height: 20px; flex: none; accent-color: var(--ink); } .google div { margin-top: 8px; }
+details a { color: inherit; }
+{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+{% if can_google %}
+<h2 id="google">Google Calendar</h2>
+<p class="note">Connect your account to see your Google events here and on the screen, and to add, change and delete them from this site.</p>
+{% for name in doubles %}<p class="flash">“{{ name }}” below is a private link to a calendar that also shows from your Google account, so its events are there twice. You can remove the link.</p>{% endfor %}
+{% for a in google_accounts %}
+<form method="post" action="{{ url_for('pick_google', account_id=a.id) }}" class="google">
+  <h3>{{ a.name }}</h3>
+  {% if a.stopped %}<p class="flash">Google wants you to sign in again. Until then, this shows the last copy.</p>{% endif %}
+  {% for c in a.calendars %}
+  <label><input type="checkbox" name="show" value="{{ c.id }}" {% if c.shown %}checked{% endif %}> <span>{{ c.name }}{% if not c.writable %} <span class="note">(can't be changed from here)</span>{% endif %}
+    {% if c.shown and c.error and not a.stopped %}<span class="note">Couldn't update ({{ c.error }}).{% if c.fetched %} Showing the copy from {{ ago(c.fetched).strftime('%b %d, %H:%M') }}.{% endif %}</span>{% endif %}</span></label>
+  {% endfor %}
+  <div><button>Show these</button> <button class="plain" formaction="{{ url_for('disconnect_google', account_id=a.id) }}">Disconnect</button></div>
+</form>
+{% endfor %}
+<form method="post" action="{{ url_for('connect_google') }}"><button>{{ 'Connect again, or add another account' if google_accounts else 'Connect Google Calendar' }}</button></form>
+{% endif %}
+
+<h2 id="linked">Linked calendars</h2>
+<p class="note">Events from these show here and on the screen. To change them, use the calendar app they come from.{% if can_google %} For Google, you can connect your account above instead.{% endif %}</p>
+<ul class="links">
+  {% for l in links %}
+  <li><div><b>{{ l.name }}</b><br><span class="note">
+    {% if l.error %}Couldn't update ({{ l.error }}).{% if l.fetched %} Showing the copy from {{ ago(l.fetched).strftime('%b %d, %H:%M') }}.{% endif %}
+    {% elif not l.fetched %}Loading. This can take a minute.{% else %}Updated {{ ago(l.fetched).strftime('%b %d, %H:%M') }}{% endif %}</span></div>
+    <form method="post" action="{{ url_for('delete_link', link_id=l.id) }}"><button class="plain">Remove</button></form></li>
+  {% endfor %}
+</ul>
+<form method="post" action="{{ url_for('add_link') }}" class="fields">
+  <label>Name <input name="name" placeholder="Google" maxlength="60"></label>
+  <label>Calendar link <input name="url" required placeholder="https://…" autocomplete="off"></label>
+  <button style="justify-self:start">Link calendar</button>
+</form>
+<details {% if not links %}open{% endif %}><summary>Where to find the link</summary>
+<ul>
+<li><b>Google:</b> on a computer, open <a href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener">Google Calendar settings</a>, pick the calendar under "Settings for my calendars", then "Integrate calendar". Copy the "Secret address in iCal format". Work accounts may have this turned off.</li>
+<li><b>Apple:</b> at <a href="https://www.icloud.com/calendar" target="_blank" rel="noopener">icloud.com/calendar</a>, open the calendar's information button, turn on "Public Calendar" and copy the link.</li>
+<li><b>Outlook:</b> in calendar settings, open "Shared calendars", publish the calendar and copy the ICS link.</li>
+</ul>
+<p class="note">Each link lets anyone who has it read that calendar, so treat it like a password.</p>
+</details>
+
+<h2 id="dates">Dates and times</h2>
+<p class="note">For this site, your screens and your alerts.</p>
+<form method="post" action="{{ url_for('save_settings') }}" class="fields">
+  <input type="hidden" name="back" value="settings">
+  {{ forms.dates(s, countries, weekdays, zones) }}
+  <button class="main" style="justify-self:start">Save dates and times</button>
+</form>
+{% endblock %}
