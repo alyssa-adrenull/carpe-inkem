@@ -14,7 +14,7 @@ from flask import Response, abort, flash, g, redirect, render_template, request,
 from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from . import daily, lists, puns, sky, weather, widgets, zodiac
+from . import daily, lists, memories, puns, sky, weather, widgets, zodiac
 from .cli import WEEKDAYS
 from .forms import telling
 from .lists import Lists
@@ -45,12 +45,12 @@ def named(todo: dict) -> str:
     return f"{todo['title']} ({todo['who']})" if todo["who"] and todo["open"] else todo["title"]
 
 
-def contents(store, together, now: datetime, zone, live: bool, readings, keep: bool = False,
+def contents(store, together, now: datetime, zone, live: bool, readings, past, keep: bool = False,
              picks: dict | None = None) -> tuple[dict, dict]:
     """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
 
     `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `birthday` beside them.
-    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares."""
+    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, and `past` the memories.Past for "On this day"."""
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
@@ -72,6 +72,7 @@ def contents(store, together, now: datetime, zone, live: bool, readings, keep: b
         "weather": lambda: store.weather(now, steady=not live, keep=keep),
         "sky": lambda: sky.for_day(day, zone, s["weather_place"]),
         "countdowns": lambda: store.countdowns(day),
+        "past": lambda: past().on(day),
         "word": lambda: daily.word_for(day),
         "quote": lambda: daily.quote_for(day),
         "zodiac": lambda: zodiac.reading_for(birthday, day, readings()) if birthday else None,
@@ -88,7 +89,7 @@ def wins(store, together, day: date) -> dict[str, str]:
     return together.wins(day, dict(widgets.picks(s, True)["on"])) if s["confetti"] else {}
 
 
-def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key):
+def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
     To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
@@ -156,7 +157,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def on_calendar() -> dict | None:
         """The widgets on someone's screen, in the same places around the Calendar page. Nothing if none has anything to show."""
         now, mine = today(), g.store.lists
-        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings)
+        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past)
 
         def ready(items):
             for name, data in items:
@@ -195,9 +196,12 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         plan = pick_list("dinner", request.args.get("dinners"), Lists.dinners)
         meals = plan["lists"].dinners()
         s = g.store.settings()
-        on = dict(widgets.picks(s, is_live())["on"])
+        on, before, coming = dict(widgets.picks(s, is_live())["on"]), past(), {}
+        for d in (now + timedelta(i) for i in range(7)):
+            for m in before.on(d):
+                coming.setdefault(m.title, (d, m.when))  # the first day it's up
         return render_template(
-            "widgets.html", page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
+            "widgets.html", past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
             todos=g.together.todos(now), plan=plan, people=[c | {'people': [p['name'] for p in accounts.shared.people(c) if p['joined']]} for c in g.shared], notes=mine.notes(now), habits=mine.habits(now, week()[0].weekday()), week=week(),
             ideas={m["title"].casefold(): m for m in plan["lists"].meals()}, dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
@@ -260,6 +264,22 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         plan_dinners(meals)
         flash("Dinners saved.")
         return back("dinner")
+
+    @app.post("/widgets/past/hide")
+    def hide_past():
+        with telling():
+            typed, hidden = text("words", 300, "Write what to leave out."), g.store.settings()["past_hidden"]
+            if len(hidden) >= memories.MOST_HIDDEN:
+                raise ValueError(f"There's room for {memories.MOST_HIDDEN}. Remove one first.")
+            if typed not in hidden:
+                g.store.save_settings(past_hidden=[*hidden, typed])
+            flash(f"“{typed}” won't come up again.")
+        return back("past")
+
+    @app.post("/widgets/past/unhide")
+    def unhide_past():
+        g.store.save_settings(past_hidden=[h for h in g.store.settings()["past_hidden"] if h != request.form.get("words")])
+        return back("past")
 
     # Meal ideas go with the dinners and groceries of the same list
 

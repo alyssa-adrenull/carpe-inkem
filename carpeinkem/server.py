@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, google, holidays, looks, mail, palettes, push, quick, repeats, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, google, holidays, looks, mail, memories, palettes, push, quick, repeats, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -162,6 +162,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             found += g.store.google.events(start, end, zone(), len(g.store.links()) + len(g.shared) + 1)
         return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
 
+    def past() -> memories.Past:
+        """What "On this day" picks from: everything that's kept, and years back for events that were added here."""
+        first, kept, end = date(YEARS[0], 1, 1), today() - BACK, today() + AHEAD
+        found = [(e, row) for e, row in all_events(kept, end) if not (row and row.get("big_day"))]
+        found += g.store.own_events(first, kept, once=True)
+        for shared in g.shared:
+            found += accounts.shared.events(shared, first, kept, zone(), once=True)
+        found += [(e, None) for e in g.store.big_day_events(first, today(), once=True)]
+        return memories.Past(found, g.store.settings()["past_hidden"], {e.title for e in g.store.holiday_events(kept, end)})
+
     def in_shared(calendar_id: int) -> dict:
         """A shared calendar, if this person is in it."""
         return next((c for c in g.shared if c["id"] == calendar_id), None) or abort(404)
@@ -226,7 +236,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
-        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
+        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, keep, picks)
         name = template or s["live_template" if live else "template"]
         if name == "family" and (calendar := accounts.family.chosen(g.shared, s)):
             holiday = g.store.holiday_events(day, day + timedelta(family.AHEAD + 1))
@@ -1071,7 +1081,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key)
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
 

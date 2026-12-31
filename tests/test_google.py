@@ -2,7 +2,7 @@
 import html
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import parse_qs, unquote, urlsplit
 from zoneinfo import ZoneInfo
 
@@ -166,6 +166,13 @@ def test_connecting(app, client, fake):
     # Google lets people untick what they're asked for.
     fake.scope = google.SCOPES[0]
     assert "both boxes" in connect(client) and fake.revoked == ["access"]
+
+
+def test_private_marks_are_kept(app, client, fake):
+    fake.put(ME, "secret", "2027-03-11T09:00", "2027-03-11T10:00", visibility="private")
+    refresh_all(app.accounts, 0)
+    found = app.store.google.events(date(2027, 3, 1), date(2027, 4, 1), NY, 0)
+    assert {e.title: e.private for e, _ in found} == {"haircut": False, "secret": True} and "visibility" in google.FIELDS
 
 
 def test_only_picked_calendars_are_kept(app, client, fake):
