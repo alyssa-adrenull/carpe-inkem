@@ -114,3 +114,10 @@ def test_the_number_of_screens_is_limited(app, client):
     tablet, answer = show_code(app)
     client.post("/screens/pair", data={"code": answer.json["code"]})
     assert tablet.get(SIZE).status_code == 403 and "Remove one first" in client.get("/screen").text
+
+
+def test_show_on_this_device_is_at_the_top_of_the_page(client):
+    client.post("/settings", data={"display": "live"})
+    page = client.get("/screen").text
+    assert page.count("Show on this device") == 1
+    assert page.index("Show on this device") < page.index("Template</h2>")
