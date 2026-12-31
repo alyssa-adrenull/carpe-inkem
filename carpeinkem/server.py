@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, google, holidays, looks, mail, palettes, push, quick, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, google, holidays, looks, mail, palettes, push, quick, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -180,6 +180,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if to.startswith("g"):
             return put_in_google(values, int(to[1:]) if to[1:].isdecimal() else 0, source, event_id)
         target = store_for(to)
+        if "for" in request.form:  # sent with the names, since none of them ticked sends nothing
+            values = values | {"who": accounts.family.mark(in_shared(int(to)), request.form.getlist("who")) if to else ""}
         if event_id is None or source.path == target.path:
             target.save_event(values, event_id)
         else:
@@ -225,8 +227,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
+        name = template or s["live_template" if live else "template"]
+        if name == "family" and (calendar := accounts.family.chosen(g.shared, s)):
+            holiday = g.store.holiday_events(day, day + timedelta(family.AHEAD + 1))
+            tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
-            "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
+            "template": name, "template_dir": extra and str(extra.resolve()),
             "screen": look, "extras": tucked, "widgets": placed, "dress": g.store.dress(day),
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
@@ -677,7 +683,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
             google_stopped=bool(client) and g.store.google.stopped(),
-            around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
+            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
@@ -789,6 +795,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         except ValueError as error:
             flash(str(error))
             return redirect(url_for("index"))
+        if request.form.get("back") == "family":
+            return redirect(url_for("family_page", cal=request.form.get("calendar"), day=values["first_day"]))
         return redirect(url_for("index", month=values["first_day"][:7]))
 
     @app.post("/events/<int:event_id>/delete")
@@ -1090,6 +1098,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return redirect(url_for("shared_page"))
 
     on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key)
+
+    family.register(app, accounts, in_shared, today, zone, show_time)
 
     # How the site looks
 

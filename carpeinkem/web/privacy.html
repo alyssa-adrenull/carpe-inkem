@@ -21,7 +21,7 @@
   <li><b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients, habits with the days you ticked, photos, and which widgets you've folded away. Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.</li>
   <li><b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places.</li>
   {% if can_google %}<li><b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead. For each event that's its name, times and place, whether it repeats, and whether it has guests, but not who they are or the description.</li>
-  {% endif %}<li><b>Shared calendars:</b> who is in them or invited, their events, and their to-dos, groceries, dinners and meal ideas.</li>
+  {% endif %}<li><b>Shared calendars:</b> who is in them or invited, their events, and their to-dos, groceries, dinners and meal ideas. For the family view, also the names you add for people without an account, who each event is for, and how much of your own calendar you chose to show.</li>
   <li><b>Your screens:</b> what each is called, which starts as the kind of device, such as “iPad”, when you added it, about when it last showed your calendar, and its key in a scrambled form that can't be read back.</li>
   <li><b>Alerts:</b> for each device you turn them on for, the address and keys its browser gives for alerts, the kind of device, such as “iPhone”, and when you added it.</li>
   <li><b>Settings:</b> your time zone, whose holidays you see, colors, screen, night mode hours, widgets, the month and day of your birthday if you add it for the zodiac (the calendar also wishes you a happy birthday that day, unless you turn that off) and, if you pick one for the weather, sunrise and sunset, a place.</li>
@@ -30,10 +30,10 @@
 <h2>Who can see it</h2>
 <ul>
   <li><b>The person who runs this server.</b> The site shows them your user name, the day you joined and whether you use two-step sign-in. It doesn't show them your calendar, but they have the key to what's saved (see below), so they could read everything except your password. They can also make a link that sets a new password for your account, and turn off two-step sign-in for it.</li>
-  <li><b>People on a shared calendar with you.</b> They see its events, to-dos, groceries, dinners and meal ideas, and the user names of everyone in it or invited to it. They don't see your own calendar or lists.</li>
+  <li><b>People on a shared calendar with you.</b> They see its events, to-dos, groceries, dinners and meal ideas, and the user names of everyone in it or invited to it. They don't see your own calendar or lists. The one exception is the family view, and only if you turn it on there: you can show them when you're busy, or everything on your own calendar, linked{% if can_google %} and Google{% endif %} calendars included. That goes for people who join later and for everyone's screens too. Your own reminders and big days are never part of it. You can turn it off at any time.</li>
   <li><b>Anyone who can see or use one of your screens.</b> It shows your calendar with the widgets you put there, including the photo of the day. On a tablet, monitor or TV, they can also see all of your to-dos, groceries and habits, and check them off, if you put those widgets there. That goes for the to-dos and groceries on your shared calendars too. E-ink screens and Raspberry Pis have an address, and anyone who gets hold of it sees the same. You can remove any screen on the Screen page.</li>
 </ul>
-<p>Nobody else who uses this site can see your calendar.</p>
+<p>Apart from that, nobody else who uses this site can see your calendar.</p>
 
 <h2>How it's protected</h2>
 <p>Everything under “What's saved” is encrypted where it's saved, and the key is kept in a separate place on the server. Someone who gets hold of the saved files alone, such as from a stray copy, can't read them.</p>
@@ -57,7 +57,7 @@
 
 {% if can_google %}
 <h2 id="google">What this site does with your Google data</h2>
-<p>If you connect Google Calendar, the site can see your list of calendars, and see and change the events on them. It uses that only to show the calendars you pick, here and on your own screens, and to make the changes you ask for. Your Google data isn't sold, used for ads, or used to train AI, and nobody reads it, except if you ask for help with it, for security, or if the law requires it. It isn't given to anyone else{% if backups %}, apart from the encrypted backups below{% endif %}.</p>
+<p>If you connect Google Calendar, the site can see your list of calendars, and see and change the events on them. It uses that only to show the calendars you pick, here and on your own screens, and to make the changes you ask for. Your Google data isn't sold, used for ads, or used to train AI, and nobody reads it, except if you ask for help with it, for security, or if the law requires it. It isn't given to anyone else, unless you choose to show your calendar to the people on a shared calendar with you, in its family view{% if backups %}, and apart from the encrypted backups below{% endif %}.</p>
 <p>This site's use and transfer of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 <p>You can disconnect at any time on the Screen page. That deletes the keys and the copy of your events from the site, and tells Google to stop letting it in. You can also do that at Google, under <a href="https://myaccount.google.com/connections">third-party connections</a>. The events themselves stay in Google Calendar.</p>
 {% endif %}
