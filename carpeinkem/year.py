@@ -1,4 +1,4 @@
-"""One person's year in review: what they did, counted from what's already on their calendar and habits. Nothing new is saved."""
+"""One person's year in review: what they did, counted from what's already on their calendar, habits and journal. Nothing new is saved."""
 from __future__ import annotations
 
 import calendar
@@ -27,7 +27,7 @@ def words(count: int, one: str) -> str:
 
 
 def review(year: int, today: date, events: list[Event], big_days: list[Event], holidays: list[Event],
-           habits: list[tuple[str, set[date]]]) -> dict:
+           habits: list[tuple[str, set[date]]], lines: list[dict] = ()) -> dict:
     """The year up to today. An event counts in the year it starts, and once if it's on two calendars."""
     first, last = date(year, 1, 1), min(today, date(year, 12, 31))
     seen, mine = {(e.title, e.start) for e in holidays}, []  # a linked calendar can have the holidays too
@@ -42,13 +42,15 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
         on.update(start + timedelta(i) for i in range((end - start).days + 1))
     kept = [(name, {d for d in days if first <= d <= last}) for name, days in habits]
     ticks = Counter(d for _, days in kept for d in days)
+    lines = [l for l in lines if first <= l["day"] <= last]
+    wrote = Counter(l["day"] for l in lines)
     months, by_month = [], Counter(e.first_day.month for e in started)
     for m in range(1, 13):
         days = []
         for n in range(1, calendar.monthrange(year, m)[1] + 1):
             day = date(year, m, n)
-            parts = [words(c[day], what) for c, what in ((on, "event"), (ticks, "habit"), (big, "big day")) if c[day]]
-            total = on[day] + ticks[day] + big[day]
+            parts = [words(c[day], what) for c, what in ((on, "event"), (ticks, "habit"), (big, "big day"), (wrote, "line")) if c[day]]
+            total = on[day] + ticks[day] + big[day] + wrote[day]
             days.append({"shade": sum(total >= s for s in SHADES), "ahead": day > today,
                          "says": f"{day:%B} {n}: {', '.join(parts) or 'nothing'}"})
         months.append({"name": calendar.month_name[m], "days": days, "events": by_month[m]})
@@ -61,10 +63,11 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
 
     return {
         "year": year, "over": last.month == 12 and last.day == 31, "months": months, "events": len(started),
-        "seized": len(on.keys() | ticks.keys() | big.keys()),
+        "seized": len(on.keys() | ticks.keys() | big.keys() | wrote.keys()),
         "month": top(by_month, 2), "weekday": top(weekdays, 3), "often": top(titles, 3),
         "day": max(((d, n) for d, n in on.items() if n > 1), key=lambda x: (x[1], -x[0].toordinal()), default=None),
         "habits": sorted(({"name": name, "days": len(days), "run": longest_run(days)} for name, days in kept if days),
                          key=lambda h: (-h["run"], -h["days"])),
+        "lines": len(lines), "lines_run": longest_run(set(wrote)), "starred": [l for l in lines if l["star"]],
         "big_days": sorted((e for e in big_days if first <= e.first_day <= last), key=lambda e: e.start),
     }
