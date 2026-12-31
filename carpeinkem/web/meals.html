@@ -48,6 +48,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weigh
 </details>
 {% else %}<p>No meals here yet. Save a dinner you like, and next time it's two taps to plan it and get what's in it.</p>
 {% endfor %}
+{% if meals %}<p class="note"><a href="{{ url_for('paper_sheet', name='meals', fill=1) }}">Print this list</a></p>{% endif %}
 <h2>Save a meal</h2>
 <form class="write" method="post" action="{{ url_for('save_meal', cal=here) }}">
   {{ fields() }}

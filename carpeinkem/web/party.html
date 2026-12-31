@@ -62,6 +62,7 @@ summary { cursor: pointer; min-height: 32px; } details { max-width: 640px; }
 {{ fields('Save') }}
 <p class="note">To change the name, time or place, change the event on your calendar.</p></details>
 {% endif %}
+{% if not party.over %}<p class="note"><a href="{{ url_for('paper_sheet', name='guests', fill=1) }}">Print the guest list</a></p>{% endif %}
 <details><summary>Turn the invite off</summary>
   <p class="note">The link stops working and the replies are deleted. The event stays on your calendar. This happens by itself {{ kept }} days after the event.</p>
   <form method="post" action="{{ url_for('party_off', event_id=event.id, cal=cal) }}"><button>Turn it off</button></form></details>

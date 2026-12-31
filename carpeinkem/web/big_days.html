@@ -36,6 +36,7 @@ main { padding-bottom: 60px; }
 </form>
 {% if saved and not editing %}
 <h2>Saved</h2>
+<p class="note"><a href="{{ url_for('paper_sheet', name='bigdays', fill=1) }}">Print them, month by month</a></p>
 <ul class="list">
   {% for b in saved %}
   <li><span>{{ months[b.month] }} {{ b.day }}{% if b.year or b.since %}, {{ b.year or b.since }}{% endif %}</span> <b>{{ b.title }}</b>

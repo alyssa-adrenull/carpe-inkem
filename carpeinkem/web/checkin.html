@@ -37,7 +37,7 @@ table { border-collapse: collapse; font-variant-numeric: tabular-nums; } th, td 
 {% if not pace %}
 <p class="lead">How are you, really? Answer a few quick questions every day or once a week, and see how your weeks compare.</p>
 <ul class="plain-list">
-  <li><b>It stays on this page.</b> Your answers never go on your calendar, screens, shared calendars, alerts or year in review.</li>
+  <li><b>It stays on this page.</b> Your answers never go on your calendar, screens, shared calendars, alerts or year in review. They only go on paper if you print them yourself.</li>
   <li><b>No streaks and no score.</b> Skip a question, a day or a whole month. Nothing happens.</li>
   <li><b>You can change your mind.</b> Turning it off deletes every answer.</li>
 </ul>
@@ -76,6 +76,8 @@ table { border-collapse: collapse; font-variant-numeric: tabular-nums; } th, td 
 </table></div></details>
 {% else %}<p>Your weeks show up here after your first check-in.</p>{% endif %}
 <p class="note" style="margin-top:28px">These are your own notes, not a medical test. If things feel heavy, a doctor or someone you trust is a good person to tell. In the US you can call or text 988 any time, for yourself or someone else.</p>
+
+<p><a class="button" href="{{ url_for('paper_sheet', name='checkin') }}">Paper version</a></p>
 
 <h2>Settings</h2>
 <details><summary>Change how often, or what it asks</summary>{{ choices('Save') }}<p class="note">Answers you already gave are kept.</p></details>

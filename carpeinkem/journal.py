@@ -1,7 +1,7 @@
 """One person's journal: a line a day at most.
 
-It's personal, so only the Journal page and their own year in review read it. Nothing that draws a screen,
-sends an alert, prints or shares a calendar may use it, and the privacy page promises that.
+It's personal, so only the Journal page, their own year in review and the pages they print for themselves (paper.py) read it.
+Nothing that draws a screen, sends an alert, prints a month or shares a calendar may use it, and the privacy page promises that.
 """
 from __future__ import annotations
 

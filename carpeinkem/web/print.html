@@ -38,6 +38,7 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
   <a class="button" href="{{ url_for('print_page', month=earlier.strftime('%Y-%m'), **rest) }}" aria-label="Previous month" data-press="ArrowLeft">←</a>
   <a class="button" href="{{ url_for('print_page', month=later.strftime('%Y-%m'), **rest) }}" aria-label="Next month" data-press="ArrowRight">→</a>
   <button class="main" id="print">Print</button>
+  <a href="{{ url_for('paper_page') }}" class="note" style="flex-basis:100%;order:1">More paper pages</a>
   <form id="picks" autocomplete="off">
     <input type="hidden" name="month" value="{{ shown.strftime('%Y-%m') }}"><input type="hidden" name="some" value="1">
     <label>Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
