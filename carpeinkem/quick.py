@@ -19,8 +19,9 @@ NUMBERS = {w: n for n, w in enumerate("one two three four five six seven eight n
 # Hours used for a part of the day when no time is given.
 PARTS = {"morning": 9, "afternoon": 14, "evening": 18, "night": 19}
 
-WEEKDAY = (r"(?:monday|mon|tuesday|tues|tue|wednesday|weds|wed|thursday|thurs|thur|thu|friday|fri"
-           r"|saturday|(?<!the )sat|sunday|(?<!the )sun)\b(?!['’])")
+WEEKDAY_NAME = (r"(?:monday|mon|tuesday|tues|tue|wednesday|weds|wed|thursday|thurs|thur|thu|friday|fri"
+           r"|saturday|(?<!the )sat|sunday|(?<!the )sun)")
+WEEKDAY = WEEKDAY_NAME + r"\b(?!['’])"
 MONTH = (r"(?:january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug"
          r"|september|sept|sep|october|oct|november|nov|december|dec)\b\.?")
 NUMBER = rf"(?:\d{{1,3}}|{'|'.join(NUMBERS)})"
@@ -30,7 +31,7 @@ STEPS = {"other": 2, "second": 2, "third": 3, "fourth": 4} | NUMBERS
 STEP = rf"(?P<step>\d{{1,2}}{NTH}?|{'|'.join(STEPS)})"
 REPEAT_DAY = r"(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?\b(?!['’])"
 WHICH = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "last": 0}
-WHICH_DAY = rf"(?P<which>{'|'.join(WHICH)})\s+(?P<name>{WEEKDAY[:-len(chr(92) + "b(?!['’])")]})s?\b(?!['’])"
+WHICH_DAY = rf"(?P<which>{'|'.join(WHICH)})\s+(?P<name>{WEEKDAY_NAME})s?\b(?!['’])"
 DAY = rf"\d{{1,2}}(?!\d)(?:{NTH}\b)?(?!\s*[ap]\.?m\b|:\d|/)"  # not the start of a time
 YEAR = r"(?:,?\s+(?P<year>(?:19|20)\d\d)\b)?"
 TO = r"\s*(?:-|\bto\b|\bthrough\b|\bthru\b|\buntil\b|\btill?\b)\s*"
