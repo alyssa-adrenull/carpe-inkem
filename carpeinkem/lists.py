@@ -129,19 +129,22 @@ class Lists:
 
     # Habits
 
-    def habits(self, today: date, first_weekday: int = 6) -> list[Habit]:
-        """Each for the week today is in, which starts as in model.week_start. A streak still counts while today isn't ticked yet."""
+    def habit_days(self) -> list[tuple[int, str, set[date]]]:
+        """Each habit's number, name and all the days it was ticked."""
         days = {}
         for r in self._rows("SELECT * FROM habit_days"):
             days.setdefault(r["habit"], set()).add(date.fromisoformat(r["day"]))
+        return [(r["id"], r["name"], days.get(r["id"], set())) for r in self._rows("SELECT * FROM habits ORDER BY id")]
+
+    def habits(self, today: date, first_weekday: int = 6) -> list[Habit]:
+        """Each for the week today is in, which starts as in model.week_start. A streak still counts while today isn't ticked yet."""
         start, found = week_start(today, first_weekday), []
-        for r in self._rows("SELECT * FROM habits ORDER BY id"):
-            done = days.get(r["id"], set())
+        for habit_id, name, done in self.habit_days():
             day = today if today in done else today - timedelta(1)
             streak = 0
             while day - timedelta(streak) in done:
                 streak += 1
-            found.append(Habit(r["name"], tuple(start + timedelta(i) in done for i in range(7)), streak, r["id"], (today - start).days))
+            found.append(Habit(name, tuple(start + timedelta(i) in done for i in range(7)), streak, habit_id, (today - start).days))
         return found
 
     def add_habit(self, name: str) -> None:
