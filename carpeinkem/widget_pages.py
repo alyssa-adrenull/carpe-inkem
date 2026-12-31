@@ -92,7 +92,7 @@ def wins(store, together, day: date) -> dict[str, str]:
 def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
-    To-dos, groceries and dinners can be on a shared calendar. As with events, ?cal= in the address says which."""
+    To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
     shrinking = threading.BoundedSemaphore(1)  # photos take a lot of memory for a moment
 
     def is_live() -> bool:
@@ -111,6 +111,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             return redirect(url_for("index", month=request.form.get("month") or None, _anchor=f"w-{part}"))
         if part == "groceries":
             return redirect(url_for("groceries_page", cal=request.args.get("cal")))
+        if part == "meals":
+            return redirect(url_for("meals_page", cal=request.args.get("cal")))
         return redirect(url_for("widgets_page", dinners=request.args.get("cal") if part == "dinner" else None, _anchor=part))
 
     def pick_list(kind: str, asked: str | None, has) -> dict:
@@ -126,6 +128,11 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
 
     def remember(kind: str) -> None:
         g.store.save_settings(last_list=g.store.settings()["last_list"] | {kind: request.args.get("cal", "")})
+
+    def plan_dinners(meals: dict[date, str]) -> None:
+        now = today()
+        picked().save_dinners(meals, now - timedelta(1) if request.args.get("cal") else now)  # it may still be yesterday for someone else
+        remember("dinner")
 
     @contextmanager
     def cheering(small: str = ""):
@@ -196,7 +203,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         return render_template(
             "widgets.html", past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
             todos=g.together.todos(now), plan=plan, people=[c | {'people': [p['name'] for p in accounts.shared.people(c) if p['joined']]} for c in g.shared], notes=mine.notes(now), habits=mine.habits(now, week()[0].weekday()), week=week(),
-            dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
+            ideas={m["title"].casefold(): m for m in plan["lists"].meals()}, dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
             photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
             won=session.pop("won", ""), burst=session.pop("burst", ""),
@@ -243,7 +250,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
 
     @app.post("/widgets/dinners")
     def save_dinners():
-        now, meals, mine = today(), {}, picked()
+        now, meals = today(), {}
         days, titles, before = (request.form.getlist(k) for k in ("day", "title", "before"))
         for day, title, old in zip(days, titles, before or [None] * len(days)):
             try:
@@ -254,8 +261,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             # The page may have been open since yesterday. What wasn't changed on it isn't saved, since someone else may have.
             if now <= day < now + timedelta(8) and title != old:
                 meals[day] = title
-        mine.save_dinners(meals, now - timedelta(1) if request.args.get("cal") else now)  # it may still be yesterday for someone else
-        remember("dinner")
+        plan_dinners(meals)
         flash("Dinners saved.")
         return back("dinner")
 
@@ -274,6 +280,55 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def unhide_past():
         g.store.save_settings(past_hidden=[h for h in g.store.settings()["past_hidden"] if h != request.form.get("words")])
         return back("past")
+
+    # Meal ideas go with the dinners and groceries of the same list
+
+    @app.get("/meals")
+    def meals_page():
+        now = today()
+        chosen = pick_list("dinner", request.args.get("cal"), lambda one: one.meals() or one.dinners())
+        planned = chosen["lists"].dinners()
+        days = [(d, planned.get(d, "")) for d in (now + timedelta(i) for i in range(7))]
+        return render_template("meals.html", page="widgets", today=now, chosen=chosen, meals=chosen["lists"].meals(), days=days,
+                               free=next((d for d, meal in days if not meal), None))
+
+    @app.post("/meals")
+    @app.post("/meals/<int:meal_id>")
+    def save_meal(meal_id=None):
+        with telling():
+            title = text("title", 100, "Give the meal a name.")
+            picked().save_meal(title, lists.read_items(request.form.get("items", "")), meal_id)
+            flash(f"{title} is saved.")
+        return back("meals")
+
+    @app.post("/meals/<int:meal_id>/plan")
+    def plan_meal(meal_id):
+        """Put it on a day, its ingredients on the grocery list, or both."""
+        with telling():
+            now, mine, done = today(), picked(), []
+            meal = next((m for m in mine.meals() if m["id"] == meal_id), None)
+            if not meal:
+                raise ValueError("That meal isn't there anymore, so nothing was changed.")
+            try:
+                day = date.fromisoformat(request.form["day"]) if request.form.get("day") else None
+            except ValueError:
+                abort(400)
+            if day and not now <= day < now + timedelta(7):
+                raise ValueError("That day isn't in the coming week anymore. Pick another one.")
+            items = [i for item in request.form.getlist("item") if (i := " ".join(item.split())[:100])]
+            if not day and not items:
+                raise ValueError("Pick a day, or something to get.")
+            if items:  # first, since the list can be full
+                mine.add_groceries(items)
+                remember("groceries")
+                done.append(f"{len(items)} ingredient{'' if len(items) == 1 else 's'} on the grocery list")
+            if day:
+                old = mine.dinners().get(day)
+                plan_dinners({day: meal["title"]})
+                done.insert(0, f"{meal['title']} planned for {'tonight' if day == now else day.strftime('%A')}"
+                               + (f" instead of {old}" if old and old != meal["title"] else ""))
+            flash(", and ".join(done) + ".")
+        return back("meals")
 
     # Groceries have a page of their own, made for a phone at the store
 
@@ -347,7 +402,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         found = g.store.lists.photo(photo_id) or abort(404)
         return Response(found.jpeg, mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
-    @app.post("/widgets/<any(todos, groceries, notes, habits, photos):table>/<int:row_id>/delete")
+    @app.post("/widgets/<any(todos, groceries, meals, notes, habits, photos):table>/<int:row_id>/delete")
     def remove_from_widget(table, row_id):
         picked().remove(table, row_id)
         return back({"photos": "photo"}.get(table, table))

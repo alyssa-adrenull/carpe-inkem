@@ -14,6 +14,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
 - **Groceries** on a page made for a phone at the store, with the week's dinners beside it.
+- **Meal ideas:** save the dinners you like, put one on a day, and send its ingredients to the grocery list.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
@@ -102,7 +103,7 @@ shows in `contents` in `carpeinkem/widget_pages.py`.
 ### Sharing lists
 
 Make a shared calendar on the Shared page and invite the people you live with. Then pick it under "Who sees it" for a to-do, or
-above the dinners and groceries. Everyone in it sees those on their own pages and displays, next to what only they can see.
+above the dinners, meal ideas and groceries. Everyone in it sees those on their own pages and displays, next to what only they can see.
 
 A chore that comes back can take turns. Write the names in order, for people with or without an account. The display shows whose
 turn it is, and "Skip" passes it on for once.

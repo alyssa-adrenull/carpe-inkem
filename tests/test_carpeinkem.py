@@ -1932,6 +1932,56 @@ def test_shared_dinners(app, client, household):
     assert list(shared_lists(app).dinners().values()) == ["Tacos", "Pizza"]
 
 
+def test_meal_ideas(app, client, household):
+    sam, _, _, kim, *_ = household
+    now, mine, ours = today(), app.store.lists, shared_lists(app)
+    day = str(now + timedelta(2))
+    client.post("/meals?cal=", data={"title": " My  soup ", "items": "Leeks"})
+    client.post("/meals?cal=1", data={"title": "Tacos", "items": "Tortillas\r\n Beans\n<b>Salsa\nbeans\n1 onion, chopped"})
+    assert [(m["title"], m["items"]) for m in ours.meals()] == [("Tacos", ["Tortillas", "Beans", "<b>Salsa", "1 onion, chopped"])]
+    assert lists.read_items("Rice, 1,5 l stock,\n") == ["Rice", "1,5 l stock"]
+    page = sam.get("/meals?cal=1").text
+    assert "&lt;b&gt;Salsa" in page and "Shared with owner" in page and "My soup" not in page + sam.get("/meals?cal=").text
+    assert "My soup" in client.get("/meals?cal=").text and "meal-1" not in kim.get("/meals").text
+    # On a day, with only the ingredients that are needed, on the same list as the idea.
+    ours.save_dinners({now + timedelta(2): "Pizza"}, now)
+    assert sam.post("/meals/1/plan?cal=1", data={"day": day, "item": ["Beans", "1 onion, chopped"]}).location == "/meals?cal=1"
+    assert "Tacos planned for" in (page := sam.get("/meals?cal=1").text) and "instead of Pizza, and 2 ingredients on the" in page
+    assert ours.dinners() == {now + timedelta(2): "Tacos"} and [i["title"] for i in ours.groceries(now)] == ["Beans", "1 onion, chopped"]
+    assert not mine.dinners() and not mine.groceries(now)
+    page = client.get("/widgets?dinners=1").text
+    assert "/meals?cal=1#meal-1" in page and '<option value="Tacos">' in page
+    assert '<option value="" selected>' in sam.get("/meals?cal=1").text  # it's planned, so not on another day by itself
+    assert '<option value="" selected>' not in client.get("/meals?cal=").text
+    # Either one alone, but not neither. A list that's full leaves the plan alone.
+    client.post("/meals/1/plan?cal=", data={"day": "", "item": "Leeks"})
+    client.post("/meals/1/plan?cal=", data={"day": str(now)})
+    assert mine.dinners() == {now: "My soup"} and [i["title"] for i in mine.groceries(now)] == ["Leeks"]
+    client.post("/meals/1/plan?cal=", data={"day": ""})
+    assert "Pick a day, or something" in client.get("/meals").text
+    client.post("/meals/1/plan?cal=", data={"day": str(now + timedelta(1)), "item": [str(n) for n in range(200)]})
+    assert "room for 200" in client.get("/meals").text and list(mine.dinners()) == [now]
+    for bad in (now - timedelta(1), now + timedelta(7)):
+        client.post("/meals/1/plan?cal=", data={"day": str(bad)})
+        assert "coming week" in client.get("/meals").text and list(mine.dinners()) == [now]
+    assert client.post("/meals/1/plan?cal=", data={"day": "x"}).status_code == 400
+    # Changing and removing.
+    client.post("/meals?cal=1", data={"title": "TACOS", "items": ""})
+    assert "already in" in client.get("/meals").text and len(ours.meals()) == 1
+    client.post("/meals/1?cal=1", data={"title": "Tacos!", "items": "Tortillas"})
+    assert [(m["title"], m["items"]) for m in ours.meals()] == [("Tacos!", ["Tortillas"])]
+    client.post("/meals?cal=1", data={"title": "", "items": "x"})
+    client.post("/meals?cal=1", data={"title": "Feast", "items": "\n".join(map(str, range(60)))})
+    assert "room for 50" in client.get("/meals").text and len(ours.meals()) == 1
+    assert sam.post("/widgets/meals/1/delete?cal=1").location == "/meals?cal=1" and not ours.meals()
+    client.post("/meals/1?cal=1", data={"title": "Back", "items": ""})
+    client.post("/meals/1/plan?cal=1", data={"day": str(now)})
+    assert "there anymore" in client.get("/meals").text and not ours.meals() and now not in ours.dinners()
+    for path in ("/meals?cal=1", "/meals/1?cal=1", "/meals/1/plan?cal=1", "/widgets/meals/1/delete?cal=1"):
+        assert kim.post(path, data={"title": "x", "day": str(now)}).status_code == 404
+    assert kim.get("/meals?cal=1").status_code == 404
+
+
 def test_groceries(app, client, household):
     sam, _, _, kim, *_ = household
     now, ours = today(), shared_lists(app)
