@@ -40,7 +40,7 @@ main { padding-bottom: 60px; } h1 { margin-bottom: 14px; }
 <h2>Dinners this week</h2>
 <ul class="meals">{% for d, meal in days %}<li><b>{{ 'Tonight' if d == today else d.strftime('%A') }}</b><span{% if not meal %} class="none"{% endif %}>{{ meal or 'Nothing planned' }}</span></li>
 {% endfor %}</ul>
-<p style="margin:0"><a class="button" href="{{ url_for('widgets_page', _anchor='dinner') }}">Plan dinners</a></p>
+<p style="margin:0;display:flex;flex-wrap:wrap;gap:10px"><a class="button" href="{{ url_for('widgets_page', _anchor='dinner') }}">Plan dinners</a><a class="button" href="{{ url_for('meals_page', cal=here) }}">Meal ideas</a></p>
 </aside>
 </div>
 {% if not g.shared %}<p class="note" style="margin-top:24px">To share this list with the people you live with, <a href="{{ url_for('shared_page') }}">make a shared calendar</a> and invite them.</p>{% endif %}

@@ -11,7 +11,7 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Shared calendars</h1>
-<p class="note">For a household or a group. Everyone in one can add, change and delete its events, and they show on each person's site and screen. It has to-dos, chores, dinners and a <a href="{{ url_for('groceries_page') }}">grocery list</a> to share too. Everything you don't put there stays private.</p>
+<p class="note">For a household or a group. Everyone in one can add, change and delete its events, and they show on each person's site and screen. It has to-dos, chores, dinners, meal ideas and a <a href="{{ url_for('groceries_page') }}">grocery list</a> to share too. Everything you don't put there stays private.</p>
 {% for c in invitations %}
 <div class="asked"><b>{{ c.manager_name }}</b> invited you to <b>{{ c.name }}</b>. If you join, its events show on your calendar and your screen, and its to-dos, dinners and groceries on your lists.
   <div><form method="post" action="{{ url_for('accept_shared', calendar_id=c.id) }}"><button class="main">Join</button></form>
