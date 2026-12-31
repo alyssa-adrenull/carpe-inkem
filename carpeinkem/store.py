@@ -28,7 +28,7 @@ DEFAULTS = {
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
     "theme": "classic", "theme_colors": {}, "live_theme": "classic", "live_colors": {},
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
-    # Light or dark, or auto for the site. Empty until someone picks, for what palettes.settle makes of it.
+    # Light or dark, auto for the site, or sun for live displays. Empty until someone picks, for what palettes.settle makes of it.
     "theme_shade": "", "live_shade": "", "site_shade": "",
     "alert_text": "private",  # or full, for what a phone alert says
     "holidays": "US",  # a two-letter country code, or empty for none
