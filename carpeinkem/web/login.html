@@ -2,7 +2,7 @@
 {% block title %}Sign in{% endblock %}
 {% block style %}main, footer { max-width: 360px; } main { padding-top: 18vh; } form { display: grid; gap: 14px; margin-top: 20px; }{% endblock %}
 {% block body %}
-<h1>Carpe Inkem</h1>
+<h1><a href="{{ url_for('index') }}" style="color:inherit;text-decoration:none">Carpe Inkem</a></h1>
 <form method="post">
   {% if ask_name %}<label>User name <input name="name" autocomplete="username" autocapitalize="none" required autofocus></label>{% endif %}
   <label>Password <input type="password" name="password" autocomplete="current-password" required{% if not ask_name %} autofocus{% endif %}></label>
