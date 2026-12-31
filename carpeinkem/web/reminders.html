@@ -14,7 +14,7 @@ main { padding-bottom: 60px; }
 {% block body %}
 <h1>{{ 'Change reminder' if editing else 'Reminders' }}</h1>
 <p class="note">Meetings, medication, doctor visits and anything else to remember. They show on the calendar and the screen. Daily ones show in today and the week, but not in the month, so they don't fill it up. Add a travel time to get another alert when it's time to leave. Only you get that one.</p>
-<p><a class="button" href="{{ url_for('alerts_page') }}">{% if phones %}Alerts: on for {{ phones }} device{{ '' if phones == 1 else 's' }}{% else %}Get alerts on your phone{% endif %}</a></p>
+<p><a class="button" href="{{ url_for('alerts_page') }}">{% if phones %}Alerts: on for {{ phones }} device{{ '' if phones == 1 else 's' }}{% else %}Get alerts on your phone{% endif %}</a> <a class="button" href="{{ url_for('bills_page') }}">Renewals and bills</a></p>
 <form method="post" class="new">
   <label>Kind <select name="reminder">{{ forms.options(kinds, form.reminder) }}</select></label>
   {% if g.shared %}{{ forms.calendars(g.shared, zone, form.calendar) }}{% endif %}
