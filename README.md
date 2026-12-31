@@ -29,7 +29,8 @@ your Google, Apple or Outlook calendar, and the screen shows them.
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
-- **Year in review:** the days you seized, your busiest month, best habit streaks and big days, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
+- **One line a day:** a tiny journal, with what you wrote on the same day in earlier years. Star a line to put it in your year in review. It never shows on screens, shared calendars, alerts or printed months.
+- **Year in review:** the days you seized, your busiest month, best habit streaks, big days and favorite journal lines, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
 - **Wellbeing check-ins,** only for people who turn them on: a few questions about things like sleep, energy and stress, answered from 1 to 5 every day or once a week, and a look back at the last twelve weeks. Only that person sees the answers, on that page alone.
 - **Period tracking,** only for people who turn it on: a page with past periods and when to expect the next one. The dates are locked in the browser with a passphrase the server never gets, so not even whoever runs it can read what's saved. A recovery code sets a new passphrase. It never shows on the calendar, screens, shared calendars or alerts. It needs https.
 - **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
