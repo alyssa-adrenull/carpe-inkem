@@ -462,4 +462,5 @@ document.querySelectorAll('.widget img').forEach(i => i.addEventListener('load',
 document.fonts.ready.then(fit);
 fit();
 </script>
+{% if tour %}{% include "_tour.html" %}{% endif %}
 {% endblock %}

@@ -97,9 +97,11 @@ class Accounts:
                 new.execute("DELETE FROM settings WHERE key IN ('screen_key', 'session_key')")
             os.replace(part, home / "carpeinkem.db")
         with self.db() as db:
-            self._insert(db, name, generate_password_hash(password), owner=True, key=key)
+            owner = self._insert(db, name, generate_password_hash(password), owner=True, key=key)
         if earlier.exists():
             earlier.rename(self.folder / "before-accounts.db")
+        else:
+            self.store(self.get(owner)).save_settings(tour=True)
 
     def _insert(self, db, name: str, password_hash: str, owner: bool = False, key: str | None = None) -> int:
         return db.execute(
@@ -348,7 +350,10 @@ class Accounts:
                     db.execute("DELETE FROM invites WHERE account = ?", (account_id,))
         except sqlite3.IntegrityError:
             raise ValueError("That user name is taken.") from None
-        return self.get(account_id)
+        account = self.get(account_id)
+        if found["account"] is None:
+            self.store(account).save_settings(tour=True)
+        return account
 
 
 def main() -> int:

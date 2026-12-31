@@ -7,6 +7,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type.
+- **A quick tour** the first time someone new signs in. It's easy to skip, and stays at the bottom of every page.
 - **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
 - **Repeats** every other week, on the first Monday of the month, every weekday, and most other ways people plan things.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
