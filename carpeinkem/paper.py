@@ -15,6 +15,7 @@ from . import checkins, moods, repeats
 from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
+from .questions import question_for
 from .repeats import days_of
 
 MARGIN = .45  # inches
@@ -39,6 +40,7 @@ PAGES = {
     "day": Page("Daily page", "Plans, to-dos, dinner and room to write", 0, "day"),
     "week": Page("Weekly page", "Seven days and space for notes", 0, "week"),
     "journal": Page("One line a day", "A month of short journal lines", 0, "month"),
+    "questions": Page("A question a day", "Small things to be grateful for, a week at a time", 0, "week"),
     "lines": Page("Lined page", "For longer entries", 0, saved=False),
     "dots": Page("Dot grid", "For drawing your own layouts", 0, saved=False),
     "moods": Page("Year in color", "A square to color in for every day", 1, "year"),
@@ -113,7 +115,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             plans = events(day, day)[day]
             todos = [t["title"] for t in g.together.todos(today()) if t["open"]] if day == today() else []
         return [{"kind": "day", "title": f"{day:%A}", "sub": f"{day:%B} {day.day}, {day.year}", "plans": plans, "todos": todos,
-                 "dinner": g.together.dinners().get(day, "") if fill else "", "line": g.store.journal.line(day) if fill else ""}]
+                 "dinner": g.together.dinners().get(day, "") if fill else "", "line": g.store.journal.line(day) if fill else "", "ask": g.store.journal.ask(day) if fill else ""}]
 
     def a_week(day, fill):
         last = day + timedelta(6)
@@ -122,8 +124,16 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                  "days": [(d, plans.get(d, [])) for d in (day + timedelta(i) for i in range(7))]}]
 
     def a_journal(day, fill):
-        lines = {l["day"]: l["line"] for l in g.store.journal.year(day.year)} if fill else {}
+        lines = {l["day"]: (l["ask"] + " " if l["ask"] else "") + l["line"] for l in g.store.journal.year(day.year)} if fill else {}
         return [table(f"{day:%B}", [Column("", .62, "date"), Column("One line a day")], [[f"{d:%a} {d.day}", lines.get(d, "")] for d in month_days(day)], sub=day.year)]
+
+    def a_question_week(day, fill):
+        """The same questions as on the Journal page. A saved line only goes here if it answers one."""
+        days, answers = [day + timedelta(i) for i in range(7)], {}
+        for year in {d.year for d in days} if fill else ():
+            answers |= {l["day"]: l for l in g.store.journal.year(year) if l["ask"]}
+        return [{"kind": "questions", "title": f"{day:%B} {day.day}", "sub": f"to {days[-1]:%B} {days[-1].day}, {days[-1].year}",
+                 "days": [(d, answers[d]["ask"], answers[d]["line"]) if d in answers else (d, question_for(d), "") for d in days]}]
 
     def lines(day, fill):
         return [{"kind": "lines"}]
@@ -233,7 +243,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
-    make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
             "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
 
     @app.get("/paper")

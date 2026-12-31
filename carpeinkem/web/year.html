@@ -20,7 +20,7 @@ main { padding-bottom: 60px; }
 .facts div { border-top: 1.5px solid var(--ink); padding-top: 10px; min-width: 0; } .facts dt { font-size: 14px; color: var(--quiet); }
 .facts dd { margin: 0; overflow-wrap: anywhere; } .facts .main { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .list { list-style: none; padding: 0; margin: 0; max-width: 720px; } .list li { display: flex; gap: 14px; border-top: 1px solid var(--line); padding: 10px 0; }
-.list b { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list span { flex: none; color: var(--quiet); } .list .when { width: 64px; } .words b { font-weight: 400; } .words + p { margin-top: 12px; }
+.list b { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list small { display: block; font-size: 14px; font-weight: 400; color: var(--quiet); } .list span { flex: none; color: var(--quiet); } .list .when { width: 64px; } .words b { font-weight: 400; } .words + p { margin-top: 12px; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; } h2 + p { margin-top: 0; } p a { color: inherit; }
 @media (max-width: 480px) { .year li { gap: 1px; grid-template-columns: 30px repeat(31, minmax(0, 1fr)) 26px; } .year .box { border-radius: 2px; } }
 {% endblock %}
@@ -72,7 +72,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 
 <h2>In your words</h2>
 {% if r.starred %}
-<ul class="list words">{% for l in r.starred %}<li><span class="when">{{ l.day.strftime('%b') }} {{ l.day.day }}</span> <b>{{ l.line }}</b></li>{% endfor %}</ul>
+<ul class="list words">{% for l in r.starred %}<li><span class="when">{{ l.day.strftime('%b') }} {{ l.day.day }}</span> <b>{% if l.ask %}<small>{{ l.ask }}</small>{% endif %}{{ l.line }}</b></li>{% endfor %}</ul>
 {% endif %}
 {% if r.lines %}<p>You wrote {{ count(r.lines, 'line') }}{% if r.lines_run > 1 %}, {{ 'all' if r.lines_run == r.lines else r.lines_run }} in a row{% endif %}. <a href="{{ url_for('journal_page', day='%d-12-31' % r.year if r.over else today) }}">{{ 'Read them all' if r.starred else 'Star the ones you want to see here' }}</a></p>
 {% elif r.over %}<p>No lines from {{ r.year }}. <a href="{{ url_for('journal_page', day='%d-12-31' % r.year) }}">Write one now</a></p>

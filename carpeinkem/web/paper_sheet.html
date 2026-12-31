@@ -28,6 +28,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .todo { display: flex; align-items: center; gap: 7pt; min-height: .3in; border-bottom: .5pt solid var(--quiet); padding: 1.5pt 0; } .todo i { flex: none; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; } .todo span { min-width: 0; }
 .gap { height: .18in; }
 .of-week { display: grid; grid-template-columns: .95in minmax(0, 1fr); border-top: 1pt solid var(--ink); padding-top: 4pt; break-inside: avoid; } .of-week b { display: block; font-size: 11pt; } .of-week small { color: var(--quiet); font-size: 9pt; }
+.asked { break-inside: avoid; } .asked p { margin: 0; } .asked p + p { margin-top: 4pt; } .asked small { display: block; color: var(--quiet); font-size: 8.5pt; } .asked b { font-weight: 600; }
 .of-week p, .plans p { margin: 0 0 2pt; } .of-week p b, .plans p b { display: inline; font-size: inherit; font-weight: 600; }
 .sheet .year th { text-align: center; padding: 0 0 3pt; border: 0; } .sheet .year { border-collapse: separate; border-spacing: 1.5pt; margin-left: -1.5pt; width: calc(100% + 3pt); }
 .sheet .year td { padding: 0; border: .6pt solid var(--quiet); border-radius: 2pt; } .sheet .year td.none, .sheet .year th.n { border: 0; } .sheet .year th.n { width: .24in; height: auto; vertical-align: middle; color: var(--quiet); font-size: 8pt; font-weight: 400; padding: 0; }
@@ -92,7 +93,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <div class="gap"></div>
   <h3>Dinner</h3><div class="rule lots">{{ s.dinner }}</div>
   <div class="gap"></div>
-  <h3>One line to remember</h3><div class="rule lots">{{ s.line }}</div>
+  <h3>{{ s.ask or 'One line to remember' }}</h3><div class="rule lots">{{ s.line }}</div>
   <div class="gap"></div>
   <h3>Notes</h3><div class="spares">{{ rules((high - head - 0.24 * 4 - 0.3 * lists - 0.18 * 3 - 0.6 - 0.1) / r) }}</div>
 {% elif s.kind == 'week' %}
@@ -101,6 +102,12 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   {% for d, plans in s.days %}<section class="of-week" style="min-height:{{ tall|round(4, 'floor') }}in"><div><b>{{ d.strftime('%A') }}</b><small>{{ d.strftime('%b') }} {{ d.day }}</small></div><div>{% for e in plans %}{{ plan(e, d) }}{% endfor %}</div></section>
   {% endfor %}
   <h3 style="border-top:1pt solid var(--ink);padding-top:4pt">Notes</h3><div class="spares">{{ rules(notes) }}</div>
+{% elif s.kind == 'questions' %}
+  {{ heading(s) }}
+  {# Each day's part is as tall as fits, with lines to write on below its question. #}
+  {% set tall = (high - head - 0.1) / 7 %}{% set r = 0.27 if small else 0.3 %}
+  {% for d, ask, line in s.days %}<section class="asked" style="min-height:{{ tall|round(4, 'floor') }}in"><p><small>{{ d.strftime('%A') }} {{ d.day }}</small><b>{{ ask }}</b></p>{% if line %}<p>{{ line }}</p>{% else %}{{ rules((tall - 0.5) / r) }}{% endif %}</section>
+  {% endfor %}
 {% elif s.kind == 'dinners' %}
   {{ heading(s) }}
   <table style="--row:.32in"><colgroup><col style="width:1.1in"><col></colgroup><tbody>{% for d, meal in s.days %}<tr><td>{{ d.strftime('%A') }}</td><td>{{ meal }}</td></tr>{% endfor %}</tbody></table>
