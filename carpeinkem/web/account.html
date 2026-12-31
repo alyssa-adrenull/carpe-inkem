@@ -54,6 +54,9 @@
 {% endif %}
 {% if email or pending %}<form method="post" action="{{ url_for('remove_email') }}"><button class="plain">Remove my address</button></form>{% endif %}
 {% endif %}
+<h2 id="checkins">Wellbeing check-ins</h2>
+<p class="note">{% if checkin %}They're on, {{ 'every day' if checkin == 'day' else 'once a week' }}.{% else %}Answer a few quick questions about sleep, energy and stress, every day or once a week, and see how your weeks compare. It's off unless you turn it on.{% endif %}</p>
+<p><a class="button" href="{{ url_for('checkin_page') }}">{{ 'Open check-ins' if checkin else 'See how it works' }}</a></p>
 <h2 id="periods">Period tracking</h2>
 <p class="note">{% if periods %}It's on, and only your passphrase opens it.{% else %}Keep track of your period on a page only you can read, and see when to expect the next one. It's off unless you turn it on.{% endif %}</p>
 <p><a class="button" href="{{ url_for('periods_page') }}">{{ 'Open period tracking' if periods else 'See how it works' }}</a></p>
