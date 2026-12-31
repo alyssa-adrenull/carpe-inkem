@@ -24,6 +24,7 @@ from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, known_zone, telling
+from .lists import Together
 from .model import month_grid, sort_events
 from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS, REPEATS, days_of
 
@@ -105,10 +106,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     started = clock.time_ns()  # an update can change how pictures are drawn
 
     # g.user is the account a request is for, g.store is that account's data, and g.shared the shared calendars it's in.
+    # g.together has the account's lists with the ones on those.
 
     def use(account: dict) -> None:
         g.user, g.store = account, accounts.store(account)
         g.shared = accounts.shared.of(account["id"])
+        g.together = Together(g.store.lists, g.shared, lambda c: accounts.shared.store(c).lists)
 
     def stamp(account: dict) -> str:
         """Changes with the password, which signs out every other device."""
@@ -180,7 +183,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
-        tucked, placed = widget_pages.contents(g.store, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
+        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
         config = {
             "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
             "screen": look, "extras": tucked, "widgets": placed,
@@ -413,6 +416,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "background_color": "#ffffff", "theme_color": "#ffffff",
             "icons": [{"src": f"/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
                       for n in (192, 512) for p in ("any", "maskable")],
+            "shortcuts": [{"name": "Groceries", "url": url_for("groceries_page")}],
         })
         response.mimetype = "application/manifest+json"
         return response
@@ -845,7 +849,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, today, zone, scene, draw, png, loading, use_key)
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key)
 
     # How the site looks
 

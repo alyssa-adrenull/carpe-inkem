@@ -11,10 +11,12 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
 - **Password resets by email,** if you connect a [Postmark](https://postmarkapp.com/) account. Without one, the owner can make reset links.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
+- **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
+- **Groceries** on a page made for a phone at the store, with the week's dinners beside it.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
-- **Widgets** beside your calendar or along the bottom: to-dos, sticky notes, tonight's dinner, habit streaks, a photo, weather,
+- **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
 - **Year in review:** the days you seized, your busiest month, best habit streaks and big days, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
@@ -73,7 +75,7 @@ not ones for a single state or region. Dates set by the moon can be estimates.
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
 turned on, put in a column or along the bottom, and moved up or down. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
-check off to-dos and habits there too.
+check off to-dos, groceries and habits there too.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
 takes up no space. They change when you change something, or with the date, so they're easy on an e-ink battery.
@@ -87,6 +89,16 @@ The sign comes from the birthday each person picks, which isn't sent anywhere.
 
 To add a widget, give it a name in `WIDGETS` and a drawing function in `BUILD`, both in `carpeinkem/widgets.py`, and say what it
 shows in `contents` in `carpeinkem/widget_pages.py`.
+
+### Sharing lists
+
+Make a shared calendar on the Shared page and invite the people you live with. Then pick it under "Who sees it" for a to-do, or
+above the dinners and groceries. Everyone in it sees those on their own pages and displays, next to what only they can see.
+
+A chore that comes back can take turns. Write the names in order, for people with or without an account. The display shows whose
+turn it is, and "Skip" passes it on for once.
+
+At the store, a tick made without a connection is kept while the page stays open, and saved once there is one again.
 
 ## Weather
 
@@ -134,7 +146,7 @@ light, so on most tablets and TVs black still glows a little in a dark room. E-i
 The key is after the `#` in the address, so it stays out of server logs. The page downloads `/display.png`
 with the key in `X-Screen-Key`, and its size as `w`, `h` and `ratio` (pixels per unit of size).
 
-With a touch screen or a mouse, tap a to-do or a habit's name on the display to check it off. Tap the heading, an earlier day's box
+With a touch screen or a mouse, tap a to-do, a grocery or a habit's name on the display to check it off. Tap the heading, an earlier day's box
 or "+1 more" to open the whole list. So the display's address lets people do that too, if you've put those widgets on it.
 E-ink screens only show a picture, so there you check things off on the Widgets page.
 

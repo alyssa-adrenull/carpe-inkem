@@ -1,11 +1,14 @@
-"""What people write for their widgets: to-dos, sticky notes, dinners, habits and photos.
+"""What people write for their widgets: to-dos, groceries, sticky notes, dinners, habits and photos.
 
-It's all in the same encrypted file as their events.
+It's all in the same encrypted file as their events. A shared calendar has a file too, so its to-dos, groceries
+and dinners are kept there, and `Together` puts them next to someone's own.
 """
 from __future__ import annotations
 
 import hashlib
 import io
+import json
+import re
 from datetime import date, timedelta
 
 from PIL import Image, ImageOps
@@ -15,7 +18,9 @@ from .widgets import Habit, Photo
 
 TABLES = """
     CREATE TABLE IF NOT EXISTS todos (  -- every is 0 for once, or days until it comes back. done is a day, or empty.
-        id INTEGER PRIMARY KEY, title TEXT NOT NULL, every INTEGER NOT NULL DEFAULT 0, done TEXT NOT NULL DEFAULT '');
+        id INTEGER PRIMARY KEY, title TEXT NOT NULL, every INTEGER NOT NULL DEFAULT 0, done TEXT NOT NULL DEFAULT '',
+        turns TEXT NOT NULL DEFAULT '');  -- a list of names for a chore people take turns with, whoever is next first
+    CREATE TABLE IF NOT EXISTS groceries (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, got TEXT NOT NULL DEFAULT '');  -- a day, or empty
     CREATE TABLE IF NOT EXISTS notes (  -- until is the last day it's up, or empty
         id INTEGER PRIMARY KEY, body TEXT NOT NULL, until TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS dinners (day TEXT PRIMARY KEY, title TEXT NOT NULL);
@@ -25,8 +30,9 @@ TABLES = """
 """
 EVERY = {0: "Just once", 1: "Every day", 7: "Every week", 14: "Every 2 weeks", 30: "Every month"}
 UP_FOR = {"": "Until I take it down", "0": "Just today", "6": "For a week"}  # days after today
-MOST = {"todos": 200, "notes": 20, "habits": 20, "photos": 30}
+MOST = {"todos": 200, "groceries": 200, "notes": 20, "habits": 20, "photos": 30}
 LONGEST_NOTE = 300
+LONGEST_NAME, MOST_TURNS = 30, 12
 PHOTO_SIDE, PHOTO_PIXELS, PHOTO_BYTES = 1400, 25_000_000, 20 * 2**20
 
 
@@ -49,6 +55,26 @@ def shrink(data: bytes) -> bytes:
     buffer = io.BytesIO()
     clean.save(buffer, "JPEG", quality=82, optimize=True)
     return buffer.getvalue()
+
+
+def _once(names) -> list[str]:
+    """Without the empty ones and repeats, whatever the capitals."""
+    found = {}
+    for name in names:
+        if name:
+            found.setdefault(name.casefold(), name)
+    return list(found.values())
+
+
+def read_turns(typed: str) -> list[str]:
+    """Names in the order they take turns, from "Kim, Sam and Leo"."""
+    names = (" ".join(n.split())[:LONGEST_NAME] for n in re.split(r",|\n|\s(?:and|&)\s", typed))
+    return _once(names)[:MOST_TURNS]
+
+
+def read_groceries(typed: str) -> list[str]:
+    """Things from "milk, eggs" or one on each line. A comma in a number, as in "1,5 l", doesn't split it."""
+    return _once(" ".join(i.split())[:100] for i in re.split(r"\n|(?<!\d),|,(?!\d)", typed))
 
 
 class Lists:
@@ -74,28 +100,85 @@ class Lists:
     # To-dos
 
     def todos(self, today: date) -> list[dict]:
-        """All of them, each with `open`, and the day `back` for a chore that's done for now."""
+        """All of them, each with `open`, the day `back` for a chore that's done for now, and who does it next, if they take turns."""
         rows = self._rows("SELECT * FROM todos ORDER BY id")
         for r in rows:
             r["back"] = date.fromisoformat(r["done"]) + timedelta(r["every"]) if r["done"] and r["every"] else None
             r["open"] = not r["done"] or bool(r["back"] and r["back"] <= today)
+            r["turns"] = json.loads(r["turns"] or "[]")
+            r["who"] = r["turns"][0] if r["turns"] else ""
         return rows
 
     def todos_today(self, today: date) -> list[dict]:
         """The open ones, and those done today, so a wrong click is easy to undo."""
         return [t for t in self.todos(today) if t["open"] or t["done"] == today.isoformat()]
 
-    def add_todo(self, title: str, every: int) -> None:
-        self._add("todos", title=title, every=every)
+    def add_todo(self, title: str, every: int, turns: list[str] | tuple = ()) -> None:
+        self._add("todos", title=title, every=every, turns=json.dumps(turns) if turns else "")
 
-    def tick(self, todo_id: int, day: date | None) -> None:
-        """Done on this day, or not done after all."""
+    def tick(self, todo_id: int, done: bool, today: date) -> None:
+        """Done today, or not done after all. It's the next person's turn then, or the last one's again."""
         with self.db() as db:
-            db.execute("UPDATE todos SET done = ? WHERE id = ?", (day.isoformat() if day else "", todo_id))
+            db.execute("BEGIN IMMEDIATE")  # two people can tick the same one at once, and only the first counts
+            row = db.execute("SELECT every, done, turns FROM todos WHERE id = ?", (todo_id,)).fetchone()
+            if not row:
+                return
+            was_done = bool(row["done"]) and not (row["every"] and date.fromisoformat(row["done"]) + timedelta(row["every"]) <= today)
+            if was_done != done:
+                self._turn(db, todo_id, row["turns"], 1 if done else -1)
+                db.execute("UPDATE todos SET done = ? WHERE id = ?", (today.isoformat() if done else "", todo_id))
+
+    @staticmethod
+    def _turn(db, todo_id: int, turns: str, by: int) -> None:
+        if turns:
+            names = json.loads(turns)
+            db.execute("UPDATE todos SET turns = ? WHERE id = ?", (json.dumps(names[by:] + names[:by]), todo_id))
+
+    def skip(self, todo_id: int, who: str) -> None:
+        """The next person does it this time. Nothing happens if it wasn't this one's turn anymore."""
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT turns FROM todos WHERE id = ?", (todo_id,)).fetchone()
+            if row and row["turns"] and json.loads(row["turns"])[0] == who:
+                self._turn(db, todo_id, row["turns"], 1)
 
     def clear_done(self) -> None:
         with self.db() as db:
             db.execute("DELETE FROM todos WHERE done != '' AND every = 0")
+
+    # Groceries
+
+    def groceries(self, today: date) -> list[dict]:
+        """What's still to get, in the order it was added, and then what someone got. That's deleted after a day."""
+        rows = self._rows("SELECT * FROM groceries ORDER BY got != '', id")
+        # A day longer than it seems, since people who share a list can be a time zone apart.
+        kept = [r for r in rows if not r["got"] or date.fromisoformat(r["got"]) >= today - timedelta(1)]
+        if len(kept) < len(rows):
+            with self.db() as db:
+                db.execute("DELETE FROM groceries WHERE got != '' AND got < ?", ((today - timedelta(1)).isoformat(),))
+        return kept
+
+    def add_groceries(self, titles: list[str]) -> None:
+        """One that's already on the list isn't added twice. One someone got before is needed again."""
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            there = {r["title"].casefold(): r["id"] for r in db.execute("SELECT id, title FROM groceries")}
+            for title in titles:
+                if title.casefold() in there:
+                    db.execute("UPDATE groceries SET got = '' WHERE id = ?", (there[title.casefold()],))
+                else:
+                    db.execute("INSERT INTO groceries (title) VALUES (?)", (title,))
+            if db.execute("SELECT COUNT(*) FROM groceries").fetchone()[0] > MOST["groceries"]:
+                raise ValueError(f"There's room for {MOST['groceries']}. Remove some first.")
+
+    def get(self, item_id: int, day: date | None) -> None:
+        """Someone got it on this day, or it's still needed after all."""
+        with self.db() as db:
+            db.execute("UPDATE groceries SET got = ? WHERE id = ?", (day.isoformat() if day else "", item_id))
+
+    def clear_got(self) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM groceries WHERE got != ''")
 
     # Sticky notes
 
@@ -173,3 +256,43 @@ class Lists:
     def add_photo(self, data: bytes) -> None:
         jpeg = shrink(data)
         self._add("photos", name=hashlib.sha256(jpeg).hexdigest()[:32], jpeg=jpeg)
+
+
+class Together:
+    """Someone's own to-dos, groceries and dinners with the ones on the shared calendars they're in.
+
+    Every row gets the calendar it's from as `cal`, None for their own, with its name as `on`, and a `key` that's different for each."""
+
+    def __init__(self, own: Lists, shared: list[dict], lists_of):
+        self.own, self.shared, self._lists_of = own, shared, lists_of
+
+    def each(self):
+        yield {"id": None, "name": ""}, self.own
+        for calendar in self.shared:
+            yield calendar, self._lists_of(calendar)
+
+    def _all(self, rows) -> list[dict]:
+        return [r | {"cal": c["id"], "on": c["name"], "key": f"{c['id']}-{r['id']}" if c["id"] else r["id"]}
+                for c, one in self.each() for r in rows(one)]
+
+    def todos(self, today: date) -> list[dict]:
+        return self._all(lambda one: one.todos(today))
+
+    def todos_today(self, today: date) -> list[dict]:
+        return self._all(lambda one: one.todos_today(today))
+
+    def groceries(self, today: date) -> list[dict]:
+        return sorted(self._all(lambda one: one.groceries(today)), key=lambda r: bool(r["got"]))
+
+    def dinners(self) -> dict[date, str]:
+        """Every plan in one. Two dinners on a day are both named."""
+        found = {}
+        for _, one in self.each():
+            for day, meal in one.dinners().items():
+                if meal not in found.setdefault(day, []):
+                    found[day].append(meal)
+        return {day: ", ".join(meals) for day, meals in found.items()}
+
+    def clear_done(self) -> None:
+        for _, one in self.each():
+            one.clear_done()
