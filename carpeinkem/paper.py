@@ -11,7 +11,7 @@ from datetime import date, time, timedelta
 
 from flask import abort, g, render_template, request
 
-from . import checkins, moods, repeats
+from . import checkins, goals as goals_, moods, repeats
 from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
@@ -23,6 +23,7 @@ HOLES_MARGIN = .9
 MOST = {"day": 31, "week": 26, "month": 12, "quarter": 4, "year": 5, "": 20}  # copies at once, by how much time one page covers
 COMING = {"yes": "Yes", "maybe": "Maybe", "no": "No"}
 COLUMNS = 7  # habits on one page
+GOALS = 3  # on one page
 GROUPS = ("To write in", "How you're doing", "Around the house")
 
 
@@ -39,6 +40,7 @@ PAGES = {
     "day": Page("Daily page", "Plans, to-dos, dinner and room to write", 0, "day"),
     "week": Page("Weekly page", "Seven days and space for notes", 0, "week"),
     "journal": Page("One line a day", "A month of short journal lines", 0, "month"),
+    "goals": Page("Goals for the year", "A few big ones, broken into steps", 0, "year"),
     "lines": Page("Lined page", "For longer entries", 0, saved=False),
     "dots": Page("Dot grid", "For drawing your own layouts", 0, saved=False),
     "moods": Page("Year in color", "A square to color in for every day", 1, "year"),
@@ -148,6 +150,10 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             last = w["day"]
         return [table(f"{day:%B}", [Column("Day", .62, "date"), Column("What went well")], rows, sub=day.year, room=True)]
 
+    def goals(day, fill):
+        found = g.store.goals.for_year(day.year) if fill else []
+        return [{"kind": "goals", "title": "Goals", "sub": f"for {day.year}", "goals": some + [None] * (GOALS - len(some))} for some in cut(found, GOALS)]
+
     def a_checkin(day, fill):
         s = g.store.settings()
         pace, asks = (s["checkin"], s["checkin_asks"]) if s["checkin"] else ("day", checkins.USUAL)
@@ -233,7 +239,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
-    make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "checkin": a_checkin, "habits": habits,
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "goals": goals, "checkin": a_checkin, "habits": habits,
             "periods": periods, "todos": todos, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills}
 
     @app.get("/paper")
@@ -249,7 +255,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         try:
             day = date.fromisoformat(request.args.get("day", ""))
         except ValueError:
-            day = now
+            day = date(goals_.usual_year(g.store.goals, now), 1, 1) if name == "goals" else now
         if day.year not in years[1:-1]:  # so the pages before and after are fine too
             day = now
         day = {"week": start_of_week(day, week_start()), "month": day.replace(day=1), "quarter": day.replace(day=1), "year": day.replace(month=1, day=1)}.get(span, day)
