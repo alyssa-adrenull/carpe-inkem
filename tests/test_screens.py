@@ -121,3 +121,17 @@ def test_show_on_this_device_is_at_the_top_of_the_page(client):
     page = client.get("/screen").text
     assert page.count("Show on this device") == 1
     assert page.index("Show on this device") < page.index("Template</h2>")
+
+
+def test_full_screen_on_the_calendar_page(app, client):
+    mine = {"X-Screen-Mine": "1"}
+    assert 'id="whole"' in client.get("/").text
+    page = client.get("/display")
+    assert page.headers["X-Frame-Options"] == "SAMEORIGIN" and client.get("/").headers["X-Frame-Options"] == "DENY"
+    before = len(app.accounts.screens.of(1))
+    assert client.get(SIZE, headers=mine).status_code == 200 and client.get("/display/lists", headers=mine).status_code == 200
+    assert len(app.accounts.screens.of(1)) == before  # it isn't one of their screens
+    # Only while they're signed in, and never for anyone else.
+    assert app.test_client().get(SIZE, headers=mine).status_code == 403
+    client.post("/logout")
+    assert client.get(SIZE, headers=mine).status_code == 403
