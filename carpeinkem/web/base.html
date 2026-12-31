@@ -60,6 +60,7 @@ footer a { color: var(--quiet); padding: 10px 0; }
 </header>
 {% endif %}
 <main>
+{% if practice %}<p class="flash">This is a practice copy, made from a backup. Nothing you change here is kept, and the real site isn't affected.</p>{% endif %}
 {% if page and backups_stopped %}<p class="flash" role="alert">Backups have stopped working. <a href="{{ url_for('people_page') }}#backups">See when the last one worked</a></p>{% endif %}
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}

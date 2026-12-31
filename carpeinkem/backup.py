@@ -13,9 +13,12 @@ import base64
 import getpass
 import json
 import os
+import pwd
 import re
 import secrets
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -38,7 +41,9 @@ LATE = 2 * 86400  # one missed night can be a hiccup, two is a problem
 KEY_FILE = "CARPEINKEM_KEY_FILE"
 OF_THIS_SERVER = ("CARPEINKEM_DATA", "CARPEINKEM_HOST", "CARPEINKEM_PORT", "CARPEINKEM_HTTPS")  # not changed by a restore
 AUTHORIZE = "https://api.backblazeb2.com/b2api/v4/b2_authorize_account"
-NEEDS = {"listFiles", "readFiles", "writeFiles", "deleteFiles"}
+READS = {"listFiles", "readFiles"}
+NEEDS = READS | {"writeFiles", "deleteFiles"}
+PRACTICE = "carpeinkem-practice"  # the service a practice copy of the site runs as
 
 
 class Stop(Exception):
@@ -221,18 +226,27 @@ def send_copy() -> None:
         shutil.rmtree(copy, ignore_errors=True)
 
 
+def give_to_site(folder: Path) -> None:
+    """restic brings files back with the old server's number for the site's user, which can be someone else's here."""
+    user = pwd.getpwnam(SITE_USER)
+    for path, _, files in os.walk(folder, topdown=False):
+        for one in (*(os.path.join(path, f) for f in files), path):
+            os.chown(one, user.pw_uid, user.pw_gid, follow_symlinks=False)
+
+
 @contextmanager
-def fetched(snapshot: str):
+def fetched(snapshot: str, *options: str, env: dict | None = None, prefix: str = "fetched-"):
     """A backup, downloaded and opened up for a while. Yields its folder."""
-    folder = Path(tempfile.mkdtemp(prefix="fetched-", dir=HOME))
+    folder = Path(tempfile.mkdtemp(prefix=prefix, dir=HOME))
     try:
         folder.chmod(0o711)
-        restic("restore", snapshot, "--target", str(folder), "--quiet")
+        restic("restore", snapshot, "--target", str(folder), "--quiet", *options, env=env)
         found = next((p.parent for p in folder.rglob("settings") if (p.parent / "data").is_dir()), None)
         if not found:
             raise Stop("That backup doesn't hold a calendar site.")
         for part in found.relative_to(folder).parents:
             (folder / part).chmod(0o711)
+        give_to_site(found / "data")
         yield found
     finally:
         shutil.rmtree(folder, ignore_errors=True)
@@ -283,7 +297,11 @@ def run() -> None:
 # Commands for a person
 
 def ask(question: str, hidden: bool = False) -> str:
-    return (getpass.getpass if hidden else input)(question + " ").strip()
+    try:
+        return (getpass.getpass if hidden else input)(question + " ").strip()
+    except (EOFError, OSError):
+        clock.sleep(.5)  # when the connection drops, its signal has to land here and not in the middle of cleaning up
+        raise EOFError from None
 
 
 def yes(question: str) -> bool:
@@ -303,7 +321,7 @@ def b2(url: str, headers: dict, body: dict | None = None) -> dict:
         return json.load(answer)
 
 
-def look_up_bucket(key_id: str, key: str) -> dict:
+def look_up_bucket(key_id: str, key: str, needs: set[str] = NEEDS) -> dict:
     """What a Backblaze key can reach: where the bucket is, whether it has backups, and what to fix first."""
     basic = base64.b64encode(f"{key_id}:{key}".encode()).decode()
     try:
@@ -321,8 +339,9 @@ def look_up_bucket(key_id: str, key: str) -> dict:
         raise Stop("That key isn't limited to one bucket. Make an application key that only allows the backup bucket.")
     if allowed.get("namePrefix"):
         raise Stop("That key has a file name prefix. Make one without it.")
-    if not NEEDS <= set(allowed["capabilities"]):
-        raise Stop("That key can't both read and write. Make one with the type of access set to Read and Write.")
+    if not needs <= set(allowed["capabilities"]):
+        raise Stop("That key can't read files. Make one with the type of access set to Read Only." if needs == READS else
+                   "That key can't both read and write. Make one with the type of access set to Read and Write.")
     bucket = buckets[0]
     calls, token = storage["apiUrl"] + "/b2api/v4/", {"Authorization": account["authorizationToken"]}
     files = b2(calls + "b2_list_file_names", token,
@@ -355,6 +374,16 @@ def show_key(key: str) -> None:
           "the backups if this server is lost, not even Backblaze. Don't keep it in Backblaze.\n")
 
 
+def install_restic() -> None:
+    if not shutil.which("restic"):
+        print("Installing restic, the program that encrypts and sends the backups.")
+        subprocess.run(["apt-get", "install", "-y", "-q", "restic"], check=True, stdout=subprocess.DEVNULL)
+
+
+def tidy_key(typed: str) -> str:
+    return re.sub(r"\s", "", typed).lower()
+
+
 def setup() -> None:
     before = read_env(SETTINGS) if SETTINGS.exists() else {}
     if before and not yes("Backups are already set up. Change the Backblaze key?"):
@@ -367,15 +396,13 @@ def setup() -> None:
     print(f"Found the bucket {bucket['name']}.")
     for line in bucket["advice"]:
         print("Note:", line)
-    if not shutil.which("restic"):
-        print("Installing restic, the program that encrypts and sends the backups.")
-        subprocess.run(["apt-get", "install", "-y", "-q", "restic"], check=True, stdout=subprocess.DEVNULL)
+    install_restic()
     env = {"RESTIC_REPOSITORY": bucket["repository"], "AWS_ACCESS_KEY_ID": key_id, "AWS_SECRET_ACCESS_KEY": key}
     recovery = before.get("RESTIC_PASSWORD")
     found_old = bucket["used"] and not recovery
     if found_old:
         print("\nThis bucket already has Carpe Inkem backups.")
-        recovery = re.sub(r"\s", "", ask("Recovery key for them:")).lower()
+        recovery = tidy_key(ask("Recovery key for them:"))
     elif not recovery:
         recovery = new_recovery_key()
         show_key(recovery)
@@ -509,6 +536,79 @@ def test() -> None:
     print("The newest backup can be restored. It has", test_restore() + ".")
 
 
+def free_port() -> int:
+    for port in range(8099, 8200):
+        with socket.socket() as one:
+            one.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # one that a practice just used is fine
+            try:
+                one.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    raise Stop("Couldn't find a free port for the practice copy.")
+
+
+def start_practice_site(found: Path, port: int) -> None:
+    """Run the site on a downloaded backup. systemd keeps it away from the real site's data and key, and from the
+    internet, so it can't send anyone alerts or emails. Only this server can reach it."""
+    keep_out = []
+    if SITE_ENV.exists():
+        here, key = site_settings()
+        keep_out = [f"InaccessiblePaths=-{path}" for path in (here["CARPEINKEM_DATA"], key)]
+    limits = [f"User={SITE_USER}", f"Group={SITE_USER}", f"WorkingDirectory={Path(__file__).parents[1]}",
+              "RuntimeMaxSec=1h", "MemoryMax=400M", "LimitCORE=0", "UMask=0077", "NoNewPrivileges=yes", "ProtectSystem=strict",
+              f"ReadWritePaths={found / 'data'}", "ProtectHome=yes", "PrivateTmp=yes", "PrivateDevices=yes", "CapabilityBoundingSet=",
+              "IPAddressDeny=any", "IPAddressAllow=localhost", *keep_out]
+    env = {"CARPEINKEM_DATA": found / "data", "CARPEINKEM_HOST": "127.0.0.1", "CARPEINKEM_PORT": port, "CARPEINKEM_PRACTICE": 1}
+    if (key := found / "settings" / SITE_KEY.name).exists():
+        env[KEY_FILE] = key
+    done = subprocess.run(["systemd-run", "--quiet", "--collect", f"--unit={PRACTICE}", *(f"--property={x}" for x in limits),
+                           *(f"--setenv={k}={v}" for k, v in env.items()), sys.executable, "-m", "carpeinkem.server"])
+    if done.returncode or not site_answers(str(port)):
+        raise Stop(f"The site didn't start with the backup. To see why: sudo journalctl -u {PRACTICE} -n 50")
+
+
+def practice() -> None:
+    """Go through getting the site back as if this server were gone, next to the real site and without touching it.
+
+    It uses only what's typed in, never the keys saved on this server, so it also shows that the person's own copy of the
+    recovery key is right."""
+    if system("is-active", "--quiet", PRACTICE, must=False):
+        raise Stop(f"A practice copy is already running. To stop it: sudo systemctl stop {PRACTICE}")
+    HOME.mkdir(exist_ok=True)
+    for left in HOME.glob("practice-*"):  # from a run that was cut off
+        shutil.rmtree(left)
+    print("This practices getting your calendars back as if this server were gone. The real site keeps running and isn't changed.\n"
+          "You need a Backblaze application key for the backup bucket, Read Only is enough, and your saved recovery key.\n"
+          "Nothing you paste shows on screen.")
+    key_id, key = ask("keyID:", hidden=True), ask("applicationKey:", hidden=True)
+    bucket = look_up_bucket(key_id, key, READS)
+    if not bucket["used"]:
+        raise Stop(f"There are no Carpe Inkem backups in the bucket {bucket['name']}.")
+    print(f"1. Backblaze: found the backups in {bucket['name']}.")
+    env = {"RESTIC_REPOSITORY": bucket["repository"], "AWS_ACCESS_KEY_ID": key_id, "AWS_SECRET_ACCESS_KEY": key,
+           "RESTIC_PASSWORD": tidy_key(ask("Recovery key, from where you saved it:", hidden=True))}
+    install_restic()
+    try:
+        newest = json.loads(restic("snapshots", "latest", "--json", "--no-lock", env=env))[-1]
+    except Stop:
+        raise Stop("Couldn't open the backups. Check that you copied the whole recovery key. If it's still refused, the copy you\n"
+                   "saved is wrong: `sudo carpeinkem-backup key` shows the right one while this server is here.") from None
+    print(f"2. Recovery key: it works. The newest backup is from {datetime.fromisoformat(newest['time']):%B %d, %Y at %H:%M}.")
+    with fetched(newest["id"], "--no-lock", env=env, prefix="practice-") as found:
+        print(f"3. Backup: downloaded and unlocked. It has {check_fetched(found)}.")
+        port = free_port()
+        try:
+            start_practice_site(found, port)
+            print(f"4. Site: a practice copy is running from the backup.\n\nTo look at it, open a second terminal on your own "
+                  f"computer and connect like this:\n\n    ssh -L {port}:127.0.0.1:{port} {os.environ.get('SUDO_USER', 'root')}@YOUR-SERVER\n\n"
+                  f"Then open http://localhost:{port} there and sign in as usual. It stops by itself after an hour.\n")
+            ask("Press Enter here when you're done, to remove the practice copy.")
+        finally:
+            subprocess.run(["systemctl", "stop", PRACTICE], stderr=subprocess.DEVNULL)
+    print("The practice copy is gone. You can delete the Backblaze key you made for this.")
+
+
 def off() -> None:
     system("disable", "--now", "carpeinkem-backup.timer")
     STATUS.unlink(missing_ok=True)
@@ -526,10 +626,21 @@ COMMANDS = {
     "now": (backup_now, "make a backup right away"),
     "list": (show_list, "every backup there is"),
     "test": (test, "check that the newest backup can be restored"),
+    "practice": (practice, "try getting everything back as if this server were gone, without touching the site"),
     "restore": (restore, "bring back the newest backup, or the one with the code you add"),
     "key": (key, "show the recovery key again"),
     "off": (off, "stop making backups"),
 }
+
+
+def hang_up(*_) -> None:
+    """The connection to the server dropped, or someone stopped this. Whatever was going on still gets put back."""
+    for one in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(one, signal.SIG_IGN)
+    nowhere = os.open(os.devnull, os.O_WRONLY)
+    for stream in (1, 2):  # writing to a terminal that's gone would fail
+        os.dup2(nowhere, stream)
+    raise KeyboardInterrupt
 
 
 def main() -> int:
@@ -544,6 +655,8 @@ def main() -> int:
         elif what in COMMANDS and len(rest) <= (what == "restore"):
             if os.geteuid():
                 raise Stop("Run this with sudo.")
+            for one in (signal.SIGHUP, signal.SIGTERM):
+                signal.signal(one, hang_up)
             COMMANDS[what][0](*rest)
         else:
             print("Usage: sudo carpeinkem-backup COMMAND\n")
