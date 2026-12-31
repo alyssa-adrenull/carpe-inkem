@@ -17,6 +17,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
 - **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
+- **Find a time:** pick a few people and see when they're all free, without seeing what they're doing. Only people who agreed are included.
 - **Groceries** on a page made for a phone at the store, with the week's dinners beside it.
 - **Meal ideas:** save the dinners you like, put one on a day, and send its ingredients to the grocery list.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
@@ -125,6 +126,13 @@ column of whoever's turn it is, if the names match.
 People's own calendars stay out of it. Each person can choose to show the others when they're busy, or everything on their own
 calendar except reminders and big days. What someone sees in their own column is what the others see. To put it on a screen,
 press the button on that page, or pick the `family` template on the Screen page.
+
+### Find a time
+
+"Find a time" on the Family and Shared pages lists when the people you pick are all free, between the hours you choose on
+everyone's own clock. It never says who is busy with what. It only includes people who chose to show when they're busy, or
+everything, in the family view, and names whoever is left out. Names without an account count as busy during events on the shared
+calendar that are for them. All-day events, reminders and other shared calendars don't count.
 
 ## Weather
 

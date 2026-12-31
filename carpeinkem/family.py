@@ -90,10 +90,13 @@ class Family:
         there = [p["key"] for p in self.people(calendar) if p["key"] in keys]
         return json.dumps(there) if there else ""
 
-    def _own(self, account_id: int, start: date, end: date, zone: ZoneInfo, color: int) -> list[Event]:
+    def clock(self, account_id: int) -> ZoneInfo:
+        return ZoneInfo(self.accounts.store({"id": account_id}).settings()["timezone"] or "UTC")
+
+    def own(self, account_id: int, start: date, end: date, zone: ZoneInfo, color: int) -> list[Event]:
         """Someone's own calendar, on the reader's clock. Never their reminders, which can be about their health, or big days."""
         store = self.accounts.store({"id": account_id})
-        theirs = ZoneInfo(store.settings()["timezone"] or "UTC")
+        theirs = self.clock(account_id)
         found = [moved(e, theirs, zone) for e, row in store.own_events(start - timedelta(1), end + timedelta(1)) if not row["reminder"]]
         found += store.linked_events(start, end, zone)
         if self.accounts.google:
@@ -118,7 +121,7 @@ class Family:
         for i, c in enumerate(found[1:], 1):
             c["chores"] = turns.get(c["name"].casefold(), [])
             if c["account"] and c["shows"] in ("busy", "all"):
-                own = self._own(c["account"], start, end, zone, i)
+                own = self.own(c["account"], start, end, zone, i)
                 c["items"] += [(e, None) for e in (own if c["shows"] == "all" else busy_times(own, i))]
         return found
 
@@ -183,7 +186,7 @@ def register(app, accounts, in_shared, today, zone, show_time):
             abort(400)
         family.set_shows(calendar, g.user["id"], shows)
         flash("Saved. That's what everyone in it sees now.")
-        return there(calendar)
+        return redirect(url_for("find_page", calendar_id=calendar_id)) if request.form.get("back") == "find" else there(calendar)
 
     @app.post("/family/<int:calendar_id>/screen")
     def put_family_on_screen(calendar_id):
