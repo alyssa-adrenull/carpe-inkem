@@ -49,7 +49,7 @@ main { padding-bottom: 60px; }
 const f = document.querySelector('.new').elements, $ = id => document.getElementById(id);
 {{ forms.repeating_script() }}
 const kinds = {
-  subscription: { day: 'Next renewal', amount: 'Price', name: 'Netflix', ahead: 7, hint: 'For anything that's paid by itself, such as streaming, a gym or bills on autopay.' },
+  subscription: { day: 'Next renewal', amount: 'Price', name: 'Netflix', ahead: 7, hint: 'For anything that gets paid by itself, such as streaming, a gym or bills on autopay.' },
   trial: { day: 'Trial ends', amount: 'Price after that', name: 'That app you forgot about', ahead: 3, hint: 'It counts as a subscription once the trial is over. If you cancel, remove it here too.' },
   bill: { day: 'Due', amount: 'Amount', name: 'Rent', ahead: 3, hint: 'For anything you pay yourself. Mark it as paid here, or you get a second alert on the day.' },
 };
