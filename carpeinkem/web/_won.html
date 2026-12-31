@@ -3,11 +3,16 @@
 #won { position: fixed; z-index: 10; left: 0; right: 0; bottom: 24px; text-align: center; pointer-events: none; padding: 0 16px; }
 #won span { display: inline-block; padding: 12px 20px; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 600; overflow-wrap: anywhere; }
 </style>
-<div id="won" role="status" data-words="{{ won }}"></div>
+<div id="won" role="status" data-words="{{ won }}" data-burst="{{ burst }}"></div>
 <script>
 {% include "_confetti.html" %}
 let wonTimer;
-function celebrate(words) {
+function celebrate({ words, burst }) {  // what the server put on #won: words for the big shower, or the box for a small burst
+  if (!words) {
+    const all = document.querySelector('dialog[open]') || document, box = burst && all.querySelector(`[data-box="${burst}"]`);
+    if (box) confetti(null, all.body || all, box.getBoundingClientRect());
+    return;
+  }
   const box = document.getElementById('won'), text = document.createElement('span');
   const shown = document.querySelector('dialog[open]') || document.body;  // an open window covers the rest of the page
   shown.append(box);
@@ -17,5 +22,5 @@ function celebrate(words) {
   wonTimer = setTimeout(() => box.replaceChildren(), 6000);
   confetti(null, shown);
 }
-if (document.getElementById('won').dataset.words) celebrate(document.getElementById('won').dataset.words);
+addEventListener('load', () => celebrate(document.getElementById('won').dataset));  // once everything is in its place
 </script>

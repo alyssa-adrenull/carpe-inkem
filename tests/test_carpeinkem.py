@@ -1220,7 +1220,7 @@ def test_checking_off_on_the_display(app, client):
         return [(t[0], *map(int, t[1:])) for t in (t.split(",") for t in found.split(";") if t)]
 
     # Only with the key, and only what's on the display.
-    assert taps() == [] and device.get("/display/lists", headers=key).json == {"won": {}}
+    assert taps() == [] and device.get("/display/lists", headers=key).json == {"won": {}, "bursts": True}
     assert check(kind="todo", id=1, done=1).status_code == 404
     client.post("/settings", data={"display": "live"})
     client.post("/widgets/pick", data=pick(("todos", "beside")))
@@ -2400,6 +2400,28 @@ def test_finishing_things_is_celebrated_once(app, client):
     client.post("/settings", data={"confetti": "0"})
     tick(2)
     assert won() == "" and live(app).headers["X-Won"] == ""
+
+
+def test_each_habit_gets_a_small_burst_and_every_week_a_big_one(app, client):
+    mine, now = app.store.lists, today()
+    mine.add_habit("Read")
+
+    def mark(days_ago, done=1, page="/"):
+        """The big celebration's words, and the box with a small one."""
+        client.post(f"/widgets/habits/1?done={done}", data={"day": str(now - timedelta(days_ago))})
+        text = client.get(page).text
+        assert 'data-words="" data-burst=""' in client.get(page).text  # only once
+        return re.search(r'id="won"[^>]*data-words="([^"]*)" data-burst="([^"]*)"', text).groups()
+
+    assert mark(0) == ("", f"1/{now}") and mark(0, page="/widgets") == ("", f"1/{now}") and f'data-box="1/{now}"' in client.get("/widgets").text
+    assert mark(0, 0) == ("", "")
+    for weeks in (1, 2, 3):
+        for i in range(1, weeks * 7):
+            mine.mark(1, now - timedelta(i), True)
+        assert mark(0) == (f"Read: {weeks * 7} days in a row!", "")
+        mark(0, 0)
+    client.post("/settings", data={"confetti": "0"})
+    assert mark(0) == ("", "")
 
 
 def test_shared_todos_count_for_the_confetti(app, client, household):

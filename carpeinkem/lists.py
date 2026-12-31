@@ -32,7 +32,7 @@ EVERY = {0: "Just once", 1: "Every day", 7: "Every week", 14: "Every 2 weeks", 3
 UP_FOR = {"": "Until I take it down", "0": "Just today", "6": "For a week"}  # days after today
 MOST = {"todos": 200, "groceries": 200, "notes": 20, "habits": 20, "photos": 30}
 LONGEST_NOTE = 300
-STREAKS = (7, 14, 30, 50)  # days to celebrate, and after that every 100 days and every year
+STREAKS = (30, 50)  # days to celebrate, besides every week, every 100 days and every year
 LONGEST_NAME, MOST_TURNS = 30, 12
 PHOTO_SIDE, PHOTO_PIXELS, PHOTO_BYTES = 1400, 25_000_000, 20 * 2**20
 
@@ -289,7 +289,7 @@ class Together:
         if todos and not any(t["open"] for t in todos):
             found["todos"] = "Everything's done. Nice work!"
         for h in self.own.habits(today) if "habits" in on else ():
-            reached = max(0, *(n for n in STREAKS if n <= h.streak), h.streak // 100 * 100, h.streak // 365 * 365)
+            reached = max(0, *(n for n in STREAKS if n <= h.streak), h.streak // 7 * 7, h.streak // 100 * 100, h.streak // 365 * 365)
             if reached:
                 found[f"habit{h.id}-{reached}"] = f"{h.name}: {h.streak} days in a row!"
         return found

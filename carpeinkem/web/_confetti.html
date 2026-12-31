@@ -1,24 +1,31 @@
-{# A few seconds of confetti. Kept to older JavaScript, because displays use it too. #}
-function confetti(under, inside) {  // under is what to draw it below, if anything, and inside is an open window
+{# A few seconds of confetti, or a small burst. Kept to older JavaScript, because displays use it too. #}
+// under is what to draw it below, if anything, inside is an open window, and from is where a small burst comes from.
+function confetti(under, inside, from) {
   if (!window.requestAnimationFrame || document.hidden || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
   var canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight;
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none" + (under ? "" : ";z-index:9");
   (inside || document.body).insertBefore(canvas, under || null);
-  var colors = ["#e5484d", "#f5b83d", "#3fa66a", "#3b82d6", "#9a63cf", "#ee7fae"], size = Math.max(8, Math.min(w, h) / 70), pieces = [], start = null;
-  for (var i = 0; i < 110; i++) pieces.push({
-    x: Math.random() * w, y: -size - Math.random() * h * .5, fall: h * (.35 + Math.random() * .25), sway: size * (1 + Math.random() * 2),
+  var colors = ["#e5484d", "#f5b83d", "#3fa66a", "#3b82d6", "#9a63cf", "#ee7fae"], size = Math.max(8, Math.min(w, h) / 70), pieces = [], start = null, last = from ? 1.6 : 4, angle, speed;
+  for (var i = 0; from && i < 26; i++) {  // up and outward, and then it drops
+    angle = Math.PI * (1.1 + Math.random() * .8);
+    speed = 180 + Math.random() * 260;
+    pieces.push({ x: from.left + from.width / 2, y: from.top + from.height / 2, out: Math.cos(angle) * speed, fall: Math.sin(angle) * speed, drop: 420, sway: 0,
+      turn: Math.random() * 6, spin: 4 + Math.random() * 6, size: size * (.6 + Math.random() * .4), color: colors[i % colors.length] });
+  }
+  for (i = 0; !from && i < 110; i++) pieces.push({
+    x: Math.random() * w, y: -size - Math.random() * h * .5, out: 0, fall: h * (.35 + Math.random() * .25), drop: 0, sway: size * (1 + Math.random() * 2),
     turn: Math.random() * 6, spin: 2 + Math.random() * 5, size: size * (.7 + Math.random() * .6), color: colors[i % colors.length]
   });
   function frame(now) {
     if (start === null) start = now;
     var t = (now - start) / 1000;
     pen.clearRect(0, 0, w, h);
-    if (t > 4) { canvas.parentNode.removeChild(canvas); return; }
-    pen.globalAlpha = Math.min(1, 4 - t);
+    if (t > last) { canvas.parentNode.removeChild(canvas); return; }
+    pen.globalAlpha = Math.min(1, last - t);
     pieces.forEach(function (p) {
       pen.save();
-      pen.translate(p.x + Math.sin(p.turn + t * 2) * p.sway, p.y + p.fall * t);
+      pen.translate(p.x + p.out * t + Math.sin(p.turn + t * 2) * p.sway, p.y + p.fall * t + p.drop * t * t);
       pen.rotate(p.turn + t * p.spin * .5);
       pen.scale(1, Math.cos(p.turn + t * p.spin));  // it tumbles
       pen.fillStyle = p.color;

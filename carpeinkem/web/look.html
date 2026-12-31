@@ -26,7 +26,7 @@ main { padding-bottom: 60px; }
 <form method="post" action="{{ url_for('save_settings') }}" class="stack" style="max-width:520px">
   <input type="hidden" name="back" value="look">
   <label>Dress up for holidays and birthdays <select name="dress_up"><option value="1">Yes, hang up a garland</option><option value="0" {% if not s.dress_up %}selected{% endif %}>No, keep it plain</option></select></label>
-  <label>Celebrate finished to-dos and habit streaks <select name="confetti"><option value="1">Yes, throw confetti</option><option value="0" {% if not s.confetti %}selected{% endif %}>No confetti</option></select></label>
+  <label>Celebrate finished to-dos and habits <select name="confetti"><option value="1">Yes, throw confetti</option><option value="0" {% if not s.confetti %}selected{% endif %}>No confetti</option></select></label>
   <button class="main">Save</button>
 </form>
 {% endblock %}
