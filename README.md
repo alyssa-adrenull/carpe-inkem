@@ -25,6 +25,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Dinner suggestions:** a night with nothing planned gets one of your saved meals as an idea. Take it, ask for another, or say no thanks. It skips what you've had in the last week, and it isn't a plan until you say so.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
+- **Gift ideas:** jot them down on someone's big day all year, and get them back two weeks before, on your Calendar page and your phone. Only you can see them, and only on their own page, so a shared screen can't spoil the surprise.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, a photo, weather,
