@@ -40,6 +40,7 @@ DEFAULTS = {
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
     "folded": [],  # the widgets folded down to their heading on the Calendar page
     "birthday": "",  # month and day, "MM-DD", for the zodiac
+    "past_hidden": [],  # words that keep an event out of "On this day"
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
@@ -196,9 +197,12 @@ class Store:
         with self.db() as db:
             return [dict(r) for r in db.execute("SELECT * FROM events")]
 
-    def own_events(self, start: date, end: date) -> list[tuple[Event, dict]]:
+    def own_events(self, start: date, end: date, once: bool = False) -> list[tuple[Event, dict]]:
+        """Events with their rows. `once` leaves out the ones that repeat."""
         found = []
         for r in self.own_rows():
+            if once and r["repeat"] != "none":
+                continue
             length = date.fromisoformat(r["last_day"]) - date.fromisoformat(r["first_day"])
             for day in days_of(r, start - length, end):
                 if r["start_time"]:
@@ -265,9 +269,12 @@ class Store:
         with self.db() as db:
             db.execute("DELETE FROM big_days WHERE id = ?", (big_day_id,))
 
-    def big_day_events(self, start: date, end: date) -> list[Event]:
+    def big_day_events(self, start: date, end: date, once: bool = False) -> list[Event]:
+        """`once` leaves out the ones that come back every year."""
         events = []
         for b in self.big_days():
+            if once and not b["year"]:
+                continue
             for day, title in self._big_day_dates(b, start, end):
                 midnight = datetime.combine(day, time())
                 events.append(Event(title, midnight, midnight + timedelta(1), True))

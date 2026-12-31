@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, daily, holidays, lists, looks, mail, memories, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, HUES, PALETTES, SHADES, contrast, fitted, other_shade, own_theme, pick_theme, text_on, themes, to_hex
@@ -1027,6 +1027,7 @@ def one_of_each(day, long=False):
         "photo": widgets.Photo("a", jpeg((300, 1400) if long else (800, 600))),
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
         "sky": sky.for_day(day, NY, {"lat": 40, "lon": -74}), "countdowns": [(text, 365)] * 3,
+        "past": [memories.Memory("A year ago this week", text)] * 3,
         "word": max(daily.WORDS, key=lambda w: len(w[2])), "quote": max(daily.QUOTES, key=lambda q: len(q[0])), "pun": max(puns.PUNS, key=len),
         "zodiac": zodiac.Reading("Sagittarius", ("Two sentences of the longest kind. " * 6,) * 4),
     }
@@ -1268,11 +1269,13 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     client.post("/groceries", data={"items": "Eggs"})
     client.post("/widgets/dinners", data={"day": [now.isoformat()], "title": ["Soup"]})
     app.store.add_big_days([("birthday", "Sam", 0, (now + timedelta(3)).month, (now + timedelta(3)).day, 0)])
+    ago = memories.earlier(now, 12).isoformat()
+    client.post("/events", data=event(title="Beach <u>", first_day=ago, last_day=ago))
     app.store.save_settings(birthday="08-01", weather_place={"name": "X", "lat": 40, "lon": -74}, forecast={
         "fetched": datetime.now().timestamp(), "tried": datetime.now().timestamp(), "place": [40, -74], "days": {(now + timedelta(i)).isoformat(): [61, 8, 1, 70] for i in range(5)}})
     assert set(shown()) == set(widgets.WIDGETS)
     page = client.get("/").text
-    assert "Light rain, 70%" in page and "Open-Meteo.com" in page and "Soup" in page and 'src="/widgets/photos/1.jpg"' in page
+    assert "Light rain, 70%" in page and "A year ago<br><b>Beach &lt;u&gt;" in page and "Open-Meteo.com" in page and "Soup" in page and 'src="/widgets/photos/1.jpg"' in page
     client.post("/widgets/habits/1?done=1", data={"day": now.isoformat(), "back": "calendar"})
     assert mine.habits(now)[0].streak == 1
 
@@ -2742,6 +2745,78 @@ def test_calendar_colors_on_the_wall(app, client):
     assert FULL["light"]["garden"].hues[HUES.index("green")] in colors("/preview/month.png")
     client.post("/look/calendars", data={"own": "own", "own-own": "#7b2ff7"})
     assert (0x7b, 0x2f, 0xf7) in colors("/preview/month.png")
+
+
+def test_on_this_day_picks_with_care():
+    now = date(2026, 12, 31)
+
+    def at(day, title, days=0, hour=12, **kw):
+        start = datetime.combine(day, time(hour))
+        return Event(title, start, start + timedelta(days, 3600), **kw)
+
+    def lines(*found, hidden=(), holidays=(), day=now):
+        found = [f if isinstance(f, tuple) else (f, None) for f in found]
+        return [(m.when, m.title) for m in memories.Past(found, hidden, set(holidays)).on(day)]
+
+    ago = date(2025, 12, 31)
+    trip = at(ago - timedelta(2), "Beach trip with Sam", 4)
+    assert lines(trip, at(ago, "Lunch")) == [("A year ago", "Beach trip with Sam")]  # the third day of it
+    assert lines(trip, at(date(2023, 12, 31), "Ski"), at(date(2026, 11, 30), "Zoo")) == [("A year ago", "Beach trip with Sam"), ("3 years ago", "Ski")]
+    # With nothing on the day itself, it's the closest thing.
+    zoo, near = at(date(2026, 11, 30), "Zoo"), at(ago + timedelta(3), "Ski")
+    assert lines(zoo, near) == [("A year ago this week", "Ski")] and lines(zoo) == [("A month ago", "Zoo")] and lines() == []
+    assert lines(at(date(2027, 2, 28), "Leap"), day=date(2028, 2, 29)) == [("A year ago", "Leap")]
+    # What never comes up.
+    for title in ("Dentist", "Dr. Lee", "Physical therapy", "MRI", "Radiologist", "Grandpa's funeral", "Divorce lawyer", "Job interview", "Taxes", "Check-up",
+                  "Canceled: Party", "Team meeting", "1:1 with Kim", "Busy", "(no title)"):
+        assert lines(at(ago, title)) == [], title
+    for title in ("Drive to Vermont", "Dinner with Erin", "Pottery", "Labyrinth", "Taxi dancing", "Birthday party"):
+        assert lines(at(ago, title)), title
+    assert lines(at(ago, "Visit", location="City Hospital")) == []
+    assert lines(at(ago, "Clams", location="12 Ocean Dr, Mystic, CT"))
+    assert lines(at(ago, "Date", private=True)) == lines(at(ago, "Pills", quiet=True)) == lines(at(ago, "Term", 60)) == []
+    assert lines((at(ago, "Vitamins"), {"reminder": "medication", "repeat": "none"})) == lines((at(ago, "Yoga"), {"series": True})) == []
+    assert lines((at(ago, "Yoga"), {"repeat": "weekly"})) == []
+    assert lines(*(at(ago + timedelta(7 * i), "Choir") for i in range(3))) == []  # a routine, even without its repeats
+    assert lines(at(ago, "New Year's Eve"), holidays=["New Year's Eve"]) == []
+    assert lines(trip, hidden=["sam"]) == lines(trip, hidden=["Beach trip"]) == [] and lines(trip, hidden=["Sa"])
+
+
+def test_on_this_day(app, client, household):
+    now, sam = today(), household[0]
+    ago, long_ago = memories.earlier(now, 12).isoformat(), memories.earlier(now, 60).isoformat()
+    ahead = memories.earlier(now + timedelta(3), 12).isoformat()
+    client.post("/widgets/pick", data=pick(("past", "beside")))
+    url = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+    assert "Nothing for the coming week" in client.get("/widgets").text and 'id="w-past"' not in client.get("/").text
+    client.post("/events", data=event(title="Beach", first_day=ago, last_day=ago))
+    client.post("/events", data=event(title="Opera", first_day=ahead, last_day=ahead))
+    sam.post("/events", data=event(title="Picnic", first_day=long_ago, last_day=long_ago, calendar="1"))  # on the shared calendar
+    page, before = client.get("/").text, client.get(url).data
+    assert "A year ago<br><b>Beach" in page and "5 years ago<br><b>Picnic" in page and "Opera" not in page
+    assert client.get("/widgets").text.count(">Beach<") == 1  # though it's up for days
+    assert "Opera" in client.get("/widgets").text  # there's time to hide it before it's on the wall
+    assert client.post("/widgets/past/hide", data={"words": " beach "}).location == "/widgets#past"
+    assert "<b>Beach" not in client.get("/").text and client.get(url).data != before and app.store.settings()["past_hidden"] == ["beach"]
+    assert "Picnic" not in sam.get("/widgets").text.split('id="past"')[0] and "beach" not in sam.get("/widgets").text
+    client.post("/widgets/past/unhide", data={"words": "beach"})
+    assert client.get(url).data == before and app.store.settings()["past_hidden"] == []
+    # A wedding comes back every year, but not a birthday, which is on the calendar anyway.
+    then = date.fromisoformat(ago)
+    app.store.add_big_days([("wedding", "Kim", then.year, then.month, then.day, 0), ("birthday", "Robin", 0, then.month, then.day, 1990)])
+    client.post("/widgets/past/hide", data={"words": "Beach"})
+    page = client.get("/").text
+    assert "A year ago<br><b>Kim&#39;s wedding" in page and "ago<br><b>Robin" not in page
+
+
+def test_private_marks_are_kept(app, monkeypatch):
+    day = today() - timedelta(30)
+    one = "BEGIN:VEVENT\r\nUID:{0}\r\nDTSTAMP:20260101T000000Z\r\nDTSTART;VALUE=DATE:{1:%Y%m%d}\r\nSUMMARY:{0}\r\n{2}END:VEVENT\r\n"
+    ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\n" + one.format("Open", day, "") + one.format("Secret", day, "CLASS:PRIVATE\r\n") + "END:VCALENDAR\r\n"
+    monkeypatch.setattr(store_module, "download", lambda url: ics.encode())
+    app.store.add_link("Work", "https://example.com/a.ics")
+    app.store.refresh()
+    assert {e.title: e.private for e in app.store.linked_events(day, day + timedelta(1), NY)} == {"Open": False, "Secret": True}
 
 
 def test_family_view_keeps_private_events_private(app, client, household):

@@ -20,7 +20,7 @@ SECONDS = 15
 
 
 def expand(data: bytes, start: date, end: date) -> list[list]:
-    """Every occurrence between two dates, as [title, start, end, location].
+    """Every occurrence between two dates, as [title, start, end, location], and True at the end if it's marked private.
 
     Times are text: a date for all-day events, ending in +00:00 when the feed
     gave a time zone, and plain when it didn't.
@@ -43,7 +43,7 @@ def expand(data: bytes, start: date, end: date) -> list[list]:
         rows.append([
             str(item.get("SUMMARY", "")).strip()[:300] or "(no title)", text(s), text(e),
             str(item.get("LOCATION", "")).strip()[:300],
-        ])
+        ] + [True] * (str(item.get("CLASS", "")).upper() in ("PRIVATE", "CONFIDENTIAL")))
     return rows
 
 
@@ -69,12 +69,12 @@ def to_events(rows: list[list], start: date, end: date, tz: ZoneInfo, index: int
         return value.astimezone(tz).replace(tzinfo=None) if value.tzinfo else value
 
     events = []
-    for title, s, e, location in rows:
+    for title, s, e, location, *private in rows:
         first, last = local(s), local(e)
         all_day = len(s) == 10
         if all_day and last <= first:
             last = first + timedelta(days=1)
-        event = Event(title, first, last, all_day, location, index)
+        event = Event(title, first, last, all_day, location, index, private=bool(private))
         if event.first_day < end and event.last_day >= start:
             events.append(event)
     return events
