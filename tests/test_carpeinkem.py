@@ -2003,14 +2003,16 @@ def test_visitors_get_a_welcome_page_with_nothing_private(app, client):
 def test_the_sample_calendar_is_only_drawn_so_many_ways(app):
     visitor, now = app.test_client(), datetime.now(ZoneInfo("UTC")).date()
     welcome.sample_png.cache_clear()
-    first = visitor.get(f"/sample/wide/ocean.png?day={now}")
+    first = visitor.get(f"/sample/wide/light/ocean.png?day={now}")
     assert Image.open(io.BytesIO(first.data)).size == welcome.SHAPES["wide"][:2]
     for day in ("", "nope", now + timedelta(300), now - timedelta(2)):
-        assert visitor.get(f"/sample/wide/ocean.png?day={day}").data == first.data
+        assert visitor.get(f"/sample/wide/light/ocean.png?day={day}").data == first.data
     assert welcome.sample_png.cache_info().currsize == 1
-    assert visitor.get(f"/sample/wide/ocean.png?day={now + timedelta(1)}").data != first.data
-    assert visitor.get("/sample/wide/ocean.png", headers={"If-None-Match": first.headers["ETag"]}).status_code == 304
-    assert visitor.get("/sample/wide/own.png").status_code == visitor.get("/sample/huge/ocean.png").status_code == 404
+    assert visitor.get(f"/sample/wide/light/ocean.png?day={now + timedelta(1)}").data != first.data
+    assert visitor.get("/sample/wide/light/ocean.png", headers={"If-None-Match": first.headers["ETag"]}).status_code == 304
+    dark = Image.open(io.BytesIO(visitor.get(f"/sample/wide/dark/ocean.png?day={now}").data)).convert("RGB")
+    assert dark.getpixel((2, 2)) == themes("full", "dark")["ocean"].paper and visitor.get("/sample/wide/auto/ocean.png").status_code == 404
+    assert visitor.get("/sample/wide/light/own.png").status_code == visitor.get("/sample/huge/light/ocean.png").status_code == 404
 
 
 def test_owner_sets_who_runs_the_site(app, client):
