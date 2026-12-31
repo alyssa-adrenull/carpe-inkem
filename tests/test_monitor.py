@@ -2,6 +2,7 @@
 import importlib.util
 import struct
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -76,7 +77,7 @@ def test_shows_the_calendar_and_fetches_it_only_when_it_changes(site):
     assert display.check(site.address) == ""
     calendar = display.Calendar(site.address)
     first, worked = display.turn(calendar, SMALL)
-    assert worked and first.size == (640, 360) and not calendar.dim
+    assert worked and first.size == (640, 360) and calendar.brightness == 100
     tag, picture = calendar.tag, calendar.picture
     display.turn(calendar, SMALL)
     assert calendar.picture is picture and calendar.tag == tag  # a 304, so nothing was downloaded
@@ -112,13 +113,37 @@ def test_says_when_it_never_got_a_calendar():
     assert [display.wait(n) for n in (1, 2, 50, 0)] == [5, 10, 60, 60]
 
 
-def test_dims_at_night(site, monkeypatch):
+def test_night_mode(site, monkeypatch):
     calendar = display.Calendar(site.address)
     bright, _ = display.turn(calendar, SMALL)
-    update = calendar.update
-    monkeypatch.setattr(calendar, "update", lambda *a: (update(*a), setattr(calendar, "dim", True)))
-    dark, _ = display.turn(calendar, SMALL)
-    assert dark.getpixel((0, 0))[0] == bright.getpixel((0, 0))[0] // 4
+    real, extra = calendar.opener.open, {}
+
+    def answer(*args, **kwargs):
+        a = real(*args, **kwargs)
+        for name in ("X-Brightness", "X-Night-Left", "X-Dim"):
+            del a.headers[name]
+        for name, value in extra.items():
+            a.headers[name] = value
+        return a
+
+    monkeypatch.setattr(calendar.opener, "open", answer)
+    for headers, percent in (({"X-Brightness": "10", "X-Night-Left": "60"}, 10), ({"X-Brightness": "0", "X-Night-Left": "60"}, 0),
+                             ({"X-Dim": "1"}, 25), ({"X-Dim": "0"}, 100)):  # an older site
+        calendar.tag, extra = None, headers
+        dark, _ = display.turn(calendar, SMALL)
+        assert dark.getpixel((0, 0))[0] == bright.getpixel((0, 0))[0] * percent // 100
+    # The site goes away during the night, and the morning still comes.
+    calendar.url = "http://127.0.0.1:9/display.png"
+    calendar.brightness, calendar.night_ends = 0, time.monotonic() + 60
+    assert display.turn(calendar, SMALL)[0].getextrema() == ((0, 0),) * 3
+    calendar.night_ends = time.monotonic() - 1
+    assert display.turn(calendar, SMALL)[0].tobytes() == bright.tobytes()
+
+
+def test_a_refused_address_shows_at_night(site):
+    calendar = display.Calendar(site.address + "x")
+    calendar.brightness, calendar.night_ends = 0, time.monotonic() + 60
+    assert display.turn(calendar, SMALL)[0].getpixel((0, 0)) == (255, 255, 255)
 
 
 def test_never_follows_a_redirect_with_the_key():

@@ -64,7 +64,8 @@ class Calendar:
     def __init__(self, address: str):
         self.url, self.key = parse_address(address)
         self.opener = urllib.request.build_opener(NoRedirect)
-        self.picture, self.dim, self.good = None, False, 0.0
+        self.picture, self.good = None, 0.0
+        self.brightness, self.night_ends = 100, 0.0
         self.tag = self.size = None
 
     def update(self, width: int, height: int) -> None:
@@ -85,12 +86,15 @@ class Calendar:
             headers = e.headers
             e.close()
             if e.code == 403:
+                self.night_ends = 0.0  # a message has to be seen
                 self.picture = self.tag = None  # the owner made a new address, so stop showing the calendar
                 raise Refused from None
             if e.code != 304:
                 raise
-        self.dim = headers.get("X-Dim") == "1"
         self.good = time.monotonic()
+        # An older site only says whether to dim.
+        self.brightness = int(headers.get("X-Brightness", 25 if headers.get("X-Dim") == "1" else 100))
+        self.night_ends = self.good + float(headers.get("X-Night-Left", "inf"))  # morning comes even without the site
 
 
 def message(text: str, width: int, height: int, over: Image.Image | None = None) -> Image.Image:
@@ -193,7 +197,9 @@ def turn(calendar: Calendar, screen: Screen) -> tuple[Image.Image, bool]:
     image = calendar.picture
     if problem:
         image = message(problem, *(image.size if image else size), over=image)
-    return image.point(lambda v: v // 4) if calendar.dim else image, worked
+    if calendar.brightness < 100 and time.monotonic() < calendar.night_ends:
+        image = image.point(lambda v: v * calendar.brightness // 100)
+    return image, worked
 
 
 def wait(failures: int) -> int:

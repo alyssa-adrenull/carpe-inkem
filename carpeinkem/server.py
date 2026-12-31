@@ -44,10 +44,12 @@ TEXT_SIZES = {"normal": 1, "large": 1.25, "largest": 1.5}
 COLORS_FOR = {"theme": "theme_colors", "live_theme": "live_colors", "site_theme": "site_colors"}  # settings
 SITE_TEXT = {"normal": 1, "large": 1.15, "largest": 1.3}
 LIVE_SIDE = range(240, 3841)  # pixels, each way
-NIGHT = (22, 7)  # hours, when a live display can dim
+NIGHT_MODES = {  # what a live display does at night, and how much of its brightness is left
+    "bright": ("Stay bright", 100), "dim": ("Dim", 25), "low": ("Very dim", 10), "black": ("Go black", 0),
+}
 YEARS = range(1970, 2101)
 CHOICES = {  # settings that are one of a few words
-    "display": DISPLAYS, "live_text": TEXT_SIZES, "site_text": SITE_TEXT, "alert_text": ("private", "full"),
+    "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"),
     "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
 }
 # What to call a device that gets alerts, by a word in what its browser says it is.
@@ -67,6 +69,20 @@ def css_colors(theme: palettes.Theme) -> dict[str, str]:
     } | {f"c{i}": c for i, c in enumerate(theme.accents)}
     return {k: palettes.to_hex(v) for k, v in colors.items()} | {
         "scheme": "light" if palettes.text_on(theme.paper) == palettes.BLACK else "dark"}
+
+
+def night_left(now: datetime, start: time, end: time) -> int:
+    """Seconds until the night is over, or 0 during the day."""
+    t = now.time()
+    if not (start <= t < end if start < end else t >= start or t < end):
+        return 0
+    morning = datetime.combine(now.date() + timedelta(t >= end), end, now.tzinfo)
+    return max(1, int(morning.timestamp() - now.timestamp()))  # timestamps, for the nights the clocks change
+
+
+def night_mode(settings: dict) -> str:
+    """One of NIGHT_MODES. It was only on or off at first, and is still saved that way for some."""
+    return {True: "dim", False: "bright"}.get(settings["live_dim"], settings["live_dim"])
 
 
 def create_app(folder: Path, password: str = "", https: bool = False, name: str = "owner",
@@ -464,10 +480,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response = Response(mimetype="image/png")
         response.set_etag(hashlib.sha256(repr(made_from).encode()).hexdigest()[:32])
         response.headers["Cache-Control"] = "private, no-cache"
-        hour = datetime.now(zone()).hour
-        dim = g.store.settings()["live_dim"] and (hour >= NIGHT[0] or hour < NIGHT[1])
+        s = g.store.settings()
+        left = night_left(datetime.now(zone()), *(time.fromisoformat(s[k]) for k in ("live_night_from", "live_night_until")))
+        brightness = NIGHT_MODES[night_mode(s)][1] if left else 100
         response.headers["X-Paper"] = palettes.to_hex(saved_theme("live_theme").paper)
-        response.headers["X-Dim"] = "1" if dim else "0"
+        response.headers["X-Brightness"] = str(brightness)
+        response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
+        response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
         if response.get_etag()[0] not in request.if_none_match:
             buffer = io.BytesIO()
             image, layout = draw(*drawing)
@@ -828,6 +847,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             countries=holidays.COUNTRIES,
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
+            night_modes={k: name for k, (name, _) in NIGHT_MODES.items()}, night_mode=night_mode(s),
             picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
             links=g.store.links(), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             screen_url=url_for("screen", key=g.user["screen_key"], _external=True),
@@ -841,8 +861,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if f.get(field) in templates.available(own_templates()):
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
-        if f.get("live_dim") in ("0", "1"):
-            values["live_dim"] = f["live_dim"] == "1"
+        if "live_night_from" in f:
+            try:
+                start, end = (time.fromisoformat(f.get(k, "")).strftime("%H:%M") for k in ("live_night_from", "live_night_until"))
+            except ValueError:
+                flash("Night mode needs a time to start and a time to end.")
+            else:
+                if start == end:
+                    flash("Night mode can't start and end at the same time, so the times weren't changed.")
+                else:
+                    values |= {"live_night_from": start, "live_night_until": end}
         for kind, colors in COLORS_FOR.items():
             if f.get(kind) in ("own", *palettes.FULL) or kind == "site_theme" and f.get(kind) == "auto":
                 values[kind] = f[kind]
