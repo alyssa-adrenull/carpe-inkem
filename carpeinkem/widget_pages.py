@@ -165,9 +165,18 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         column, row = list(ready([*top, *placed["beside"], *end])), list(ready(placed["bottom"]))
         if not column and not row:
             return None
-        return {"column": column, "row": row, "side": placed["side"], "icon": weather_icon, "moon": moon, "one_day": timedelta(1), "live": is_live()}
+        return {"column": column, "row": row, "side": placed["side"], "icon": weather_icon, "moon": moon, "one_day": timedelta(1), "live": is_live(),
+                "names": {k: name for k, (name, _) in widgets.WIDGETS.items()}, "folded": g.store.settings()["folded"]}
 
     # Using them
+
+    @app.post("/widgets/<name>/fold")
+    def fold_widget(name):
+        if name not in widgets.WIDGETS or request.form.get("folded") not in ("0", "1"):
+            abort(400)
+        others = [k for k in g.store.settings()["folded"] if k != name]
+        g.store.save_settings(folded=others + [name] * (request.form["folded"] == "1"))
+        return back(name)
 
     @app.get("/widgets")
     def widgets_page():
