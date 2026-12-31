@@ -13,6 +13,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Password resets by email,** if you connect a [Postmark](https://postmarkapp.com/) account. Without one, the owner can make reset links.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
+- **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
 - **Groceries** on a page made for a phone at the store, with the week's dinners beside it.
 - **Meal ideas:** save the dinners you like, put one on a day, and send its ingredients to the grocery list.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
@@ -28,7 +29,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
-- **Five templates**, and you can add your own in a few lines of Python.
+- **Six templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself.
 - **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each day checked off. Both can be turned off on the Look page.
@@ -109,6 +110,16 @@ A chore that comes back can take turns. Write the names in order, for people wit
 turn it is, and "Skip" passes it on for once.
 
 At the store, a tick made without a connection is kept while the page stays open, and saved once there is one again.
+
+## Family view
+
+Make a shared calendar, then open Family from the Calendar page. Everyone who has joined has a column, and you can add names
+for people without an account. An event on the shared calendar can be for one person, a few, or everyone. A chore shows in the
+column of whoever's turn it is, if the names match.
+
+People's own calendars stay out of it. Each person can choose to show the others when they're busy, or everything on their own
+calendar except reminders and big days. What someone sees in their own column is what the others see. To put it on a screen,
+press the button on that page, or pick the `family` template on the Screen page.
 
 ## Weather
 
