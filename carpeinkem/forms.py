@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 
 from flask import flash
 
+# The ones named after a place, for a list to pick from. Any other name still works.
+ZONES = sorted(z for z in available_timezones() if "/" in z and not z.startswith(("Etc/", "SystemV/", "posix/", "right/")))
 UNKNOWN_ZONE = "That time zone isn't one I know. Use a name like America/New_York."
 
 

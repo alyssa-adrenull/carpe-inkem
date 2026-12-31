@@ -80,3 +80,11 @@ function showZone(calendar) {
   away.textContent = `Times on this calendar are in the ${at} time zone.`;
 }
 {% endmacro %}
+{# The person's time zone, week, clock and holidays, for the Settings page and the setup list. #}
+{% macro dates(s, countries, weekdays, zones) %}
+<label>Time zone <input name="timezone" value="{{ s.timezone }}" list="zones" placeholder="America/New_York" autocomplete="off" spellcheck="false"></label>
+<datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+<label>Clock <select name="clock"><option value="12">12 hour</option><option value="24" {% if s.clock == 24 %}selected{% endif %}>24 hour</option></select></label>
+<label>Week starts <select name="week_starts">{% for d in weekdays %}<option value="{{ d }}" {% if d == s.week_starts %}selected{% endif %}>{{ d|capitalize }}</option>{% endfor %}</select></label>
+<label>Holidays <select name="holidays"><option value="">None</option>{{ options(countries, s.holidays) }}</select></label>
+{% endmacro %}
