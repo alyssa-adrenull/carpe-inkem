@@ -24,9 +24,9 @@ main { padding-bottom: 60px; }
 {% if g.shared|length > 1 %}<nav class="which" aria-label="Which calendar">{% for c in g.shared %}<a class="button" href="{{ url_for('family_page', cal=c.id, day=day) }}"{% if c.id == calendar.id %} aria-current="true"{% endif %}>{{ c.name }}</a>{% endfor %}</nav>{% endif %}
 <div class="days">
   <h1>{{ day.strftime('%A') }}, <span>{{ day.strftime('%B') }} {{ day.day }}</span></h1>
-  <a class="button" href="{{ url_for('family_page', cal=calendar.id, day=before) }}" aria-label="Previous day">←</a>
-  <a class="button" href="{{ url_for('family_page', cal=calendar.id) }}">Today</a>
-  <a class="button" href="{{ url_for('family_page', cal=calendar.id, day=after) }}" aria-label="Next day">→</a>
+  <a class="button" href="{{ url_for('family_page', cal=calendar.id, day=before) }}" aria-label="Previous day" data-press="ArrowLeft">←</a>
+  <a class="button" href="{{ url_for('family_page', cal=calendar.id) }}" data-press="t">Today</a>
+  <a class="button" href="{{ url_for('family_page', cal=calendar.id, day=after) }}" aria-label="Next day" data-press="ArrowRight">→</a>
   <a class="button" href="{{ url_for('find_page', calendar_id=calendar.id) }}">Find a time</a>
 </div>
 <div class="columns">

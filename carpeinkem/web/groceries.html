@@ -23,7 +23,7 @@ main { padding-bottom: 60px; } h1 { margin-bottom: 14px; }
 <div class="shop">
 <div>
 <form class="add" method="post" action="{{ url_for('add_groceries', cal=here) }}">
-  <label>What to get <input name="items" required maxlength="2000" autocomplete="off" enterkeyhint="done" placeholder="Milk, eggs, bread"></label>
+  <label>What to get <input name="items" data-type required maxlength="2000" autocomplete="off" enterkeyhint="done" placeholder="Milk, eggs, bread"></label>
   <button class="main">Add</button>
 </form>
 <p class="flash" id="unsaved" role="status" hidden>Not saved yet. Keep this page open, and it saves when you're back online.</p>

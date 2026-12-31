@@ -31,6 +31,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **Year in review:** the days you seized, your busiest month, best habit streaks and big days, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
 - **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
+- **Keyboard shortcuts:** `/` to type an event, `n` for a new one, `t` for today, arrows for the month before or after, and `g` then a letter for every page. `?` shows them all, and can turn them off.
 - **Installs like an app** on iPhone, Android and computers, with its own icon and no browser around it. "Get the app" at the bottom of every page shows how.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Morning summary:** one alert a day, at a time you pick, with your plans, the weather, dinner and a pun. Off until you turn it on.

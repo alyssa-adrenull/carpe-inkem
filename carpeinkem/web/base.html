@@ -42,7 +42,8 @@ input:not([type=checkbox], [type=radio]), select { font: inherit; display: block
 .note { color: var(--quiet); font-size: 14px; max-width: 65ch; }
 .flash { border-left: 4px solid var(--highlight); background: var(--soft); padding: 10px 14px; margin: 0 0 16px; }
 footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
-footer a { color: var(--quiet); padding: 10px 0; }
+footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; color: var(--quiet); padding: 10px 0; cursor: pointer; text-decoration: underline; } #keys-link:focus-visible { outline: 3px solid var(--focus); }
+@media (pointer: coarse) and (max-width: 720px) { #keys-link { display: none; } }
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
 @media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 14px; font-size: 15px; } header form { display: none; } }
 @media (display-mode: standalone) { .get-app { display: none; } }
@@ -73,6 +74,7 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
-<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
+<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
+{% if page and 'user' in g %}{% include "_keys.html" %}{% endif %}
 </body>
 </html>

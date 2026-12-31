@@ -2233,7 +2233,7 @@ def test_what_can_i_make(app, client, household):
     app.store.lists.save_meal("Secret stew", ["2 onions", "<b>Beef"])
     app.store.lists.save_meal("Soup", ["1 onion, chopped"])
     page = client.get("/meals/cook?cal=").text
-    assert page.count('type="checkbox"') == 2 and "Secret stew" in page and "<b>Beef" not in page
+    assert page.split("<footer>")[0].count('type="checkbox"') == 2 and "Secret stew" in page and "<b>Beef" not in page
     assert "Secret stew" not in sam.get("/meals/cook").text and kim.get("/meals/cook?cal=1").status_code == 404
 
 
@@ -3327,3 +3327,16 @@ def test_find_a_time_hours():
     assert both([(at(9), at(12))], [(at(8), at(10)), (at(11), at(13)), (at(14), at(15))]) == [(at(9), at(10)), (at(11), at(12))]
     assert without([(at(9), at(17))], [(at(8), at(10)), (at(12), at(13)), (at(16), at(18))]) == [(at(10), at(12)), (at(13), at(16))]
     assert quarter(datetime(2027, 1, 4, 9, 0, 1)) == datetime(2027, 1, 4, 9, 15) and quarter(at(9)) == at(9)
+
+
+def test_keyboard_shortcuts(client, household):
+    kim = household[3]
+    page = client.get("/").text
+    places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
+    assert len(places) == 13 and all(client.get(path).status_code == 200 for path in places.values())
+    for key in "ArrowLeft", "ArrowRight", "t", "n":
+        assert page.count(f'data-press="{key}"') == 1
+    assert "data-type" in page and "data-type" in client.get("/groceries").text
+    theirs = kim.get("/").text  # not the owner, and without a shared calendar
+    assert "<dd>People</dd>" not in theirs and "<dd>Family</dd>" not in theirs
+    assert 'id="keys' not in client.application.test_client().get("/privacy").text
