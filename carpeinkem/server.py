@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, find, google, holidays, looks, mail, memories, moods, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, google, holidays, journal, looks, mail, memories, moods, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1081,7 +1081,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         kept = date.today() - BACK
         return render_template(
             "year.html", page="year", today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
             moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
@@ -1143,6 +1143,57 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.moods.clear()
         flash("Every mood is deleted.")
         return redirect(url_for("moods_page"))
+
+    # The journal
+
+    def written_day(typed: str) -> date:
+        """A day someone can write about: today or before."""
+        try:
+            day = date.fromisoformat(typed)
+        except ValueError:
+            abort(404)
+        return day if date(YEARS[0], 1, 1) <= day <= today() else abort(404)
+
+    @app.get("/journal")
+    def journal_page(typed: str | None = None, day: date | None = None):
+        """`typed` is what someone wrote for a day when it wasn't saved."""
+        now, mine = today(), g.store.journal
+        day = day or (written_day(request.args["day"]) if "day" in request.args else now)
+        line = mine.line(day)
+        return render_template(
+            "journal.html", page="journal", today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
+            typed=line if typed is None else typed, longest=journal.LONGEST, before=mine.before(day), lines=mine.year(day.year), years=mine.years(),
+        )
+
+    def back_to_journal(day: date, anchor: str | None = None):
+        return redirect(url_for("journal_page", day=None if day == today() else day, _anchor=anchor))
+
+    # Messages are kept in a cookie for a moment, so they never repeat a line.
+
+    @app.post("/journal/<day>")
+    def save_line(day):
+        day, line = written_day(day), " ".join(request.form.get("line", "").split())[:journal.LONGEST]
+        if not line:
+            flash("Write something first. To take a line away, use Remove.")
+            return back_to_journal(day)
+        if not g.store.journal.save(day, line, request.form.get("seen", "")):
+            flash("There's already another line for this day, maybe from another device. It's in the list below. Save again to replace it with this one.")
+            return journal_page(line, day)
+        flash("Saved.")
+        return back_to_journal(day)
+
+    @app.post("/journal/<day>/star")
+    def star_line(day):
+        day = written_day(day)
+        g.store.journal.star(day, request.form.get("on") == "1")
+        return redirect(url_for("journal_page", day=f"{day.year}-12-31" if day.year < today().year else None, _anchor=f"d{day}"))
+
+    @app.post("/journal/<day>/remove")
+    def remove_line(day):
+        day = written_day(day)
+        g.store.journal.remove(day)
+        flash("Removed.")
+        return back_to_journal(day)
 
     # Period tracking. All that comes here is a box locked in the browser: see periods.py for what that promises.
 

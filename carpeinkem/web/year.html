@@ -19,7 +19,7 @@ main { padding-bottom: 60px; }
 .facts div { border-top: 1.5px solid var(--ink); padding-top: 10px; min-width: 0; } .facts dt { font-size: 14px; color: var(--quiet); }
 .facts dd { margin: 0; overflow-wrap: anywhere; } .facts .main { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .list { list-style: none; padding: 0; margin: 0; max-width: 720px; } .list li { display: flex; gap: 14px; border-top: 1px solid var(--line); padding: 10px 0; }
-.list b { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list span { flex: none; color: var(--quiet); } .list .when { width: 64px; }
+.list b { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list span { flex: none; color: var(--quiet); } .list .when { width: 64px; } .words b { font-weight: 400; } .words + p { margin-top: 12px; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; } h2 + p { margin-top: 0; } p a { color: inherit; }
 @media (max-width: 480px) { .year li { gap: 1px; grid-template-columns: 30px repeat(31, minmax(0, 1fr)) 26px; } .year .box { border-radius: 2px; } }
 {% endblock %}
@@ -33,7 +33,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 {% if r.seized %}
 <p class="hero">You seized <b>{{ '{:,}'.format(r.seized) }}</b> day{{ '' if r.seized == 1 else 's' }}{{ '' if r.over else ' so far' }}</p>
 <p>{% if r.seized < 15 %}Every big year starts with a few filled-in squares.{% elif r.seized < 120 %}Plenty of diem, nicely carped.{% else %}Carpe diem? You carped most of them.{% endif %}
-  That's every day with an event, a big day or a habit you kept.</p>
+  That's every day with an event, a big day, a habit you kept or a line in your journal.</p>
 {% else %}
 <p class="hero">A blank page</p>
 <p>Nothing is on the calendar for {{ r.year }}{{ '' if r.over else ' yet' }}. <a href="{{ url_for('index') }}">Add an event</a> or <a href="{{ url_for('screen_page') }}">link a calendar</a>, and its squares fill in here.</p>
@@ -67,6 +67,14 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 <ul class="names">{% for color, name, n in moods.counts %}<li><i class="box" style="background:var(--m-{{ color }})"></i>{{ name }} <span>{{ count(n, 'day') }}</span></li>{% endfor %}</ul>
 <p class="note">Only you can see this. <a href="{{ url_for('moods_page') }}">Pick or change a color</a></p>
 {% else %}<p>Pick a color for how each day feels, and the year fills in here. <a href="{{ url_for('moods_page') }}">Pick today's color</a></p>{% endif %}
+
+<h2>In your words</h2>
+{% if r.starred %}
+<ul class="list words">{% for l in r.starred %}<li><span class="when">{{ l.day.strftime('%b') }} {{ l.day.day }}</span> <b>{{ l.line }}</b></li>{% endfor %}</ul>
+{% endif %}
+{% if r.lines %}<p>You wrote {{ count(r.lines, 'line') }}{% if r.lines_run > 1 %}, {{ 'all' if r.lines_run == r.lines else r.lines_run }} in a row{% endif %}. <a href="{{ url_for('journal_page', day='%d-12-31' % r.year if r.over else today) }}">{{ 'Read them all' if r.starred else 'Star the ones you want to see here' }}</a></p>
+{% elif r.over %}<p>No lines from {{ r.year }}. <a href="{{ url_for('journal_page', day='%d-12-31' % r.year) }}">Write one now</a></p>
+{% else %}<p>Write one line a day, and your favorites show up here. <a href="{{ url_for('journal_page') }}">Write today's</a></p>{% endif %}
 
 <h2>Habits</h2>
 {% if r.habits %}

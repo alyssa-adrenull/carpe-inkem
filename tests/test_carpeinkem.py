@@ -2933,6 +2933,66 @@ def test_year_in_review_page(app, client):
     assert app.test_client().get(page).location == "/login"
 
 
+def test_journal(app, client):
+    now, before = today(), today() - timedelta(1)
+    assert "Nothing written" not in client.get("/journal").text
+    client.post(f"/journal/{now}", data={"line": " Saw a <b>fox</b>\n by the  gate ", "seen": ""})
+    text = client.get("/journal").text
+    assert text.count("Saw a &lt;b&gt;fox&lt;/b&gt; by the gate") == 3 and "Save changes" in text  # the box, what was seen, and the list
+    # Another device had the page open from before that. Neither line is lost.
+    late = client.post(f"/journal/{now}", data={"line": "Rainy", "seen": ""}).text
+    assert "already another line" in late and ">Rainy</textarea>" in late and app.store.journal.line(now).startswith("Saw a")
+    client.post(f"/journal/{now}", data={"line": "Rainy", "seen": app.store.journal.line(now)})
+    assert app.store.journal.line(now) == "Rainy"
+    client.post(f"/journal/{now}", data={"line": "  ", "seen": "Rainy"})
+    assert app.store.journal.line(now) == "Rainy"
+    client.post(f"/journal/{before}", data={"line": "x" * 999, "seen": ""})
+    assert len(app.store.journal.line(before)) == 280
+    client.post(f"/journal/{before}/remove")
+    assert app.store.journal.line(before) == ""
+    for day in now + timedelta(1), "1969-12-31", "nope":
+        assert client.post(f"/journal/{day}", data={"line": "x"}).status_code == client.get(f"/journal?day={day}").status_code == 404
+    assert app.test_client().get("/journal").location == "/login"
+
+
+def test_journal_brings_back_earlier_years(app, client):
+    now = today()
+    then = date(now.year - 4, now.month, now.day)  # the same day exists, on a February 29 too
+    app.store.journal.save(then, "Moved in", "")
+    text = client.get("/journal").text
+    assert "This day in earlier years" in text and "Moved in" in text and f"?day={then.year}-12-31" in text
+    assert "earlier years" not in client.get(f"/journal?day={then}").text
+
+
+def test_year_in_review_shows_only_starred_lines(app, client):
+    day = today()
+    app.store.journal.save(day, "Kept to myself", "")
+    text = client.get(f"/year/{day.year}").text
+    assert "Kept to myself" not in text and "You wrote 1 line." in text and "<b>1</b> day" in text and ": 1 line" in text
+    client.post(f"/journal/{day}/star", data={"on": "1"})
+    assert "Kept to myself" in client.get(f"/year/{day.year}").text
+    app.store.journal.save(day, "Changed", "Kept to myself")  # keeps its star
+    assert "Changed" in client.get(f"/year/{day.year}").text
+    client.post(f"/journal/{day}/star", data={"on": "0"})
+    assert "Changed" not in client.get(f"/year/{day.year}").text
+
+
+def test_journal_shows_nowhere_else(app, client, household):
+    """The privacy page promises it."""
+    kim, day = household[3], today()
+    app.store.save_settings(widgets={"on": [["past", "beside"]], "side": "right"}, confetti=False)
+    picture = client.get("/screen.png").data
+    client.post(f"/journal/{day}", data={"line": "Zanzibar", "seen": ""})
+    client.post(f"/journal/{day}/star", data={"on": "1"})
+    own = ["/journal", f"/year/{day.year}"]
+    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/journal", "/year"}  # /year is last year's in January
+    assert "/" in others and "/print" in others and "/family" in others
+    assert [b"Zanzibar" in client.get(path).data for path in own] == [True, True]
+    assert not [path for path in others if b"Zanzibar" in client.get(path).data]
+    assert not [path for path in own if b"Zanzibar" in kim.get(path).data]
+    assert client.get("/screen.png").data == picture
+
+
 def test_every_theme_has_its_own_calendar_colors():
     for shade, ready in FULL.items():
         for theme in ready.values():
@@ -3375,7 +3435,7 @@ def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
     places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 14 and all(client.get(path).status_code == 200 for path in places.values())
+    assert len(places) == 15 and all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text
