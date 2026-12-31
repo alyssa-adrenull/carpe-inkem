@@ -29,7 +29,7 @@ def contents(store, now: datetime, zone, live: bool, readings, keep: bool = Fals
     picks = picks or widgets.picks(s, live)
     birthday = picks.get("birthday", s["birthday"])
     get = {
-        "todos": lambda: [t["title"] for t in mine.todos(day) if t["open"]],
+        "todos": lambda: [widgets.Todo(t["id"], t["title"]) for t in mine.todos(day) if t["open"]],
         "notes": lambda: [n["body"] for n in mine.notes(day)],
         "dinner": dinner,
         "habits": lambda: [h for _, h in mine.habits(day)],
@@ -47,7 +47,7 @@ def contents(store, now: datetime, zone, live: bool, readings, keep: bool = Fals
     return tucked, placed | {"side": picks["side"]}
 
 
-def register(app, accounts, today, zone, scene, draw, png, loading) -> None:
+def register(app, accounts, today, zone, scene, draw, png, loading, use_key) -> None:
     """The last few are what server.create_app uses for its own pages."""
     shrinking = threading.BoundedSemaphore(1)  # photos take a lot of memory for a moment
 
@@ -171,6 +171,44 @@ def register(app, accounts, today, zone, scene, draw, png, loading) -> None:
         g.store.lists.remove(table, row_id)
         return back({"photos": "photo"}.get(table, table))
 
+    # Checking things off on a display. The key in its address is enough, but only for the lists it shows.
+
+    def on_display() -> dict:
+        """The to-dos and habits, if they're on the display."""
+        now, mine = today(), g.store.lists
+        on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {}
+        if "todos" in on:
+            todos = [t for t in mine.todos(now) if t["open"] or t["done"] == now.isoformat()]
+            found["todos"] = [{"id": t["id"], "name": t["title"], "done": not t["open"]} for t in todos]
+        if "habits" in on:
+            found["habits"] = [{"id": h.id, "name": h.name, "week": h.week, "streak": h.streak} for _, h in mine.habits(now)]
+            found["days"] = [(now - timedelta(i)).isoformat() for i in range(6, -1, -1)]
+        return found
+
+    @app.get("/display/lists")
+    def live_lists():
+        use_key()
+        return on_display()
+
+    @app.post("/display/check")
+    def live_check():
+        use_key()
+        f, now, shown = request.form, today(), on_display()
+        try:
+            row, day = int(f["id"]), date.fromisoformat(f.get("day") or now.isoformat())
+        except ValueError:
+            abort(400)
+        kind, done = f.get("kind"), f.get("done") == "1"
+        if kind not in ("todo", "habit") or not timedelta(0) <= now - day < timedelta(8):
+            abort(400)
+        if row not in [r["id"] for r in shown.get(f"{kind}s", ())]:
+            abort(404)
+        if kind == "todo":
+            g.store.lists.tick(row, now if done else None)
+        else:
+            g.store.lists.mark(row, day, done)
+        return on_display()
+
     # Picking them
 
     def save(picks: dict) -> None:
@@ -220,9 +258,9 @@ def register(app, accounts, today, zone, scene, draw, png, loading) -> None:
     def preview_widgets():
         """The picture with picks that aren't saved yet, and which of them don't fit."""
         live = (1920, 1080, 2 / 3) if is_live() else None
-        image, left_out = draw(*scene(None, live, False, read_picks(request.args) | {"birthday": read_birthday(request.args)}))
+        image, layout = draw(*scene(None, live, False, read_picks(request.args) | {"birthday": read_birthday(request.args)}))
         response = png(image)
-        response.headers["X-Left-Out"] = ", ".join(widgets.WIDGETS[k][0] for k in left_out)
+        response.headers["X-Left-Out"] = ", ".join(widgets.WIDGETS[k][0] for k in layout.left_out)
         return response
 
     # A place, for the weather, sunrise and sunset

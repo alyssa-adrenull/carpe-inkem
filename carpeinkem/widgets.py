@@ -54,10 +54,17 @@ def clean_picks(side: str, on: list[tuple[str, str]]) -> dict:
 
 
 @dataclass(frozen=True)
+class Todo:
+    id: int
+    title: str
+
+
+@dataclass(frozen=True)
 class Habit:
     name: str
     week: tuple[bool, ...]  # the last seven days, today last
     streak: int
+    id: int = 0
 
 
 @dataclass(frozen=True)
@@ -81,6 +88,7 @@ class Block:
     count: bool = True  # say how many rows are missing
     beyond: int = 0  # how many more there are, past the rows
     picture: Image.Image | None = None  # a photo, instead of rows
+    opens: str = ""  # the list that tapping it opens, "todos" or "habits". A row can add a spot of its own on top.
 
     def steps(self, c, w: int) -> list[int]:
         """The heights it can use, smallest first: one for each number of rows that makes sense."""
@@ -101,6 +109,8 @@ class Block:
             size = max(1, round(size[0] * shrink)), max(1, round(size[1] * shrink))
             c.photo(self.picture.resize(size, Image.Resampling.LANCZOS), round(x + (w - size[0]) / 2), y)
             return
+        if self.opens:
+            c.taps.append((self.opens, 0, x, y, w, h, 0))
         c.text(x, y + c.u(6), self.title, 11, "bold", c.strong, "lm", w)
         if self.credit and c.width(self.title, 11, "bold") + c.width(self.credit, 8) + c.u(8) <= w:
             c.text(x + w, y + c.u(6), self.credit, 8, anchor="rm")
@@ -135,19 +145,21 @@ def join(rows, gap: int = 0):
     return sum(h for h, _ in rows) + gap, draw
 
 
-def todos(c, v, items: list[str], w):
-    def row(text):
+def todos(c, v, items: list[Todo], w):
+    def row(todo):
         box, left = c.u(10), c.u(17)
-        lines = words(c, w - left, text, 12.5, most=2) or words(c, w - left, "(no words)", 12.5)
+        lines = words(c, w - left, todo.title, 12.5, most=2) or words(c, w - left, "(no words)", 12.5)
 
         def draw(x, y):
             c.rect(x, y + c.u(2), x + box, y + c.u(2) + box, outline=c.ink, width=c.u(1), radius=c.u(2))
             join(lines)[1](x + left, y)
+            c.taps.append(("todo", todo.id, x, y, w, high, 0))
 
-        return join(lines)[0] + c.u(5), draw
+        high = join(lines)[0] + c.u(5)
+        return high, draw
 
     return Block("To do", [row(t) for t in items[:MOST_ROWS]] or words(c, w, "All done!", 13, "semibold"), 1,
-                 beyond=len(items[MOST_ROWS:]))
+                 beyond=len(items[MOST_ROWS:]), opens="todos")
 
 
 def notes(c, v, items: list[str], w):
@@ -191,10 +203,14 @@ def habits(c, v, items: list[Habit], w):
                 left, top = x + i * step, y + c.u(18)
                 c.rect(left, top, left + size, top + size, fill=c.strong if done else None,
                        outline=c.strong if done else c.ink, width=c.u(1), radius=c.u(3))
+            # The name and today's box check off today. The other boxes are too close together, so they open the list.
+            today = 6 * step - (step - size) // 2
+            c.taps += [("habit", habit.id, x, y, w, c.u(17), int(habit.week[-1])),
+                       ("habit", habit.id, x + today, y + c.u(17), w - today, c.u(37) - c.u(17), int(habit.week[-1]))]
 
         return c.u(37), draw
 
-    return Block("Habits", [row(h) for h in items], 1) if items else None
+    return Block("Habits", [row(h) for h in items], 1, opens="habits") if items else None
 
 
 def photo(c, v, one: Photo | None, w):
@@ -318,12 +334,14 @@ class Layout:
     cells: list[tuple[Block, int, int, int, int]] = field(default_factory=list)
     lines: list[tuple[int, int, int, int]] = field(default_factory=list)
     left_out: list[str] = field(default_factory=list)  # widgets there was no room for
+    taps: list[tuple] = field(default_factory=list)  # what can be tapped: kind, number, x, y, width, height, and 1 if it's done
 
     def draw(self, c) -> None:
         for line in self.lines:
             c.line(*line, width=c.u(1))
         for block, x, y, w, h in self.cells:
             block.draw(c, x, y, w, h)
+        self.taps = c.taps
 
 
 def arrange(c, v: View, chosen: dict | None) -> Layout:

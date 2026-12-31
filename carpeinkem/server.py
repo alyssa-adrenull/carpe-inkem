@@ -48,7 +48,7 @@ YEARS = range(1970, 2101)
 # What to call a device that gets alerts, by a word in what its browser says it is.
 DEVICES = {"iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", None)  # no sign-in needed
+OPEN = ("login", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_picture", "live_lists", "live_check", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -424,6 +424,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             image = image.rotate(-int(turn), expand=True)
         return png(image)
 
+    def use_key() -> None:
+        """For what the page below asks for."""
+        account = accounts.by_screen_key(request.headers.get("X-Screen-Key", ""))
+        if not account:
+            abort(403)
+        use(account)
+
     @app.get("/display")
     def live_page():
         """The page a tablet, monitor or TV keeps open. Its key is after the # in the address,
@@ -432,10 +439,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/display.png")
     def live_picture():
-        account = accounts.by_screen_key(request.headers.get("X-Screen-Key", ""))
-        if not account:
-            abort(403)
-        use(account)
+        use_key()
         try:
             w, h, ratio = int(request.args["w"]), int(request.args["h"]), float(request.args.get("ratio", 1))
         except ValueError:
@@ -456,7 +460,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response.headers["X-Dim"] = "1" if dim else "0"
         if response.get_etag()[0] not in request.if_none_match:
             buffer = io.BytesIO()
-            make_image(*drawing).save(buffer, "PNG", compress_level=3)
+            image, layout = draw(*drawing)
+            image.save(buffer, "PNG", compress_level=3)
+            response.headers["X-Taps"] = ";".join(",".join(map(str, tap)) for tap in layout.taps)
             response.set_data(buffer.getvalue())
         return response.make_conditional(request)
 
@@ -812,7 +818,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    widget_pages.register(app, accounts, today, zone, scene, draw, png, loading)
+    widget_pages.register(app, accounts, today, zone, scene, draw, png, loading, use_key)
 
     # How the site looks
 
