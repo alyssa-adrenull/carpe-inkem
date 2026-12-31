@@ -1636,6 +1636,22 @@ def test_phone_app_files_need_no_password(app):
     icons = c.get("/manifest.webmanifest").json["icons"]
     for icon in icons:
         assert Image.open(io.BytesIO(c.get(icon["src"]).data)).size == tuple(map(int, icon["sizes"].split("x")))
+    assert {(i["purpose"], i["sizes"]) for i in icons} == {(p, s) for p in ("any", "maskable") for s in ("192x192", "512x512")}
+
+
+def test_app_page_shows_how_to_install_it_signed_in_or_not(app, client):
+    for c in (client, app.test_client()):
+        answer = c.get("/app")
+        assert answer.status_code == 200 and "Add to Home Screen" in answer.text and "<svg" in answer.text
+    assert "<header>" not in answer.text and "Sign out" not in answer.text and "Set-Cookie" not in answer.headers
+    assert 'href="/app"' in client.get("/").text and 'href="/app"' in client.get("/account").text
+
+
+def test_app_matches_the_colors_someone_picked(app, client):
+    bars = lambda: re.findall(r'<meta name="theme-color" content="(#\w{6})"( media="[^"]+")?', client.get("/").text)
+    app.store.save_settings(site_shade="auto")
+    dark, light = bars()  # a browser takes the first that fits
+    assert dark[1] and not light[1] and dark[0] != light[0]
 
 
 NOW = datetime(2026, 12, 30, 16, 45)  # a Wednesday

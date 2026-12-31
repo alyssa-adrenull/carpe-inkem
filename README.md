@@ -28,6 +28,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **Year in review:** the days you seized, your busiest month, best habit streaks and big days, for any year. It's a button on the calendar in December and January, and a link on the Big days page the rest of the year.
 - **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
+- **Installs like an app** on iPhone, Android and computers, with its own icon and no browser around it. "Get the app" at the bottom of every page shows how.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
@@ -148,6 +149,13 @@ Alerts use Web Push, so they pass through the browser maker's service, such as A
 to sign up for. The server makes its own signing key the first time it starts and keeps it with the accounts. Each
 alert is encrypted for the phone it goes to and always the same size, so those services can't read it. By default the
 alert only says the time, since a locked phone can be seen by others. Each person can choose to show everything.
+
+## The app
+
+Every copy of the site can be installed from the browser, with nothing to build or put in an app store. `/app` on your site has
+the steps for each kind of device, and a button where the browser allows one. It needs an `https://` address. The app is the site
+itself, so it's up to date whenever the server is. It keeps no copy of the calendar for offline use: without a connection,
+`carpeinkem/web/sw.js` shows a page that says so and keeps trying.
 
 ## The screen
 
