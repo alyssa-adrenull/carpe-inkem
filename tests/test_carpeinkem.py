@@ -2583,3 +2583,15 @@ def test_family_template_fits(size, people, tmp_path):
     columns = (Column("Everyone", (), everyone=True), *(Column(f"Person {i}", events[i % 9:], ("Dishes",) * (i % 4), i) for i in range(people)))
     config = {"template": "family", "screen": {"width": size[0], "height": size[1]}, "extras": {"family": columns}}
     assert make_image(config, tmp_path, day, []).size == size
+
+
+def test_shared_calendars_from_before_the_family_view(app, client, household, tmp_path):
+    client.post("/events", data=event(title="Kept", calendar="1"))
+    with app.accounts.db() as db:
+        db.executescript("ALTER TABLE members DROP COLUMN shows; DROP TABLE relatives;")
+    with app.accounts.shared.store({"id": 1}).db() as db:
+        db.execute("ALTER TABLE events DROP COLUMN who")
+    again = create_app(tmp_path, "pw").test_client()
+    again.post("/login", data={"name": "owner", "password": "pw"})
+    page = again.get("/family").text
+    assert "Kept" in page and ">Sam</h2>" in page
