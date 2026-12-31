@@ -19,7 +19,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .sheet td { height: var(--row); padding: 1.5pt 5pt 1.5pt 0; border-bottom: .5pt solid var(--quiet); vertical-align: middle; } .sheet tr { break-inside: avoid; }
 .sheet .date { color: var(--quiet); font-size: .9em; white-space: nowrap; } .sheet .mid, .sheet .tick { text-align: center; padding-left: 5pt; } .sheet td.mid, .sheet td.tick { border-left: .5pt solid var(--line); }
 .sheet .named th.tick { height: .5in; vertical-align: bottom; } .sheet .named th.tick:empty { border-left: .5pt solid var(--line); }
-.tick i, .box i, .words i { display: inline-block; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; vertical-align: middle; } .tick i.yes { background: var(--ink); }
+.tick i, .box i, .words i { display: inline-block; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; vertical-align: middle; } .tick i.yes, .box i.yes { background: var(--ink); }
 .above { display: flex; align-items: end; height: .34in; } .above span { flex: 1; border-bottom: .5pt solid var(--quiet); margin-left: 6pt; }
 .legend { margin: 6pt 0 0; font-size: 8.5pt; line-height: 1.35; color: var(--quiet); }
 .rule { height: {{ 0.28 if small else 0.3 }}in; border-bottom: .5pt solid var(--quiet); display: flex; align-items: end; padding-bottom: 2pt; } .rule.lots { height: auto; min-height: .3in; }
@@ -61,7 +61,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
     <colgroup>{% for c in s.columns %}<col{% if c.wide %} style="width:{{ c.wide * (0.8 if small and c.wide > 0.7 else 1) }}in"{% endif %}>{% endfor %}</colgroup>
     <thead><tr>{% for c in s.columns %}<th class="{{ c.look }}">{{ c.name }}</th>{% endfor %}</tr></thead>
     <tbody>
-    {% for r in s.rows %}<tr>{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look == 'box' %}<i></i>{% elif c.look == 'tick' %}<i{% if r[loop.index0] %} class="yes"{% endif %}></i>{% else %}{{ r[loop.index0] }}{% endif %}</td>{% endfor %}</tr>
+    {% for r in s.rows %}<tr>{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i{% if r[loop.index0] %} class="yes"{% endif %}></i>{% else %}{{ r[loop.index0] }}{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
     {% for _ in range(empty) %}<tr class="spare">{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look == 'box' %}<i></i>{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
@@ -131,6 +131,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <form id="picks" autocomplete="off">
     {% if span %}<input type="hidden" name="day" value="{{ day }}">{% endif %}
     {% if one.saved %}<label>On the page <select name="fill">{{ forms.options({'': 'Empty, to write on', '1': "What I've saved"}, '1' if fill else '') }}</select></label>{% endif %}
+    {% if of %}<label>Which one <select name="of">{{ forms.options(of, chosen) }}</select></label>{% endif %}
     {% if most > 1 %}<label class="few">{{ {'quarter': 'Pages', '': 'Pages'}.get(span) or span.capitalize() ~ 's' }} <input type="number" name="count" min="1" max="{{ most }}" value="{{ count }}" inputmode="numeric"></label>{% endif %}
     <label>Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
     <label>Left edge <select name="holes">{{ forms.options(holes, picked.holes) }}</select></label>
@@ -146,6 +147,8 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   document.getElementById('print').onclick = () => print();
   // Long words can push a page over its end. Empty lines go first, then rows and words get a little smaller.
   function fit(sheet) {
+    const title = sheet.querySelector('h2');  // someone's own name for it can be long
+    for (let size = {{ 18 if small else 24 }}; title && title.scrollWidth > title.clientWidth && size > 9; size--) title.style.fontSize = `${size}pt`;
     const over = () => sheet.getBoundingClientRect().height > {{ size[1] * 96 }} + 1;
     const spare = [...sheet.querySelectorAll('.spare, .spares .rule, .two > .todo:has(> span:empty)')];
     while (over() && spare.length) spare.pop().remove();
