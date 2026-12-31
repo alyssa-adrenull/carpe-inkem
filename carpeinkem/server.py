@@ -21,11 +21,11 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, palettes, paper, parties, push, quick, repeats, screens, shelf, sky, small_wins, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, family, find, gifts, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, quick, repeats, screens, shelf, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
-from .forms import UNKNOWN_ZONE, known_zone, telling
+from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
 from .lists import Together
 from .model import month_grid, sort_events
 from .repeats import REPEATS, days_of
@@ -161,7 +161,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def calendars() -> dict[str, str]:
         """The name of everything that has a color, in the order all_events numbers them."""
-        found = {"own": "Only you" if g.shared or g.google else "This calendar"}
+        found = {"own": "Only you" if g.shared or g.google else "My calendar"}
         for kind, some in (("link", g.store.links()), ("shared", g.shared), ("google", g.google)):
             found |= {f"{kind}{c['id']}": c["name"] for c in some}
         country = holidays.COUNTRIES.get(g.store.settings()["holidays"])
@@ -307,7 +307,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
-            "zoom": SITE_TEXT[s["site_text"]], "can_mail": bool(mailer),
+            "zoom": SITE_TEXT[s["site_text"]], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
             "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
@@ -752,7 +752,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             calendars=list(calendars().values()), typed=typed,
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
-            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
+            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
@@ -1004,7 +1004,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """Where Google sends people after they said yes or no."""
         if not client:
             abort(404)
-        expected, there = session.pop("google", None), redirect(url_for("screen_page", _anchor="google"))
+        expected, there = session.pop("google", None), redirect(url_for("settings_page", _anchor="google"))
         if not expected or not hmac.compare_digest(expected.encode(), request.args.get("state", "").encode()):
             flash("That didn't start here, or took too long. Try connecting again.")
         elif not request.args.get("code"):
@@ -1022,7 +1022,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(404)
         g.store.google.show(account_id, {int(n) for n in request.form.getlist("show") if n.isdecimal()})
         catch_up()
-        return redirect(url_for("screen_page", _anchor="google"))
+        return redirect(url_for("settings_page", _anchor="google"))
 
     @app.post("/google/<int:account_id>/disconnect")
     def disconnect_google(account_id):
@@ -1030,7 +1030,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(404)
         g.store.google.disconnect(client, account_id)
         flash("That Google account is disconnected. Nothing in Google Calendar changed.")
-        return redirect(url_for("screen_page", _anchor="google"))
+        return redirect(url_for("settings_page", _anchor="google"))
 
     @app.post("/google/events/<int:calendar_id>/<event_id>")
     @app.post("/google/events/<int:calendar_id>/<event_id>/delete", endpoint="delete_google_event")
@@ -1522,6 +1522,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
+    setup_left, finish_step = start.register(app, accounts, client, WEEKDAYS)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
     shelf.register(app, today, YEARS[0])
@@ -1564,22 +1565,32 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.save_settings(calendar_colors=picked)
         return redirect(url_for("look_page", _anchor="calendars"))
 
-    # Screen settings and linked calendars
+    # Settings, linked calendars and what screens show
+
+    @app.get("/settings")
+    def settings_page():
+        links = g.store.links()
+        return render_template(
+            "settings.html", s=g.store.settings(), page="settings", weekdays=WEEKDAYS, countries=holidays.COUNTRIES, zones=ZONES, links=links,
+            google_accounts=g.store.google.accounts() if client else [], doubles=g.store.google.doubles(links) if client else [],
+            ago=lambda t: datetime.fromtimestamp(t, zone()),
+        )
+
+    @app.get("/more")
+    def more_page():
+        return render_template("more.html", page="more", groups=pages.groups())
 
     @app.get("/screen")
     def screen_page(new: dict | None = None):
         s, extra = g.store.settings(), own_templates()
         current = f"{s['width']}x{s['height']} {s['palette']}"
         return render_template(
-            "screen.html", s=s, page="screen", screens=SCREENS, current=current, weekdays=WEEKDAYS,
-            countries=holidays.COUNTRIES,
+            "screen.html", s=s, page="screen", screens=SCREENS, current=current,
             templates={n: (templates.load(n, extra).__doc__ or "").strip().split("\n")[0] for n in templates.available(extra)},
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             night_modes={k: name for k, (name, _) in NIGHT_MODES.items()}, night_mode=night_mode(s),
             sun=sky.for_day(today(), zone(), s["weather_place"]), no_place=(sky.DARK_FROM, sky.DARK_UNTIL), show_time=show_time(),
-            picker=theme_choices("live_theme" if s["display"] == "live" else "theme"),
-            links=g.store.links(), google_accounts=g.store.google.accounts() if client else [],
-            doubles=g.store.google.doubles(g.store.links()) if client else [], stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+            picker=theme_choices("live_theme" if s["display"] == "live" else "theme"), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             own_screens=accounts.screens.of(g.user["id"]), new=new, shared_key=not g.user["screen_key"].startswith(screens.OFF),
         )
 
@@ -1628,23 +1639,28 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values["timezone"] = f["timezone"]
             elif f.get("back") == "index" and not g.store.settings()["timezone"]:  # from the browser, which would send it again and again until there is one
                 values["timezone"] = "UTC"
-                flash("I couldn't tell your time zone, so times are in UTC for now. Pick yours on the Screen page, under Settings.")
+                flash("I couldn't tell your time zone, so times are in UTC for now. Pick yours in Settings.")
             else:
                 flash(UNKNOWN_ZONE)
         g.store.save_settings(**values)
-        return redirect(url_for({"index": "index", "look": "look_page", "alerts": "alerts_page", "widgets": "pick_widgets"}.get(f.get("back"), "screen_page")))
+        if f.get("back") == "start" and "timezone" in values:
+            finish_step("dates")
+        return redirect({
+            "index": url_for("index"), "look": url_for("look_page"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
+            "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "screens": url_for("screen_page", _anchor="screens"),
+        }.get(f.get("back"), url_for("screen_page")))
 
     @app.post("/links")
     def add_link():
         url, name = request.form.get("url", "").strip()[:2000], request.form.get("name", "").strip()[:60]
         if not url.lower().startswith(("https://", "webcal://")):
             flash("A calendar link starts with https:// or webcal://")
-            return redirect(url_for("screen_page"))
+            return redirect(url_for("settings_page", _anchor="linked"))
         try:
             link_id = g.store.add_link(name or "Calendar", url)
         except ValueError as error:
             flash(str(error))
-            return redirect(url_for("screen_page"))
+            return redirect(url_for("settings_page", _anchor="linked"))
         if loading.acquire(blocking=False):  # otherwise the background round gets it
             try:
                 g.store.refresh(max_age=60)
@@ -1652,14 +1668,17 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 loading.release()
             if any(link["id"] == link_id and link["error"] for link in g.store.links()):
                 flash("That link was saved, but no calendar could be read from it. Check that it's the iCal link.")
-        return redirect(url_for("screen_page"))
+        return redirect(url_for("settings_page", _anchor="linked"))
 
     @app.post("/links/<int:link_id>/delete")
     def delete_link(link_id):
         g.store.delete_link(link_id)
-        return redirect(url_for("screen_page"))
+        return redirect(url_for("settings_page", _anchor="linked"))
 
     # Connecting screens
+
+    def has_screen() -> bool:
+        return bool(accounts.screens.of(g.user["id"]))
 
     def to_screens():
         return redirect(url_for("screen_page", _anchor="screens"))

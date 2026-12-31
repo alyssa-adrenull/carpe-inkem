@@ -42,7 +42,7 @@ FIELDS = ("id,updated,etag,status,visibility,summary,location,start,end,recurrin
           "organizer/self,attendees(self,responseStatus),attendeesOmitted")
 GONE = "That event isn't in Google Calendar anymore, so nothing was changed."
 CHANGED = "That event was changed in Google since you opened it, so nothing was saved. Here's how it looks now."
-AGAIN = "Google wants you to sign in again. Connect your account again on the Screen page."
+AGAIN = "Google wants you to sign in again. Connect your account again in Settings."
 NO_ANSWER = "Google didn't answer. Look at your calendar before you try again, in case it went through."
 IN_GOOGLE = "To {}, open the event in Google Calendar."
 

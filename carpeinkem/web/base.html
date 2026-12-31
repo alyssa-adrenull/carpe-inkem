@@ -22,18 +22,20 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; font: 16px/1.45 Inter, system-ui, sans-serif; color: var(--ink); background: var(--paper); zoom: {{ zoom }}; }
-main, header { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+main, header, .parts { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 header { display: flex; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
 header a { color: var(--quiet); text-decoration: none; font-weight: 600; padding: 6px 0; border-bottom: 3px solid transparent; }
 header a[aria-current] { color: var(--ink); border-color: var(--ink); }
 header form { margin-left: auto; }
+.parts { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 18px; } .parts a { color: var(--quiet); text-decoration: none; font-weight: 600; font-size: 15px; padding: 7px 12px; border-radius: 6px; }
+.parts a:hover { background: var(--softer); } .parts a[aria-current] { color: var(--ink); background: var(--soft); }
 h1 { font-size: 30px; margin: 0; letter-spacing: -.02em; } h1 span { font-weight: 400; }
 h2 { font-size: 20px; margin: 40px 0 12px; }
 button, .button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--ink); border-radius: 6px;
   background: var(--paper); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-button.main { background: var(--ink); color: var(--paper); }
+button.main, .button.main { background: var(--ink); color: var(--paper); }
 button.plain { border-color: transparent; padding: 8px; color: var(--quiet); }
-button:hover, .button:hover { background: var(--soft); } button.main:hover { background: var(--pressed); }
+button:hover, .button:hover { background: var(--soft); } button.main:hover, .button.main:hover { background: var(--pressed); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 label { display: block; font-weight: 600; font-size: 14px; }
 input:not([type=checkbox], [type=radio]), select { font: inherit; display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; padding: 8px 10px;
@@ -45,10 +47,10 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: fl
 footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; color: var(--quiet); padding: 10px 0; cursor: pointer; text-decoration: underline; } #keys-link:focus-visible { outline: 3px solid var(--focus); }
 @media (pointer: coarse) and (max-width: 720px) { #keys-link { display: none; } }
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
-@media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 14px; font-size: 15px; } header form { display: none; } }
+@media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 12px; font-size: 15px; } header form, header .roomy { display: none; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
 @media (display-mode: standalone) { .get-app { display: none; } }
 @media print {  /* any page, in light colors on white */
-  :root { {{ colors(look_print) }} } body { background: #fff; zoom: 1; } header, footer, .flash, .no-print { display: none; } main { max-width: none; padding: 0; }
+  :root { {{ colors(look_print) }} } body { background: #fff; zoom: 1; } header, .parts, footer, .flash, .no-print { display: none; } main { max-width: none; padding: 0; }
 }
 {% block style %}{% endblock %}
 </style>
@@ -59,17 +61,25 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 </head>
 <body>
 {% if page %}
+{% set setting = page in ('settings', 'look', 'account', 'people') %}
+{% macro tab(name, to, here, small=False) %}<a href="{{ url_for(to) }}"{% if small %} class="roomy"{% endif %}{% if here %} aria-current="page"{% endif %}>{{ name }}</a>{% endmacro %}
 <header>
-  <a href="{{ url_for('index') }}" {% if page == 'calendar' %}aria-current="page"{% endif %}>Calendar</a>
-  <a href="{{ url_for('widgets_page') }}" {% if page == 'widgets' %}aria-current="page"{% endif %}>Widgets</a>
-  <a href="{{ url_for('groceries_page') }}" {% if page == 'groceries' %}aria-current="page"{% endif %}>Groceries</a>
-  <a href="{{ url_for('screen_page') }}" {% if page == 'screen' %}aria-current="page"{% endif %}>Screen</a>
-  <a href="{{ url_for('shared_page') }}" {% if page == 'shared' %}aria-current="page"{% endif %}>Shared</a>
-  {% if g.user.owner %}<a href="{{ url_for('people_page') }}" {% if page == 'people' %}aria-current="page"{% endif %}>People</a>{% endif %}
-  <a href="{{ url_for('look_page') }}" {% if page == 'look' %}aria-current="page"{% endif %}>Look</a>
-  <a href="{{ url_for('account_page') }}" {% if page == 'account' %}aria-current="page"{% endif %}>Account</a>
+  {{ tab('Calendar', 'index', page == 'calendar') }}
+  {{ tab('Widgets', 'widgets_page', page == 'widgets') }}
+  {{ tab('Groceries', 'groceries_page', page == 'groceries') }}
+  {{ tab('Shared', 'shared_page', page == 'shared') }}
+  {# Phones have room for five, so there these two are on the More page. #}
+  {{ tab('Screen', 'screen_page', page == 'screen', small=True) }}
+  {{ tab('Settings', 'settings_page', setting, small=True) }}
+  {{ tab('More', 'more_page', page == 'more') }}
   <form method="post" action="{{ url_for('logout') }}"><button class="plain">Sign out</button></form>
 </header>
+{% if setting %}<nav class="parts" aria-label="Settings">
+  {{ tab('Calendars and dates', 'settings_page', page == 'settings') }}
+  {{ tab('Look', 'look_page', page == 'look') }}
+  {{ tab('Account', 'account_page', page == 'account') }}
+  {% if g.user.owner %}{{ tab('People', 'people_page', page == 'people') }}{% endif %}
+</nav>{% endif %}
 {% endif %}
 <main>
 {% if practice %}<p class="flash">This is a practice copy, made from a backup. Nothing you change here is kept, and the real site isn't affected.</p>{% endif %}
