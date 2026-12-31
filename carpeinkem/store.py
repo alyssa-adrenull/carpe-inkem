@@ -11,7 +11,7 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import google, holidays, looks, vault, weather, widgets
+from . import google, holidays, looks, periods, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -40,6 +40,7 @@ DEFAULTS = {
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
     "tour": False,  # whether the quick tour still has to open by itself, only ever true for new accounts
+    "periods": False,  # whether they turned on period tracking
     "folded": [],  # the widgets folded down to their heading on the Calendar page
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "past_hidden": [],  # words that keep an event out of "On this day"
@@ -77,6 +78,7 @@ class Store:
         self.path = folder / "carpeinkem.db"
         self.lists = Lists(self.db)  # what the widgets show
         self.google = google.Google(self.db)
+        self.periods = periods.Periods(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -96,7 +98,7 @@ class Store:
                     since INTEGER NOT NULL DEFAULT 0,
                     UNIQUE (kind, name, year, month, day));
                 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            """ + TABLES + google.TABLES)
+            """ + TABLES + google.TABLES + periods.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

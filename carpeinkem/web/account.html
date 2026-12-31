@@ -54,6 +54,9 @@
 {% endif %}
 {% if email or pending %}<form method="post" action="{{ url_for('remove_email') }}"><button class="plain">Remove my address</button></form>{% endif %}
 {% endif %}
+<h2 id="periods">Period tracking</h2>
+<p class="note">{% if periods %}It's on, and only this account can open it.{% else %}Keep track of your period on a private page, and see when to expect the next one. It's off unless you turn it on.{% endif %}</p>
+<p><a class="button" href="{{ url_for('periods_page') }}">{{ 'Open period tracking' if periods else 'See how it works' }}</a></p>
 <div class="get-app">
 <h2>App</h2>
 <p class="note">Put Carpe Inkem on your phone or computer with its own icon, so it opens full screen.</p>

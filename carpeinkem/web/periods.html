@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Period tracking{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.now { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; margin: 24px 0 4px; } .now + p { margin: 0 0 16px; max-width: 60ch; }
+.do { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+.dates { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 4px 0 12px; } .dates label { flex: 0 1 180px; min-width: 0; }
+.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 24px 36px; margin: 32px 0 0; }
+.months table { width: 100%; align-self: start; border-collapse: separate; border-spacing: 0 3px; table-layout: fixed; text-align: center; font-size: 14px; }
+.months caption { text-align: left; font-weight: 600; font-size: 16px; padding-bottom: 4px; } .months th { font-size: 12px; font-weight: 600; color: var(--quiet); }
+.months td { padding: 0; height: 34px; } .months span { display: grid; place-items: center; width: 32px; height: 32px; margin: auto; border-radius: 50%; border: 2px solid transparent; }
+.on { background: var(--ink); color: var(--paper); font-weight: 600; } .months .maybe { border: 2px dashed var(--ink); } .months .is-today { outline: 2px solid var(--highlight); outline-offset: 1px; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; } .key span { display: inline-flex; align-items: center; gap: 7px; } .key i { width: 16px; height: 16px; border-radius: 50%; } .key .maybe { border: 2px dashed var(--ink); } .key .is-today { border: 2px solid var(--highlight); }
+.list { list-style: none; padding: 0; margin: 0; max-width: 720px; } .list li { border-top: 1px solid var(--line); padding: 4px 0; }
+.list summary { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; } .list summary b { margin-right: auto; } .list summary span { color: var(--quiet); font-weight: 400; font-size: 14px; } .list summary::after { content: 'Change'; font-weight: 400; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.plain-list { max-width: 65ch; padding-left: 22px; } .plain-list li { margin: 6px 0; }
+{% endblock %}
+{% macro day(d) %}{{ d.strftime('%B') }} {{ d.day }}{% if d.year != today.year %}, {{ d.year }}{% endif %}{% endmacro %}
+{% macro days(n) %}{{ n }} day{{ '' if n == 1 else 's' }}{% endmacro %}
+{% block body %}
+<h1>Period tracking</h1>
+{% if not on %}
+<p>Add the days your period starts and ends, and this page shows when to expect the next one.</p>
+<ul class="plain-list">
+  <li><b>It's private.</b> It only shows on this page, when you're signed in. It never goes on your calendar, screens, shared calendars or alerts.</li>
+  <li><b>We don't look at it, and we don't sell it.</b> It's encrypted like everything you save here. The <a href="{{ url_for('privacy') }}#periods" style="color:inherit">privacy page</a> says exactly what that does and doesn't protect against.</li>
+  <li><b>You can change your mind.</b> Turning it off deletes everything on this page.</li>
+</ul>
+<form method="post" action="{{ url_for('periods_on') }}"><button class="main">Turn on period tracking</button></form>
+{% else %}
+<p class="note">Only this account can see this page. <a href="{{ url_for('privacy') }}#periods">How it's kept private</a></p>
+
+{% if o.day %}
+<p class="now">Day {{ o.day }}</p>
+<p>It started {{ 'today' if o.day == 1 else 'on ' ~ day(saved[-1][0]) }}.{% if o.expected %} Expect the next one around {{ day(o.expected[0]) }}.{% endif %}</p>
+{% elif o.open %}
+<p class="now">Did it end?</p>
+<p>The one that started on {{ day(o.open) }} has no last day yet. Add it under “Your periods” below.</p>
+{% elif o.expected %}
+{% set left = (o.expected[0] - today).days %}
+<p class="now">{% if left > 0 %}Expected in {{ days(left) }}{% elif left == 0 %}Expected today{% else %}{{ days(-left) }} later than expected{% endif %}</p>
+<p>{{ 'Around' if left > 0 else 'It was expected around' }} {{ day(o.expected[0]) }}, going by your last few.</p>
+{% elif saved %}
+<p class="now">{{ days((today - saved[-1][0]).days) }} since the last one started</p>
+<p>{% if o.cycle %}That's much longer than usual for you, so there's no guess for the next one. If one is missing below, add it.{% else %}Add one more, now or when it comes, and this page can guess the next.{% endif %}</p>
+{% else %}
+<p class="now">Nothing here yet</p>
+<p>Add your last period, and an earlier one if you remember it. With two, this page can guess the next.</p>
+{% endif %}
+
+<div class="do">
+{% if o.open and o.day %}
+<form method="post" action="{{ url_for('save_period') }}"><input type="hidden" name="instead_of" value="{{ o.open }}"><input type="hidden" name="first" value="{{ o.open }}"><input type="hidden" name="last" value="{{ today }}"><button class="main">Today is the last day</button></form>
+{% elif not o.open and not o.day %}
+<form method="post" action="{{ url_for('save_period') }}"><input type="hidden" name="first" value="{{ today }}"><button class="main">It started today</button></form>
+{% endif %}
+</div>
+<details{% if not saved %} open{% endif %}><summary>Add other dates</summary>
+<form method="post" action="{{ url_for('save_period') }}" class="dates">
+  <label>First day <input type="date" name="first" max="{{ today }}" required></label>
+  <label>Last day, if it's over <input type="date" name="last" max="{{ today }}"></label>
+  <button>Add</button>
+</form></details>
+
+<div class="months">
+{% for m in months %}
+<table><caption>{{ m.start.strftime('%B %Y') }}</caption>
+<thead><tr>{% for i in range(7) %}{% set name = weekdays[(week_start + i) % 7] %}<th scope="col" abbr="{{ name }}">{{ name[:2] }}</th>{% endfor %}</tr></thead>
+<tbody>{% for week in m.weeks %}<tr>{% for d in week %}<td>{% if d %}<span class="{{ d.kind }}{{ ' is-today' if d.date == today }}"{% if d.kind %} role="img" aria-label="{{ d.date.day }}, {{ 'period' if d.kind == 'on' else 'expected' }}"{% endif %}>{{ d.date.day }}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% endfor %}
+</div>
+<p class="note key"><span><i class="on"></i> Period</span>{% if o.expected %}<span><i class="maybe"></i> Expected</span>{% endif %}<span><i class="is-today"></i> Today</span></p>
+
+{% if saved %}
+<h2>Your periods</h2>
+{% if o.cycle %}<p class="note">Usually {{ days(o.cycle) }} from one start to the next{% if o.low != o.high %}, and between {{ o.low }} and {{ o.high }} lately{% endif %}.</p>{% endif %}
+<ul class="list">
+{% for first, last in saved|reverse %}
+  <li><details><summary><b>{{ day(first) }}{% if last and last != first %} to {{ day(last) }}{% endif %}</b> <span>{{ days((last - first).days + 1) if last else 'No last day yet' }}{% if not loop.first %}, next one {{ days(o.cycles[-loop.index0]) }} later{% endif %}</span></summary>
+    <form method="post" action="{{ url_for('save_period') }}" class="dates">
+      <input type="hidden" name="instead_of" value="{{ first }}">
+      <label>First day <input type="date" name="first" value="{{ first }}" max="{{ today }}" required></label>
+      <label>Last day <input type="date" name="last" value="{{ last or '' }}" max="{{ today }}"></label>
+      <button>Save</button>
+      <button class="plain" formaction="{{ url_for('delete_period') }}" formnovalidate name="remove" value="{{ first }}">Remove</button>
+    </form></details></li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<p class="note" style="margin-top:32px">The expected days are a guess from the dates you add. Don't use them to prevent or plan a pregnancy, and ask a doctor about anything that worries you.</p>
+<details><summary>Turn it off</summary>
+<p class="note">This deletes every date on this page for good. {% if backups %}Copies in the encrypted backups are gone after up to about five weeks.{% endif %}</p>
+<form method="post" action="{{ url_for('periods_off') }}"><button>Turn off and delete everything</button></form></details>
+{% endif %}
+{% endblock %}
