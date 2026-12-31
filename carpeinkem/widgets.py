@@ -31,6 +31,7 @@ WIDGETS = {  # in the order they start out in
     "countdowns": ("Countdowns", "Days until your next big days."),
     "word": ("Word of the day", "A good word and what it means."),
     "quote": ("Quote of the day", "A line from a classic book or play."),
+    "zodiac": ("Daily zodiac", "A reading for your sign, just for fun."),
     "pun": ("Pun of the day", "Sorry in advance."),
 }
 SPOTS = {"beside": "In a column", "bottom": "Along the bottom", "in": "Tucked into the calendar"}
@@ -293,12 +294,19 @@ def quote(c, v, today: tuple[str, str], w):
     return Block("Quote of the day", [join(words(c, w, f"“{text}”", 12.5), c.u(3))] + words(c, w, who, 10, "semibold"))
 
 
+def zodiac(c, v, today: tuple[str, str] | None, w):
+    if not today:
+        return None
+    sign, reading = today
+    return Block("Your stars today", words(c, w, sign, 16, "bold", most=1) + words(c, w, reading, 12.5))
+
+
 def pun(c, v, text: str, w):
     return Block("Pun of the day", words(c, w, text, 12.5)) if text else None
 
 
 BUILD = {"todos": todos, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
-         "countdowns": countdowns, "word": word, "quote": quote, "pun": pun}
+         "countdowns": countdowns, "word": word, "quote": quote, "zodiac": zodiac, "pun": pun}
 
 
 @dataclass

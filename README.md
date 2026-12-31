@@ -14,7 +14,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Widgets** beside your calendar or along the bottom: to-dos, sticky notes, tonight's dinner, habit streaks, a photo, weather,
-  the moon and sun, countdowns, and a word, quote and pun of the day. Everyone picks their own.
+  the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.

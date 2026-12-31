@@ -31,6 +31,7 @@ DEFAULTS = {
     "holidays": "US",  # a two-letter country code, or empty for none
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
+    "zodiac": "",  # a sign from zodiac.SIGNS
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
 REPEATS = ("none", "daily", "weekly", "monthly", "yearly")

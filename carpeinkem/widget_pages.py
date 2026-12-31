@@ -7,13 +7,13 @@ from datetime import date, datetime, timedelta
 from flask import Response, abort, flash, g, redirect, render_template, request, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from . import daily, lists, puns, sky, weather, widgets
+from . import daily, lists, puns, sky, weather, widgets, zodiac
 
 
 def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: dict | None = None) -> tuple[dict, dict]:
     """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
 
-    `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet."""
+    `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `sign` picked beside them."""
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
@@ -23,6 +23,8 @@ def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: 
         found = mine.photo_id_for(day)
         return mine.photo(found) if found else None
 
+    picks = picks or widgets.picks(s, live)
+    sign = picks.get("sign", s["zodiac"])
     get = {
         "todos": lambda: [t["title"] for t in mine.todos(day) if t["open"]],
         "notes": lambda: [n["body"] for n in mine.notes(day)],
@@ -34,9 +36,9 @@ def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: 
         "countdowns": lambda: store.countdowns(day),
         "word": lambda: daily.word_for(day),
         "quote": lambda: daily.quote_for(day),
+        "zodiac": lambda: zodiac.reading_for(sign, day) if sign else None,
         "pun": lambda: puns.for_day(day),
     }
-    picks = picks or widgets.picks(s, live)
     tucked = {k: get[k]() for k, spot in picks["on"] if spot == "in"}
     placed = {spot: [(k, get[k]()) for k, at in picks["on"] if at == spot] for spot in ("beside", "bottom")}
     return tucked, placed | {"side": picks["side"]}
@@ -172,6 +174,9 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
     def read_picks(f) -> dict:
         return widgets.clean_picks(f.get("side", ""), [(k, f.get(f"spot_{k}", "")) for k in f.getlist("order")])
 
+    def read_sign(f) -> str:
+        return f.get("sign", "") if f.get("sign") in zodiac.SIGNS else ""
+
     @app.post("/widgets/show/<name>")
     def show_widget(name):
         """Turn one on from the page where it's filled in."""
@@ -184,7 +189,10 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
     def pick_widgets():
         if request.method == "POST":
             save(read_picks(request.form))
+            g.store.save_settings(zodiac=read_sign(request.form))
             load_forecast()
+            if "zodiac" in dict(widgets.picks(g.store.settings(), is_live())["on"]) and not read_sign(request.form):
+                flash("Pick your sign too, so the zodiac has something to show.")
             flash("Saved. It's on the display within about a minute." if is_live() else
                   "Saved. The screen shows it the next time it checks for changes.")
             return redirect(url_for("pick_widgets"))
@@ -198,7 +206,7 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
         return render_template(
             "widgets_pick.html", page="widgets", s=s, live=live, on=on, side=picks["side"], sides=widgets.SIDES, spots=widgets.SPOTS,
             tucked=widgets.TUCKED, widgets=widgets.WIDGETS, order=[*on, *(k for k in widgets.WIDGETS if k not in on)],
-            units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
+            signs=zodiac.SIGNS, units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
             filled=("todos", "notes", "dinner", "habits", "photo"),
         )
 
@@ -206,7 +214,7 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
     def preview_widgets():
         """The picture with picks that aren't saved yet, and which of them don't fit."""
         live = (1920, 1080, 2 / 3) if is_live() else None
-        image, left_out = draw(*scene(None, live, False, read_picks(request.args)))
+        image, left_out = draw(*scene(None, live, False, read_picks(request.args) | {"sign": read_sign(request.args)}))
         response = png(image)
         response.headers["X-Left-Out"] = ", ".join(widgets.WIDGETS[k][0] for k in left_out)
         return response

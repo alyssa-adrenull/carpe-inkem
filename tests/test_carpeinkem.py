@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, widgets
+from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -882,6 +882,7 @@ def one_of_each(day, long=False):
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
         "sky": sky.for_day(day, NY, {"lat": 40, "lon": -74}), "countdowns": [(text, 365)] * 3,
         "word": max(daily.WORDS, key=lambda w: len(w[2])), "quote": max(daily.QUOTES, key=lambda q: len(q[0])), "pun": max(puns.PUNS, key=len),
+        "zodiac": ("Sagittarius", max(zodiac.READINGS, key=len)),
     }
 
 
@@ -1070,6 +1071,23 @@ def test_moon_and_sun():
     assert (now.sunrise, now.sunset) == (datetime(2026, 12, 30, 7, 20), datetime(2026, 12, 30, 16, 38))
     assert sky.for_day(date(2026, 12, 21), utc, {"lat": 78, "lon": 15}).sun == "Down all day"
     assert sky.for_day(date(2026, 6, 21), utc, {"lat": 90, "lon": 0}).sun == "Up all day"
+
+
+def test_zodiac(app, client):
+    day = date(2026, 12, 31)
+    assert len({zodiac.reading_for(s, day)[1] for s in zodiac.SIGNS}) == 12
+    assert len({zodiac.reading_for("leo", day + timedelta(i))[1] for i in range(60)}) == 60 == len(zodiac.READINGS)
+    assert max(map(len, zodiac.READINGS)) <= 85
+    url = "/widgets/preview.png"
+    on = pick(("zodiac", "beside"))
+    none, leo, pisces = (client.get(url, query_string=on | {"sign": s}).data for s in ("", "leo", "pisces"))
+    assert len({none, leo, pisces}) == 3 and app.store.settings()["zodiac"] == ""
+    client.post("/widgets/pick", data=on | {"sign": "ophiuchus"})
+    assert app.store.settings()["zodiac"] == "" and "Pick your sign too" in client.get("/widgets/pick").text
+    client.post("/widgets/pick", data=on | {"sign": "leo"})
+    assert '<option value="leo" selected>' in client.get("/widgets/pick").text
+    screen = client.get("/screen.png?key=" + app.accounts.all()[0]["screen_key"]).data
+    assert screen == leo and client.get("/preview/desk.png").data == leo
 
 
 def test_words_and_quotes():
