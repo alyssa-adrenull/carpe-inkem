@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, family, find, google, holidays, journal, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, templates, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, family, find, google, holidays, journal, looks, mail, memories, morning, palettes, push, quick, repeats, screens, sky, small_wins, templates, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1081,7 +1081,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         kept = date.today() - BACK
         return render_template(
             "year.html", page="year", today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)]), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
         )
@@ -1224,6 +1224,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
+    small_wins.register(app, today, YEARS[0])
 
     # How the site looks
 

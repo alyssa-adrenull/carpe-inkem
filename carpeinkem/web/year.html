@@ -30,7 +30,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 {% if r.seized %}
 <p class="hero">You seized <b>{{ '{:,}'.format(r.seized) }}</b> day{{ '' if r.seized == 1 else 's' }}{{ '' if r.over else ' so far' }}</p>
 <p>{% if r.seized < 15 %}Every big year starts with a few filled-in squares.{% elif r.seized < 120 %}Plenty of diem, nicely carped.{% else %}Carpe diem? You carped most of them.{% endif %}
-  That's every day with an event, a big day, a habit you kept or a line in your journal.</p>
+  That's every day with an event, a big day, a habit you kept, a line in your journal or a small win.</p>
 {% else %}
 <p class="hero">A blank page</p>
 <p>Nothing is on the calendar for {{ r.year }}{{ '' if r.over else ' yet' }}. <a href="{{ url_for('index') }}">Add an event</a> or <a href="{{ url_for('screen_page') }}">link a calendar</a>, and its squares fill in here.</p>
@@ -61,6 +61,11 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 {% if r.lines %}<p>You wrote {{ count(r.lines, 'line') }}{% if r.lines_run > 1 %}, {{ 'all' if r.lines_run == r.lines else r.lines_run }} in a row{% endif %}. <a href="{{ url_for('journal_page', day='%d-12-31' % r.year if r.over else today) }}">{{ 'Read them all' if r.starred else 'Star the ones you want to see here' }}</a></p>
 {% elif r.over %}<p>No lines from {{ r.year }}. <a href="{{ url_for('journal_page', day='%d-12-31' % r.year) }}">Write one now</a></p>
 {% else %}<p>Write one line a day, and your favorites show up here. <a href="{{ url_for('journal_page') }}">Write today's</a></p>{% endif %}
+
+<h2>Small wins</h2>
+{% if r.wins %}<p>You wrote down {{ count(r.wins, 'small win') }}{% if r.win_days > 1 %} on {{ count(r.win_days, 'day') }}{% endif %}. <a href="{{ url_for('small_wins_page', month='%d-12' % r.year if r.over else None) }}">Look back on {{ 'it' if r.wins == 1 else 'them' }}</a></p>
+{% elif r.over %}<p>None written down in {{ r.year }}.</p>
+{% else %}<p>Little things that went well count too. <a href="{{ url_for('small_wins_page') }}">Write one down</a></p>{% endif %}
 
 <h2>Habits</h2>
 {% if r.habits %}
