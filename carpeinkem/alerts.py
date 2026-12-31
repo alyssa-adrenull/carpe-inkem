@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from . import backup, push
+from . import backup, morning, push
 from .accounts import Accounts
 from .repeats import days_of
 from .templates import clock_words
@@ -65,9 +65,23 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
     for phone in accounts.phones():
         phones.setdefault(phone["account"], []).append(phone)
 
-    def one(phone, rows, settings, tz):
-        for when, reminders in due(rows, tz, max(phone["checked"], now - LATE), now):
-            result = push.send(key, phone, message(when, reminders, settings, tz))
+    def since(phone):
+        return max(phone["checked"], now - LATE)
+
+    def summary(account_id, theirs, settings, tz):
+        """(when, the morning summary) if one is due on any of these phones. Trouble with it never holds up reminders."""
+        try:
+            when = morning.due(settings, tz, min(map(since, theirs)), now)
+            return when and (when, morning.message(accounts, account_id, datetime.fromtimestamp(when + 1, tz), settings["morning"]))
+        except Exception as error:
+            print(f"carpeinkem: couldn't make a morning summary for account {account_id}: {type(error).__name__}")
+
+    def one(phone, rows, settings, tz, extra):
+        ready = [(when, message(when, reminders, settings, tz)) for when, reminders in due(rows, tz, since(phone), now)]
+        if extra and extra[0] > since(phone):
+            ready.append(extra)
+        for when, words in sorted(ready, key=lambda x: x[0]):
+            result = push.send(key, phone, words)
             if result == "gone":
                 return accounts.remove_phone(phone["account"], phone["id"])
             if result == "later":
@@ -85,7 +99,8 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 rows = [(r, tz) for r in store.own_rows()]
                 for c in accounts.shared.of(account_id):
                     rows += [(r, ZoneInfo(c["timezone"])) for r in accounts.shared.store(c).own_rows()]
-                jobs += [pool.submit(one, phone, rows, settings, tz) for phone in theirs]
+                extra = summary(account_id, theirs, settings, tz)
+                jobs += [pool.submit(one, phone, rows, settings, tz, extra) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago
                 print(f"carpeinkem: couldn't check account {account_id} for alerts: {type(error).__name__}")
         for job in jobs:

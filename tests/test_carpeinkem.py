@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, looks, mail, memories, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, daily, holidays, lists, looks, mail, memories, morning, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, HUES, PALETTES, SHADES, contrast, fitted, other_shade, own_theme, pick_theme, text_on, themes, to_hex
@@ -1598,6 +1598,114 @@ def test_reminders_alert_once_when_due(app, client, sent):
     sent.answer = "gone"
     add(title="Last", first_day="2027-05-16", times=["08:00"])
     assert len(alerted(2027, 5, 16, 8)) == 1 and not app.accounts.phones()
+
+
+def test_the_morning_summary(app, client, sent, monkeypatch):
+    def add(title, **kw):
+        client.post("/events", data=event(title=title, first_day="2027-05-12", last_day="2027-05-12") | kw)
+
+    def remind(kind, title, **kw):
+        client.post("/reminders", data={"reminder": kind, "title": title, "first_day": "2027-05-12", "times": ["07:30"],
+                                        "repeat": "none", "until": "", "location": "", "alert": "-1"} | kw)
+
+    def summaries(*when):
+        sent.clear()
+        alerts.send_due(app.accounts, at(*when))
+        return [m["body"].splitlines() for _, m in sent if m["tag"] == "morning"]
+
+    def rewind(*when):
+        app.accounts.checked(app.accounts.phones()[0]["id"], at(*when))
+
+    add("Lunch with Kim", start_time="12:00", end_time="13:00")
+    add("Pottery", start_time="09:00", end_time="10:00")
+    add("Trip", all_day="1", last_day="2027-05-13")
+    remind("doctor", "Dr. Lee", times=["15:30"])
+    remind("medication", "Iron", repeat="daily")
+    client.post("/alerts", data=PHONE)
+    app.store.lists.save_dinners({date(2027, 5, 12): "Tacos"}, date(2027, 5, 12))
+    monkeypatch.setattr(store_module.Store, "weather", lambda *_: {date(2027, 5, 12): weather.Weather("rain", "Showers", 61, 48, 70)})
+    pun = puns.for_day(date(2027, 5, 12))
+    rest = ["Showers, 61° / 48°, 70% chance of rain", "Dinner: Tacos", pun]
+    rewind(2027, 5, 12, 6, 59)
+    assert summaries(2027, 5, 12, 7) == []  # off until someone wants it
+    client.post("/settings", data={"morning": "private", "morning_at": "07:00", "back": "alerts"})
+    rewind(2027, 5, 12, 6, 58)
+    assert summaries(2027, 5, 12, 6, 59) == []
+    assert summaries(2027, 5, 12, 7) == [["4 things today, the first at 9 am", *rest]]
+    assert sent[0][1]["title"] == "Wednesday, May 12" and sent[0][1]["url"] == "/"
+    assert summaries(2027, 5, 12, 7, 1) == []
+    client.post("/settings", data={"morning": "full", "morning_at": "07:00", "back": "alerts"})
+    rewind(2027, 5, 12, 6, 59)
+    assert summaries(2027, 5, 12, 7) == [["Trip", "9 am: Pottery", "12 pm: Lunch with Kim", "3:30 pm: Reminder", *rest]]
+    client.post("/settings", data={"alert_text": "full", "back": "alerts"})
+    rewind(2027, 5, 12, 6, 59)
+    assert "3:30 pm: Dr. Lee" in summaries(2027, 5, 12, 7)[0]
+    # A day with less, and one with more than fits.
+    assert summaries(2027, 5, 13, 7)[0][0] == "Trip" and summaries(2027, 5, 14, 7)[0][0] == "Nothing planned today"
+    assert summaries(2027, 12, 25, 7)[0][:2] == ["Christmas Day", "Nothing planned today"]
+    for i in range(4):
+        add(f"Extra {i}", start_time="20:00", end_time="21:00")
+    rewind(2027, 5, 12, 6, 59)
+    assert "and 3 more" in summaries(2027, 5, 12, 7)[0]
+    # It goes by the person's own clock, and a time that makes no sense changes nothing.
+    client.post("/settings", data={"morning": "full", "morning_at": "nope", "back": "alerts"})
+    app.store.save_settings(timezone="America/Los_Angeles")
+    rewind(2027, 5, 14, 6, 59)
+    assert summaries(2027, 5, 14, 7) == [] and len(summaries(2027, 5, 14, 10)) == 1
+    client.post("/settings", data={"morning": "off", "morning_at": "07:00", "back": "alerts"})
+    assert summaries(2027, 5, 15, 10) == []
+
+
+def test_the_morning_summary_hides_what_is_private(app, client):
+    now = datetime(2027, 5, 12, 7, tzinfo=NY)
+    rows = [(Event("Therapy", datetime(2027, 5, 12, 9), datetime(2027, 5, 12, 10), private=True), None)] * 2
+    app.accounts.events = lambda *_: rows
+    counted, named = (morning.message(app.accounts, 1, now, says)["body"] for says in ("private", "full"))
+    assert counted.startswith("1 thing today, at 9 am\n") and named.startswith("9 am: Private event\n")
+
+
+def test_the_morning_summary_and_reminders_dont_hold_each_other_up(app, client, sent, monkeypatch):
+    client.post("/reminders", data={"reminder": "other", "title": "Bins", "first_day": "2027-05-12", "times": ["07:00"],
+                                    "repeat": "none", "until": "", "location": "", "alert": "0"})
+    client.post("/alerts", data=PHONE)
+    phone, = app.accounts.phones()
+    app.store.save_settings(morning="private")
+
+    def tags(*when):
+        sent.clear()
+        alerts.send_due(app.accounts, at(*when))
+        return [m["tag"].split("-")[0] for _, m in sent]
+
+    app.accounts.checked(phone["id"], at(2027, 5, 12, 6, 59))
+    monkeypatch.setattr(push, "send", lambda key, phone, m: sent.append((0, m)) or ("sent" if m["tag"] == "morning" else "later"))
+    assert tags(2027, 5, 12, 7) == ["morning", "reminder"] and tags(2027, 5, 12, 7, 1) == ["reminder"]
+    app.accounts.checked(phone["id"], at(2027, 5, 12, 6, 59))
+    monkeypatch.setattr(morning, "message", lambda *_: 1 / 0)
+    assert tags(2027, 5, 12, 7) == ["reminder"]
+
+
+def test_the_morning_summary_on_the_alerts_page(app, client, sent, household):
+    sam = household[0]
+    client.post("/events?cal=1", data=event(title="Movie night"))
+    page = sam.get("/alerts").text
+    assert "Movie night" in page and "1 thing today, at 9 am" in page and "turn alerts on first" in page and "this device now" not in page
+    sam.post("/alerts", data=PHONE)
+    sam.post("/settings", data={"morning": "full", "morning_at": "06:15", "back": "alerts"})
+    assert 'value="06:15"' in sam.get("/alerts").text
+    sam.post(f"/alerts/{app.accounts.phones()[0]['id']}/test", data={"morning": "1"})
+    assert "Movie night" in sent[0][1]["body"]
+
+
+def test_the_morning_summary_keeps_the_weather_coming(app, client, monkeypatch):
+    asked = forecast(monkeypatch)
+    client.post("/weather/place", data=PLACE)
+    app.store.save_settings(widgets={"on": [], "side": "right"}, live_widgets={"on": [], "side": "right"}, forecast=None)
+    before = len(asked)
+    app.store.refresh_weather()
+    assert len(asked) == before
+    app.store.save_settings(morning="private")
+    app.store.refresh_weather()
+    assert len(asked) == before + 1
 
 
 def test_alerts_when_the_clocks_change(app):

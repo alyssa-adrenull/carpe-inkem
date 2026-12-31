@@ -14,14 +14,17 @@ import secrets
 import shutil
 import sys
 import time as clock
-from datetime import datetime, timezone
+from dataclasses import replace
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import push, screens, vault, zodiac
 from .family import Family
 from .mail import clean
+from .model import Event
 from .shared import Shared
 from .store import Connection, Store
 from .twostep import TwoStep
@@ -44,7 +47,7 @@ def _hash(token: str) -> str:
 
 class Accounts:
     def __init__(self, folder: Path, first_password: str = "", first_name: str = "owner"):
-        self.folder = folder
+        self.folder, self.google = folder, None  # a google.Client, once the site has one
         folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / "accounts.db"
         self.key = vault.load_key(folder)
@@ -167,6 +170,19 @@ class Accounts:
 
     def store(self, account: dict) -> Store:
         return Store(self.home(account), self.key)
+
+    def events(self, store: Store, shared: list[dict], start: date, end: date, zone: ZoneInfo) -> list[tuple[Event, dict | None]]:
+        """Everything on someone's calendar in [start, end), with the row it came from, or None when it can't be changed on the calendar page.
+        `shared` are the shared calendars they're in."""
+        found = store.own_events(start, end)
+        found += [(e, {"big_day": True}) for e in store.big_day_events(start, end)]
+        found += [(e, None) for e in store.holiday_events(start, end)]
+        links = len(store.links())
+        for i, calendar in enumerate(shared, links + 1):
+            found += [(replace(e, calendar=i), row) for e, row in self.shared.events(calendar, start, end, zone)]
+        if self.google:
+            found += store.google.events(start, end, zone, links + len(shared) + 1)
+        return found + [(e, None) for e in store.linked_events(start, end, zone)]
 
     def sign_in(self, name: str, password: str) -> dict | None:
         account = self._one("name", name.strip().lower())
