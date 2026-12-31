@@ -1,6 +1,7 @@
 """The Widgets pages: one to use them every day, and one to pick which are on and where they go."""
 from __future__ import annotations
 
+import calendar
 import threading
 from datetime import date, datetime, timedelta
 
@@ -10,10 +11,12 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from . import daily, lists, puns, sky, weather, widgets, zodiac
 
 
-def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: dict | None = None) -> tuple[dict, dict]:
+def contents(store, now: datetime, zone, live: bool, readings, keep: bool = False,
+             picks: dict | None = None) -> tuple[dict, dict]:
     """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
 
-    `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `sign` picked beside them."""
+    `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `birthday` beside them.
+    `readings` gets the zodiac readings everyone shares."""
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
@@ -24,7 +27,7 @@ def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: 
         return mine.photo(found) if found else None
 
     picks = picks or widgets.picks(s, live)
-    sign = picks.get("sign", s["zodiac"])
+    birthday = picks.get("birthday", s["birthday"])
     get = {
         "todos": lambda: [t["title"] for t in mine.todos(day) if t["open"]],
         "notes": lambda: [n["body"] for n in mine.notes(day)],
@@ -36,7 +39,7 @@ def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: 
         "countdowns": lambda: store.countdowns(day),
         "word": lambda: daily.word_for(day),
         "quote": lambda: daily.quote_for(day),
-        "zodiac": lambda: zodiac.reading_for(sign, day) if sign else None,
+        "zodiac": lambda: zodiac.reading_for(birthday, day, readings()) if birthday else None,
         "pun": lambda: puns.for_day(day),
     }
     tucked = {k: get[k]() for k, spot in picks["on"] if spot == "in"}
@@ -44,7 +47,7 @@ def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: 
     return tucked, placed | {"side": picks["side"]}
 
 
-def register(app, today, zone, scene, draw, png, loading) -> None:
+def register(app, accounts, today, zone, scene, draw, png, loading) -> None:
     """The last few are what server.create_app uses for its own pages."""
     shrinking = threading.BoundedSemaphore(1)  # photos take a lot of memory for a moment
 
@@ -66,11 +69,13 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
     def widgets_page():
         mine, now = g.store.lists, today()
         meals = mine.dinners()
-        on = dict(widgets.picks(g.store.settings(), is_live())["on"])
+        s = g.store.settings()
+        on = dict(widgets.picks(s, is_live())["on"])
         return render_template(
             "widgets.html", page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
             todos=mine.todos(now), notes=mine.notes(now), habits=mine.habits(now), week=[now - timedelta(i) for i in range(6, -1, -1)],
             dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
+            stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
             photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
         )
 
@@ -174,8 +179,8 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
     def read_picks(f) -> dict:
         return widgets.clean_picks(f.get("side", ""), [(k, f.get(f"spot_{k}", "")) for k in f.getlist("order")])
 
-    def read_sign(f) -> str:
-        return f.get("sign", "") if f.get("sign") in zodiac.SIGNS else ""
+    def read_birthday(f) -> str:
+        return zodiac.clean_birthday(f.get("birth_month", ""), f.get("birth_day", ""))
 
     @app.post("/widgets/show/<name>")
     def show_widget(name):
@@ -189,10 +194,10 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
     def pick_widgets():
         if request.method == "POST":
             save(read_picks(request.form))
-            g.store.save_settings(zodiac=read_sign(request.form))
-            load_forecast()
-            if "zodiac" in dict(widgets.picks(g.store.settings(), is_live())["on"]) and not read_sign(request.form):
-                flash("Pick your sign too, so the zodiac has something to show.")
+            g.store.save_settings(birthday=read_birthday(request.form))
+            load()
+            if "zodiac" in dict(widgets.picks(g.store.settings(), is_live())["on"]) and not read_birthday(request.form):
+                flash("Pick your birthday too, so the zodiac knows your sign.")
             flash("Saved. It's on the display within about a minute." if is_live() else
                   "Saved. The screen shows it the next time it checks for changes.")
             return redirect(url_for("pick_widgets"))
@@ -206,7 +211,8 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
         return render_template(
             "widgets_pick.html", page="widgets", s=s, live=live, on=on, side=picks["side"], sides=widgets.SIDES, spots=widgets.SPOTS,
             tucked=widgets.TUCKED, widgets=widgets.WIDGETS, order=[*on, *(k for k in widgets.WIDGETS if k not in on)],
-            signs=zodiac.SIGNS, units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
+            months=list(calendar.month_name), born=[int(n) for n in s["birthday"].split("-")] if s["birthday"] else [0, 0],
+            sign=zodiac.SIGNS[zodiac.sign_for(s["birthday"])][0] if s["birthday"] else "", units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
             filled=("todos", "notes", "dinner", "habits", "photo"),
         )
 
@@ -214,7 +220,7 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
     def preview_widgets():
         """The picture with picks that aren't saved yet, and which of them don't fit."""
         live = (1920, 1080, 2 / 3) if is_live() else None
-        image, left_out = draw(*scene(None, live, False, read_picks(request.args) | {"sign": read_sign(request.args)}))
+        image, left_out = draw(*scene(None, live, False, read_picks(request.args) | {"birthday": read_birthday(request.args)}))
         response = png(image)
         response.headers["X-Left-Out"] = ", ".join(widgets.WIDGETS[k][0] for k in left_out)
         return response
@@ -248,12 +254,15 @@ def register(app, today, zone, scene, draw, png, loading) -> None:
         except ValueError:
             abort(400)
         g.store.save_settings(weather_place=place, forecast=None, forecast_shown=None)
-        load_forecast()
+        load()
         return response
 
-    def load_forecast() -> None:
+    def load() -> None:
+        """Get the forecast and the zodiac readings now, if they're needed."""
         if loading.acquire(blocking=False):  # otherwise the background round gets it
             try:
                 g.store.refresh_weather()
+                if g.store.wants_readings():
+                    accounts.refresh_readings()
             finally:
                 loading.release()

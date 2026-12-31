@@ -154,7 +154,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
-        tucked, placed = widget_pages.contents(g.store, datetime.now(zone()), zone(), bool(live), keep, picks)
+        tucked, placed = widget_pages.contents(g.store, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
         config = {
             "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
             "screen": look, "extras": tucked, "widgets": placed,
@@ -812,7 +812,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    widget_pages.register(app, today, zone, scene, draw, png, loading)
+    widget_pages.register(app, accounts, today, zone, scene, draw, png, loading)
 
     # How the site looks
 
@@ -1044,16 +1044,21 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 def refresh_all(accounts: Accounts, max_age: float = 300) -> None:
     """Download everyone's linked calendars again, a few people at a time."""
 
-    def one(account):
+    def one(account) -> bool:
+        """Whether this person needs the zodiac readings, which everyone shares."""
         try:
             store = accounts.store(account)
             store.refresh(max_age)
             store.refresh_weather()
+            return store.wants_readings()
         except Exception as error:  # such as an account deleted a moment ago
             print(f"carpeinkem: couldn't refresh account {account['id']}: {type(error).__name__}")
+            return False
 
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(one, accounts.all()))
+        wanted = list(pool.map(one, accounts.all()))
+    if any(wanted):  # otherwise nobody is asked for them
+        accounts.refresh_readings()
 
 
 def keep_fresh(accounts: Accounts) -> None:

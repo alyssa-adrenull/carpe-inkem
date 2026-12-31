@@ -35,7 +35,7 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
 {% macro remove(table, id, name) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
 {% block body %}
 <div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
-<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a><a href="#photo">Photos</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#photo">Photos</a></nav>
 
 <section id="todos">
 <h2>To-dos and chores</h2>
@@ -105,6 +105,15 @@ details { margin: 0 0 14px; } summary { cursor: pointer; font-weight: 600; min-h
   <button class="main">Add</button>
 </form>
 </section>
+
+{% if stars %}
+<section id="stars">
+<h2>Your stars today</h2>
+<p><b>{{ stars.sign }}</b></p>
+<p>{{ stars.parts|join(" ") }}</p>
+<p class="note">Just for fun.</p>
+</section>
+{% endif %}
 
 <section id="photo">
 <h2>Photos</h2>

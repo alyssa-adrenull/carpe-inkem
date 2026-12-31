@@ -1,22 +1,93 @@
-"""A daily reading for each sign of the zodiac, just for fun.
+"""A daily reading for each sign of the zodiac, and which sign someone's birthday makes them.
 
-They're written for this site, so no outside service is asked and nobody's sign leaves the server. A sign gets
-the same one all day, no two signs get the same one on a day, and none comes back until all the others have been.
+The readings come from FreeHoroscopeAPI (freehoroscopeapi.com). One download holds every sign for a day, so they're never
+told who uses it, or anyone's sign or birthday. Their terms ask for a "Powered by FreeHoroscopeAPI" link that people can
+see, and say a credits page is a good place for it. It's on ours, so keep it there.
+
+When there's no reading for a day, such as when their site is down, one of our own fills in.
 """
 from __future__ import annotations
 
-from datetime import date
+import json
+import re
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 
-SIGNS = {
-    "aries": ("Aries", "March 21 to April 19"), "taurus": ("Taurus", "April 20 to May 20"),
-    "gemini": ("Gemini", "May 21 to June 20"), "cancer": ("Cancer", "June 21 to July 22"),
-    "leo": ("Leo", "July 23 to August 22"), "virgo": ("Virgo", "August 23 to September 22"),
-    "libra": ("Libra", "September 23 to October 22"), "scorpio": ("Scorpio", "October 23 to November 21"),
-    "sagittarius": ("Sagittarius", "November 22 to December 21"), "capricorn": ("Capricorn", "December 22 to January 19"),
-    "aquarius": ("Aquarius", "January 20 to February 18"), "pisces": ("Pisces", "February 19 to March 20"),
+from .sources import download
+
+FEED = "https://freehoroscopeapi.com/api/v1/get-horoscope/all?period=daily&date="
+RETRY = 30 * 60  # seconds after a download that failed
+# The days to have, from today in UTC. They have up to two ahead, and yesterday is still today west of there.
+DAYS = (0, 1, 2, -1)
+LONGEST = 2000  # characters
+
+SIGNS = {  # the name, and the month and day it starts
+    "capricorn": ("Capricorn", (12, 22)), "aquarius": ("Aquarius", (1, 20)), "pisces": ("Pisces", (2, 19)),
+    "aries": ("Aries", (3, 21)), "taurus": ("Taurus", (4, 20)), "gemini": ("Gemini", (5, 21)),
+    "cancer": ("Cancer", (6, 21)), "leo": ("Leo", (7, 23)), "virgo": ("Virgo", (8, 23)),
+    "libra": ("Libra", (9, 23)), "scorpio": ("Scorpio", (10, 23)), "sagittarius": ("Sagittarius", (11, 22)),
 }
 
-READINGS = (
+
+@dataclass(frozen=True)
+class Reading:
+    sign: str  # its name, such as Leo
+    parts: tuple[str, ...]  # its sentences
+
+
+def clean_birthday(month: str, day: str) -> str:
+    """A birthday as "MM-DD", or empty if it isn't one. The year isn't needed, so it's never asked for."""
+    try:
+        return f"{date(2024, int(month), int(day)):%m-%d}"  # 2024 has a February 29
+    except ValueError:
+        return ""
+
+
+def sign_for(birthday: str) -> str:
+    """The sign for a birthday from `clean_birthday`."""
+    born = tuple(map(int, birthday.split("-")))
+    started = [sign for sign, (_, start) in SIGNS.items() if start <= born]
+    return max(started, key=lambda sign: SIGNS[sign][1], default="capricorn")  # early January is still Capricorn
+
+
+def read_day(data: bytes, day: str) -> dict[str, str]:
+    """The reading for each sign in a download."""
+    found = json.loads(data)["data"]
+    readings = {r["sign"].lower(): " ".join(r["horoscope"].split())[:LONGEST] for r in found["horoscopes"]}
+    if found["date"] != day or readings.keys() != SIGNS.keys() or not all(readings.values()):
+        raise ValueError("not the readings for that day")
+    return readings
+
+
+def refresh(saved: dict, now: datetime) -> dict | None:
+    """The readings to save after downloading the days that are missing, or None when it isn't time to.
+
+    That's one download a day after the first time, and a reading that's here never changes."""
+    today = now.astimezone(timezone.utc).date()
+    wanted = [(today + timedelta(n)).isoformat() for n in DAYS]
+    days = {day: found for day, found in saved.get("days", {}).items() if day >= min(wanted)}
+    missing = [day for day in wanted if day not in days]
+    if not missing or now.timestamp() - saved.get("tried", 0) < RETRY:
+        return None
+    for day in missing:
+        try:
+            days[day] = read_day(download(FEED + day), day)
+        except Exception:
+            break  # the rest can wait for the next try too
+    return {"tried": now.timestamp(), "days": days}
+
+
+def reading_for(birthday: str, day: date, saved: dict) -> Reading:
+    sign = sign_for(birthday)
+    text = saved.get("days", {}).get(day.isoformat(), {}).get(sign)
+    if text:
+        return Reading(SIGNS[sign][0], tuple(re.split(r"(?<=[.!?]) (?=[A-Z])", text)))
+    # Signs are five of ours apart, so each has its own, and all of them move on by one every day.
+    return Reading(SIGNS[sign][0], (OURS[(day.toordinal() + 5 * list(SIGNS).index(sign)) % len(OURS)],))
+
+
+# Ours, for days without one of theirs.
+OURS = (
     "Start with the thing you've been avoiding. It's smaller than it looks from here.",
     "Someone notices your effort today, even if they forget to say so.",
     "Leave a gap in your plans. Something better may want the space.",
@@ -78,9 +149,3 @@ READINGS = (
     "A stranger's good mood is up for grabs. Smile first.",
     "End the day the way you'd like tomorrow to begin.",
 )
-
-
-def reading_for(sign: str, day: date) -> tuple[str, str]:
-    """The name of the sign, and what it gets today."""
-    # Signs are five readings apart, so each has its own, and all of them move on by one every day.
-    return SIGNS[sign][0], READINGS[(day.toordinal() + 5 * list(SIGNS).index(sign)) % len(READINGS)]
