@@ -20,6 +20,7 @@ from pathlib import Path
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import push, vault, zodiac
+from .family import Family
 from .mail import clean
 from .shared import Shared
 from .store import Connection, Store
@@ -70,7 +71,7 @@ class Accounts:
             db.execute("INSERT OR IGNORE INTO meta VALUES ('session_key', ?)", (secrets.token_urlsafe(32),))
             db.execute("INSERT OR IGNORE INTO meta VALUES ('push_key', ?)", (push.new_key(),))
         self.path.chmod(0o600)
-        self.shared = Shared(self)
+        self.shared, self.family = Shared(self), Family(self)
         self.two_step = TwoStep(self.db)
         if not self.all():
             self._first_account(first_name, first_password)

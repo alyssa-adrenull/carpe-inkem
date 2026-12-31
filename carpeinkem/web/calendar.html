@@ -29,6 +29,7 @@ dialog h2 { margin: 0 0 14px; }
 dialog form { display: grid; gap: 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px; } dialog form > *, .two > * { min-width: 0; }
 .check { display: flex; gap: 10px; align-items: center; min-height: 32px; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
+.for { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; } .for legend { font-weight: 600; font-size: 14px; padding: 0; } .for label { overflow-wrap: anywhere; min-width: 0; } .for .note { flex-basis: 100%; margin: 2px 0 0; }
 .actions { display: flex; gap: 8px; } .actions .main { margin-left: auto; }
 .quick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
 .bar .quick input { flex: 1 1 0; width: 0; margin: 0; } .bar .quick .main { flex: none; }
@@ -138,6 +139,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month">→</a>
   <a class="button big" href="{{ url_for('big_days') }}">Big days</a>
   <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
+  {% if g.shared %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
   {% if review %}<a class="button big review" href="{{ url_for('year_page') }}">{{ review }} in review</a>{% endif %}
   <button id="add">Add event</button>
   <form class="quick" id="quick" method="post" action="{{ url_for('quick_add') }}">
@@ -192,6 +194,12 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <form method="post" id="form">
     <label>Title <input name="title" required maxlength="200"></label>
     {% if g.shared or g.google %}<div id="which">{{ forms.calendars(g.shared, zone, google=g.google) }}</div>{% endif %}
+    {% for id, people in families.items() if people|length > 1 %}
+    <fieldset class="for" data-cal="{{ id }}" hidden disabled><legend>Who it's for</legend><input type="hidden" name="for" value="1">
+      {% for p in people %}<label class="check"><input type="checkbox" name="who" value="{{ p.key }}"> {{ p.name }}</label>{% endfor %}
+      <p class="note">Nobody ticked means everyone. This is for the <a href="{{ url_for('family_page', cal=id) }}">family view</a>. Everyone in the calendar can still see it.</p></fieldset>
+    {% endfor %}
+    <input type="hidden" name="back">
     <label class="check"><input type="checkbox" name="all_day" value="1"> All day</label>
     <div class="two">
       <label>Starts <input type="date" name="first_day" required></label>
@@ -243,6 +251,7 @@ function sync() {
   $('until').hidden = f.repeat.value === 'none';
   f.last_day.min = f.first_day.value;
   showZone(f.calendar);
+  document.querySelectorAll('.for').forEach(x => x.hidden = x.disabled = x.dataset.cal !== f.calendar.value);
 }
 function open(e, day, typed) {  // typed is what the quick add box understood
   form.reset();
@@ -257,6 +266,9 @@ function open(e, day, typed) {  // typed is what the quick add box understood
   const v = e || typed || { first_day: day, last_day: day, start_time: '09:00', end_time: '10:00', repeat: 'none' };
   for (const k of ['title', 'location', 'first_day', 'last_day', 'start_time', 'end_time', 'repeat', 'until']) f[k].value = v[k] || '';
   if (f.calendar) f.calendar.value = e && e.cal || '';
+  const marked = JSON.parse(e && e.who || '[]');
+  document.querySelectorAll('.for [name=who]').forEach(x => x.checked = marked.includes(x.value) && x.closest('.for').dataset.cal === String(e.cal));
+  f.back.value = '';
   f.all_day.checked = !!(e || typed) && !v.start_time;
   // Google's events stay where they are, and keep the way they repeat.
   const google = !!(e && e.google);
@@ -375,6 +387,22 @@ document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick =
   if (!e.target.closest('button.event, a.event')) open(null, b.dataset.day);
 });
 document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => open(JSON.parse(b.dataset.event)));
+
+// The family view opens an event here, or starts one in someone's column.
+const from = new URLSearchParams(location.search);
+if (from.has('edit') || from.has('add')) {
+  const same = [...document.querySelectorAll('[data-event]')].map(b => JSON.parse(b.dataset.event)).find(e => String(e.id) === from.get('edit') && String(e.cal) === from.get('cal'));
+  if (same || from.has('add')) {
+    open(same || null, from.get('add'));
+    if (!same && f.calendar) {
+      f.calendar.value = from.get('cal');
+      document.querySelectorAll('.for [name=who]').forEach(x => x.checked = x.value === from.get('who') && x.closest('.for').dataset.cal === from.get('cal'));
+      sync();
+    }
+    f.back.value = 'family';
+  }
+  history.replaceState(null, '', `?month=${from.get('month')}`);  // so a reload doesn't open it again
+}
 
 // Make everything fit the window. A crowded day gets one line for each event, and then "+2 more".
 const fills = matchMedia('(min-width: 721px) and (min-height: 560px)');
