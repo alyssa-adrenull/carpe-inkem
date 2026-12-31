@@ -32,6 +32,7 @@ DEFAULTS = {
     "holidays": "US",  # a two-letter country code, or empty for none
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
+    "folded": [],  # the widgets folded down to their heading on the Calendar page
     "birthday": "",  # month and day, "MM-DD", for the zodiac
     "last_list": {},  # whose "groceries" and "dinner" were changed last: a shared calendar's number, or empty for their own
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"

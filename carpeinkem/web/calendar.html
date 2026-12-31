@@ -42,6 +42,13 @@ dialog form { display: grid; gap: 14px; }
 .widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 24px 28px; align-content: start; align-items: start; }
 .row { display: flex; flex-wrap: wrap; border-top: 1.5px solid var(--ink); padding: 20px 0 32px; } .row > .widget { flex: 1 1 230px; } .row > .choose { flex: 0 0 100%; }
 .widget { min-width: 0; font-size: 15px; overflow-wrap: anywhere; } .widget h2 { font-size: 14px; margin: 0 0 6px; } .widget h2 a { color: inherit; text-decoration: none; } .widget h2 a:hover { text-decoration: underline; }
+.head { display: flex; align-items: flex-start; } .head h2 { flex: 1; min-width: 0; } .head form { flex: none; } .fold svg { transition: transform .15s; } .folded .fold svg { transform: rotate(-90deg); }
+.widget .head button { width: 32px; min-height: 32px; margin: -7px 0 -5px; padding: 0; justify-content: center; color: var(--quiet); } .head svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (pointer: coarse) { .widget .head button { width: 40px; min-height: 40px; margin: -11px 0 -9px; } }
+.folded > :not(.head), .extra { display: none !important; }
+#big { width: min(620px, calc(100% - 24px)); } #big .widget { font-size: 19px; line-height: 1.45; } #big .extra { display: revert !important; } #big .ahead { display: flex !important; } #big .fold, #big .pop, #big .short { display: none !important; }
+#big .widget h2 { font-size: 22px; margin-bottom: 14px; } #big .widget .big-line { font-size: 30px; } #big .small, #big .habit span { font-size: 15px; } #big .todo { font-size: 19px; padding: 9px 4px; } #big form { gap: 4px; }
+#big .widget img { max-height: 65vh !important; } #big .week { grid-template-columns: repeat(7, minmax(0, 1fr)); } #big .week button { font-size: 15px; min-height: 60px; } #big .ahead b { width: 48px; } #big .todo .tick-box { margin-top: 3px; } #big .actions { position: sticky; bottom: -20px; margin: 8px 0 -20px; padding: 10px 0 20px; background: var(--paper); }
 .widget p { margin: 0 0 4px; } .widget a { color: inherit; } .widget img { width: 100%; max-height: 340px; object-fit: contain; object-position: left top; display: block; }
 .widget .big-line { font-size: 20px; font-weight: 700; line-height: 1.25; } .widget .small { font-size: 13px; color: var(--quiet); }
 .widget .beside { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; } .widget .count .big-line { min-width: 48px; font-size: 26px; }
@@ -200,6 +207,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   </form>
   <form method="post" id="delete-form" hidden></form>
 </dialog>
+<dialog id="big" aria-label="Widget"><div class="widgets-in" id="big-widget"></div><div class="actions"><button type="button" class="main" id="big-close">Close</button></div></dialog>
 <dialog id="day" aria-labelledby="day-title">
   <h2 id="day-title"></h2>
   <div id="day-events"></div>
@@ -250,11 +258,46 @@ $('delete').onclick = e => {
 };
 box.onclose = () => { delete $('delete').dataset.sure; $('delete').textContent = 'Delete'; };
 
+// Fold a widget down to its heading right away, and save that behind it, one at a time.
+let saved = Promise.resolve();
+function fold(form, button) {
+  const body = new URLSearchParams(new FormData(form)), folded = button.value === '1';
+  body.set('folded', button.value);
+  form.closest('.widget').classList.toggle('folded', folded);
+  button.value = folded ? 0 : 1;
+  button.title = folded ? 'Unfold' : 'Fold';
+  button.setAttribute('aria-expanded', !folded);
+  fit();
+  saved = saved.then(() => fetch(form.action, { method: 'POST', body })).then(a => { if (!a.ok) throw 0; }).catch(() => location.reload());
+}
+// Open a widget in a window. The widget itself moves there, so checking things off works, and a copy holds its place.
+document.querySelectorAll('.widgets').forEach(all => all.addEventListener('click', e => {
+  const button = e.target.closest('.pop');
+  if (!button) return;
+  const widget = button.closest('.widget'), copy = widget.cloneNode(true), folded = widget.classList.contains('folded');
+  copy.removeAttribute('id');
+  widget.replaceWith(copy);
+  widget.classList.remove('folded');
+  $('big-widget').replaceChildren(widget);
+  $('big').setAttribute('aria-label', button.dataset.name);
+  $('big').onclose = () => {
+    const now = $('big-widget').firstElementChild;
+    now.classList.toggle('folded', folded);
+    copy.replaceWith(now);
+    fit();
+    now.querySelector('.pop').focus({ preventScroll: true });
+  };
+  $('big').showModal();
+}));
+$('big-close').onclick = () => $('big').close();
+$('big').onclick = e => { if (e.target === $('big')) { const b = $('big').getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) $('big').close(); } };
+
 // Checking something off changes only the widgets, so the page doesn't jump. Without this, the form still works.
-document.querySelectorAll('.widgets').forEach(all => all.onsubmit = async e => {
+document.querySelectorAll('.widgets, #big-widget').forEach(all => all.onsubmit = async e => {
   const form = e.target, button = e.submitter;
   if (!button) return;
   e.preventDefault();
+  if (button.name === 'folded') return fold(form, button);
   if (all.dataset.busy) return;
   all.dataset.busy = 1;
   const body = new URLSearchParams(new FormData(form));
@@ -263,6 +306,7 @@ document.querySelectorAll('.widgets').forEach(all => all.onsubmit = async e => {
     const answer = await fetch(button.getAttribute('formaction') || form.action, { method: 'POST', body });
     const id = form.closest('.widget').id, fresh = new DOMParser().parseFromString(await answer.text(), 'text/html').getElementById(id);
     if (!answer.ok || !fresh) return location.reload();
+    if (all.id) fresh.classList.remove('folded');
     $(id).replaceWith(fresh);
     fit();
     const same = fresh.querySelector(`[data-key="${button.dataset.key}"]`);
