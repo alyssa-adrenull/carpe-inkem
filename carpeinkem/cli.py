@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import puns, sources, templates
+from . import puns, sources, templates, widgets
 from .canvas import Canvas
 from .palettes import PALETTES, pick_theme
 
@@ -17,6 +17,11 @@ WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 
 
 def make_image(config: dict, base: Path, today: date | None = None, events=None):
+    return draw(config, base, today, events)[0]
+
+
+def draw(config: dict, base: Path, today: date | None = None, events=None):
+    """The picture, and the names of widgets there was no room for."""
     screen, cal = config.get("screen", {}), config.get("calendar", {})
     tz = ZoneInfo(cal.get("timezone", "UTC"))
     today = today or datetime.now(tz).date()
@@ -38,8 +43,16 @@ def make_image(config: dict, base: Path, today: date | None = None, events=None)
         pick_theme(palette, screen.get("theme", "classic"), screen.get("own_colors")),
     )
     extra = base / config["template_dir"] if config.get("template_dir") else None
-    templates.load(config.get("template", "desk"), extra).render(canvas, view)
-    return canvas.finish()
+    template = templates.load(config.get("template", "desk"), extra)
+    layout = widgets.arrange(canvas, view, config.get("widgets"))
+    x, y, w, h = layout.calendar
+    # The template gets a smaller screen when there are widgets beside or below it.
+    inner = canvas if (w, h) == (canvas.w, canvas.h) else canvas.part(w, h)
+    template.render(inner, view)
+    if inner is not canvas:
+        canvas.image.paste(inner.image, (x, y))
+        layout.draw(canvas)
+    return canvas.finish(), layout.left_out
 
 
 def save_if_changed(image, path: Path) -> bool:

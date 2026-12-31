@@ -1,0 +1,251 @@
+"""The Widgets pages: one to use them every day, and one to pick which are on and where they go."""
+from __future__ import annotations
+
+import threading
+from datetime import date, datetime, timedelta
+
+from flask import Response, abort, flash, g, redirect, render_template, request, url_for
+from werkzeug.exceptions import RequestEntityTooLarge
+
+from . import daily, lists, puns, sky, weather, widgets
+
+
+def contents(store, now: datetime, zone, live: bool, keep: bool = False, picks: dict | None = None) -> tuple[dict, dict]:
+    """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
+
+    `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet."""
+    s, day, mine = store.settings(), now.date(), store.lists
+
+    def dinner():
+        return {d: meal for d, meal in mine.dinners().items() if day <= d < day + timedelta(7)}
+
+    def photo():
+        found = mine.photo_id_for(day)
+        return mine.photo(found) if found else None
+
+    get = {
+        "todos": lambda: [t["title"] for t in mine.todos(day) if t["open"]],
+        "notes": lambda: [n["body"] for n in mine.notes(day)],
+        "dinner": dinner,
+        "habits": lambda: [h for _, h in mine.habits(day)],
+        "photo": photo,
+        "weather": lambda: store.weather(now, steady=not live, keep=keep),
+        "sky": lambda: sky.for_day(day, zone, s["weather_place"]),
+        "countdowns": lambda: store.countdowns(day),
+        "word": lambda: daily.word_for(day),
+        "quote": lambda: daily.quote_for(day),
+        "pun": lambda: puns.for_day(day),
+    }
+    picks = picks or widgets.picks(s, live)
+    tucked = {k: get[k]() for k, spot in picks["on"] if spot == "in"}
+    placed = {spot: [(k, get[k]()) for k, at in picks["on"] if at == spot] for spot in ("beside", "bottom")}
+    return tucked, placed | {"side": picks["side"]}
+
+
+def register(app, today, zone, scene, draw, png, loading) -> None:
+    """The last few are what server.create_app uses for its own pages."""
+    shrinking = threading.BoundedSemaphore(1)  # photos take a lot of memory for a moment
+
+    def is_live() -> bool:
+        return g.store.settings()["display"] == "live"
+
+    def back(part: str):
+        return redirect(url_for("widgets_page", _anchor=part))
+
+    def text(field: str, most: int, what: str) -> str:
+        typed = " ".join(request.form.get(field, "").split())[:most]
+        if not typed:
+            raise ValueError(what)
+        return typed
+
+    # Using them
+
+    @app.get("/widgets")
+    def widgets_page():
+        mine, now = g.store.lists, today()
+        meals = mine.dinners()
+        on = dict(widgets.picks(g.store.settings(), is_live())["on"])
+        return render_template(
+            "widgets.html", page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
+            todos=mine.todos(now), notes=mine.notes(now), habits=mine.habits(now), week=[now - timedelta(i) for i in range(6, -1, -1)],
+            dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
+            photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
+        )
+
+    @app.post("/widgets/todos")
+    def add_todo():
+        try:
+            every = int(request.form.get("every", "0"))
+            if every not in lists.EVERY:
+                raise ValueError("Pick how often it comes back.")
+            g.store.lists.add_todo(text("title", 200, "Write what there is to do."), every)
+        except ValueError as error:
+            flash(str(error))
+        return back("todos")
+
+    @app.post("/widgets/todos/<int:todo_id>")
+    def tick_todo(todo_id):
+        g.store.lists.tick(todo_id, today() if request.form.get("done") == "1" else None)
+        return back("todos")
+
+    @app.post("/widgets/todos/clear")
+    def clear_todos():
+        g.store.lists.clear_done()
+        return back("todos")
+
+    @app.post("/widgets/notes")
+    def add_note():
+        try:
+            lines = (" ".join(line.split()) for line in request.form.get("body", "").splitlines())
+            body = "\n".join(line for line in lines if line)[:lists.LONGEST_NOTE]
+            if not body:
+                raise ValueError("The note is empty.")
+            days = request.form.get("until", "")
+            g.store.lists.add_note(body, today() + timedelta(int(days)) if days and days in lists.UP_FOR else None)
+        except ValueError as error:
+            flash(str(error))
+        return back("notes")
+
+    @app.post("/widgets/dinners")
+    def save_dinners():
+        now, meals = today(), {}
+        for day, title in zip(request.form.getlist("day"), request.form.getlist("title")):
+            try:
+                day = date.fromisoformat(day)
+            except ValueError:
+                abort(400)
+            if now <= day < now + timedelta(8):  # the page may have been open since yesterday
+                meals[day] = " ".join(title.split())[:100]
+        g.store.lists.save_dinners(meals, now)
+        flash("Dinners saved.")
+        return back("dinner")
+
+    @app.post("/widgets/habits")
+    def add_habit():
+        try:
+            g.store.lists.add_habit(text("name", 60, "Give the habit a name."))
+        except ValueError as error:
+            flash(str(error))
+        return back("habits")
+
+    @app.post("/widgets/habits/<int:habit_id>")
+    def mark_habit(habit_id):
+        try:
+            day = date.fromisoformat(request.form.get("day", ""))
+        except ValueError:
+            abort(400)
+        if timedelta(0) <= today() - day < timedelta(8):
+            g.store.lists.mark(habit_id, day, request.args.get("done") == "1")
+        return back("habits")
+
+    @app.post("/widgets/photos")
+    def add_photos():
+        request.max_content_length = lists.PHOTO_BYTES
+        try:
+            files = [f for f in request.files.getlist("photo") if f.filename]
+            if not files:
+                raise ValueError("Pick a photo first.")
+            for file in files:
+                with shrinking:
+                    g.store.lists.add_photo(file.read())
+        except RequestEntityTooLarge:
+            flash("That's too much at once. Add fewer photos at a time.")
+        except ValueError as error:
+            flash(str(error))
+        return back("photo")
+
+    @app.get("/widgets/photos/<int:photo_id>.jpg")
+    def photo(photo_id):
+        found = g.store.lists.photo(photo_id) or abort(404)
+        return Response(found.jpeg, mimetype="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.post("/widgets/<any(todos, notes, habits, photos):table>/<int:row_id>/delete")
+    def remove_from_widget(table, row_id):
+        g.store.lists.remove(table, row_id)
+        return back({"photos": "photo"}.get(table, table))
+
+    # Picking them
+
+    def save(picks: dict) -> None:
+        g.store.save_settings(**{"live_widgets" if is_live() else "widgets": picks})
+
+    def read_picks(f) -> dict:
+        return widgets.clean_picks(f.get("side", ""), [(k, f.get(f"spot_{k}", "")) for k in f.getlist("order")])
+
+    @app.post("/widgets/show/<name>")
+    def show_widget(name):
+        """Turn one on from the page where it's filled in."""
+        picks = widgets.picks(g.store.settings(), is_live())
+        if name in widgets.WIDGETS and name not in dict(picks["on"]):
+            save(picks | {"on": [*picks["on"], [name, "beside"]]})
+        return back(name)
+
+    @app.route("/widgets/pick", methods=["GET", "POST"])
+    def pick_widgets():
+        if request.method == "POST":
+            save(read_picks(request.form))
+            load_forecast()
+            flash("Saved. It's on the display within about a minute." if is_live() else
+                  "Saved. The screen shows it the next time it checks for changes.")
+            return redirect(url_for("pick_widgets"))
+        return pick_page()
+
+    def pick_page(places: list[dict] | None = None):
+        """`places` are the ones to pick from after a search for the weather."""
+        s, live = g.store.settings(), is_live()
+        picks = widgets.picks(s, live)
+        on = dict(picks["on"])
+        return render_template(
+            "widgets_pick.html", page="widgets", s=s, live=live, on=on, side=picks["side"], sides=widgets.SIDES, spots=widgets.SPOTS,
+            tucked=widgets.TUCKED, widgets=widgets.WIDGETS, order=[*on, *(k for k in widgets.WIDGETS if k not in on)],
+            units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
+            filled=("todos", "notes", "dinner", "habits", "photo"),
+        )
+
+    @app.get("/widgets/preview.png")
+    def preview_widgets():
+        """The picture with picks that aren't saved yet, and which of them don't fit."""
+        live = (1920, 1080, 2 / 3) if is_live() else None
+        image, left_out = draw(*scene(None, live, False, read_picks(request.args)))
+        response = png(image)
+        response.headers["X-Left-Out"] = ", ".join(widgets.WIDGETS[k][0] for k in left_out)
+        return response
+
+    # A place, for the weather, sunrise and sunset
+
+    @app.post("/weather/find")
+    def find_place():
+        if not loading.acquire(blocking=False):
+            flash("The site is busy. Try again in a moment.")
+            return redirect(url_for("pick_widgets"))
+        try:
+            places = weather.find_places(request.form.get("place", ""))
+            if not places:
+                flash("No place found with that name. Try just the city, or a postal code.")
+        except Exception:
+            places = []
+            flash("Couldn't look up places just now. Try again in a few minutes.")
+        finally:
+            loading.release()
+        return pick_page(places)
+
+    @app.post("/weather/place")
+    def save_place():
+        f, response = request.form, redirect(url_for("pick_widgets", _anchor="place"))
+        if f.get("remove"):  # nothing about where someone is stays behind
+            g.store.save_settings(weather_place=None, forecast=None, forecast_shown=None)
+            return response
+        try:
+            place = weather.clean_place(f.get("name", ""), f.get("lat", ""), f.get("lon", ""))
+        except ValueError:
+            abort(400)
+        g.store.save_settings(weather_place=place, forecast=None, forecast_shown=None)
+        load_forecast()
+        return response
+
+    def load_forecast() -> None:
+        if loading.acquire(blocking=False):  # otherwise the background round gets it
+            try:
+                g.store.refresh_weather()
+            finally:
+                loading.release()

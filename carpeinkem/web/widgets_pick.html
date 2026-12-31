@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Choose widgets{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.now { display: block; width: 100%; max-width: 860px; height: auto; border: 1.5px solid var(--ink); border-radius: 4px; }
+.now.tall { max-width: 480px; } .now.busy { opacity: .55; }
+.types { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; } .types [aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.picks { list-style: none; padding: 0; margin: 0 0 16px; max-width: 860px; }
+.picks li { display: grid; grid-template-columns: minmax(0, 1fr) 230px 44px 44px; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
+.picks .about { display: block; color: var(--quiet); font-size: 14px; } .picks select { margin: 0; }
+.picks .move { width: 44px; padding: 0; justify-content: center; border-color: var(--line); } .picks .move:disabled { opacity: .3; cursor: default; }
+.picks .about a { white-space: nowrap; } .picks .is-off b { color: var(--quiet); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
+.links { list-style: none; padding: 0; max-width: 860px; } .links li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; } .links form { margin-left: auto; }
+@media (max-width: 620px) { .picks li { grid-template-columns: minmax(0, 1fr) 44px 44px; } .picks li > div { grid-column: 1 / -1; } }
+{% endblock %}
+{% block body %}
+<p style="margin:0 0 6px"><a href="{{ url_for('widgets_page') }}" style="color:inherit">Back to widgets</a></p>
+<h1>Choose widgets</h1>
+<form class="types" method="post" action="{{ url_for('save_settings') }}"><input type="hidden" name="back" value="widgets">
+  <button name="display" value="eink" aria-pressed="{{ 'false' if live else 'true' }}">E-ink screen</button>
+  <button name="display" value="live" aria-pressed="{{ 'true' if live else 'false' }}">Tablet, monitor or TV</button>
+</form>
+{% set w, h = (1280, 720) if live else (s.width, s.height) %}
+<img class="now{{ ' tall' if h > w }}" id="preview" src="{{ url_for('preview_widgets', side=side) }}{% for k in order %}&amp;order={{ k }}&amp;spot_{{ k }}={{ on.get(k, '') }}{% endfor %}" width="{{ w }}" height="{{ h }}" alt="Your calendar with these widgets">
+<p class="flash" id="left-out" role="status" style="margin-top:14px" hidden></p>
+<form method="post" id="picker">
+  <h2>Widgets</h2>
+  <p class="note">Each type of display has its own picks. In a column and along the bottom, the ones higher in this list come first.</p>
+  <ul class="picks">
+    {% for k in order %}
+    <li {% if k not in on %}class="is-off"{% endif %}><div><b>{{ widgets[k][0] }}</b><span class="about">{{ widgets[k][1] }}
+      {% if k in filled %}<a href="{{ url_for('widgets_page', _anchor=k) }}" style="color:inherit">Fill it in</a>{% elif k == 'countdowns' %}<a href="{{ url_for('big_days') }}" style="color:inherit">Your big days</a>{% elif k in ('weather', 'sky') and not s.weather_place %}<a href="#place" style="color:inherit">Pick a place</a>{% endif %}</span></div>
+      <input type="hidden" name="order" value="{{ k }}">
+      <select name="spot_{{ k }}" aria-label="Where {{ widgets[k][0] }} goes"><option value="">Off</option>{% for spot, name in spots.items() if spot != 'in' or k in tucked %}<option value="{{ spot }}" {% if on.get(k) == spot %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      <button type="button" class="move" data-by="-1" aria-label="Move {{ widgets[k][0] }} up">↑</button>
+      <button type="button" class="move" data-by="1" aria-label="Move {{ widgets[k][0] }} down">↓</button></li>
+    {% endfor %}
+  </ul>
+  <div class="fields">
+    <label>The column is <select name="side">{% for k, name in sides.items() %}<option value="{{ k }}" {% if k == side %}selected{% endif %}>{{ name|lower }}</option>{% endfor %}</select></label>
+    <button class="main" style="justify-self:start">Save widgets</button>
+  </div>
+</form>
+<p class="note">On a tall or small display, the column moves to the bottom. A widget with nothing to show yet takes up no room. Ones tucked into the calendar are left out on a full day, because your events come first.</p>
+
+<h2 id="place">Place</h2>
+<p class="note">For the weather, sunrise and sunset.</p>
+{% if s.weather_place %}
+<p>Your place is <b>{{ s.weather_place.name }}</b></p>
+{% if on.weather and not has_weather %}<p class="note">The forecast isn't here yet. It shows up by itself, usually within 15 minutes.</p>{% endif %}
+{% else %}
+<p>Pick a place to see them.</p>
+{% endif %}
+{% if places %}
+<p class="note">Which one?</p>
+<ul class="links">
+  {% for p in places %}
+  <li>{{ p.name }}<form method="post" action="{{ url_for('save_place') }}">{% for k, v in p.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button style="white-space:nowrap" aria-label="Use {{ p.name }}">Use this</button></form></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<form method="post" action="{{ url_for('find_place') }}#place" class="fields">
+  <label>{{ 'Change the place' if s.weather_place else 'City or postal code' }} <input name="place" required minlength="2" maxlength="100" placeholder="City or postal code" autocomplete="off"></label>
+  <button style="justify-self:start">Find place</button>
+</form>
+{% if s.weather_place %}<form method="post" action="{{ url_for('save_place') }}"><button class="plain" name="remove" value="1">Remove the place</button></form>{% endif %}
+<form method="post" action="{{ url_for('save_settings') }}" class="fields" style="margin-top:14px"><input type="hidden" name="back" value="widgets">
+  <label>Temperature <select name="weather_units">{% for k, name in units.items() %}<option value="{{ k }}" {% if k == s.weather_units %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <button style="justify-self:start">Save temperature</button>
+</form>
+<p class="note">Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, rounded). They're sent the place, to within about a kilometer, and nothing about you or your calendar. This stops when the weather is off on both types of display. Sunrise, sunset and the moon are worked out on this server.{% if not live %} To save battery, the e-ink screen gets a new forecast at most twice a day.{% endif %}</p>
+<script>
+// The picture follows the picks before they're saved.
+const picker = document.getElementById('picker'), picture = document.getElementById('preview'), leftOut = document.getElementById('left-out');
+let wait, asked = 0, shown;
+async function preview() {
+  const mine = ++asked;
+  picture.classList.add('busy');
+  try {
+    const answer = await fetch('{{ url_for('preview_widgets') }}?' + new URLSearchParams(new FormData(picker)));
+    if (!answer.ok) throw 0;
+    const image = await answer.blob(), missing = answer.headers.get('X-Left-Out');
+    if (mine !== asked) return;
+    if (shown) URL.revokeObjectURL(shown);
+    picture.src = shown = URL.createObjectURL(image);
+    leftOut.hidden = !missing;
+    leftOut.textContent = missing ? `There's no room for: ${missing}. Turn something off, or move it somewhere else.` : '';
+  } catch {}
+  if (mine === asked) picture.classList.remove('busy');
+}
+function changed() {
+  const rows = [...picker.querySelectorAll('.picks li')];
+  rows.forEach((row, i) => {
+    row.classList.toggle('is-off', !row.querySelector('select').value);
+    row.querySelector('[data-by="-1"]').disabled = !i;
+    row.querySelector('[data-by="1"]').disabled = i === rows.length - 1;
+  });
+  clearTimeout(wait); wait = setTimeout(preview, 250);
+}
+picker.onchange = changed;
+picker.querySelectorAll('.move').forEach(b => b.onclick = () => {
+  const row = b.closest('li');
+  if (b.dataset.by < 0) row.previousElementSibling.before(row); else row.nextElementSibling.after(row);
+  changed(); b.focus();
+});
+changed();
+</script>
+{% endblock %}

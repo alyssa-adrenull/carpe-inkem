@@ -13,7 +13,8 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, on the Screen page.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
-- **Weather, countdowns and a pun of the day** beside your events. Each can be turned off.
+- **Widgets** beside your calendar or along the bottom: to-dos, sticky notes, tonight's dinner, habit streaks, a photo, weather,
+  the moon and sun, countdowns, and a word, quote and pun of the day. Everyone picks their own.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
@@ -62,6 +63,23 @@ They come from the [holidays](https://github.com/vacanza/holidays) library and a
 your machine, so nothing is looked up online. The US list is the federal holidays plus a few
 others, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
 not ones for a single state or region. Dates set by the moon can be estimates.
+
+## Widgets
+
+![To-dos, a note, dinner, the moon and habits beside the calendar](docs/widgets.png)
+
+On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
+turned on, put in a column or along the bottom, and moved up or down. The picture there follows along before anything is saved.
+E-ink and other displays each have their own picks.
+
+The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
+takes up no space. They change when you change something, or with the date, so they're easy on an e-ink battery.
+
+Photos are saved smaller and without the place or anything else phones add. If nginx is in front of the site, it needs
+`client_max_body_size 20m;`, as in [deploy/nginx.conf](deploy/nginx.conf). Caddy needs nothing.
+
+To add a widget, give it a name in `WIDGETS` and a drawing function in `BUILD`, both in `carpeinkem/widgets.py`, and say what it
+shows in `contents` in `carpeinkem/widget_pages.py`.
 
 ## Weather
 
@@ -129,7 +147,7 @@ Put a file such as `data/templates/big_day.py` in place and it appears on the ow
 
 `c` is the canvas (`carpeinkem/canvas.py`) and `v` is the day and events (`carpeinkem/templates/__init__.py`).
 To follow the color theme, use `c.ink`, `c.paper`, `c.highlight` (a fill for today), `c.strong` (the same for words) and
-`c.accent(event.calendar)`. The extras are `v.weather`, `v.countdowns` and `v.pun`. Sizes given to `c.u()` and `c.text()` scale with the screen.
+`c.accent(event.calendar)`. `v.weather`, `v.countdowns` and `v.pun` are filled in when those widgets are tucked into the calendar. Sizes given to `c.u()` and `c.text()` scale with the screen.
 
 ## Pictures without the site
 
