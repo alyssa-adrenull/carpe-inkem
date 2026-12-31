@@ -156,7 +156,6 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             found += g.store.google.events(start, end, zone(), len(g.store.links()) + len(g.shared) + 1)
         return found + [(e, None) for e in g.store.linked_events(start, end, zone())]
 
-<<<<<<< HEAD
     def calendars() -> dict[str, str]:
         """The name of everything that has a color, in the order all_events numbers them."""
         found = {"own": "Only you" if g.shared or g.google else "This calendar"}
@@ -167,7 +166,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def color_places() -> list[tuple[int, str]]:
         return g.store.place_calendars(list(calendars()))
-=======
+
     def past() -> memories.Past:
         """What "On this day" picks from: everything that's kept, and years back for events that were added here."""
         first, kept, end = date(YEARS[0], 1, 1), today() - BACK, today() + AHEAD
@@ -177,7 +176,6 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             found += accounts.shared.events(shared, first, kept, zone(), once=True)
         found += [(e, None) for e in g.store.big_day_events(first, today(), once=True)]
         return memories.Past(found, g.store.settings()["past_hidden"], {e.title for e in g.store.holiday_events(kept, end)})
->>>>>>> origin/main
 
     def in_shared(calendar_id: int) -> dict:
         """A shared calendar, if this person is in it."""
