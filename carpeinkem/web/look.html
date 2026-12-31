@@ -20,4 +20,13 @@ main { padding-bottom: 60px; }
   <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize }}</button>
   {% endfor %}
 </form>
+
+<h2 id="festive">Holidays and celebrations</h2>
+<p class="note">These are for this site and for what's on your wall. The holidays are the ones for the country you picked on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
+<form method="post" action="{{ url_for('save_settings') }}" class="stack" style="max-width:520px">
+  <input type="hidden" name="back" value="look">
+  <label>Dress up for holidays and birthdays <select name="dress_up"><option value="1">Yes, hang up a garland</option><option value="0" {% if not s.dress_up %}selected{% endif %}>No, keep it plain</option></select></label>
+  <label>Celebrate finished to-dos and habit streaks <select name="confetti"><option value="1">Yes, throw confetti</option><option value="0" {% if not s.confetti %}selected{% endif %}>No confetti</option></select></label>
+  <button class="main">Save</button>
+</form>
 {% endblock %}

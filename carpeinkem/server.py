@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, Response, abort, flash, g, redirect, render_template, request, send_from_directory, session, url_for
 
-from . import alerts, backup, google, holidays, mail, palettes, push, quick, templates, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, google, holidays, looks, mail, palettes, push, quick, templates, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -213,7 +213,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, keep, picks)
         config = {
             "template": template or s["live_template" if live else "template"], "template_dir": extra and str(extra.resolve()),
-            "screen": look, "extras": tucked, "widgets": placed,
+            "screen": look, "extras": tucked, "widgets": placed, "dress": g.store.dress(day),
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -518,6 +518,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response.headers["X-Brightness"] = str(brightness)
         response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
         response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
+        response.headers["X-Won"] = ",".join(sorted(widget_pages.wins(g.store, g.together, today())))
         if response.get_etag()[0] not in request.if_none_match:
             buffer = io.BytesIO()
             image, layout = draw(*drawing)
@@ -534,6 +535,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return png(picture(name, (1920, 1080, 2 / 3) if live else None))
 
     # The calendar
+
+    def garland(day: date) -> dict | None:
+        """What dresses up the Calendar page, in colors that show up on this person's."""
+        dress = g.store.dress(day)
+        if not dress:
+            return None
+        theme = saved_theme("site_theme")
+        return {"greeting": dress.greeting, "wide": len(dress.motifs) * looks.SPACE, "high": looks.HIGH,
+                "tile": looks.tile(dress.motifs, palettes.PALETTES["full"], theme.paper, theme.ink)}
 
     @app.get("/")
     def index(typed: str = ""):
@@ -560,7 +570,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, page="calendar",
             holidays=holidays.COUNTRIES.get(s["holidays"]), typed=typed,
             google_stopped=bool(client) and g.store.google.stopped(),
-            around=on_calendar(), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
+            around=on_calendar(), dress=garland(now), won=session.pop("won", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
         )
 
@@ -973,6 +983,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             if f.get(field) in templates.available(own_templates()):
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
+        values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
         if "live_night_from" in f:
             try:
                 start, end = (time.fromisoformat(f.get(k, "")).strftime("%H:%M") for k in ("live_night_from", "live_night_until"))

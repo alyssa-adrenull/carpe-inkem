@@ -1,0 +1,21 @@
+{# Celebrates what was just finished, on the pages where things are checked off. #}
+<style>
+#won { position: fixed; z-index: 10; left: 0; right: 0; bottom: 24px; text-align: center; pointer-events: none; padding: 0 16px; }
+#won span { display: inline-block; padding: 12px 20px; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 600; overflow-wrap: anywhere; }
+</style>
+<div id="won" role="status" data-words="{{ won }}"></div>
+<script>
+{% include "_confetti.html" %}
+let wonTimer;
+function celebrate(words) {
+  const box = document.getElementById('won'), text = document.createElement('span');
+  const shown = document.querySelector('dialog[open]') || document.body;  // an open window covers the rest of the page
+  shown.append(box);
+  text.textContent = words;
+  box.replaceChildren(text);
+  clearTimeout(wonTimer);
+  wonTimer = setTimeout(() => box.replaceChildren(), 6000);
+  confetti(null, shown);
+}
+if (document.getElementById('won').dataset.words) celebrate(document.getElementById('won').dataset.words);
+</script>

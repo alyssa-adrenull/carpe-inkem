@@ -35,6 +35,12 @@ dialog form { display: grid; gap: 14px; }
 .read { flex-basis: 100%; display: flex; gap: 8px; align-items: center; border-left: 4px solid var(--c0); background: var(--soft); padding: 4px 4px 4px 12px; }
 .read p { margin: 0 auto 0 0; padding: 4px 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; } .read button { flex: none; }
 .read b { display: block; font-weight: 600; } .read form { flex: none; }
+{% if dress %}
+.garland { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; font-weight: 700; font-size: 18px; text-align: center; line-height: 1.2; }
+.garland i { flex: 1 1 0; min-width: {{ dress.wide }}px; height: {{ dress.high }}px; background: url({{ dress.tile }}) 0 0 / {{ dress.wide }}px {{ dress.high }}px round; } .garland i:last-child { transform: scaleX(-1); }
+.garland span { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 480px) { .garland { gap: 8px; font-size: 16px; } .garland i { min-width: 34px; background-repeat: repeat-x; } }
+{% endif %}
 .added { margin-bottom: 14px; }
 .read.unsure { border-color: var(--highlight); }
 .read .plain { background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -122,6 +128,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% block body %}
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
 {% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('screen_page') }}#google">Connect it again</a></p>{% endif %}
+{% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
 <div class="around"><div class="cal">
 <div class="bar">
   <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
@@ -220,6 +227,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <div id="day-events"></div>
   <div class="actions"><button type="button" id="day-add">Add event</button><button type="button" class="main" id="day-close">Close</button></div>
 </dialog>
+{% include "_won.html" %}
 {% if needs_timezone %}
 <form method="post" action="{{ url_for('save_settings') }}" id="zone" hidden><input name="timezone"><input name="back" value="index"></form>
 {% endif %}
@@ -324,11 +332,12 @@ document.querySelectorAll('.widgets, #big-widget').forEach(all => all.onsubmit =
   body.set(button.name, button.value);
   try {
     const answer = await fetch(button.getAttribute('formaction') || form.action, { method: 'POST', body });
-    const id = form.closest('.widget').id, fresh = new DOMParser().parseFromString(await answer.text(), 'text/html').getElementById(id);
+    const id = form.closest('.widget').id, page = new DOMParser().parseFromString(await answer.text(), 'text/html'), fresh = page.getElementById(id);
     if (!answer.ok || !fresh) return location.reload();
     if (all.id) fresh.classList.remove('folded');
     $(id).replaceWith(fresh);
     fit();
+    if (page.getElementById('won').dataset.words) celebrate(page.getElementById('won').dataset.words);
     const same = fresh.querySelector(`[data-key="${button.dataset.key}"]`);
     if (same) same.focus({ preventScroll: true });
   } catch { location.reload(); }

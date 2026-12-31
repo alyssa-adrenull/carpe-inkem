@@ -46,7 +46,8 @@ main { padding-bottom: 60px; }
 
 <h2>Colors</h2>
 <p class="note">For the {{ 'display' if live else 'screen' }}. To change how this site looks, go to <a href="{{ url_for('look_page') }}">Look</a>.
-{% if not picker.can_mix %}The screen you picked doesn't show color. Pick a color screen in the settings below, or a tablet, monitor or TV above, and more themes show up here.{% endif %}</p>
+{% if not picker.can_mix %}The screen you picked doesn't show color. Pick a color screen in the settings below, or a tablet, monitor or TV above, and more themes show up here.{% endif %}
+It also dresses up for holidays and birthdays, which you can <a href="{{ url_for('look_page') }}#festive">turn off</a>.</p>
 {{ themes.picker(picker, url_for('save_settings')) }}
 
 <h2>Widgets</h2>

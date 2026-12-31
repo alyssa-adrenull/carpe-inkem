@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from PIL import Image
 
-from carpeinkem import alerts, daily, holidays, lists, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, daily, holidays, lists, looks, mail, puns, push, quick, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, PALETTES, contrast, own_theme, text_on, themes, to_hex
@@ -1173,7 +1173,7 @@ def test_checking_off_on_the_display(app, client):
         return [(t[0], *map(int, t[1:])) for t in (t.split(",") for t in found.split(";") if t)]
 
     # Only with the key, and only what's on the display.
-    assert taps() == [] and device.get("/display/lists", headers=key).json == {}
+    assert taps() == [] and device.get("/display/lists", headers=key).json == {"won": {}}
     assert check(kind="todo", id=1, done=1).status_code == 404
     client.post("/settings", data={"display": "live"})
     client.post("/widgets/pick", data=pick(("todos", "beside")))
@@ -2260,6 +2260,116 @@ def test_a_place_removed_during_a_download_stays_removed(app, monkeypatch):
     monkeypatch.setattr(weather, "fetch", slow)
     app.store.refresh_weather()
     assert not app.store.settings()["forecast"]
+
+
+@pytest.mark.parametrize("country, day, motif, greeting", [
+    ("US", date(2026, 12, 25), "tree", "Merry Christmas!"), ("US", date(2026, 12, 18), "tree", ""), ("US", date(2026, 12, 17), None, None),
+    ("US", date(2026, 12, 26), None, None), ("GB", date(2026, 12, 25), "tree", "Merry Christmas!"),
+    ("US", date(2027, 1, 1), "burst", "Happy New Year!"), ("US", date(2026, 10, 31), "pumpkin", "Happy Halloween!"),
+    ("GB", date(2026, 10, 31), None, None), ("US", date(2026, 7, 4), "burst", "Happy Independence Day!"),
+    ("", date(2026, 12, 25), None, None),  # someone who doesn't want holidays
+    # Days to remember someone or something stay plain.
+    ("US", date(2026, 5, 25), None, None), ("US", date(2026, 11, 11), None, None), ("GB", date(2027, 3, 26), None, None),
+])
+def test_which_holidays_dress_up_the_calendar(country, day, motif, greeting):
+    dress = looks.for_day(day, country, [])
+    assert (dress and dress.greeting, bool(dress) and motif in dress.motifs) == (greeting, bool(motif))
+
+
+def test_big_days_dress_up_the_calendar(app):
+    store, day = app.store, date(2027, 2, 28)
+    store.save_settings(birthday="02-29")  # the 28th, in a year without the 29th
+    assert store.dress(day) == looks.Dress(("cake", "balloon"), "Happy birthday!") and not store.dress(day + timedelta(1))
+    store.add_big_days([("birthday", "Robin", 0, 2, 28, 1990), ("birthday", "Sam", 0, 2, 28, 0), ("wedding", "Kim & Jo", 2027, 2, 28, 0),
+                        ("yearly", "Tax day", 0, 2, 27, 0)])
+    assert store.dress(day).greeting == "Happy birthday, Robin and Sam! Happy wedding day, Kim & Jo!"
+    assert not store.dress(day - timedelta(1))
+    store.save_settings(dress_up=False)
+    assert not store.dress(day)
+
+
+@pytest.mark.parametrize("palette", PALETTES)
+def test_the_garland_fits_every_screen(palette):
+    for w, h in ((800, 480), (480, 800), (300, 400)):
+        for dress in (looks.Dress(tuple(looks.DRAW)), looks.Dress(("cake",), "Happy birthday, " + "Bartholomew " * 9 + "!")):
+            screen = {"width": w, "height": h, "palette": palette}
+            plain, image = (make_image({"screen": screen, "dress": d}, Path("."), date(2026, 3, 3), []).convert("RGB") for d in (None, dress))
+            assert image.size == (w, h) and image.tobytes() != plain.tobytes()
+            if PALETTES[palette].exact:
+                assert {c for _, c in image.getcolors(w * h)} <= set(PALETTES[palette].colors)
+
+
+def test_everything_that_can_hang_is_drawn():
+    used = {m for _, hung, *_ in looks.OCCASIONS for m in hung} | {m for hung, _ in looks.BIG_DAYS.values() for m in hung}
+    assert used == set(looks.DRAW)
+
+
+def test_dressing_up_can_be_turned_off_and_moves_what_can_be_tapped(app, client):
+    now = today()
+    app.store.save_settings(holidays="", display="live", live_widgets={"side": "right", "on": [["todos", "beside"]]})
+    app.store.lists.add_todo("Milk", 0)
+
+    def spots():
+        return [tuple(map(int, t.split(",")[2:6])) for t in live(app).headers["X-Taps"].split(";")]
+
+    plain = spots()
+    assert 'class="garland"' not in client.get("/").text
+    app.store.add_big_days([("birthday", "Robin <b>", 0, now.month, now.day, 0)])
+    page = client.get("/").text
+    assert 'class="garland"' in page and "Happy birthday, Robin &lt;b&gt;!" in page
+    assert spots()[1][1] > plain[1][1] and all(y + h <= 800 for _, y, _, h in spots())
+    assert client.post("/settings", data={"dress_up": "0", "back": "look"}).location == "/look"
+    assert 'class="garland"' not in client.get("/").text and spots() == plain and app.store.settings()["confetti"]
+
+
+def test_finishing_things_is_celebrated_once(app, client):
+    mine, now = app.store.lists, today()
+    app.store.save_settings(live_widgets={"side": "right", "on": [["todos", "beside"]]})
+    mine.add_todo("Milk", 0)
+    mine.add_todo("Bread", 0)
+    mine.add_habit("Read")
+
+    def won(page="/"):
+        return re.search(r'id="won"[^>]*data-words="([^"]*)"', client.get(page).text)[1]
+
+    def tick(number, done=1):
+        client.post(f"/widgets/todos/{number}", data={"done": done})
+
+    tick(1)
+    assert won() == "" and live(app).headers["X-Won"] == ""
+    tick(2)
+    assert live(app).headers["X-Won"] == "todos"
+    assert won("/widgets") == "Everything&#39;s done. Nice work!" and won("/widgets") == ""
+    tick(2, 0)
+    assert won() == ""
+    # A streak counts when it gets to a week, also when a missed day is filled in.
+    for i in (1, 2, 4, 5, 6, 7):
+        mine.mark(1, now - timedelta(i), True)
+    client.post("/widgets/habits/1?done=1", data={"day": now.isoformat()})
+    assert won() == ""
+    client.post("/widgets/habits/1?done=1", data={"day": (now - timedelta(3)).isoformat()})
+    assert won() == "Read: 8 days in a row!" and list(lists.Together(mine, [], None).wins(now)) == ["habit1-7"]
+    assert live(app).headers["X-Won"] == ""  # that habit isn't on the display, so its address doesn't tell
+    client.post("/settings", data={"confetti": "0"})
+    tick(2)
+    assert won() == "" and live(app).headers["X-Won"] == ""
+
+
+def test_shared_todos_count_for_the_confetti(app, client, household):
+    sam, sam_store, *_ = household
+    sam_store.save_settings(live_widgets={"side": "right", "on": [["todos", "beside"]]})
+    app.store.lists.add_todo("Milk", 0)
+    client.post("/widgets/todos", data={"calendar": "1", "title": "Bins", "every": "0"})
+    key = next(a["screen_key"] for a in app.accounts.all() if a["name"] == "sam")
+
+    def words(who):
+        return re.search(r'id="won"[^>]*data-words="([^"]*)"', who.get("/").text)[1]
+
+    client.post("/widgets/todos/1?cal=1", data={"done": "1"})
+    assert words(client) == ""  # there's still milk to get
+    assert live(app, key=key).headers["X-Won"] == "todos"  # but Sam has nothing left
+    client.post("/widgets/todos/1", data={"done": "1"})
+    assert words(client) and not words(sam)
 
 
 # Year in review

@@ -50,6 +50,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
 <div id="night"></div>
 <script>
 // Kept to older JavaScript, because TV browsers are often years behind.
+{% include "_confetti.html" %}
 (function () {
   var EVERY = 60 * 1000, LONGEST = 3840, SMALLEST = 240;
   var picture = document.getElementById("picture"), message = document.getElementById("message"), full = document.getElementById("full");
@@ -109,6 +110,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
           picture.hidden = true;  // the owner made a new address, so stop showing the calendar
           picture.removeAttribute("src");
           taps = [];
+          won = null;
           place();
           close();
           say("This address no longer works. Get the new one from the Screen page.");
@@ -121,12 +123,15 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
         brightness = +answer.headers.get("X-Brightness");
         nightEnds = Date.now() + answer.headers.get("X-Night-Left") * 1000;
         light();
+        // Something may have been finished on a phone. The first time, that's only noted.
+        var news = !won || won.join(",") !== (answer.headers.get("X-Won") || "");
+        if (news && answer.status === 304) ask("/display/lists").then(hear, function () {});
         if (answer.status === 304) { good = Date.now(); say(""); return; }
         return answer.blob().then(function (blob) {
           var old = shownUrl;
           shownUrl = URL.createObjectURL(blob);
           taps = (answer.headers.get("X-Taps") || "").split(";").filter(Boolean).map(function (t) { return t.split(","); });
-          if (taps.length) ask("/display/lists").then(got, function () {});
+          if (taps.length || news) ask("/display/lists").then(hear, function () {});
           picture.src = shownUrl;
           picture.hidden = false;
           if (old) setTimeout(function () { URL.revokeObjectURL(old); }, 5000);
@@ -148,7 +153,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   // place and whether it's done. A button goes over each, so a mouse, a finger and a TV remote's arrows all work.
   var tapsBox = document.getElementById("taps"), list = document.getElementById("list"), sheet = document.getElementById("sheet");
   var rows = document.getElementById("rows"), toast = document.getElementById("toast"), undo = toast.querySelector("button");
-  var taps = [], lists = {}, open = "", opener = null, toastTimer, closeTimer;
+  var taps = [], lists = {}, won = null, open = "", opener = null, toastTimer, closeTimer;
 
   function ask(path, sent) {
     var headers = { "X-Screen-Key": decodeURIComponent(location.hash.slice(1)) }, body;
@@ -170,10 +175,19 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     return (lists[kind + "s"] || []).filter(function (r) { return String(r.id) === String(id); })[0];
   }
 
-  function got(found) {
+  function got(found) {  // gives back the words for anything that was just finished, after some confetti
+    var keys = Object.keys(found.won).sort(), fresh = won ? keys.filter(function (k) { return won.indexOf(k) < 0; }) : [];
     lists = found;
+    won = keys;
     label();
     if (open) fill();
+    if (fresh.length) confetti(document.getElementById("night"));  // under the dimming at night
+    return fresh.map(function (k) { return found.won[k]; }).join(" ");
+  }
+
+  function hear(found) {
+    var words = got(found);
+    if (words) tell(words);
   }
 
   function label() {
@@ -215,8 +229,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   function check(sent, failed) {
     var row = find(sent.kind, sent.id), name = row ? row.name : ALL[sent.kind + "s"][0];
     return ask("/display/check", sent).then(function (found) {
-      got(found);
-      tell(name + (sent.done ? ": done" : ": not done"), function () {
+      tell(got(found) || name + (sent.done ? ": done" : ": not done"), function () {
         var back = { kind: sent.kind, id: sent.id, done: sent.done ? 0 : 1 };
         if (sent.day) back.day = sent.day;
         check(back);
@@ -248,7 +261,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     sheet.scrollTop = 0;
     document.getElementById("close").focus();
     stay();
-    ask("/display/lists").then(got, function () {});
+    ask("/display/lists").then(hear, function () {});
   }
 
   function stay() {  // nobody may come back to close it
@@ -380,7 +393,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   document.addEventListener("click", stayAwake);
   document.addEventListener("visibilitychange", function () { stayAwake(); if (document.visibilityState === "visible") update(); });
   window.addEventListener("online", update);
-  window.addEventListener("hashchange", function () { tag = null; update(); });
+  window.addEventListener("hashchange", function () { tag = won = null; update(); });
   window.addEventListener("resize", function () { clearTimeout(resized); resized = setTimeout(update, 400); place(); });
   setInterval(update, EVERY);
   awake();

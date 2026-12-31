@@ -6,10 +6,11 @@ import calendar
 import io
 import re
 import threading
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from functools import lru_cache
 
-from flask import Response, abort, flash, g, redirect, render_template, request, url_for
+from flask import Response, abort, flash, g, redirect, render_template, request, session, url_for
 from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -81,6 +82,12 @@ def contents(store, together, now: datetime, zone, live: bool, readings, keep: b
     return tucked, placed | {"side": picks["side"]}
 
 
+def wins(store, together, day: date) -> dict[str, str]:
+    """What a live display can celebrate: only what's in the widgets it shows."""
+    s = store.settings()
+    return together.wins(day, dict(widgets.picks(s, True)["on"])) if s["confetti"] else {}
+
+
 def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
@@ -118,6 +125,16 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
 
     def remember(kind: str) -> None:
         g.store.save_settings(last_list=g.store.settings()["last_list"] | {kind: request.args.get("cal", "")})
+
+    @contextmanager
+    def cheering():
+        """Around a change to the to-dos or habits. If it finished something, the next page celebrates."""
+        mine, on = g.together, g.store.settings()["confetti"]
+        before = mine.wins(today()) if on else {}
+        yield
+        new = [words for key, words in (mine.wins(today()) if on else {}).items() if key not in before]
+        if new:
+            session["won"] = " ".join(new)
 
     def text(field: str, most: int, what: str) -> str:
         typed = " ".join(request.form.get(field, "").split())[:most]
@@ -174,6 +191,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
             photos=mine.photo_ids(), photo_today=mine.photo_id_for(now), most=lists.MOST, longest_note=lists.LONGEST_NOTE,
+            won=session.pop("won", ""),
         )
 
     @app.post("/widgets/todos")
@@ -190,7 +208,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
 
     @app.post("/widgets/todos/<int:todo_id>")
     def tick_todo(todo_id):
-        picked().tick(todo_id, request.form.get("done") == "1", today())
+        with cheering():
+            picked().tick(todo_id, request.form.get("done") == "1", today())
         return back("todos")
 
     @app.post("/widgets/todos/<int:todo_id>/skip")
@@ -277,7 +296,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         except ValueError:
             abort(400)
         if timedelta(0) <= today() - day < timedelta(8):
-            g.store.lists.mark(habit_id, day, request.args.get("done") == "1")
+            with cheering():
+                g.store.lists.mark(habit_id, day, request.args.get("done") == "1")
         return back("habits")
 
     @app.post("/widgets/photos")
@@ -312,7 +332,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def on_display() -> dict:
         """The to-dos, groceries and habits, if they're on the display."""
         now, mine = today(), g.store.lists
-        on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {}
+        on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, now)}
         if "todos" in on:
             found["todos"] = [{"id": t["key"], "name": named(t), "done": not t["open"]} for t in g.together.todos_today(now)]
         if "groceries" in on:
