@@ -3375,7 +3375,7 @@ def test_keyboard_shortcuts(client, household):
     kim = household[3]
     page = client.get("/").text
     places = dict(re.findall(r'(\w): "([^"]+)"', re.search(r"const places = \{(.*?)\};", page)[1]))
-    assert len(places) == 13 and all(client.get(path).status_code == 200 for path in places.values())
+    assert len(places) == 14 and all(client.get(path).status_code == 200 for path in places.values())
     for key in "ArrowLeft", "ArrowRight", "t", "n":
         assert page.count(f'data-press="{key}"') == 1
     assert "data-type" in page and "data-type" in client.get("/groceries").text

@@ -142,6 +142,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <a class="button big" href="{{ url_for('reminders') }}">Reminders</a>
   {% if g.shared %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
   {% if review %}<a class="button big review" href="{{ url_for('year_page') }}">{{ review }} in review</a>{% endif %}
+  {% if checkin_due %}<a class="button big" href="{{ url_for('checkin_page') }}">Check in</a>{% endif %}
   <button id="add" data-press="n">Add event</button>
   <form class="quick" id="quick" method="post" action="{{ url_for('quick_add') }}">
     <input name="text" data-type value="{{ typed }}" required maxlength="300" placeholder="Try: dentist Tuesday 3pm" aria-label="Type an event with its day and time" autocomplete="off" enterkeyhint="done">

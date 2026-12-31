@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Check-in{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } main p a { color: inherit; }
+.lead { max-width: 62ch; margin: 12px 0 0; } .plain-list { max-width: 65ch; padding-left: 22px; } .plain-list li { margin: 6px 0; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { font-weight: 600; padding: 0; }
+.days { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; padding: 0; list-style: none; }
+.days a { display: grid; place-items: center; min-width: 46px; min-height: 52px; padding: 4px 6px; border: 1.5px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 13px; line-height: 1.2; text-decoration: none; }
+.days b { font-size: 16px; } .days .done { background: var(--soft); border-color: var(--quiet); } .days [aria-current] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); } .days small { font-size: 12px; min-height: 1.2em; }
+.asks { max-width: 520px; margin: 24px 0 0; display: grid; gap: 26px; }
+.five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; } .five label { position: relative; }
+.five input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.five span { display: grid; place-items: center; min-height: 48px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 17px; }
+.five label:hover span { background: var(--soft); } .five input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); } .five input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ends { display: flex; justify-content: space-between; gap: 12px; margin: 5px 0 0; font-size: 14px; color: var(--quiet); }
+.do { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 24px; }
+.back { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 32px 40px; margin: 20px 0 0; }
+.back h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 16px; margin: 0; } .back h3 span { font-size: 22px; font-variant-numeric: tabular-nums; } .back p { margin: 0 0 10px; font-size: 14px; color: var(--quiet); }
+.bars { display: grid; grid-template-columns: repeat({{ back.starts|length if back else 1 }}, minmax(0, 1fr)); gap: 2px; height: 64px; border-bottom: 1px solid var(--quiet); }
+.bars > div { display: flex; align-items: end; justify-content: center; } .bars i { width: 100%; max-width: 20px; border-radius: 4px 4px 0 0; background: var(--c0); } .bars > div:hover { background: var(--soft); }
+.span { display: flex; justify-content: space-between; font-size: 13px; color: var(--quiet); margin-top: 4px; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; } th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .wide { overflow-x: auto; }
+.tick { display: flex; gap: 10px; align-items: center; min-height: 40px; font-size: 16px; font-weight: 400; } .tick input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--ink); }
+.tick small { display: block; font-size: 14px; color: var(--quiet); line-height: 1.3; } .tick span { padding: 5px 0; }
+.picks { display: grid; gap: 20px; max-width: 520px; } .picks button { justify-self: start; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+{% endblock %}
+{% macro date(d) %}{{ d.strftime('%B') }} {{ d.day }}{% endmacro %}
+{% macro choices(button) %}
+<form method="post" action="{{ url_for('checkin_settings') }}" class="picks">
+  <fieldset><legend>How often</legend>{% for k, name in paces.items() %}<label class="tick"><input type="radio" name="pace" value="{{ k }}" required {% if k == (pace or 'day') %}checked{% endif %}> {{ name }}</label>{% endfor %}</fieldset>
+  <fieldset><legend>What to ask</legend>{% for k, a in all.items() %}<label class="tick"><input type="checkbox" name="ask" value="{{ k }}" {% if k in picked %}checked{% endif %}> <span>{{ a[0] }}<small>{{ a[2] }}</small></span></label>{% endfor %}</fieldset>
+  <button class="main">{{ button }}</button>
+</form>
+{% endmacro %}
+{% block body %}
+<h1>Check-in</h1>
+{% if not pace %}
+<p class="lead">How are you, really? Answer a few quick questions every day or once a week, and see how your weeks compare.</p>
+<ul class="plain-list">
+  <li><b>It stays on this page.</b> Your answers never go on your calendar, screens, shared calendars, alerts or year in review.</li>
+  <li><b>No streaks and no score.</b> Skip a question, a day or a whole month. Nothing happens.</li>
+  <li><b>You can change your mind.</b> Turning it off deletes every answer.</li>
+</ul>
+<p class="note">The person who runs this site isn't shown your answers, but they aren't locked away from the server like period tracking is. The <a href="{{ url_for('privacy') }}#checkins">privacy page</a> has the details.</p>
+<h2>Set it up</h2>
+{{ choices('Turn on check-ins') }}
+{% else %}
+{% if pace == 'day' %}
+<ul class="days" aria-label="The last seven days">{% for d in days %}<li><a href="{{ url_for('checkin_page', day=d if d != today else None) }}" class="{{ 'done' if d in done }}"{% if d == day %} aria-current="date"{% endif %} aria-label="{{ d.strftime('%A') }}, {{ date(d) }}{{ ', done' if d in done }}">{{ d.strftime('%a') }}<b>{{ d.day }}</b><small>{{ '✓' if d in done }}</small></a></li>{% endfor %}</ul>
+<h2>{% if day == today %}How was today?{% else %}How was {{ day.strftime('%A') }}?{% endif %}</h2>
+{% else %}
+<h2>How was your week?</h2>
+<p class="note" style="margin-top:0">{% if answers %}You checked in on {{ day.strftime('%A') }}. You can still change it.{% else %}Think of the last seven days.{% endif %}</p>
+{% endif %}
+<form method="post" action="{{ url_for('save_checkin') }}">
+  <input type="hidden" name="day" value="{{ day }}"><input type="hidden" name="pace" value="{{ pace }}">
+  <div class="asks">{% for k in picked %}{% set name, daily, weekly, low, high = all[k] %}
+    <fieldset><legend>{{ daily if pace == 'day' and day == today else weekly }}</legend>
+      <div class="five">{% for n in range(1, 6) %}<label><input type="radio" name="{{ k }}" value="{{ n }}" aria-label="{{ n }}{{ ', ' ~ low if n == 1 }}{{ ', ' ~ high if n == 5 }}" {% if answers[k] == n %}checked{% endif %}><span aria-hidden="true">{{ n }}</span></label>{% endfor %}</div>
+      <p class="ends" aria-hidden="true"><span>{{ low }}</span><span>{{ high }}</span></p></fieldset>{% endfor %}
+  </div>
+  <div class="do"><button class="main">{{ 'Save changes' if answers else 'Save' }}</button>{% if answers %}<button class="plain" formaction="{{ url_for('remove_checkin') }}">Remove this check-in</button>{% endif %}</div>
+</form>
+
+<h2>Looking back</h2>
+{% if back.rows %}
+<p class="note" style="margin-top:0">Each bar is one week's average, from 1 to 5. Higher is better for all of them.</p>
+<div class="back">{% for r in back.rows %}
+  <section><h3>{{ r.name }}{% if r.weeks[-1] is not none %} <span>{{ '%.1f' % r.weeks[-1] }}</span>{% endif %}</h3><p>{{ r.says }}</p>
+    <div class="bars" aria-hidden="true">{% for w in r.weeks %}<div title="Week of {{ date(back.starts[loop.index0]) }}: {{ '%.1f' % w if w is not none else 'no check-in' }}">{% if w is not none %}<i style="height:{{ '%.0f' % (w * 20) }}%"></i>{% endif %}</div>{% endfor %}</div>
+    <div class="span" aria-hidden="true"><span>{{ back.starts[0].strftime('%b') }} {{ back.starts[0].day }}</span><span>This week</span></div></section>{% endfor %}
+</div>
+<details><summary>See the numbers</summary><div class="wide"><table>
+  <tr><th scope="col">Week of</th>{% for r in back.rows %}<th scope="col">{{ r.name }}</th>{% endfor %}</tr>
+  {% for s in back.starts|reverse %}{% set n = back.starts|length - loop.index %}<tr><th scope="row">{{ s.strftime('%b') }} {{ s.day }}</th>{% for r in back.rows %}<td>{{ '%.1f' % r.weeks[n] if r.weeks[n] is not none else '–' }}</td>{% endfor %}</tr>{% endfor %}
+</table></div></details>
+{% else %}<p>Your weeks show up here after your first check-in.</p>{% endif %}
+<p class="note" style="margin-top:28px">These are your own notes, not a medical test. If things feel heavy, a doctor or someone you trust is a good person to tell. In the US you can call or text 988 any time, for yourself or someone else.</p>
+
+<h2>Settings</h2>
+<details><summary>Change how often, or what it asks</summary>{{ choices('Save') }}<p class="note">Answers you already gave are kept.</p></details>
+<details><summary>Turn off check-ins</summary><p class="note">This deletes every answer for good.</p>
+<form method="post" action="{{ url_for('checkin_off') }}"><button>Turn off and delete my answers</button></form></details>
+{% endif %}
+{% endblock %}
