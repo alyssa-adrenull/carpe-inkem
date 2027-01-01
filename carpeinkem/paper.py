@@ -11,7 +11,7 @@ from datetime import date, time, timedelta
 
 from flask import abort, g, render_template, request
 
-from . import checkins, goals as goals_, moods, repeats, shelf
+from . import checkins, goals as goals_, moods, repeats, resets, shelf
 from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
@@ -44,6 +44,7 @@ class Page:
 PAGES = {
     "day": Page("Daily page", "Plans, to-dos, dinner and room to write", 0, "day"),
     "week": Page("Weekly page", "Seven days and space for notes", 0, "week"),
+    "reset": Page("Monthly reset", "What's unfinished, what to do with it, and a focus", 0, "month"),
     "journal": Page("One line a day", "A month of short journal lines", 0, "month"),
     "questions": Page("A question a day", "Small things to be grateful for, a week at a time", 0, "week"),
     "goals": Page("Goals for the year", "A few big ones, broken into steps", 0, "year"),
@@ -138,6 +139,14 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
     def a_journal(day, fill):
         lines = {l["day"]: (l["ask"] + " " if l["ask"] else "") + l["line"] for l in g.store.journal.year(day.year)} if fill else {}
         return [table(f"{day:%B}", [Column("", .62, "date"), Column("One line a day")], [[f"{d:%a} {d.day}", lines.get(d, "")] for d in month_days(day)], sub=day.year)]
+
+    def a_reset(day, fill):
+        now, focuses = today(), g.store.resets.all() if fill else {}
+        left = resets.waiting(g.together, now) if fill and day == resets.month_for(now) else []
+        ahead = [f"{goal['title']}: {goal['next'][0]['title']}" if goal["next"] else goal["title"] for goal in resets.goals_for(g.store, day)] if fill else []
+        return [table(f"{day:%B}", [Column("Unfinished"), Column("Move", .6, "tick"), Column("On a day", 1.1), Column("Drop", .6, "tick")], [[t["title"], False, "", False] for t in left],
+                      sub=f"{day.year} reset", room=True, above=[(f"{step('month', day, -1):%B}'s focus", focuses.get(step("month", day, -1), "")), ("What went well", ""), ("What I'm letting go of", "")],
+                      below=[("My goals: what's next", ahead, 3), (f"My focus for {day:%B}", [focuses[day]] if focuses.get(day) else [], 2)])]
 
     def a_question_week(day, fill):
         """The same questions as on the Journal page. A saved line only goes here if it answers one."""
@@ -301,7 +310,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                  "steps": [written(j["cents"] if i == STEPS else int(round(j["cents"] * i / STEPS, 0 if j["cents"] < 10_000 else -2)), j["money"]) for i in range(1, STEPS + 1)]}
                 for j in picked] or [{"kind": "jar", "title": "Savings jar", "share": 0, "above": [("Saving for", ""), ("Goal", ""), ("By", "")], "steps": [""] * STEPS}]
 
-    make = {"day": a_day, "week": a_week, "journal": a_journal, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits,
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "reset": a_reset, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits,
             "periods": periods, "todos": todos, "someday": someday, "last": last, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "collection": collection}
 
     @app.get("/paper")
@@ -317,7 +326,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         try:
             day = date.fromisoformat(request.args.get("day", ""))
         except ValueError:
-            day = date(goals_.usual_year(g.store.goals, now), 1, 1) if name == "goals" else now
+            day = date(goals_.usual_year(g.store.goals, now), 1, 1) if name == "goals" else resets.month_for(now) if name == "reset" else now
         if day.year not in years[1:-1]:  # so the pages before and after are fine too
             day = now
         day = {"week": start_of_week(day, week_start()), "month": day.replace(day=1), "quarter": day.replace(day=1), "year": day.replace(month=1, day=1)}.get(span, day)

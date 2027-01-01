@@ -1,6 +1,6 @@
 """Goals for the year: a few things someone wants to do, each broken into steps to tick.
 
-They belong to one person. Only their own pages show them: this one, the year in review for the ones they reached,
+They belong to one person. Only their own pages show them: this one, the monthly reset, the year in review for the ones they reached,
 and the paper page if they ask for it. No screen, shared calendar, alert or printed month does.
 """
 from __future__ import annotations

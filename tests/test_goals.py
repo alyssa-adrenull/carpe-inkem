@@ -130,7 +130,7 @@ def test_they_show_nowhere_else(app, client):
     picture = client.get("/screen.png").data
     year = server.date.today().year
     add(client, "Zanzibar", year=year, steps="Zanzibar")
-    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/goals"}
+    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/goals", "/reset"}
     assert "Zanzibar" in client.get(f"/goals?year={year}").text
     assert not [path for path in (*others, f"/year/{year}") if b"Zanzibar" in client.get(path).data]
     assert client.get("/screen.png").data == picture
