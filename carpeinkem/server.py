@@ -61,6 +61,7 @@ SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
     "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
+    "shower": showers.NAMES, "shower_amount": showers.AMOUNTS,
 }
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
@@ -313,7 +314,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "zoom": SITE_TEXT[s["site_text"]], "font": lettering.get(s["font"]), "usual_font": lettering.FONTS[lettering.USUAL], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
-            "showers": showers_on, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
+            "cheer": cheer, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
     def theme_choices(kind: str) -> dict:
@@ -735,10 +736,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def shower_parts(names) -> list[dict]:
         return showers.for_page(names, lambda picture: url_for("shower_file", picture=picture, v=started))
 
-    def showers_on(day: date | None = None) -> list[dict]:
-        """What falls in place of confetti today. Empty on most days, and for someone who keeps holidays plain."""
-        dress = g.store.dress(day or today())
-        return shower_parts(dress.showers) if dress else []
+    def cheer() -> dict:
+        """What _confetti.html shows when something is finished: what falls, what's in a small burst, and how much of it.
+
+        What falls is the day's own on a special day, unless holidays are kept plain. Nothing in a list stands for confetti."""
+        s, dress = g.store.settings(), g.store.dress(today())
+        mine = shower_parts([s["shower"]])
+        return {"showers": shower_parts(dress.showers) if dress and dress.showers else mine, "small": mine, "share": showers.AMOUNTS[s["shower_amount"]]}
 
     @app.get("/shower/<picture>.png")
     def shower_file(picture):
@@ -1620,7 +1624,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors(), showers_on)
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors(), cheer)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
@@ -1651,8 +1655,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, fonts=lettering.FONTS, picker=theme_choices("site_theme"), calendars=calendar_choices(),
-            hues=hues, hues_dark=hues_dark, show_time=show_time(), six=time(18, 30),
-            tries=[(label, shower_parts([name])) for name, (label, *_) in showers.SHOWERS.items()],
+            hues=hues, hues_dark=hues_dark, show_time=show_time(), six=time(18, 30), amounts=showers.AMOUNTS,
+            falls=[{"name": n, "label": showers.SHOWERS[n][0] if n in showers.SHOWERS else "Confetti", "parts": shower_parts([n]),
+                    "icon": url_for("shower_file", picture=showers.ICONS[n], v=started)} for n in showers.NAMES],
         )
 
     def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
@@ -1724,6 +1729,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
+        if "shower_amount" in f:
+            values["confetti"] = f["shower_amount"] != "off"  # which leaves how much there was, for when it's back on
         if "morning_at" in f:
             try:
                 values["morning_at"] = time.fromisoformat(f["morning_at"]).strftime("%H:%M")
