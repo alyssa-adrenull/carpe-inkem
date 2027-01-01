@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <style>
 {% for one in (font, usual_font)|unique %}{% for weight, file in one.files %}
-@font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); }
+@font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); font-display: swap; }
 {% endfor %}{% endfor %}
 :root { --font: {{ font.family }}, {{ usual_font.family }}, system-ui, sans-serif; {{ colors(look) }} }
 {% if look_dark %}@media (prefers-color-scheme: dark) { :root { {{ colors(look_dark) }} } }
@@ -45,6 +45,7 @@ input:not([type=checkbox], [type=radio]), select { font: inherit; display: block
 .note a, .flash a { color: inherit; }
 .note { color: var(--quiet); font-size: 14px; max-width: 65ch; }
 .flash { border-left: 4px solid var(--highlight); background: var(--soft); padding: 10px 14px; margin: 0 0 16px; }
+.visiting { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .visiting span { flex: 1 1 200px; }
 footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; }
 footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; color: var(--quiet); padding: 10px 0; cursor: pointer; text-decoration: underline; } #keys-link:focus-visible { outline: 3px solid var(--focus); }
 @media (pointer: coarse) and (max-width: 720px) { #keys-link { display: none; } }
@@ -96,10 +97,11 @@ fitMenu(); addEventListener('resize', fitMenu); document.fonts.ready.then(fitMen
 {% if practice %}<p class="flash">This is a practice copy, made from a backup. Nothing you change here is kept, and the real site isn't affected.</p>{% endif %}
 {% if page and backups_stopped %}<p class="flash" role="alert">Backups have stopped working. <a href="{{ url_for('people_page') }}#backups">See when the last one worked</a></p>{% endif %}
 {% if page in ('calendar', 'look') and request.endpoint != 'looks_page' %}{% for x in looks_waiting() %}<p class="flash">{{ x.person }} sent you a look: {{ x.name }}. <a href="{{ url_for('looks_page') }}">Have a look</a></p>{% endfor %}{% endif %}
+{% if page and 'user' in g %}{% set new_here = visiting() %}{% if new_here %}<form method="post" action="{{ url_for('save_simple') }}" class="flash visiting"><input type="hidden" name="back" value="there"><span><b>{{ new_here.name }}</b> isn't turned on yet. You can look around, and keep it if you like it.</span> <button name="page" value="{{ new_here.id }}">Turn it on</button></form>{% endif %}{% endif %}
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
-<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button><a href="{{ url_for('paper_page') }}">Paper pages</a>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
+<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button>{% if 'paper_page' not in waiting_pages() %}<a href="{{ url_for('paper_page') }}">Paper pages</a>{% endif %}{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
 {% if page and 'user' in g %}{% include "_keys.html" %}{% endif %}
 </body>
 </html>

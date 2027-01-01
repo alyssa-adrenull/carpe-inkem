@@ -1,5 +1,6 @@
 {# The quick tour: a window over the Calendar page that points at a few things on it. It opens by itself the first time a
    new person gets here, and from the link at the bottom of every page after that. A step's data-at is what it points at. #}
+{% set unopened = waiting_pages() %}
 <style>
 /* It measures the page in window pixels, so only the card follows the person's text size. */
 #tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; overflow: hidden; zoom: {{ 1 / zoom }}; }
@@ -27,7 +28,7 @@
   </div></div>
 </dialog>
 <template data-step data-title="Carpe diem. We'll handle the inkem.">
-  <p>Welcome! This is your calendar. Want a quick look around? It's five stops and takes about a minute.</p>
+  <p>Welcome! This is your calendar. Want a quick look around? It's {{ 'four' if 'widgets_page' in unopened else 'five' }} stops and takes about a minute.</p>
 </template>
 <template data-step data-at="#quick" data-title="Pencil it in">
   <p>Type something like <b>dentist Tuesday 3pm</b> and press Add. It opens with the day and time filled in, ready to save.</p>
@@ -37,15 +38,16 @@
   <p>The <b>Screen</b> page puts your calendar on a tablet, monitor, TV or e-ink screen, with the layout and colors you like.</p>
   <p>No screen? No problem. Everything works right here.</p>
 </template>
-<template data-step data-at="header a[href='{{ url_for('widgets_page') }}']" data-title="Room for the small stuff">
+{% if 'widgets_page' not in unopened %}<template data-step data-at="header a[href='{{ url_for('widgets_page') }}']" data-title="Room for the small stuff">
   <p><b>Widgets</b> sit beside your calendar: to-dos, sticky notes, tonight's dinner, the weather and more. Pick the ones you want.</p>
-</template>
+</template>{% endif %}
 <template data-step data-at="header a[href='{{ url_for('shared_page') }}']" data-title="Sharing is calendaring">
   <p>Make a <b>Shared</b> calendar for your household or friends, with events, to-dos and groceries that everyone in it can change.</p>
   <p>Your own calendar stays yours. The others can't see it unless you choose to show them.</p>
 </template>
 <template data-step data-at="header a[href='{{ url_for('more_page') }}']" data-title="More where that came from">
-  <p>Birthdays, reminders, bills and every other page are under <b>More</b>.</p>
+  {% if unopened %}<p>You're starting with just the basics. When you're ready for to-dos, a journal, trips and the rest, turn them on one at a time under <b>More</b>.</p>
+  {% else %}<p>Birthdays, reminders, bills and every other page are under <b>More</b>.</p>{% endif %}
 </template>
 <template data-step data-title="Your days are numbered">
   <p>In the nicest way! That's the tour. Next is a short setup list, where you can link your Google, Apple or Outlook calendar and put this on your phone.</p>

@@ -5,11 +5,13 @@ to reach another person's events.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import secrets
 import time as clock
 from contextlib import closing
-from dataclasses import replace
 from datetime import date, datetime, time, timedelta
+from functools import partial
 from pathlib import Path
 
 from . import backdrops, bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
@@ -44,6 +46,7 @@ DEFAULTS = {
     "morning": "off", "morning_at": "07:00",  # the morning summary: one of morning.SAYS, and when, on the person's clock
     "holidays": "US",  # a two-letter country code, or empty for none
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
+    "badges": True,  # the Badges page, and a word when there's a new one
     "shower": "confetti", "shower_amount": "full",  # what falls for those, one of showers.NAMES, and how much, one of showers.AMOUNTS
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
@@ -53,6 +56,7 @@ DEFAULTS = {
     "steps": [],  # the ones in the setup list that were skipped or checked
     "folded": [],  # the widgets folded down to their heading on the Calendar page
     "menu": None, "menu_hidden": [],  # by Page.id in pages.py: what's in the menu, in order, or None until someone changes it, and what's off the lists
+    "simple": False, "simple_on": [],  # simple mode, which new accounts start in, and the pages turned on since, by Page.id too
     "widgets_open": [],  # the parts of the Widgets page left open, by the name in their address
     "checkin": "", "checkin_asks": list(checkins.USUAL),  # wellbeing check-ins: a pace from checkins.PACES, or empty when they're off, and what they ask
     "birthday": "",  # month and day, "MM-DD", for the zodiac
@@ -78,6 +82,9 @@ BIG_DAYS = {
     "birthday": ("{}'s birthday", True), "anniversary": ("{}'s anniversary", True), "wedding": ("{}'s wedding", False),
     "yearly": ("{}", True), "once": ("{}", False),
 }
+# Noted in each database once this run of the site has checked its tables. That takes a while, and one page can open a store dozens of times.
+# An update starts a new run, so new tables and columns always get there.
+RUN = secrets.randbelow(2**31 - 1) + 1
 GONE = "That event isn't there anymore, so nothing was changed."
 # How far each side of today linked calendars are kept.
 BACK, AHEAD = timedelta(days=400), timedelta(days=800)
@@ -97,6 +104,7 @@ class Store:
     def __init__(self, folder: Path, key: str):
         self.folder, self.key = folder, key
         self.path = folder / "carpeinkem.db"
+        self.keep_settings, self._settings = False, None  # whether to read them only once, for showing a page, which asks for them all the time
         self.lists = Lists(self.db)  # what the widgets show
         self.google = google.Google(self.db)
         self.bills = bills.Bills(self.db)
@@ -123,6 +131,8 @@ class Store:
         self.saved_looks = saved_looks.SavedLooks(self.db)
         self.last_times = last_times.LastTimes(self.db)  # only for its own page
         with self.db() as db:
+            if db.execute("PRAGMA user_version").fetchone()[0] == RUN:
+                return
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
                     id INTEGER PRIMARY KEY, title TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
@@ -156,6 +166,8 @@ class Store:
             """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES + backdrops.TABLES + saved_looks.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
+        with self.db() as db:
+            db.execute(f"PRAGMA user_version = {RUN}")
 
     def _upgrade(self) -> None:
         for table, column, kind in (("events", "reminder", "TEXT NOT NULL DEFAULT ''"),
@@ -205,8 +217,10 @@ class Store:
     # Settings
 
     def settings(self) -> dict:
-        with self.db() as db:
-            return DEFAULTS | {k: json.loads(v) for k, v in db.execute("SELECT key, value FROM settings")}
+        if self._settings is None or not self.keep_settings:
+            with self.db() as db:
+                self._settings = DEFAULTS | {k: json.loads(v) for k, v in db.execute("SELECT key, value FROM settings")}
+        return dict(self._settings)
 
     def save_settings(self, **values) -> None:
         if "live_template" in values:
@@ -214,6 +228,7 @@ class Store:
         with self.db() as db:
             db.executemany("INSERT OR REPLACE INTO settings VALUES (?, ?)",
                            [(k, json.dumps(v)) for k, v in values.items()])
+        self._settings = None
 
     def place_calendars(self, keys: list[str]) -> list[tuple[int, str]]:
         """Which of a theme's colors each calendar gets, and the one picked instead, or empty. Holidays are last.
@@ -274,12 +289,22 @@ class Store:
     def own_events(self, start: date, end: date, once: bool = False) -> list[tuple[Event, dict]]:
         """Events with their rows. `once` leaves out the ones that repeat."""
         found = []
+        first, last = start.isoformat(), end.isoformat()
         for r in self.own_rows():
-            if once and r["repeat"] != "none":
+            if r["repeat"] == "none" and not (r["last_day"] >= first and r["first_day"] < last) or once and r["repeat"] != "none":
                 continue
             length = date.fromisoformat(r["last_day"]) - date.fromisoformat(r["first_day"])
             found += [(self.as_event(r, day), r) for day in days_of(r, start - length, end)]
         return found
+
+    def mark(self) -> str:
+        """Changes along with anything here that server.all_past goes through. Much quicker than going through it."""
+        found = hashlib.sha256()
+        with self.db() as db:
+            for sql in ("SELECT * FROM events", "SELECT * FROM big_days", "SELECT title, first_day, last_day, shown FROM trip_plans",
+                        "SELECT id, events FROM links", "SELECT id, shown, writable, events FROM google_calendars"):
+                found.update(repr([tuple(r) for r in db.execute(sql + " ORDER BY id")]).encode())
+        return found.hexdigest()
 
     @staticmethod
     def as_event(r: dict, day: date) -> Event:
@@ -489,8 +514,7 @@ class Store:
         events = []
         for i, link in enumerate(self.links(), 1):
             if link["events"]:
-                events += [replace(e, trip=trips.in_link(link["id"], e.title, e.location))
-                           for e in to_events(json.loads(link["events"]), start, end, tz, i)]
+                events += to_events(json.loads(link["events"]), start, end, tz, i, partial(trips.in_link, link["id"]))
         return events
 
 
