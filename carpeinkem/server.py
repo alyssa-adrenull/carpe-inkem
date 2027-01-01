@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, savings, screens, shelf, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, savings, screens, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -761,7 +761,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
-            beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
+            has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
         )
@@ -1544,6 +1544,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     setup_left, finish_step = start.register(app, accounts, client, WEEKDAYS)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
+    someday.register(app, today, zone, read_event_form, put_event)
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     shelf.register(app, today, YEARS[0])

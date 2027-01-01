@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, shelf, savings, small_wins, trips, vault, weather, widgets
+from . import bills, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, shelf, savings, small_wins, someday, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -92,6 +92,7 @@ class Store:
         self.periods = periods.Periods(self.db)  # only for its own page
         self.moods = moods.Moods(self.db)  # only for its owner's own pages
         self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
+        self.someday = someday.Someday(self.db)  # only for its own page
         self.goals = goals.Goals(self.db)  # only for their own page, and the year in review once they're reached
         self.shelf = shelf.Shelf(self.db)  # only for its owner's own pages
         self.savings = savings.Savings(self.db)  # only for their own page
@@ -128,7 +129,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + trips.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + trips.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

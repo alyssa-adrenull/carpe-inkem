@@ -59,7 +59,7 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 {% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
 <details class="part" id="todos"{% if 'todos' in unfolded %} open{% endif %}>
 <summary><h2>To-dos and chores</h2><span>{{ '%d to do' % open|length if open else 'All done' if done }}</span></summary>
-<p class="note"><a href="{{ url_for('paper_sheet', name='todos', fill=1) }}">Print this list</a></p>
+<p class="note"><a href="{{ url_for('paper_sheet', name='todos', fill=1) }}">Print this list</a>. Not anytime soon? Keep it on your <a href="{{ url_for('someday_page') }}">someday list</a>.</p>
 {{ off('todos') }}
 {% macro item(t) %}
 <li><form method="post" action="{{ url_for('tick_todo', todo_id=t.id, cal=t.cal) }}"><button class="tick{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-label="{{ 'Done' if t.open else 'Not done' }}: {{ t.title }}"><span aria-hidden="true">✓</span></button></form>
