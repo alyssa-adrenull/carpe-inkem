@@ -30,8 +30,9 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Gift ideas:** jot them down on someone's big day all year, and get them back two weeks before, on your Calendar page and your phone. Only you can see them, on their own page or when you search, so a shared screen can't spoil the surprise.
 - **Collections:** your own lists for anything, such as places to go, restaurants to try or a packing list. Things on them can have a note and a link, be checked off or not, and get picked for you when you can't decide. Keep one private, or share it on a shared calendar.
 - **Trips:** the dates, a plan for each day, bookings with their confirmation codes, and a packing list that can start from one you already have. The wall counts down the days and shows nothing else about it but the dates. Plan one by yourself, or together on a shared calendar.
-- **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
+- **Reminders** for meetings, medication, doctor and vet visits have their own page, with repeats and up to three times a day.
 - **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
+- **Pets and plants:** feeding, watering, medicine and vet visits. Check off breakfast and the whole household sees who fed the cat and when, on their phones and on the wall. Plants come back a number of days after they were last watered, and an alert only comes if something isn't done yet.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and

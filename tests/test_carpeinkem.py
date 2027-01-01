@@ -1069,6 +1069,7 @@ def one_of_each(day, long=False):
         "todos": [widgets.Todo(1, text)] * (200 if long else 2), "notes": ["x" * 300, text, "\U0001f382"] if long else [text],
         "groceries": [widgets.Todo("3-1", text)] * (200 if long else 2),
         "dinner": widgets.Dinners({day + timedelta(1): text}, widgets.Idea(1, text)) if long else widgets.Dinners({day: text, day + timedelta(1): text}), "habits": [widgets.Habit(text, (True, False) * 3 + (True,), 1000)] * 20,
+        "care": [widgets.Task("1-10701", text, "7 am", ""), widgets.Task("2", text, "7 am", "7:42 am, sam")] * (30 if long else 1),
         "photo": widgets.Photo("a", jpeg((300, 1400) if long else (800, 600))),
         "weather": {day + timedelta(i): weather.Weather("storm", "Freezing drizzle", -100, -100, 100) for i in range(7)},
         "sky": sky.for_day(day, NY, {"lat": 40, "lon": -74}), "countdowns": [(text, 365)] * 3,
@@ -1371,6 +1372,8 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     client.post("/widgets/pick", data=pick(*((k, "beside") for k in widgets.WIDGETS)))
     client.post("/widgets/photos", data={"photo": (io.BytesIO(jpeg()), "a.jpg")}, content_type="multipart/form-data")
     client.post("/groceries", data={"items": "Eggs"})
+    client.post("/pets", data={"name": "Miso", "kind": "cat"})
+    client.post("/pets/1/care", data={"title": "Food", "step": "1", "repeat": "daily", "next": now.isoformat(), "alert": "-1"})
     bill(client, first_day=now.isoformat())
     client.post("/widgets/dinners", data={"day": [now.isoformat()], "title": ["Soup"]})
     app.store.add_big_days([("birthday", "Sam", 0, (now + timedelta(3)).month, (now + timedelta(3)).day, 0)])
