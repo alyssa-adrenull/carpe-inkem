@@ -1,0 +1,22 @@
+{# The bookshelf, on its own page and in the year in review. `things` is what Shelf.year gives. #}
+{% macro style() %}
+.shelf { list-style: none; margin: 0; padding: 0 10px; display: flex; flex-wrap: wrap; align-items: end; max-width: 820px;
+  /* A board under every row, however many there are. Each row is 200px tall. */
+  background: repeating-linear-gradient(to bottom, transparent 0 190px, var(--quiet) 190px 196px, transparent 196px 200px); }
+.shelf li { height: 200px; padding-bottom: 10px; display: flex; align-items: end; }
+.shelf a { --c: var(--c0); display: flex; flex-direction: column; align-items: center; gap: 6px; width: 34px; height: 172px; margin-right: 2px; padding: 12px 0 7px; border-radius: 3px 3px 0 0; color: var(--ink); text-decoration: none;
+  background: linear-gradient(var(--c) 0 5px, transparent 5px) , color-mix(in srgb, var(--c) 32%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
+.shelf a:hover { translate: 0 -5px; } @media (prefers-reduced-motion: no-preference) { .shelf a { transition: translate .12s; } }
+.shelf .k1 { --c: var(--c1); } .shelf .k2 { --c: var(--c2); } .shelf .k3 { --c: var(--c3); }
+.shelf .h1 { height: 160px; } .shelf .h2 { height: 180px; } .shelf .long { width: 48px; }
+.shelf .show { width: 48px; border-radius: 7px 7px 0 0; background: linear-gradient(var(--c) 0 5px, transparent 5px 9px, var(--c) 9px 12px, transparent 12px), color-mix(in srgb, var(--c) 32%, var(--paper)); padding-top: 19px; }
+.shelf .movie { width: 48px; height: 150px; padding: 8px 9px 7px; border-radius: 2px 2px 0 0; background: repeating-linear-gradient(var(--c) 0 6px, transparent 6px 11px) 2px 3px / 5px 100% no-repeat, repeating-linear-gradient(var(--c) 0 6px, transparent 6px 11px) calc(100% - 2px) 3px / 5px 100% no-repeat, color-mix(in srgb, var(--c) 32%, var(--paper)); }
+.shelf b { flex: 1; min-height: 0; writing-mode: vertical-rl; font-size: 13px; font-weight: 600; line-height: 1.15; max-width: 30px; overflow: hidden; overflow-wrap: anywhere; } .shelf a:not(.long, .show, .movie) b { max-width: 15px; }
+.shelf i { flex: none; font-style: normal; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.shelf a { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .shelf, .shelf li { break-inside: avoid; }
+.stars { white-space: nowrap; letter-spacing: 1px; } .stars i { font-style: normal; opacity: .3; }
+{% endmacro %}
+{% macro stars(n) %}{% if n %}<span class="stars" role="img" aria-label="{{ n }} star{{ '' if n == 1 else 's' }}">{{ '★' * n }}<i>{{ '★' * (5 - n) }}</i></span>{% endif %}{% endmacro %}
+{% macro row(things, year, today) %}
+<ul class="shelf" aria-label="Bookshelf">{% for t in things %}<li><a href="{{ url_for('shelf_page', year=year if year != today.year else None, _anchor='t%d' % t.id) }}" class="{{ t.kind }} k{{ t.id % 4 }} h{{ t.id % 3 }}{{ ' long' if t.title|length > 16 }}" title="{{ t.title }}{{ ', ' ~ t.who if t.who }}" data-box="shelf/{{ t.id }}"><b>{{ t.title }}</b>{% if t.stars %}<i aria-label="{{ t.stars }} star{{ '' if t.stars == 1 else 's' }}">{{ t.stars }}★</i>{% endif %}</a></li>{% endfor %}</ul>
+{% endmacro %}

@@ -16,7 +16,7 @@ main { padding-bottom: 60px; }
 {% block body %}
 <h1>{{ 'Change ' ~ (form.title or 'it') if editing else 'Renewals and bills' }}</h1>
 {% if not editing %}
-<p class="note">Get a heads-up before a subscription renews, a free trial ends or a bill is due. They show on the calendar and the screen by name. What they cost only shows here{{ '' if phones else ' and in alerts, if you let those say everything' }}. Please leave out card and account numbers.</p>
+<p class="note">Get a heads-up before a subscription renews, a free trial ends or a bill is due. They show on the calendar and the screen by name. What they cost only shows here{{ '' if phones else ' and in alerts, if you let those say everything' }}. Please leave out card and account numbers. Putting money aside for something? <a href="{{ url_for('savings_page') }}">Start a savings jar</a></p>
 <p><a class="button" href="{{ url_for('alerts_page') }}">{% if phones %}Alerts: on for {{ phones }} device{{ '' if phones == 1 else 's' }}{% else %}Get the heads-up on your phone{% endif %}</a></p>
 {% endif %}
 <form method="post" class="new">

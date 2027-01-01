@@ -1,0 +1,205 @@
+"""Savings goals: a jar for each thing someone saves for, which fills up as they write down what they put aside.
+
+They belong to one person, and nothing here connects to a bank. Amounts are private, so only their own page and the paper
+they print for themselves (paper.py) show them: no screen, shared calendar, alert, printed month or year in review does.
+"""
+from __future__ import annotations
+
+from datetime import date
+from math import ceil
+
+from flask import flash, g, redirect, render_template, request, session, url_for
+
+from .bills import SIGNS, read_amount, written
+from .forms import telling
+
+TABLES = """
+    CREATE TABLE IF NOT EXISTS savings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
+        cents INTEGER NOT NULL, money TEXT NOT NULL,  -- the goal, and how to write amounts, such as "$#"
+        until TEXT NOT NULL DEFAULT '');  -- the day they'd like to have it by, or empty
+    CREATE TABLE IF NOT EXISTS savings_moves (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, jar INTEGER NOT NULL, day TEXT NOT NULL, cents INTEGER NOT NULL);  -- less than 0 for what was taken out
+    CREATE INDEX IF NOT EXISTS savings_moves_jar ON savings_moves (jar);
+"""
+LONGEST, MOST_JARS, MOST_MOVES = 60, 100, 20_000
+LAST = date(2100, 12, 31)
+GONE = "That jar isn't there anymore, so nothing was changed."
+
+
+class Savings:
+    def __init__(self, db):
+        self.db = db
+
+    def all(self) -> list[dict]:
+        """Each jar with what's `saved` in it and its `moves`, the latest first."""
+        with self.db() as db:
+            jars = {r["id"]: dict(r) | {"moves": []} for r in db.execute("SELECT * FROM savings ORDER BY id")}
+            for m in db.execute("SELECT * FROM savings_moves ORDER BY id DESC"):
+                if m["jar"] in jars:
+                    jars[m["jar"]]["moves"].append(dict(m) | {"day": date.fromisoformat(m["day"])})
+        return [j | {"saved": sum(m["cents"] for m in j["moves"]), "until": date.fromisoformat(j["until"]) if j["until"] else None} for j in jars.values()]
+
+    def one(self, jar_id: int) -> dict:
+        found = next((j for j in self.all() if j["id"] == jar_id), None)
+        if not found:
+            raise ValueError(GONE)
+        return found
+
+    def add(self, title: str, cents: int, money: str, until: date | None, start: int, today: date) -> int:
+        with self.db() as db:
+            if db.execute("SELECT COUNT(*) FROM savings").fetchone()[0] >= MOST_JARS:
+                raise ValueError(f"The shelf is full: there's room for {MOST_JARS} jars.")
+            jar_id = db.execute("INSERT INTO savings (title, cents, money, until) VALUES (?, ?, ?, ?)", (title, cents, money, str(until or ""))).lastrowid
+            if start:
+                db.execute("INSERT INTO savings_moves (jar, day, cents) VALUES (?, ?, ?)", (jar_id, str(today), start))
+        return jar_id
+
+    def change(self, jar_id: int, title: str, cents: int, money: str, until: date | None) -> None:
+        with self.db() as db:
+            if not db.execute("UPDATE savings SET title = ?, cents = ?, money = ?, until = ? WHERE id = ?", (title, cents, money, str(until or ""), jar_id)).rowcount:
+                raise ValueError(GONE)
+
+    def move(self, jar_id: int, day: date, cents: int) -> bool:
+        """Put money in, or take it out with less than 0. Returns whether that filled the jar."""
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            jar = db.execute("SELECT cents FROM savings WHERE id = ?", (jar_id,)).fetchone()
+            if not jar:
+                raise ValueError(GONE)
+            if db.execute("SELECT COUNT(*) FROM savings_moves").fetchone()[0] >= MOST_MOVES:
+                raise ValueError(f"There's room for {MOST_MOVES:,} amounts, and you've filled it.")
+            before = self._saved(db, jar_id)
+            if before + cents < 0:
+                raise ValueError("There isn't that much in the jar.")
+            db.execute("INSERT INTO savings_moves (jar, day, cents) VALUES (?, ?, ?)", (jar_id, str(day), cents))
+            return before < jar["cents"] <= before + cents
+
+    def undo(self, jar_id: int, move_id: int) -> None:
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM savings_moves WHERE id = ? AND jar = ?", (move_id, jar_id))
+            if self._saved(db, jar_id) < 0:
+                raise ValueError("More was taken out since then, so removing this would leave less than nothing in the jar.")
+
+    def remove(self, jar_id: int) -> None:
+        with self.db() as db:
+            db.execute("DELETE FROM savings_moves WHERE jar = ?", (jar_id,))
+            db.execute("DELETE FROM savings WHERE id = ?", (jar_id,))
+
+    @staticmethod
+    def _saved(db, jar_id: int) -> int:
+        return db.execute("SELECT COALESCE(SUM(cents), 0) FROM savings_moves WHERE jar = ?", (jar_id,)).fetchone()[0]
+
+
+def full(jar: dict) -> bool:
+    return jar["saved"] >= jar["cents"]
+
+
+def share(jar: dict) -> float:
+    """How full it is, from 0 to 1."""
+    return min(1, jar["saved"] / jar["cents"])
+
+
+def long_day(day: date) -> str:
+    return f"{day:%B} {day.day}, {day.year}"
+
+
+def pace(jar: dict, today: date) -> str:
+    """What it takes to get there by the day they picked."""
+    left, until = jar["cents"] - jar["saved"], jar["until"]
+    if left <= 0 or not until:
+        return ""
+    days = (until - today).days
+    if days < 0:
+        return f"The day you picked was {long_day(until)}. You can pick a later one, or none at all."
+    if days < 14:
+        return f"You wanted to have it by {long_day(until)}."
+    count, each = (days // 7, "week") if days < 70 else (round(days / 30.44), "month")
+    return f"About {written(ceil(left / count / 100) * 100, jar['money'])} a {each} gets you there by {long_day(until)}."
+
+
+def register(app, today):
+    def usual_money() -> str:
+        """The way they wrote the last goal, or what's usual where they are."""
+        jars = g.store.savings.all()
+        return jars[-1]["money"] if jars else SIGNS.get(g.store.settings()["holidays"], "#")
+
+    def read(typed: str, money: str) -> int:
+        """An amount for a jar that's counted in `money`."""
+        cents, look = read_amount(typed[:40], money)
+        if not cents:
+            raise ValueError("Write an amount, such as 20.")
+        if look.strip("# ") != money.strip("# "):
+            raise ValueError(f"This jar is counted like {written(2000, money)}, so write the amount that way.")
+        return cents
+
+    def read_jar(f, usual: str, before: date | None = None) -> tuple[str, int, str, date | None]:
+        title = " ".join(f.get("title", "").split())[:LONGEST]
+        if not title:
+            raise ValueError("Write what you're saving for.")
+        cents, money = read_amount(f.get("goal", "")[:40], usual)
+        if not cents:
+            raise ValueError("Write how much you need, such as 500.")
+        try:
+            until = date.fromisoformat(f["until"]) if f.get("until") else None
+        except ValueError:
+            raise ValueError("Pick a day, or leave it empty.") from None
+        if until and until != before and not today() < until <= LAST:
+            raise ValueError("Pick a day after today, or leave it empty.")
+        return title, cents, money, until
+
+    def back(jar_id: int | None = None):
+        return redirect(url_for("savings_page", _anchor=jar_id and f"jar{jar_id}"))
+
+    @app.route("/savings", methods=["GET", "POST"])
+    def savings_page():
+        now, form = today(), {}
+        if request.method == "POST":
+            form = request.form.to_dict()
+            with telling():  # everything typed stays on the page
+                title, cents, money, until = read_jar(form, usual_money())
+                start = read(form["start"], money) if form.get("start", "").strip() else 0
+                return back(g.store.savings.add(title, cents, money, until, start, now))
+        burst = session.pop("burst", "")
+        jars = []
+        for j in g.store.savings.all():
+            poured = j["moves"][0]["cents"] if burst == f"jar/{j['id']}" and j["moves"] else 0
+            money = j["money"]
+            jars.append(j | {
+                "full": full(j), "share": share(j), "before": max(0, min(1, (j["saved"] - poured) / j["cents"])), "percent": int(share(j) * 100),
+                "in_it": written(j["saved"], money), "goal": written(j["cents"], money), "left": written(max(0, j["cents"] - j["saved"]), money), "pace": pace(j, now),
+                "listed": [m | {"amount": ("−" if m["cents"] < 0 else "+") + written(abs(m["cents"]), money), "on": long_day(m["day"])} for m in j["moves"]]})
+        jars.sort(key=lambda j: j["full"])  # full ones go to the end of the shelf
+        return render_template("savings.html", page="savings", jars=jars, form=form, today=now, longest=LONGEST, last=LAST, won=session.pop("won", ""), burst=burst)
+
+    @app.post("/savings/<int:jar_id>")
+    def change_jar(jar_id):
+        with telling():
+            before = g.store.savings.one(jar_id)
+            g.store.savings.change(jar_id, *read_jar(request.form, before["money"], before["until"]))
+            flash("Saved.")
+        return back(jar_id)
+
+    @app.post("/savings/<int:jar_id>/move")
+    def move_savings(jar_id):
+        with telling():
+            jar, out = g.store.savings.one(jar_id), request.form.get("way") == "out"
+            cents = read(request.form.get("amount", ""), jar["money"])
+            filled = g.store.savings.move(jar_id, today(), -cents if out else cents)
+            if g.store.settings()["confetti"] and not out:
+                session["burst"] = f"jar/{jar_id}"
+                if filled:
+                    session["won"] = f"Your jar is full: {jar['title']}!"
+        return back(jar_id)
+
+    @app.post("/savings/<int:jar_id>/moves/<int:move_id>/delete")
+    def undo_savings(jar_id, move_id):
+        with telling():
+            g.store.savings.undo(jar_id, move_id)
+        return back(jar_id)
+
+    @app.post("/savings/<int:jar_id>/delete")
+    def delete_jar(jar_id):
+        g.store.savings.remove(jar_id)
+        return back()

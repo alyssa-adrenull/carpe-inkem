@@ -11,12 +11,13 @@ from datetime import date, time, timedelta
 
 from flask import abort, g, render_template, request
 
-from . import checkins, goals as goals_, moods, repeats
+from . import checkins, goals as goals_, moods, repeats, shelf
 from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
 from .questions import question_for
 from .repeats import days_of
+from .savings import full, long_day, share
 
 MARGIN = .45  # inches
 HOLES = {"no": "Normal", "yes": "Room for holes"}
@@ -24,6 +25,9 @@ HOLES_MARGIN = .9
 MOST = {"day": 31, "week": 26, "month": 12, "quarter": 4, "year": 5, "": 20}  # copies at once, by how much time one page covers
 COMING = {"yes": "Yes", "maybe": "Maybe", "no": "No"}
 COLUMNS = 7  # habits on one page
+STEPS = 20  # lines on a savings jar
+TIMES = 4  # days for each thing on the last time page, and at most half of them filled in
+SPINES = 48  # on one bookshelf
 GOALS = 3  # on one page
 GROUPS = ("To write in", "How you're doing", "Around the house")
 
@@ -47,10 +51,13 @@ PAGES = {
     "dots": Page("Dot grid", "For drawing your own layouts", 0, saved=False),
     "moods": Page("Year in color", "A square to color in for every day", 1, "year"),
     "wins": Page("Small wins", "The little things that went well", 1, "month"),
+    "shelf": Page("Books, shows and movies", "What you finished, with stars to color in", 0, "year"),
+    "bookshelf": Page("Bookshelf", "A spine to name and color for each one you finish", 0, "year"),
     "checkin": Page("Wellbeing check-in", "A few answers from 1 to 5, every day", 1, "month"),
     "habits": Page("Habits", "A month of boxes to tick", 1, "month"),
     "periods": Page("Period calendar", "A year to mark by hand", 1, "year", saved=False),
     "todos": Page("To-dos", "A list with boxes to tick", 2),
+    "last": Page("Last time I…", "What you do now and then, and the days you did it", 2),
     "someday": Page("Someday", "Things to do that don't have a day yet", 2),
     "dinners": Page("Dinners and groceries", "The week's meals and a shopping list", 2, "week"),
     "meals": Page("Meal ideas", "Dinners to make again, with what's in them", 2),
@@ -59,6 +66,7 @@ PAGES = {
     "gifts": Page("Gift ideas", "Who it's for, the idea, and whether you got it", 2, saved=False),
     "guests": Page("Guest list", "Who's invited, who's coming, and what they bring", 2),
     "bills": Page("Renewals and bills", "What's due, when, and what it costs", 2),
+    "savings": Page("Savings jar", "A jar to color in as you save", 2),
     "collection": Page("Collection", "A list of your own, such as places to go", 2),
 }
 
@@ -67,7 +75,7 @@ PAGES = {
 class Column:
     name: str
     wide: float = 0  # inches, or 0 to share what's left
-    look: str = ""  # a CSS class: box for one to tick, mid for centered
+    look: str = ""  # a CSS class: box for one to tick, mid for centered, stars for five to color in
 
 
 BOX = Column("", .32, "box")
@@ -166,6 +174,14 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         found = g.store.goals.for_year(day.year) if fill else []
         return [{"kind": "goals", "title": "Goals", "sub": f"for {day.year}", "goals": some + [None] * (GOALS - len(some))} for some in cut(found, GOALS)]
 
+    def a_shelf(day, fill):
+        rows = [[f"{t['title']}, {t['who']}" if t["who"] else t["title"], shelf.KINDS[t["kind"]], short(t["day"]), t["stars"]] for t in g.store.shelf.year(day.year)] if fill else []
+        return [table("Books, shows and movies", [Column("Title, and who it's by"), Column("Kind", .55), Column("Finished", .65), Column("Stars", .8, "stars")], rows, sub=day.year, room=True)]
+
+    def a_bookshelf(day, fill):
+        found = [t["title"] for t in g.store.shelf.year(day.year)] if fill else []
+        return [{"kind": "shelf", "title": "Bookshelf", "sub": day.year, "rows": cut(some + [""] * (SPINES - len(some)), 12)} for some in cut(found, SPINES)]
+
     def a_checkin(day, fill):
         s = g.store.settings()
         pace, asks = (s["checkin"], s["checkin_asks"]) if s["checkin"] else ("day", checkins.USUAL)
@@ -197,6 +213,13 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         found = [t for t in g.together.todos(today()) if t["open"]] if fill else []
         rows = [["", t["title"], ", ".join(x for x in (t["who"] and f"{t['who']}'s turn", t["on"]) if x)] for t in found]
         return [table("To-dos", [BOX, Column("What"), Column("Who or when", 1.5)], rows, room=True)]
+
+    def last(day, fill):
+        now, rows = today(), []
+        for t in g.store.last_times.all() if fill else ():
+            said = [short(d) + ("" if d.year == now.year else f", {d.year}") for d in reversed(t["days"][:TIMES // 2])]
+            rows.append([t["title"]] + said + [""] * (TIMES - len(said)))
+        return [table("Last time I…", [Column("What")] + [Column("When", .75, "mid")] * TIMES, rows, room=True)]
 
     def someday(day, fill):
         rows = [["", i["title"], ""] for i in g.store.someday.all()] if fill else []
@@ -269,8 +292,17 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                                 rows if c["checks"] else [r[1:] for r in rows], room=True))
         return sheets or [table("", [BOX, Column("What"), Column("Note", 2.6)], room=True, above=[("Collection", "")])]
 
-    make = {"day": a_day, "week": a_week, "journal": a_journal, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "goals": goals, "checkin": a_checkin, "habits": habits,
-            "periods": periods, "todos": todos, "someday": someday, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "collection": collection}
+    def savings(day, fill):
+        jars, only = g.store.savings.all() if fill else [], request.args.get("only", type=int)
+        # One that's picked can be full too, to hang up.
+        picked = [j for j in jars if j["id"] == only] or [j for j in jars if not full(j)]
+        return [{"kind": "jar", "title": "Savings jar", "share": share(j), "above": [("Saving for", j["title"]), ("Goal", written(j["cents"], j["money"])), ("By", long_day(j["until"]) if j["until"] else "")],
+                 # Whole amounts, unless the goal is a small one.
+                 "steps": [written(j["cents"] if i == STEPS else int(round(j["cents"] * i / STEPS, 0 if j["cents"] < 10_000 else -2)), j["money"]) for i in range(1, STEPS + 1)]}
+                for j in picked] or [{"kind": "jar", "title": "Savings jar", "share": 0, "above": [("Saving for", ""), ("Goal", ""), ("By", "")], "steps": [""] * STEPS}]
+
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits,
+            "periods": periods, "todos": todos, "someday": someday, "last": last, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "collection": collection}
 
     @app.get("/paper")
     def paper_page():

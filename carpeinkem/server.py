@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, screens, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, savings, screens, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -343,6 +343,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response.headers["Cache-Control"] = "private, no-cache"
         return response.make_conditional(request)
 
+    def signed_in() -> dict | None:
+        account = accounts.get(session.get("user"))
+        return account if account and hmac.compare_digest(session.get("ok", ""), stamp(account)) else None
+
     @app.before_request
     def check_request():
         # A form on some other website can't act as someone who's signed in here.
@@ -350,8 +354,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(403)
         if request.endpoint in OPEN:
             return None
-        account = accounts.get(session.get("user"))
-        if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
+        account = signed_in()
+        if not account:
             if request.endpoint in ABOUT:
                 return None
             if session:  # or a visitor who never had a cookie gets one that clears it
@@ -367,7 +371,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.after_request
     def headers(response):
         response.headers["Referrer-Policy"] = "same-origin"
-        response.headers["X-Frame-Options"] = "DENY"
+        # The Calendar page's full screen button shows the display page inside it. No other site can.
+        response.headers["X-Frame-Options"] = "SAMEORIGIN" if request.endpoint == "live_page" else "DENY"
         if "screen_cookie" in g:
             keep_key(response, g.screen_cookie)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -601,7 +606,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     # The screen
 
     def use_key(eink: bool = False) -> None:
-        """Lets in a screen, by the key that its kind has: in a cookie, a header, or an e-ink screen's address."""
+        """Lets in a screen, by the key that its kind has: in a cookie, a header, or an e-ink screen's address.
+        Full screen on the Calendar page asks for whoever is signed in, so it ends when they sign out and isn't one of their screens."""
+        if not eink and "X-Screen-Mine" in request.headers:
+            return use(signed_in() or abort(403))
         given = request.headers.get("X-Screen-Key") or (request.args.get("key", "") if eink else "")
         if given:
             screen = accounts.screens.find(given, screens.EINK if eink else screens.PI)
@@ -1257,7 +1265,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         kept = date.today() - BACK
         return render_template(
             "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)]), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
             moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
@@ -1537,6 +1545,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
     someday.register(app, today, zone, read_event_form, put_event)
+    savings.register(app, today)
+    last_times.register(app, today, YEARS[0])
+    shelf.register(app, today, YEARS[0])
     goals.register(app, today, YEARS[0])
     collections_page.register(app, accounts, store_for)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)
