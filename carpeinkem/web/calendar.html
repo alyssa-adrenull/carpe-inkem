@@ -4,6 +4,7 @@
 {% import "_decor.html" as decor with context %}
 {% import "_moods.html" as moods %}
 {% import "_today.html" as jot %}
+{% import "_arrange.html" as arrange with context %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
 {% block style %}
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
@@ -86,13 +87,17 @@ dialog form { display: grid; gap: 14px; }
 .widget .open-app { flex: none; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } @media (pointer: coarse) { .widget .open-app { padding: 10px 6px; margin: -10px -6px; } }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); } .week button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; min-height: 50px; font-size: 12px; }
 .widget .week .is-today { font-weight: 700; } .week button:disabled { opacity: .35; cursor: default; background: none; }
+.size-small { zoom: .88; } .size-large { zoom: 1.3; } .widget.size-small img { max-height: 200px; } .row > .size-small { flex-grow: .85; } .row > .size-large { flex-grow: 1.5; } #big .widget { zoom: 1; }
 .widgets .choose { grid-column: 1 / -1; font-size: 13px; color: var(--quiet); margin: 0; } .choose a { color: inherit; }
 aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13px; color: var(--quiet); } aside .choose a { color: inherit; }
+.around { --l: 0px; --r: 0px; }  /* how wide the sides are, with the space next to the calendar */
 @media (min-width: 1000px) {
-  {% if around.column %}main, header, footer { max-width: 1380px; }
-  .around { display: grid; gap: 32px; grid-template: {% if around.side == 'left' %}"side cal" auto "side row" 1fr / 250px minmax(0, 1fr){% else %}"cal side" auto "row side" 1fr / minmax(0, 1fr) 250px{% endif %}; row-gap: 0; }
-  .cal { grid-area: cal; } .row { grid-area: row; } aside { grid-area: side; } aside .widgets { grid-template-columns: minmax(0, 1fr); }{% endif %}
+  main:where(:has(> .around > aside .widget)), :where(body:has(.around > aside .widget)) header, :where(body:has(.around > aside .widget)) footer { max-width: 1380px; }
+  .around { display: grid; grid-template: "left cal right" auto "left row right" 1fr / var(--l) minmax(0, 1fr) var(--r); }
+  .around:has(> .left .widget) { --l: 278px; } .around:has(> .right .widget) { --r: 278px; } .around:has(> .left .size-large) { --l: 340px; } .around:has(> .right .size-large) { --r: 340px; }
+  .cal { grid-area: cal; } .row { grid-area: row; } .left { grid-area: left; padding-right: 28px; } .right { grid-area: right; padding-left: 28px; } aside .widgets { grid-template-columns: minmax(0, 1fr); }
 }
+{{ arrange.style() }}
 {% endif %}
 /* Fill the window, with nothing to scroll. The script at the end makes the days and widgets fit. It scrolls again when
    a window is too small to read it all, and on phones, where the month is a list. */
@@ -100,8 +105,8 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   body { display: flex; flex-direction: column; height: calc(100vh / {{ zoom }}); height: calc(100dvh / {{ zoom }}); }
   main { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
   main, header, footer { max-width: none; } header { width: 100%; padding-top: 8px; padding-bottom: 8px; } footer { width: 100%; padding-top: 0; padding-bottom: 4px; }
-  .around { flex: 1 0 0; display: grid; column-gap: 28px; grid-template: "cal" minmax(auto, 1fr) "side" auto "row" auto / minmax(0, 1fr); }
-  .cal { grid-area: cal; display: flex; flex-direction: column; min-width: 0; } .row { grid-area: row; } aside { grid-area: side; }
+  .around { flex: 1 0 0; display: grid; grid-template: "cal" minmax(auto, 1fr) "left" auto "right" auto "row" auto / minmax(0, 1fr); }
+  .cal { grid-area: cal; display: flex; flex-direction: column; min-width: 0; } .row { grid-area: row; } .left { grid-area: left; } .right { grid-area: right; }
   .bar { margin-bottom: 4px; gap: 6px; } .bar > .button, .bar > button { min-height: 38px; padding: 4px 11px; } .bar h1 { font-size: 26px; }
   .bar .quick { flex: 1 1 300px; order: 1; position: relative; } .bar .quick input, .bar .quick .main { min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
   .quick .read { position: absolute; z-index: 2; top: 100%; left: 0; right: 0; margin-top: 4px; box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
@@ -118,13 +123,19 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   aside.snug .widgets { display: block; columns: 180px; column-gap: 24px; } aside.snug .widget { break-inside: avoid; padding-bottom: 12px; }
 }
 @media (min-width: 721px) and (min-height: 560px) and (max-height: 720px) { .around .row { max-height: 22vh; } }
-{% if around and around.column %}
+{% if around %}
 @media (min-width: 1000px) and (min-height: 560px) {
-  .around { grid-template: {% if around.side == 'left' %}"side cal" minmax(auto, 1fr) "row row" auto / 250px minmax(0, 1fr){% else %}"cal side" minmax(auto, 1fr) "row row" auto / minmax(0, 1fr) 250px{% endif %}; }
-  .around.tall { grid-template-areas: {% if around.side == 'left' %}"side cal" "side row"{% else %}"cal side" "row side"{% endif %}; }
-  .around.two { grid-template-columns: {{ '480px minmax(0, 1fr)' if around.side == 'left' else 'minmax(0, 1fr) 480px' }}; }
-  aside.snug .widgets { columns: auto; } .around.two aside .widgets { display: block; columns: 2; column-gap: 24px; } .two aside .widget { break-inside: avoid; padding-bottom: 14px; }
-  aside { max-height: none; height: 0; min-height: 100%; }
+  .around { grid-template: "left cal right" minmax(auto, 1fr) "row row row" auto / var(--l) minmax(0, 1fr) var(--r); }
+  .around.tall { grid-template-areas: "left cal right" "left row right"; }
+  aside { max-height: none; height: 0; min-height: 100%; } .left { padding-right: 24px; } .right { padding-left: 24px; }
+  aside.snug .widgets { columns: auto; }
+  .around.two-left:has(> .left .widget) { --l: 508px; } .around.two-right:has(> .right .widget) { --r: 508px; }
+  .two-left > .left .widgets, .two-right > .right .widgets { display: block; columns: 2; column-gap: 24px; } .two-left > .left .widget, .two-right > .right .widget { break-inside: avoid; padding-bottom: 14px; }
+}
+/* With something on both sides, a narrower window has them next to each other under the calendar. */
+@media (min-width: 721px) and (max-width: 1199px) and (min-height: 560px) {
+  .around:has(> .left .widget):has(> .right .widget) { grid-template: "cal cal" minmax(auto, 1fr) "left right" auto "row row" auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; }
+  .around:has(> .left .widget):has(> .right .widget) > aside { max-height: 30vh; height: auto; min-height: 0; padding-left: 0; padding-right: 4px; }
 }
 {% endif %}
 .more { position: absolute; top: 2px; right: 2px; min-height: 26px; padding: 1px 5px; border: 0; background: none; font-size: 13px; } #day-events { margin-bottom: 16px; } #day-events .event { font-size: 16px; padding: 8px 6px 8px 10px; }
@@ -156,6 +167,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% for i in invites if i.new %}<p class="flash">{{ i.new }} new {{ 'reply' if i.new == 1 else 'replies' }} to {{ i.title }}. <a href="{{ url_for('party_page', event_id=i.id, cal=i.cal or None) }}">See who's coming</a></p>{% endfor %}
 {% if reset_due and not setup %}<div class="flash setup"{% if tour %} hidden{% endif %}><span><b>Time for your {{ reset_due.month.strftime('%B') }} reset.</b>{% if reset_due.left %} {{ reset_due.left }} unfinished to-do{{ '' if reset_due.left == 1 else 's' }} to go through.{% endif %}</span> <a class="button" href="{{ url_for('reset_page') }}">Start</a> <form method="post" action="{{ url_for('skip_reset') }}"><button class="plain">Not this month</button></form></div>{% endif %}
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
+{% if around %}{{ arrange.bar(around, has_screen) }}{% endif %}
 <div class="around"><div class="cal">
 <div class="bar">
   <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
@@ -210,17 +222,21 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
   {% if not (journal_row and journal_row.here) %}<li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>{% endif %}
-  {% set notes_on = around and 'notes' in (around.column + around.row)|map(attribute=0) %}
+  {% set notes_on = around and 'notes' in around.shown %}
   {% if not notes_on %}<li class="to"><a class="write" href="{{ url_for('widgets_page', _anchor='notes') }}">Add a note</a></li>{% endif %}
   <li class="to"><a id="decorate" href="#decorate">Decorate</a></li>
+  {% if around %}<li class="to"><a id="arrange" href="#arrange">Arrange widgets</a></li>{% endif %}
   <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
 {% macro choose() %}<p class="choose">{% if has_screen %}Same as on your {{ 'display' if around.live else 'e-ink screen' }}. {% endif %}<a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
 </div>
-{% if around and around.column %}<aside aria-label="Widgets"><div class="widgets">{{ show(around.column) }}</div>{{ choose() }}</aside>{% endif %}
-{% if around and around.row %}<div class="widgets row">{{ show(around.row) }}{% if not around.column %}{{ choose() }}{% endif %}</div>{% endif %}
+{% if around %}
+{% for side in ('left', 'right') %}<aside class="zone {{ side }}" data-zone="{{ side }}" aria-label="Widgets on the {{ side }}"{% if not around[side] %} hidden{% endif %}><p class="zone-name">{{ side|capitalize }} side</p><div class="widgets">{{ show(around[side]) }}</div>{% if side == ('right' if around.right else 'left') %}{{ choose() }}{% endif %}</aside>
+{% endfor %}
+<div class="zone widgets row" data-zone="bottom"{% if not around.bottom %} hidden{% endif %}><p class="zone-name">Along the bottom</p>{{ show(around.bottom) }}{% if not around.left and not around.right %}{{ choose() }}{% endif %}</div>
+{% endif %}
 </div>
 
 <dialog id="editor" aria-labelledby="editor-title">
@@ -595,22 +611,21 @@ function showDay(day) {
 }
 $('day-close').onclick = () => $('day').close();
 function fit() {
-  const around = document.querySelector('.around'), side = around.querySelector('aside'), row = around.querySelector('.row');
-  around.classList.remove('two', 'tall');
-  [side, row].forEach(x => x && x.classList.remove('snug'));
-  // The bottom row runs under the column too, unless the column needs that space to show everything.
+  const around = document.querySelector('.around'), sides = [...around.querySelectorAll('aside:not([hidden])')], row = around.querySelector('.row:not([hidden])');
+  around.classList.remove('two-left', 'two-right', 'tall');
+  [...sides, row].forEach(x => x && x.classList.remove('snug'));
+  // The bottom row runs under the column too, unless a column needs that space to show everything.
   for (const tall of fills.matches ? [0, 1] : []) {
     around.classList.toggle('tall', !!tall);
     if (row) { row.classList.remove('snug'); row.classList.toggle('snug', tooTall(row)); }
-    if (!side) break;
     // Closer together first, then a second column when there's width for it. After that the widgets scroll by themselves.
-    for (const [snug, two] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      if (two && innerWidth / {{ zoom }} < 1300) break;
+    for (const side of sides) for (const [snug, two] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      if (two && innerWidth / {{ zoom }} < (sides.length > 1 ? 1700 : 1300)) break;
       side.classList.toggle('snug', !!snug);
-      around.classList.toggle('two', !!two);
+      around.classList.toggle(`two-${side.dataset.zone}`, !!two);
       if (!tooTall(side)) break;
     }
-    if (!row || !tooTall(side)) break;
+    if (!row || !sides.some(tooTall)) break;
   }
   document.querySelectorAll('.day').forEach(fitDay);
 }
@@ -620,6 +635,6 @@ document.querySelectorAll('.widget img').forEach(i => i.addEventListener('load',
 document.fonts.ready.then(fit);
 decorate(document.querySelector('.grid'));
 fit();
-{{ decor.tray_script(most_stickers) }}</script>
+{{ decor.tray_script(most_stickers) }}{% if around %}{{ arrange.script(around, has_screen, shown.strftime('%Y-%m')) }}{% endif %}</script>
 {% if tour %}{% include "_tour.html" %}{% endif %}
 {% endblock %}
