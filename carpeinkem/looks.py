@@ -14,31 +14,32 @@ from PIL import Image, ImageDraw
 from . import holidays
 from .palettes import BLUE, GREEN, RED, RGB, YELLOW, contrast
 
-# The names a holiday goes by in the lists of different countries, what hangs on the garland, the words, and how many
-# days early it goes up. Only happy days belong here: a day of mourning or remembrance stays plain. {} is the holiday's name.
+# The names a holiday goes by in the lists of different countries, what hangs on the garland, what takes the place
+# of confetti (a name from showers.py), the words, and how many days early the garland goes up. Only happy days belong here: a day
+# of mourning or remembrance stays plain. {} is the holiday's name.
 OCCASIONS = (
-    (r"New Year's Eve", ("burst", "star"), "Happy New Year's Eve!", 0),
-    (r"New Year's Day", ("burst", "star"), "Happy New Year!", 0),
-    (r"(Chinese|Lunar|Korean|Vietnamese) New Year('s Day)?( \(Spring Festival\))?", ("lantern", "flower"), "Happy Lunar New Year!", 0),
-    (r"Valentine's Day", ("heart", "flower"), "Happy {}!", 0),
-    (r"Saint Patrick's Day", ("shamrock", "star"), "Happy St. Patrick's Day!", 0),
-    (r"Nowruz( Day)?|Holi", ("flower", "star"), "Happy {}!", 0),
-    (r"((Catholic|Orthodox|Coptic|Gregorian|Julian) )?Easter( Sunday| Monday)?", ("egg", "flower"), "Happy Easter!", 0),
-    (r"(National )?Mother's Day", ("flower", "heart"), "Happy Mother's Day!", 0),
-    (r"(National )?Father's Day", ("tie", "star"), "Happy Father's Day!", 0),
-    (r"Juneteenth( National Independence Day)?", ("star", "burst"), "Happy Juneteenth!", 0),
-    (r"(Independence|National|National Independence|Republic|Canada) Day", ("burst", "star"), "Happy {}!", 0),
-    (r"Eid al-(Fitr|Adha)( Holiday)?", ("moon", "lantern"), "Eid Mubarak!", 0),
-    (r"Diwali|Deepavali", ("lamp", "burst"), "Happy {}!", 0),
-    (r"Halloween", ("pumpkin", "bat"), "Happy {}!", 7),
-    (r"Thanksgiving( Day)?", ("leaf", "pumpkin"), "Happy Thanksgiving!", 0),
-    (r"((Catholic|Orthodox|Coptic) )?Christmas( Day)?", ("tree", "bauble"), "Merry Christmas!", 7),
-    (r"Christmas Eve|Second Day of Christmas", ("tree", "bauble"), "Merry Christmas!", 0),
+    (r"New Year's Eve", ("burst", "star"), "fireworks", "Happy New Year's Eve!", 0),
+    (r"New Year's Day", ("burst", "star"), "fireworks", "Happy New Year!", 0),
+    (r"(Chinese|Lunar|Korean|Vietnamese) New Year('s Day)?( \(Spring Festival\))?", ("lantern", "flower"), "lanterns", "Happy Lunar New Year!", 0),
+    (r"Valentine's Day", ("heart", "flower"), "hearts", "Happy {}!", 0),
+    (r"Saint Patrick's Day", ("shamrock", "star"), "shamrocks", "Happy St. Patrick's Day!", 0),
+    (r"Nowruz( Day)?|Holi", ("flower", "star"), "flowers", "Happy {}!", 0),
+    (r"((Catholic|Orthodox|Coptic|Gregorian|Julian) )?Easter( Sunday| Monday)?", ("egg", "flower"), "eggs", "Happy Easter!", 0),
+    (r"(National )?Mother's Day", ("flower", "heart"), "flowers", "Happy Mother's Day!", 0),
+    (r"(National )?Father's Day", ("tie", "star"), "ties", "Happy Father's Day!", 0),
+    (r"Juneteenth( National Independence Day)?", ("star", "burst"), "fireworks", "Happy Juneteenth!", 0),
+    (r"(Independence|National|National Independence|Republic|Canada) Day", ("burst", "star"), "fireworks", "Happy {}!", 0),
+    (r"Eid al-(Fitr|Adha)( Holiday)?", ("moon", "lantern"), "stars", "Eid Mubarak!", 0),
+    (r"Diwali|Deepavali", ("lamp", "burst"), "fireworks", "Happy {}!", 0),
+    (r"Halloween", ("pumpkin", "bat"), "bats", "Happy {}!", 7),
+    (r"Thanksgiving( Day)?", ("leaf", "pumpkin"), "leaves", "Happy Thanksgiving!", 0),
+    (r"((Catholic|Orthodox|Coptic) )?Christmas( Day)?", ("tree", "bauble"), "snow", "Merry Christmas!", 7),
+    (r"Christmas Eve|Second Day of Christmas", ("tree", "bauble"), "snow", "Merry Christmas!", 0),
 )
 BIG_DAYS = {  # by the kinds in store.BIG_DAYS
-    "birthday": (("cake", "balloon"), "Happy birthday"),
-    "anniversary": (("heart", "star"), "Happy anniversary"),
-    "wedding": (("heart", "flower"), "Happy wedding day"),
+    "birthday": (("cake", "balloon"), "balloons", "Happy birthday"),
+    "anniversary": (("heart", "star"), "hearts", "Happy anniversary"),
+    "wedding": (("heart", "flower"), "flowers", "Happy wedding day"),
 }
 
 
@@ -46,28 +47,31 @@ BIG_DAYS = {  # by the kinds in store.BIG_DAYS
 class Dress:
     motifs: tuple[str, ...]
     greeting: str = ""  # empty in the days before
+    showers: tuple[str, ...] = ()  # the same
 
 
 def for_day(day: date, country: str, big_days: list[tuple[str, str]]) -> Dress | None:
     """How to dress up on this day, if at all. `big_days` are the ones today: a kind, and a name or nothing."""
-    motifs, words = [], []
-    for kind, (hung, greeting) in BIG_DAYS.items():
+    motifs, words, showers = [], [], []
+    for kind, (hung, shower, greeting) in BIG_DAYS.items():
         found = [name for k, name in big_days if k == kind]
         if found:
             named = [n for n in found if n]
             names = " and ".join(filter(None, (", ".join(named[:-1]), *named[-1:])))
             motifs += hung
+            showers.append(shower)
             words.append(f"{greeting}, {names}!" if names else f"{greeting}!")
     coming = holidays.between(country, day, day + timedelta(1 + max(early for *_, early in OCCASIONS)))
-    for pattern, hung, greeting, early in OCCASIONS:
+    for pattern, hung, shower, greeting, early in OCCASIONS:
         for e in coming:
             name = e.title.removesuffix(" (estimated)")
             if (e.first_day - day).days <= early and re.fullmatch(pattern, name):
                 motifs += hung
                 if e.first_day == day:
+                    showers.append(shower)
                     words.append(greeting.format(name))
                 break
-    return Dress(tuple(dict.fromkeys(motifs)), " ".join(dict.fromkeys(words))) if motifs else None
+    return Dress(tuple(dict.fromkeys(motifs)), " ".join(dict.fromkeys(words)), tuple(dict.fromkeys(showers))) if motifs else None
 
 
 # What hangs on the garland. Each is drawn on a 24 by 24 grid, from the top middle down. None cuts a hole.
