@@ -79,6 +79,7 @@
   <li>It isn't sent to any other company{% if backups %}, except as a locked copy inside the encrypted backups{% endif %}.</li>
   <li>What isn't hidden: the site doesn't show the person who runs the server who uses this, but they could find out from the saved files that you turned it on, and from logs, if they keep them, when you opened it.</li>
   <li>The locking is done by this site's own page. So you're still trusting us, and anyone who might break in, not to swap that page for one that copies your passphrase as you type it. We won't. The code is <a href="https://github.com/alyssa-adrenull/carpeinkem">open for anyone to check</a>.</li>
+  <li>Once it's unlocked, you can save a copy of your dates. Your browser makes that file, so it doesn't pass through this site, and it isn't locked.</li>
   <li>You can remove any of it, or turn it off, which deletes all of it from the site right away.{% if backups %} Locked copies in the backups are gone after up to about five weeks.{% else %} If the person who runs this server keeps backups, locked copies can stay in those for a while.{% endif %}</li>
 </ul>
 <p>What you write yourself in an event, reminder or note isn't part of this, and shows wherever those do.</p>
@@ -148,6 +149,15 @@
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 
+<h2 id="download">Getting a copy</h2>
+<p>It's yours, so you can take it with you. On the Account page, “Download my data” gives you a file with everything you've put in, whenever you like and without asking anyone. Events are in a calendar file, photos are pictures, and the rest are spreadsheets, so they open in other programs.</p>
+<ul>
+  <li>It asks for your password again, and a code if you use two-step sign-in, because it's everything at once. The file itself isn't locked, so keep it somewhere safe. The site doesn't keep a copy of it, or a record that you made one.</li>
+  <li>Passwords, keys and codes aren't in it, and neither are the addresses of your screens, invites and linked calendars, since those open things.</li>
+  <li>Your period tracking dates aren't in it, because this site can't read them. That page has its own button for a copy.</li>
+  <li>What's on a shared calendar belongs to everyone on it, so it's only added if you ask for it. Anyone on a shared calendar can do that, and it then includes what you put there. It leaves out everyone else's travel times, and guests' replies to invites there.</li>
+</ul>
+
 <h2>Questions and changes</h2>
-<p>To get a copy of what's saved about you, or to ask anything else, {{ parts.contact() }}. If this page changes, so does the date at the top.</p>
+<p>To ask anything about what's saved about you, {{ parts.contact() }}. If this page changes, so does the date at the top.</p>
 {% endblock %}

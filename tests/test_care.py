@@ -9,6 +9,7 @@ import pytest
 from carpeinkem import alerts
 from carpeinkem.care import following, later
 from tests.test_carpeinkem import PHONE, app, at, client, household, join, live, sent  # noqa: F401
+from tests.test_download import save, sheet
 
 NY = ZoneInfo("America/New_York")
 FOOD = {"title": "Food", "step": "1", "repeat": "daily", "times": ["07:00", "18:00"], "alert": "-1"}
@@ -228,6 +229,16 @@ def test_beside_the_calendar_and_on_a_display(app, client, household):
     assert device.post("/display/check", data={"kind": "care", "id": "1-999", "done": 1}, headers=key).status_code == 404
     # From the Calendar page, it goes back there.
     assert client.post("/pets/care/1/done?cal=1", data={"done": "1", "slot": "18:00", "back": "calendar", "month": "2027-01"}).location == "/?month=2027-01#w-care"
+
+
+def test_in_the_download(app, client):
+    pet(client)
+    care(client)
+    client.post("/pets/care/1/done", data={"done": "1", "slot": "07:00"})
+    found = save(client)
+    assert sheet(found, "Pet and plant care.csv")[0]["At"] == "07:00, 18:00"
+    row, = sheet(found, "Pet and plant care done.csv")
+    assert row["What"] == "Miso: Food" and row["Day"] == str(today()) and row["Checked off"]
 
 
 def test_a_week_on_paper(app, client):
