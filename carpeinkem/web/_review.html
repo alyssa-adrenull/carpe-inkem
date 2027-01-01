@@ -1,0 +1,24 @@
+{# What the year and the month in review share. #}
+{% macro style() %}
+.names { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 14px 0; padding: 0; max-width: 820px; font-size: 15px; } .names li { display: flex; align-items: center; gap: 7px; } .names .box { width: 16px; } .names span { color: var(--quiet); }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .top h1 { margin-right: auto; }
+.hero { margin: 28px 0 0; font-size: 22px; font-weight: 600; line-height: 1.2; } .hero b { display: block; font-size: clamp(64px, 17vw, 128px); line-height: 1; letter-spacing: -.04em; color: var(--c0); }
+.hero + p { margin: 12px 0 0; max-width: 60ch; }
+.box { aspect-ratio: 1; border-radius: 3px; background: var(--softer); } .ahead { opacity: .4; }
+.s1 { background: color-mix(in srgb, var(--c0) 35%, var(--paper)); } .s2 { background: color-mix(in srgb, var(--c0) 55%, var(--paper)); }
+.s3 { background: color-mix(in srgb, var(--c0) 77%, var(--paper)); } .s4 { background: var(--c0); }
+.box { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .year, .days, .facts, .list li { break-inside: avoid; } h2 { break-after: avoid; }
+.scale { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 820px; margin: 8px 0 0; } .scale .box { width: 14px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 24px 28px; margin: 36px 0 0; }
+.facts div { border-top: 1.5px solid var(--ink); padding-top: 10px; min-width: 0; } .facts dt { font-size: 14px; color: var(--quiet); }
+.facts dd { margin: 0; overflow-wrap: anywhere; } .facts .main { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.list { list-style: none; padding: 0; margin: 0; max-width: 720px; } .list li { display: flex; gap: 14px; border-top: 1px solid var(--line); padding: 10px 0; }
+.list b { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list small { display: block; font-size: 14px; font-weight: 400; color: var(--quiet); } .list span { flex: none; color: var(--quiet); } .list .when { width: 64px; } .words b { font-weight: 400; } .words + p { margin-top: 12px; }
+summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; } h2 + p { margin-top: 0; } p a { color: inherit; }
+{% endmacro %}
+{% macro count(n, one) %}{{ '{:,}'.format(n) }} {{ one }}{{ '' if n == 1 else 's' }}{% endmacro %}
+{% macro big(items) %}{% for e in items %}<li><span class="when">{{ e.start.strftime('%b') }} {{ e.start.day }}</span> <b>{{ e.title }}</b></li>{% endfor %}{% endmacro %}
+{% macro mood_names(counts) %}<ul class="names">{% for color, name, n in counts %}<li><i class="box" style="background:var(--m-{{ color }});box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent)"></i>{{ name }} <span>{{ count(n, 'day') }}</span></li>{% endfor %}</ul>{% endmacro %}
+{% macro words(lines) %}<ul class="list words">{% for l in lines %}<li><span class="when">{{ l.day.strftime('%b') }} {{ l.day.day }}</span> <b>{% if l.ask %}<small>{{ l.ask }}</small>{% endif %}{{ l.line }}</b></li>{% endfor %}</ul>{% endmacro %}
+{% macro loved(things) %}{% if things %}<ul class="list words">{% for t in things %}<li><span class="when">{{ t.day.strftime('%b') }} {{ t.day.day }}</span> <b><strong>{{ t.title }}</strong>{% if t.who %}, {{ t.who }}{% endif %}{% if t.note %}<br>{{ t.note }}{% endif %}</b></li>{% endfor %}</ul>{% endif %}{% endmacro %}
+{% macro habit_list(habits) %}<ul class="list">{% for h in habits %}<li><b>{{ h.name }}</b> <span>{{ count(h.days, 'day') }}{% if h.run > 1 %}, {{ 'all' if h.run == h.days else h.run }} in a row{% endif %}</span></li>{% endfor %}</ul>{% endmacro %}

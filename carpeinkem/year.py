@@ -1,4 +1,4 @@
-"""One person's year in review: what they did, counted from what's already on their calendar, habits, journal, small wins, shelf and photos. Nothing new is saved."""
+"""One person's year or month in review: what they did, counted from what's already on their calendar, habits, journal, small wins, shelf and photos. Nothing new is saved."""
 from __future__ import annotations
 
 import calendar
@@ -28,9 +28,10 @@ def words(count: int, one: str) -> str:
 
 
 def review(year: int, today: date, events: list[Event], big_days: list[Event], holidays: list[Event],
-           habits: list[tuple[str, set[date]]], lines: list[dict] = (), wins: list[date] = (), finished: list[dict] = (), photos: list[dict] = ()) -> dict:
-    """The year up to today. `wins` has the day of each small win, and `finished` is what's on the shelf for the year, and `photos` that year's. An event counts in the year it starts, and once if it's on two calendars."""
-    first, last = date(year, 1, 1), min(today, date(year, 12, 31))
+           habits: list[tuple[str, set[date]]], lines: list[dict] = (), wins: list[date] = (), finished: list[dict] = (), photos: list[dict] = (), month: int | None = None) -> dict:
+    """The year up to today, or one month of it. `wins` has the day of each small win, and `finished` is what's on the shelf for the year, and `photos` that year's. An event counts in the year or month it starts, and once if it's on two calendars."""
+    first, end = date(year, month or 1, 1), date(year, month or 12, calendar.monthrange(year, month or 12)[1])
+    last = min(today, end)
     seen, mine = {(e.title, e.start) for e in holidays}, []  # a linked calendar can have the holidays too
     for e in events:
         if (e.title, e.start) not in seen and not e.quiet:
@@ -39,19 +40,20 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
     started = [e for e in mine if first <= e.first_day <= last]
     on, big = Counter(), Counter(e.first_day for e in big_days if first <= e.first_day <= last)
     for e in mine:
-        start, end = max(e.first_day, first), min(e.last_day, last)
-        on.update(start + timedelta(i) for i in range((end - start).days + 1))
+        begins, ends = max(e.first_day, first), min(e.last_day, last)
+        on.update(begins + timedelta(i) for i in range((ends - begins).days + 1))
     kept = [(name, {d for d in days if first <= d <= last}) for name, days in habits]
     ticks = Counter(d for _, days in kept for d in days)
     lines = [l for l in lines if first <= l["day"] <= last]
     wrote = Counter(l["day"] for l in lines)
     won = Counter(d for d in wins if first <= d <= last)
+    finished, photos = ([x for x in some if first <= x["day"] <= last] for some in (finished, photos))
     done = {}  # what was finished each day
     for t in finished:
         done.setdefault(t["day"], []).append(t)
     pictured = {p["day"] for p in photos}
     months, by_month = [], Counter(e.first_day.month for e in started)
-    for m in range(1, 13):
+    for m in [month] if month else range(1, 13):
         days = []
         for n in range(1, calendar.monthrange(year, m)[1] + 1):
             day = date(year, m, n)
@@ -70,13 +72,13 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
         return (found, counts[found]) if found is not None and counts[found] >= least else None
 
     return {
-        "year": year, "over": last.month == 12 and last.day == 31, "months": months, "events": len(started),
+        "year": year, "over": last == end, "months": months, "events": len(started),
         "seized": len(on.keys() | ticks.keys() | big.keys() | wrote.keys() | won.keys() | done.keys() | pictured),
         "month": top(by_month, 2), "weekday": top(weekdays, 3), "often": top(titles, 3),
         "day": max(((d, n) for d, n in on.items() if n > 1), key=lambda x: (x[1], -x[0].toordinal()), default=None),
         "habits": sorted(({"name": name, "days": len(days), "run": longest_run(days)} for name, days in kept if days),
                          key=lambda h: (-h["run"], -h["days"])),
-        "finished": finished, "finished_says": shelf.counted(finished), "loved": [t for t in finished if t["stars"] == shelf.MOST_STARS],
+        "photos": photos, "finished": finished, "finished_says": shelf.counted(finished), "loved": [t for t in finished if t["stars"] == shelf.MOST_STARS],
         "wins": won.total(), "win_days": len(won),
         "lines": len(lines), "lines_run": longest_run(set(wrote)), "starred": [l for l in lines if l["star"]],
         "big_days": sorted((e for e in big_days if first <= e.first_day <= last), key=lambda e: e.start),
