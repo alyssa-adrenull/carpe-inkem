@@ -13,6 +13,7 @@ from carpeinkem import backup, lists, photos, vault
 from carpeinkem.server import create_app
 from carpeinkem.year import review
 from tests.test_carpeinkem import join, jpeg
+from tests.test_download import save
 from tests.test_small_wins import app, client, today  # noqa: F401
 
 
@@ -117,6 +118,13 @@ def test_private(app, client):
     assert "A copy is in" in client.get("/photos").text and len(app.store.lists.photo_ids()) == 1
     client.post(f"/photos/{now - timedelta(1)}/screen")
     assert len(app.store.lists.photo_ids()) == 1
+
+
+def test_download_has_them(app, client):
+    now = today()
+    add(client, now, jpeg(), "Pancakes")
+    found = save(client)
+    assert found.read(f"Photos/{now}.jpg") == app.store.photos.picture(now) and b"Pancakes" in found.read("Photo a day.csv")
 
 
 def test_search_finds_the_words(app, client):
