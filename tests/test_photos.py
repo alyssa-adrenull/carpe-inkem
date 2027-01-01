@@ -181,7 +181,8 @@ def test_backups_send_a_photo_once(app, client, tmp_path, monkeypatch):
     assert backup.check_data(two).startswith("1 account")
     for path in vault.photos(one, encrypted=True):
         assert (two / path.relative_to(one)).read_bytes() == path.read_bytes()  # restic only sends what changed
-    path.write_bytes(path.read_bytes()[:-1] + b"?")
+    whole = path.read_bytes()
+    path.write_bytes(whole[:-1] + bytes([whole[-1] ^ 1]))  # never the byte that was there
     with pytest.raises(ValueError, match="damaged"):
         backup.check_data(one)
 
