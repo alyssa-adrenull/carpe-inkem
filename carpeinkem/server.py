@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, showers, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -129,6 +129,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.shared = accounts.shared.of(account["id"])
         g.google = g.store.google.shown() if client else []
         g.together = Together(g.store.lists, g.shared, lambda c: accounts.shared.store(c).lists)
+        saved_looks.turn(g.store, today())
 
     def stamp(account: dict) -> str:
         """Changes with the password, which signs out every other device."""
@@ -313,7 +314,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
-            "zoom": SITE_TEXT[s["site_text"]], "font": lettering.get(s["font"]), "usual_font": lettering.FONTS[lettering.USUAL], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
+            "zoom": SITE_TEXT[s["site_text"]], "font": lettering.get(s["font"]), "usual_font": lettering.FONTS[lettering.USUAL], "looks_waiting": lambda: accounts.sent_looks.waiting(g.user["id"]), "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
             "cheer": cheer, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
@@ -1637,6 +1638,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     routines.register(app, zone)
+    for_look_page = saved_looks.register(app, accounts, today, css_colors)
     shelf.register(app, today, YEARS[0])
     photos.register(app, today, written_day, YEARS[0])
     goals.register(app, today, YEARS[0])
@@ -1657,7 +1659,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, fonts=lettering.FONTS, picker=theme_choices("site_theme"), calendars=calendar_choices(),
             hues=hues, hues_dark=hues_dark, show_time=show_time(), six=time(18, 30), amounts=showers.AMOUNTS,
             falls=[{"name": n, "label": showers.SHOWERS[n][0] if n in showers.SHOWERS else "Confetti", "parts": shower_parts([n]),
-                    "icon": url_for("shower_file", picture=showers.ICONS[n], v=started)} for n in showers.NAMES],
+                    "icon": url_for("shower_file", picture=showers.ICONS[n], v=started)} for n in showers.NAMES], **for_look_page(),
         )
 
     def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
