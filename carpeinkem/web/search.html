@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; max-width: 760px; margin: 14px 0 8px; } .ask input { margin: 0; font-size: 18px; min-height: 50px; } .ask button { min-height: 50px; }
+#found { max-width: 760px; } #found h2 { font-size: 16px; margin: 26px 0 4px; } #found h2 span { font-weight: 400; color: var(--quiet); }
+#found ul { list-style: none; margin: 0; padding: 0; } #found li { border-top: 1px solid var(--line); }
+#found li a { display: block; padding: 9px 6px; color: inherit; text-decoration: none; overflow-wrap: anywhere; } #found li a:hover { background: var(--soft); } #found li a:focus-visible { outline-offset: -3px; }
+#found b { display: block; font-weight: 600; } #found small { display: block; font-size: 14px; color: var(--quiet); }
+mark { background: color-mix(in srgb, var(--highlight) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+summary { cursor: pointer; padding: 10px 6px; min-height: 44px; font-weight: 600; } .more > summary { border-top: 1px solid var(--line); color: var(--quiet); }
+{% endblock %}
+{% macro rows(things) %}<ul>{% for t in things %}<li><a href="{{ t.url }}"><b>{{ t.text }}</b>{% if t.says or t.more %}<small>{{ t.says }}{{ ' · ' if t.says and t.more }}{{ t.more }}</small>{% endif %}</a></li>{% endfor %}</ul>{% endmacro %}
+{% block body %}
+<h1>Search</h1>
+<form class="ask" method="post" id="ask" role="search">
+  <input type="search" name="words" data-type value="{{ typed }}" required maxlength="{{ longest }}" autofocus autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="What are you looking for?" placeholder="Dentist, lasagna, that book about whales">
+  <button class="main">Search</button>
+</form>
+<div id="found">
+{% set total = found|sum(attribute='count') %}
+<p class="note" role="status">{% if not searched %}{% if typed %}Type a bit more to search.{% else %}Finds events, lists, journal lines, meals, gift ideas and anything else you've saved here, along with what's on your shared calendars. Only you see what it finds.{% endif %}{% elif total %}{{ '{:,}'.format(total) }} found{% else %}Nothing found for “{{ typed }}”. Try fewer words, or only the start of one.{% endif %}</p>
+{% for f in found %}
+<section>
+  <h2>{{ f.heading }} <span>{{ '{:,}'.format(f.count) }}</span></h2>
+  {% if f.first %}{{ rows(f.first) }}{% endif %}
+  {% if f.rest %}<details class="more"><summary>{% if f.folded %}Show {{ 'it' if f.count == 1 else 'them' }}{% else %}Show {{ f.rest|length }} more{% endif %}</summary>{{ rows(f.rest) }}
+  {% if f.count > most %}<p class="note">These are the first {{ most }}. Add another word to narrow it down.</p>{% endif %}</details>{% endif %}
+</section>
+{% endfor %}
+</div>
+<script>
+// It searches while someone types. The words go in a form, so they're never in an address. They stay with this page in
+// the tab's history, so coming back from something it found shows the same search.
+const ask = document.getElementById('ask'), words = ask.elements.words;
+let wait, asked = 0;
+async function look() {
+  const mine = ++asked, text = words.value.trim();
+  clearTimeout(wait);
+  history.replaceState(text ? { words: text } : null, '');
+  try {
+    const answer = await fetch(ask.action, { method: 'POST', body: new URLSearchParams({ words: text }) });
+    const fresh = new DOMParser().parseFromString(await answer.text(), 'text/html').getElementById('found');
+    if (mine !== asked) return;  // more was typed since
+    if (!answer.ok || !fresh) return location.reload();  // signed out in the meantime
+    document.getElementById('found').replaceWith(fresh);
+  } catch { if (mine === asked) document.querySelector('#found .note').textContent = "That didn't work. Check your connection and try again."; }
+}
+words.oninput = () => { clearTimeout(wait); wait = setTimeout(look, 250); };
+ask.onsubmit = e => { e.preventDefault(); look(); if (matchMedia('(pointer: coarse)').matches) words.blur(); };  // puts a phone's keyboard away
+if (history.state?.words && !words.value) { words.value = history.state.words; look(); }
+</script>
+{% endblock %}
