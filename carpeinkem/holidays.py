@@ -39,8 +39,9 @@ COUNTRIES = _countries()
 
 
 def _by_the_moon(year: int) -> list[tuple[date, str]]:
-    """Lunar New Year and both Eids, which no US list in the library has. Eid is on Saudi Arabia's calendar, as for most
-    mosques in the US. Some wait to see the moon, which can make it a day later, so it says it's an estimate."""
+    """Lunar New Year and both Eids, which no US list in the library has. Eid is on Saudi Arabia's calendar, which
+    the Fiqh Council of North America's dates go along with. Where people wait to see the moon it can be a day later, so it says
+    it's an estimate."""
     new_year, _ = _ChineseLunisolar().lunar_new_year_date(year)
     found = [(new_year, "Lunar New Year")] if new_year else []
     moon = _IslamicLunar()
