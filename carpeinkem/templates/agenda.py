@@ -1,7 +1,8 @@
 """A plain list of what is coming up, day by day."""
 from datetime import timedelta
 
-from carpeinkem.templates._extras import corner, day_weather, strip
+from carpeinkem.templates._decor import stickers_after, tape_line
+from carpeinkem.templates._extras import corner, corner_width, day_weather, strip
 from carpeinkem.templates._parts import day_name, when
 
 
@@ -9,8 +10,13 @@ def render(c, v):
     u, m = c.u, c.u(16)
     title = f"{v.today:%A}, {v.today:%B} {v.today.day}"
     c.text(m, u(12), title, 26, "bold")
-    shown = corner(c, v, m + c.width(title, 26, "bold") + u(20), c.w - m, u(9), u(34))
+    left = m + c.width(title, 26, "bold")
+    room = c.w - m - left - u(20)  # the stickers take what the weather and the rest leave
+    put = stickers_after(c, v, v.today, left + u(8), u(28), room - corner_width(c, v, room), 28)
+    left += put
+    shown = corner(c, v, left + u(20), c.w - m, u(9), u(34))
     c.line(m, u(50), c.w - m, u(50), width=u(2))
+    tape_line(c, v, v.today, m, c.w - m, u(50), 7)
 
     n_cols = max(1, round(c.w / c.scale / 400))
     gap = u(24)
@@ -40,8 +46,12 @@ def render(c, v):
                 c.text(x + col_w, y, label, 13, anchor="ra")
                 used = c.width(label, 13) + u(12)
                 room = round(col_w) - used - c.width(day_name(day, v.today), 15, "bold") - u(12)
-                day_weather(c, v, day, x + round(col_w) - used, y + u(9), room, 12)
+                sky = day_weather(c, v, day, x + round(col_w) - used, y + u(9), room, 12)
                 c.line(x, y + u(20), round(x + col_w), y + u(20))
+                if day != v.today or not put:  # today's are at the top, if they fit there
+                    stickers_after(c, v, day, x + c.width(day_name(day, v.today), 15, "bold") + u(8), y + u(9), room - sky, 18)
+                if day != v.today:
+                    tape_line(c, v, day, x, round(x + col_w), y + u(21), 4)
                 y += head_h
                 heading = False
             c.rect(x, y + u(1), x + u(3), y + u(16), fill=c.accent(e.calendar))

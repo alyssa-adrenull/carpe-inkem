@@ -32,7 +32,7 @@ SNIPPET = 140  # letters of a longer text, around what was found
 NEXT, BEFORE = 2, 3  # how often an event from a linked or Google calendar comes up, since each of its days is an event there
 LEFT_OUT = {
     "period_box": "It's locked, so the server can't read it. That has to stay so.",
-    "checkins": "Only numbers.", "moods": "Only colors.", "savings_moves": "Only amounts.",
+    "checkins": "Only numbers.", "moods": "Only colors.", "decor": "Only stickers and tape.", "savings_moves": "Only amounts.",
     "last_times": "Only days. What they're for is in last_things.", "habit_days": "Only days.", "turned_down": "Only numbers.", "trips": "Only minutes.",
     "book_left_out": "Only which things they are. Each is found on its own page.",
     "photos": "No words in them.", "settings": "Not something people wrote down to find again.", "google_accounts": "Keys and addresses.",

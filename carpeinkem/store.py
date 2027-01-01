@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, book, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, resets, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from . import bills, book, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, resets, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -91,6 +91,7 @@ class Store:
         # Besides the pages named here, search.py finds what's in most of these, for the person it belongs to.
         self.collections = collections_page.Collections(self.db)  # only for their own pages and paper
         self.trip_plans = trip_plans.TripPlans(self.db)  # calendars and countdowns only get names and dates
+        self.decor = decor.Decor(self.db)  # on their own calendar, screens and printed month, never on a shared calendar
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
         self.moods = moods.Moods(self.db)  # only for its owner's own pages
@@ -134,7 +135,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + book.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + book.TABLES + decor.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
