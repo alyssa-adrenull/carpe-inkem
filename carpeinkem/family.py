@@ -94,7 +94,7 @@ class Family:
         return ZoneInfo(self.accounts.store({"id": account_id}).settings()["timezone"] or "UTC")
 
     def own(self, account_id: int, start: date, end: date, zone: ZoneInfo, color: int) -> list[Event]:
-        """Someone's own calendar, on the reader's clock. Never their reminders, which can be about their health, or big days."""
+        """Someone's own calendar, on the reader's clock. Never their reminders, which can be about their health, big days or trips."""
         store = self.accounts.store({"id": account_id})
         theirs = self.clock(account_id)
         found = [moved(e, theirs, zone) for e, row in store.own_events(start - timedelta(1), end + timedelta(1)) if not row["reminder"]]
@@ -114,6 +114,7 @@ class Family:
             # One that's only for people who aren't here anymore is everyone's again, so it can't get lost.
             for i in [i for i, c in enumerate(found) if i and c["key"] in marked] or [0]:
                 found[i]["items"].append((replace(event, calendar=i), row))
+        found[0]["items"] += self.accounts.shared.store(calendar).trip_plans.events(start, end, 0, calendar["id"])
         turns = {}
         for t in self.accounts.shared.store(calendar).lists.todos(today):
             if t["open"] and t["who"]:

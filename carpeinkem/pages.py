@@ -28,6 +28,7 @@ GROUPS = {
         Page("Calendar", "The month, and everything on it.", "index", "c"),
         Page("Stickers and washi tape", "Decorate the days on your calendar.", "index", anchor="decorate"),
         Page("Big days", "Birthdays, anniversaries and weddings, several at a time.", "big_days", "b"),
+        Page("Trips", "Days, bookings and packing, with a countdown.", "trips_page"),
         Page("Someday", "Things to do that don't have a day yet.", "someday_page", "z"),
         Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t"),
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),

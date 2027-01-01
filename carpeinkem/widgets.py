@@ -34,7 +34,7 @@ WIDGETS = {  # in the order they start out in
     "photo": ("Photo of the day", "A different one of your photos each day."),
     "weather": ("Weather", "Today and the days ahead."),
     "sky": ("Moon and sun", "The moon's phase, sunrise and sunset."),
-    "countdowns": ("Countdowns", "Days until your next big days."),
+    "countdowns": ("Countdowns", "Days until your next big days and trips."),
     "bills": ("Renewals and bills", "What's about to renew or come due, without the amounts."),
     "past": ("On this day", "Something you did a year ago, or a few months back."),
     "word": ("Word of the day", "A good word and what it means."),

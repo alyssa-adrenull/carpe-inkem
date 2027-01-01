@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import icalendar
 from flask import Response, flash, g, redirect, render_template, request, url_for
 
-from . import bills, care, checkins, decor, moods, repeats, shelf, trips
+from . import bills, care, checkins, decor, moods, repeats, shelf, trip_plans, trips
 from .google import rule
 from .store import BIG_DAYS, REMINDERS
 
@@ -143,6 +143,15 @@ SHEETS = (
     Sheet("collections", "", "", {"id": "", "name": "", "checks": ""}),
     Sheet("collected", "Collections", "Your own lists, with everything on them.", {
         "id": "", "collection": ("Collection", called("collections")), "title": "Thing", "note": "Note", "link": "Link", "done": ("Checked off", yes)}, order="collection, id"),
+    Sheet("trip_plans", "Trips", "Your trips and their dates.", {
+        "id": "", "title": "Trip", "first_day": "First day", "last_day": "Last day", "note": "Note", "shown": ("On the calendar", yes)}, order="first_day, id"),
+    Sheet("trip_days", "Trip plans", "What you planned for each day of a trip.", {
+        "id": "", "trip": ("Trip", called("trip_plans")), "day": "Day", "time": "Time", "title": "Plan", "note": "Place or note"}, order="trip, day, time, id"),
+    Sheet("trip_bookings", "Trip bookings", "Your bookings, with their confirmation codes.", {
+        "id": "", "trip": ("Trip", called("trip_plans")), "kind": ("Kind", lambda v, _: trip_plans.KINDS[v].name if v in trip_plans.KINDS else v), "title": "Name",
+        "day": "Starts on", "time": "Starts at", "until": "Ends on", "until_time": "Ends at", "code": "Code", "link": "Link", "note": "Address or note"}, order="trip, day, time, id"),
+    Sheet("trip_packing", "Trip packing", "What to pack for each trip.", {
+        "id": "", "trip": ("Trip", called("trip_plans")), "title": "Thing", "done": ("Packed", yes)}, order="trip, id"),
     Sheet("last_things", "", "", {"id": "", "title": ""}),
     Sheet("last_times", "Last time I", "The days you did each thing.", {"thing": ("What", called("last_things")), "day": "Day"}, order="thing, day"),
     Sheet("links", "", "", {"id": "", "name": ""}, {
@@ -177,7 +186,7 @@ SITE_LEFT_OUT = {
 class Names:
     """What to call the rows of other tables."""
 
-    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "pets": "name"}
+    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "trip_plans": "title", "pets": "name"}
 
     def __init__(self, store, zone: ZoneInfo, people: dict[str, str]):
         self.zone, self._found = zone, {"people": people}

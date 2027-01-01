@@ -69,6 +69,7 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household, monkeypa
     store.lists.add_habit("Zanzibar words")
     store.someday.add("Dive in Zanzibar")
     store.collections.add("Zanzibar", True, [{"title": "Stone Town", "note": "the heart of zanzibar"}])
+    store.trip_plans.add({"title": "Zanzibar", "first_day": now, "last_day": now, "note": "", "shown": 1}, ["Zanzibar guidebook"])
     store.journal.save(now - timedelta(400), "Dreamt of Zanzibar", "")
     picture = io.BytesIO()
     Image.new("RGB", (40, 30)).save(picture, "JPEG")
@@ -86,7 +87,7 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household, monkeypa
     hits = found(client, "zanzibar")
     assert list(hits) == [p.heading for p in search.PLACES if p.heading != "Pages"]
     assert len(hits["On the calendar"]) == 3 and len(hits["To-dos"]) == len(hits["Groceries"]) == 2 and len(hits["Dinners and meal ideas"]) == 4
-    assert len(hits["Collections"]) == len(hits["Goals"]) == 2
+    assert len(hits["Collections"]) == len(hits["Goals"]) == len(hits["Trips"]) == 2
     for heading, things in hits.items():
         for address, words in things:
             path, _, anchor = address.partition("#")
