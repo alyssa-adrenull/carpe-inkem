@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import looks, puns, sources, templates, widgets
+from . import looks, naming, puns, sources, templates, widgets
 from .canvas import Canvas
 from .palettes import PALETTES, SHADES, for_calendars, pick_theme
 
@@ -48,9 +48,10 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     )
     extra = base / config["template_dir"] if config.get("template_dir") else None
     template = templates.load(config.get("template", "desk"), extra)
-    dress = config.get("dress")
-    if dress:  # a garland along the top, and everything else a bit lower
-        whole, top = canvas, canvas.u(looks.HIGH)
+    dress, titled = config.get("dress"), config.get("titled")
+    if dress or titled:  # a garland along the top, then the calendar's name, and everything else a bit lower
+        whole, hung = canvas, canvas.u(looks.HIGH) if dress else 0
+        top = hung + (canvas.u(naming.HIGH) if titled else 0)
         canvas = whole.part(whole.w, whole.h - top)
     layout = widgets.arrange(canvas, view, config.get("widgets"))
     x, y, w, h = layout.calendar
@@ -60,8 +61,11 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     if inner is not canvas:
         canvas.image.paste(inner.image, (x, y))
         layout.draw(canvas)
-    if dress:
-        looks.draw(whole, dress)
+    if dress or titled:
+        if dress:
+            looks.draw(whole, dress)
+        if titled:
+            naming.draw(whole, titled, hung)
         whole.image.paste(canvas.image, (0, top))
         layout.taps = [(kind, row, x, y + top, *rest) for kind, row, x, y, *rest in layout.taps]
         canvas = whole
