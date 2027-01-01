@@ -48,6 +48,7 @@ GROUPS = {
         Page("Goals", "A few for the year, in small steps.", "goals_page", "v"),
         Page("Moods", "A color for each day.", "moods_page", "o"),
         Page("Books, shows and movies", "What you've finished, with stars.", "shelf_page", "q"),
+        Page("Savings goals", "Jars that fill up as you save.", "savings_page"),
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
         Page("Last time I…", "How long it's been since you did something.", "last_times_page", "u"),
