@@ -32,6 +32,7 @@ class Part(NamedTuple):
 PARTS = {
     "colors": Part("Colors of this site", ("site_theme", "site_shade", "site_colors"), "yes"),
     "wall": Part("Colors on your wall", ("theme", "theme_shade", "theme_colors", "live_theme", "live_shade", "live_colors"), "yes"),
+    "background": Part("Background", ("site_backdrop", "site_backdrop_strength", "live_backdrop", "live_backdrop_strength", "backdrop", "backdrop_strength"), "yes"),
     "calendars": Part("Calendar colors and emoji", ("calendar_colors", "calendar_emoji"), "never"),  # by calendar, and someone else has other ones
     "style": Part("Calendar and event style", tuple(style.SETTINGS), "yes"),
     "font": Part("Font", ("font",), "yes"),

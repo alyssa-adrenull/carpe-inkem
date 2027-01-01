@@ -131,4 +131,4 @@ def render(c, v):
         x, y = m + i % across * (w + gap), top + i // across * (h + gap)
         if i % across:
             c.ruled(x - gap / 2, y, x - gap / 2, y + h, 0)
-        c.image.paste(part.image, (round(x), round(y)))
+        c.place(part, round(x), round(y))

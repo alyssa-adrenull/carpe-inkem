@@ -1,12 +1,13 @@
 """Looks kept under a name, switched by season and sent to someone."""
+import io
 import json
 from datetime import date
 
 import pytest
 
-from carpeinkem import lettering, saved_looks
+from carpeinkem import lettering, photos, saved_looks
 from carpeinkem.store import DEFAULTS
-from tests.test_carpeinkem import app, client, join  # noqa: F401
+from tests.test_carpeinkem import app, client, join, jpeg  # noqa: F401
 
 ALL = list(saved_looks.PARTS)
 
@@ -202,6 +203,23 @@ def test_fonts_and_celebrations_are_in_it(app, client):
 def test_photos_are_never_sent():
     look = {"site_theme": "rose", "site_backdrop": "photo:abc", "live_backdrop": "dots"}
     assert saved_looks.for_someone(look, set(look)) == {"site_theme": "rose", "live_backdrop": "dots"}
+
+
+def test_backgrounds_are_in_it_but_photos_stay_here(app, client, monkeypatch):
+    monkeypatch.setattr(photos, "ROOM", 0)
+    sam, store, account, _ = join(app, client, "sam")
+    client.post("/backgrounds", data={"for": "site_backdrop", "photo": (io.BytesIO(jpeg()), "a.jpg")})
+    photo = app.store.settings()["site_backdrop"]
+    assert photo.startswith("photo:")
+    keep(client, "Hills", live_backdrop="hearts", backdrop="dots", site_backdrop_strength="clear")
+    client.post("/settings", data={"site_backdrop": "", "live_backdrop": "", "backdrop": "", "site_backdrop_strength": "soft"})
+    look_id = mine(app.store, "Hills")["id"]
+    client.post(f"/looks/{look_id}/use")
+    s = app.store.settings()
+    assert [s[k] for k in ("site_backdrop", "live_backdrop", "backdrop", "site_backdrop_strength")] == [photo, "hearts", "dots", "clear"]
+    client.post(f"/looks/{look_id}/send", data={"to": "sam", "parts": ["background"]})
+    (sent,) = app.accounts.sent_looks.waiting(account["id"])
+    assert sent["look"]["live_backdrop"] == "hearts" and sent["look"]["backdrop"] == "dots" and "photo:" not in json.dumps(sent["look"])
 
 
 def test_styles_and_emoji_are_in_it(app, client):

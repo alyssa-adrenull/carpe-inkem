@@ -27,7 +27,7 @@ def sample_widgets(day: date, few: bool) -> dict:
                     widgets.Habit("Read a chapter", tuple(did and i < today for i, did in enumerate(week)), 0, today=today)]),
         ("notes", ["The cat has been fed. Don't believe the cat."]), ("sky", sky.for_day(day, timezone.utc)), ("word", daily.word_for(day)),
     ]
-    return {"side": "right", "beside": shown[:3] if few else shown}
+    return {"right": shown[:3] if few else shown}
 
 
 # There are only so many of these, so visitors can't keep the server busy: every look, light and dark, in each shape, for three days.

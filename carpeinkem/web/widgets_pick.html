@@ -7,13 +7,13 @@ main { padding-bottom: 60px; }
 .now.tall { max-width: 480px; } .now.busy { opacity: .55; }
 .types { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; } .types [aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .picks { list-style: none; padding: 0; margin: 0 0 16px; max-width: 860px; }
-.picks li { display: grid; grid-template-columns: minmax(0, 1fr) 230px 44px 44px; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
+.picks li { display: grid; grid-template-columns: minmax(0, 1fr) 220px 110px 44px 44px; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
 .picks .about { display: block; color: var(--quiet); font-size: 14px; } .picks select { margin: 0; }
 .picks .born { display: grid; grid-template-columns: 170px 90px; gap: 8px; margin-top: 6px; } .picks .move { width: 44px; padding: 0; justify-content: center; border-color: var(--line); } .picks .move:disabled { opacity: .3; cursor: default; }
 .picks .about a { white-space: nowrap; } .picks .is-off b { color: var(--quiet); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
 .links { list-style: none; padding: 0; max-width: 860px; } .links li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; } .links form { margin-left: auto; }
-@media (max-width: 620px) { .picks li { grid-template-columns: minmax(0, 1fr) 44px 44px; } .picks li > div { grid-column: 1 / -1; } }
+@media (max-width: 620px) { .picks li { grid-template-columns: minmax(0, 1fr) 100px 44px 44px; } .picks li > div { grid-column: 1 / -1; } }
 {% endblock %}
 {% block body %}
 <p style="margin:0 0 6px"><a href="{{ url_for('widgets_page') }}" style="color:inherit">Back to widgets</a></p>
@@ -23,11 +23,11 @@ main { padding-bottom: 60px; }
   <button name="display" value="live" aria-pressed="{{ 'true' if live else 'false' }}">Tablet, monitor or TV</button>
 </form>
 {% set w, h = (1280, 720) if live else (s.width, s.height) %}
-<img class="now{{ ' tall' if h > w }}" id="preview" src="{{ url_for('preview_widgets', side=side) }}{% for k in order %}&amp;order={{ k }}&amp;spot_{{ k }}={{ on.get(k, '') }}{% endfor %}&amp;birth_month={{ born[0] }}&amp;birth_day={{ born[1] }}" width="{{ w }}" height="{{ h }}" alt="Your calendar with these widgets">
+<img class="now{{ ' tall' if h > w }}" id="preview" src="{{ url_for('preview_widgets', saved=1) }}" width="{{ w }}" height="{{ h }}" alt="Your calendar with these widgets">
 <p class="flash" id="left-out" role="status" style="margin-top:14px" hidden></p>
 <form method="post" id="picker">
   <h2>Widgets</h2>
-  <p class="note">Each type of display has its own picks. In a column and along the bottom, the ones higher in this list come first.</p>
+  <p class="note">Each type of display has its own picks. The ones higher in this list come first, on the left, on the right and along the bottom.{% if arrangeable %} You can also <a href="{{ url_for('index', _anchor='arrange') }}">drag them around on your calendar</a>.{% endif %}</p>
   <ul class="picks">
     {% for k in order %}
     <li {% if k not in on %}class="is-off"{% endif %}><div><b>{{ widgets[k][0] }}</b><span class="about">{{ widgets[k][1] }}
@@ -37,16 +37,14 @@ main { padding-bottom: 60px; }
       <select name="birth_day" aria-label="Day you were born"><option value="">Day</option>{% for d in range(1, 32) %}<option {% if d == born[1] %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></span>{% endif %}</div>
       <input type="hidden" name="order" value="{{ k }}">
       <select name="spot_{{ k }}" aria-label="Where {{ widgets[k][0] }} goes"><option value="">Off</option>{% for spot, name in spots.items() if spot != 'in' or k in tucked %}<option value="{{ spot }}" {% if on.get(k) == spot %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      <select name="size_{{ k }}" aria-label="Size of {{ widgets[k][0] }}">{% for one, name in sizes.items() %}<option value="{{ one }}" {% if size.get(k, 'medium') == one %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
       <button type="button" class="move" data-by="-1" aria-label="Move {{ widgets[k][0] }} up">↑</button>
       <button type="button" class="move" data-by="1" aria-label="Move {{ widgets[k][0] }} down">↓</button></li>
     {% endfor %}
   </ul>
-  <div class="fields">
-    <label>The column is <select name="side">{% for k, name in sides.items() %}<option value="{{ k }}" {% if k == side %}selected{% endif %}>{{ name|lower }}</option>{% endfor %}</select></label>
-    <button class="main" style="justify-self:start">Save widgets</button>
-  </div>
+  <button class="main">Save widgets</button>
 </form>
-<p class="note">On a tall or small display, the column moves to the bottom. A widget with nothing to show yet takes up no room. Ones tucked into the calendar are left out on a full day, because your events come first.</p>
+<p class="note">On a tall or small display, the left and right sides move to the bottom. A widget with nothing to show yet takes up no room. Ones tucked into the calendar are left out on a full day, because your events come first. Their size only counts on the Calendar page.</p>
 
 <h2 id="place">Place</h2>
 <p class="note">For the weather, sunrise and sunset, and for a display that turns dark at sunset.</p>
