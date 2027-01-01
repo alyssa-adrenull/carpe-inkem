@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backdrops, backup, badges, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, focus, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backdrops, backup, badges, bills, book, care, checkins, collections_page, countdowns, decor, download, emoji, family, find, focus, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -69,7 +69,7 @@ SHRINKS = ("text/html", "application/json", "application/manifest+json")  # sent
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", "shared_countdown", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -1727,6 +1727,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
     trip_plans.register(app, accounts, store_for, today, show_time, YEARS)
+    countdowns.register(app, accounts, today, zone, away, css_colors)
     book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
     download.register(app, accounts, check_password, check_code, zone, today)
     pages.register(app)
@@ -2154,6 +2155,7 @@ def keep_fresh(accounts: Accounts) -> None:
             if clock.time() - tidied > 3600:
                 tidied = clock.time()
                 accounts.parties.tidy()
+                accounts.countdowns.tidy()
             accounts.drop_stale_emails()
             accounts.two_step.drop_unfinished()
             refresh_all(accounts)

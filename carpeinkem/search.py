@@ -20,6 +20,7 @@ from markupsafe import Markup, escape
 
 from . import bills, pages
 from .care import KINDS as CREATURES
+from .countdowns import Countdowns
 from .lists import EVERY
 from .repeats import days_of, words as repeat_words
 from .routines import PARTS
@@ -263,6 +264,12 @@ def collections(look: Look):
             yield Thing(c["name"], "collection_page", at, says=_and(f"{c['count']} thing{'' if c['count'] == 1 else 's'}", name))
             for t in store.collections.things(c["id"]):
                 yield Thing(t["title"], "collection_page", at | {"_anchor": f"thing-{t['id']}"}, _and(t["note"], t["site"]), _and(f"On {c['name']}", name))
+
+
+@finds("Countdowns to share", "shared_countdowns")
+def shared_countdowns(look: Look):
+    for c in Countdowns.all(g.store):
+        yield Thing(c["title"], "countdown_page", {"number": c["id"]}, c["note"], look.on(day := date.fromisoformat(c["day"])), day)
 
 
 @finds("Trips", "trip_plans", "trip_days", "trip_bookings", "trip_packing")
