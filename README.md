@@ -53,6 +53,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Time to leave:** add how many minutes away an event is, and get an alert when it's time to go. It works on shared, Google and linked
   calendars too, and each person sets their own.
 - **Morning summary:** one alert a day, at a time you pick, with your plans, the weather, dinner and a pun. Off until you turn it on.
+- **Download my data:** each person can save a copy of everything they've put in, as a calendar file, spreadsheets and photos. It asks for their password again, and leaves out keys and what others put on shared calendars unless they ask for it.
 - **Encrypted storage:** what people save can't be read from a copy of the data folder without the site's key.
 - **Terms, privacy and credits** pages in plain English, with your own name and contact email on them.
 - **Linked calendars** through the private iCal link that Google, Apple and Outlook each offer. These are read-only.
