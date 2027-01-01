@@ -84,7 +84,7 @@ def test_steps_and_reaching_it(app, client, on):
     assert goal["title"] == "Swim" and [s["title"] for s in goal["steps"]] == ["First", "Three"]
     client.post("/goals/1/reached", data={"done": "1"})
     page = client.get("/goals").text
-    assert "Reached on March 9" in page and 'data-words="You did it! Swim"' in page and "Another step" not in page
+    assert "Reached on March 9" in page and 'data-words="You did it! Swim. New badge: Goal!"' in page and "Another step" not in page
     assert 'data-words=""' in client.get("/goals").text  # just once
     assert not app.store.goals.for_year(2027, unfinished=True)
     add(client, "Read more")

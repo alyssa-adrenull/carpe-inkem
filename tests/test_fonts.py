@@ -78,6 +78,7 @@ def test_only_fonts_are_served(app):  # noqa: F811
     guest = app.test_client()
     for font in lettering.FONTS.values():
         assert all(guest.get(f"/font/{file}").status_code == 200 for _, file in font.files)
+        assert all(guest.get(f"/font/{font.file(weight)}").status_code == 200 for weight in lettering.WEIGHTS)  # for displays
     assert guest.get("/font/build.py").status_code == 404 and guest.get("/font/letters.json").status_code == 404
 
 

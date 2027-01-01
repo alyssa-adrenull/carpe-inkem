@@ -69,4 +69,5 @@ def test_journals_from_before(app):
     store = app.store
     with store.db() as db:
         db.executescript("DROP TABLE journal; CREATE TABLE journal (day TEXT PRIMARY KEY, line TEXT NOT NULL, star INTEGER NOT NULL DEFAULT 0); INSERT INTO journal VALUES ('2026-03-09', 'Old', 1);")
+        db.execute("PRAGMA user_version = 0")  # not checked since the update, see store.RUN
     assert Store(store.folder, store.key).journal.year(2026) == [{"day": DAY, "line": "Old", "star": True, "ask": ""}]
