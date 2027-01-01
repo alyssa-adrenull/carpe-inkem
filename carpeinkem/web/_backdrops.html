@@ -1,0 +1,68 @@
+{# Picking what's behind the calendar, shared by the Look and Screen pages. See backdrops.py. #}
+{% macro style(b) %}
+.backs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; max-width: 860px; margin-bottom: 14px; }
+@media (prefers-color-scheme: dark) { .back i { background: {{ b.paper_dark }} !important; } .back .tiled::before { background: var(--n, var(--m)) !important; } }
+.back { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; font-weight: 600; font-size: 15px; }
+.back:hover { border-color: var(--ink); } .back[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); } .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.back[aria-pressed=true]::after { content: " ✓"; }
+.back i { display: block; height: 76px; margin-bottom: 7px; border-radius: 5px; overflow: hidden; background: {{ b.paper }}; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .3); }
+.back i::before { content: ""; display: block; height: 100%; } .back .tiled::before { background: var(--m); -webkit-mask: var(--tile) 0 0 / var(--wide) repeat; mask: var(--tile) 0 0 / var(--wide) repeat; }
+.back img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: {{ b.fade }}; } .back .pic::before { content: none; }
+.backs li { list-style: none; } .backs.own { padding: 0; } .backs .plain { min-height: 40px; font-size: 14px; }
+.how { margin-bottom: 14px; }
+{% endmacro %}
+
+{% macro picker(b, action, back) %}
+<form method="post" action="{{ action }}" class="shades how" role="group" aria-label="How strong the background is">
+  <input type="hidden" name="back" value="{{ back }}">
+  {% for key, label in b.strengths.items() %}<button name="{{ b.key }}_strength" value="{{ key }}" aria-pressed="{{ 'true' if key == b.strength else 'false' }}">{{ label }}</button>
+  {% endfor %}
+</form>
+<form method="post" action="{{ action }}" class="backs">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button class="back" name="{{ b.key }}" value="" aria-pressed="{{ 'false' if b.chosen else 'true' }}"><i></i>Plain</button>
+  {% for key, (label, tile, wide, m, n) in b.patterns.items() %}
+  <button class="back" name="{{ b.key }}" value="{{ key }}" aria-pressed="{{ 'true' if key == b.chosen else 'false' }}"><i class="tiled" style="--tile:url({{ tile }});--wide:{{ wide }}px;--m:{{ m }}{% if n %};--n:{{ n }}{% endif %}"></i>{{ label }}</button>
+  {% endfor %}
+</form>
+{% if b.photos is not none %}
+<h3>Your own photo</h3>
+{% if b.wall %}<p class="note">Anyone who can see the display sees the photo too.</p>{% endif %}
+{% if b.photos %}<ul class="backs own">
+  {% for name in b.photos %}{% set pick = 'photo:' ~ name %}
+  <li><form method="post" action="{{ action }}"><input type="hidden" name="back" value="{{ back }}">
+    <button class="back" name="{{ b.key }}" value="{{ pick }}" aria-pressed="{{ 'true' if pick == b.chosen else 'false' }}"><i class="pic"><img src="{{ url_for('backdrop_photo', name=name, size='small') }}" alt=""></i>Photo {{ loop.index }}</button></form>
+    <form method="post" action="{{ url_for('remove_backdrop', name=name) }}"><input type="hidden" name="for" value="{{ b.key }}"><button class="plain" aria-label="Remove photo {{ loop.index }}">Remove</button></form></li>
+  {% endfor %}
+</ul>{% endif %}
+{% if b.photos|length < b.most %}
+<form method="post" action="{{ url_for('add_backdrop') }}" enctype="multipart/form-data" class="stack" id="add-back">
+  <input type="hidden" name="for" value="{{ b.key }}">
+  <label>Add a photo <input type="file" name="photo" accept="image/*" required></label>
+  <button class="main">Use this photo</button>
+</form>
+{% include "_shrink.html" %}
+<script>shrinkFirst(document.getElementById('add-back'), 'Adding…');</script>
+{% else %}<p class="note">You have {{ b.most }} photos here, which is the most there's room for. Remove one to add another.</p>{% endif %}
+{% endif %}
+{% endmacro %}
+
+{# For the Calendar page. --near goes behind words on the calendar itself, and --over behind everything around it.
+   A photo needs both to be read. A pattern is already pale enough, so it runs on behind everything. #}
+{% macro behind(b) %}
+{% macro vars(c) %}--mark: {{ c.mark }}; --veil: {{ c.veil }}; --quiet: {{ c.quiet }};{% endmacro %}
+@media screen {
+  body { {{ vars(b.css) }} --near: color-mix(in srgb, var(--paper) {{ 'var(--veil)' if b.photo else '70%' }}, transparent); {% if b.photo %}--over: var(--near); {% endif %}}
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    {% if b.photo %}background: url({{ url_for('backdrop_photo', name=b.photo) }}) center / cover; opacity: {{ b.fade }};
+    {% else %}background: var(--mark); -webkit-mask: url({{ b.tile }}) 0 0 / {{ b.across }}px repeat; mask: url({{ b.tile }}) 0 0 / {{ b.across }}px repeat;{% endif %} }
+  .day.out { background: color-mix(in srgb, var(--soft) 65%, transparent); } .day:hover, .day.out:hover { background: color-mix(in srgb, var(--softer) 65%, transparent); }
+  {% if b.photo %}header, footer, .garland, .titled, .focus, .today, .key, .row, aside, .cal > .note { background: var(--over); }
+  .bar, .garland, .titled, .focus, .today, .key, .row, aside { box-shadow: -8px 0 var(--over), 8px 0 var(--over); }
+  .bar, .garland, .titled, .focus, .today { margin-bottom: 0; padding-bottom: 6px; }
+  @media (min-width: 721px) { .bar { background: var(--over); } }
+  .name, .more { background: var(--near); } .flash { background: var(--paper); } .button.plain, button.plain { background: transparent; }{% endif %}
+}
+{% if b.css_dark %}@media screen and (prefers-color-scheme: dark) { body { {{ vars(b.css_dark) }} } }{% endif %}
+@media (forced-colors: active) { body::before { content: none; } }
+{% endmacro %}

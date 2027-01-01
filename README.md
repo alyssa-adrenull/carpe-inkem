@@ -72,6 +72,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. Each person can pick what falls instead of confetti, such as stars, petals or cats, and turn it down or off, on the Look page.
 - **Your own title:** name your calendar on the Look page and pick one of the stickers as its icon. It's at the top of your Calendar page, your screens and the months you print.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
+- **Backgrounds:** a dot grid, graph paper, gingham, hearts, paw prints and more behind the calendar, or a photo of your own. The site and the wall each have their own. Photos are for the site and for tablets, monitors and TVs, not e-ink.
 - **Fonts:** eight to pick from, handwriting and a typewriter among them, for the site, the wall and the printer alike.
 - **Saved looks:** keep how everything looks under a name, switch back in one click, have it change by itself with the seasons, or send a copy to someone else on the site.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
@@ -261,6 +262,13 @@ wall, and gets a bit lighter or darker where it would be hard to see.
 
 Saved looks keep all of that under a name. A new setting joins them with its name in `PARTS` in `carpeinkem/saved_looks.py`,
 which also says whether it goes along when someone sends their look. Anything private shouldn't, unless they tick it.
+
+## Backgrounds
+
+Pick one under Background, on the Look page for the site and on the Screen page for the wall. Soft or Clear sets how strong it is.
+On the wall it leaves plain paper around everything that's written, in any template. On the site, patterns are only as strong
+as the theme allows and words on a photo get some of the paper's color behind them, so both stay readable. The patterns
+are drawn in `carpeinkem/backdrops.py`. To add one, give it a name in `PATTERNS` and a drawing in `tile`.
 
 ## Fonts
 
