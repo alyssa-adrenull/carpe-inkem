@@ -505,6 +505,13 @@ if (from.has('edit') || from.has('add')) {
   history.replaceState(null, '', `?month=${from.get('month')}`);  // so a reload doesn't open it again
 }
 
+// Search leads to a day.
+if (from.has('day')) {
+  const found = [...document.querySelectorAll('[data-day]')].find(b => b.dataset.day === from.get('day'));
+  if (found) showDay(found.closest('.day'));
+  history.replaceState(null, '', `?month=${from.get('month')}`);
+}
+
 // The / and n keys lead here from the other pages.
 if (location.hash === '#type') words.focus();
 if (location.hash === '#new') $('add').click();
