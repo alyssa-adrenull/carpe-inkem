@@ -68,7 +68,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Six templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself. On the device you're using, the full screen button on the calendar does the same without setting anything up.
-- **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Both can be turned off on the Look page.
+- **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. All of it can be turned off on the Look page.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Backgrounds:** a dot grid, graph paper, gingham, hearts, paw prints and more behind the calendar, or a photo of your own. The site and the wall each have their own. Photos are for the site and for tablets, monitors and TVs, not e-ink.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
@@ -112,11 +112,12 @@ It's plain rules in `carpeinkem/quick.py`, and nothing you type is sent to anoth
 
 They come from the [holidays](https://github.com/vacanza/holidays) library and are worked out on
 your machine, so nothing is looked up online. The US list is the federal holidays plus a few
-others, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
+others, such as Valentine's Day, Lunar New Year and Eid, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
 not ones for a single state or region. Dates set by the moon can be estimates.
 
 The calendar hangs up a garland on the happy ones, and for the birthdays, anniversaries and weddings under Big days.
-To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeinkem/looks.py`.
+To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeinkem/looks.py`. What fills the page
+that day in place of confetti is in `carpeinkem/showers.py`.
 
 ## Widgets
 
