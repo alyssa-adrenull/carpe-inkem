@@ -1,6 +1,9 @@
 {# Links between the pages someone keeps for themselves, at the top of each. The More page lists them too. #}
-{% set personal = [('journal', 'Journal', url_for('journal_page')), ('small_wins', 'Small wins', url_for('small_wins_page')), ('moods', 'Moods', url_for('moods_page')), ('goals', 'Goals', url_for('goals_page')), ('reset', 'Monthly reset', url_for('reset_page')), ('shelf', 'Shelf', url_for('shelf_page')), ('last_times', 'Last time I…', url_for('last_times_page')), ('savings', 'Savings', url_for('savings_page'))] %}
+{% set personal = [('journal', 'Journal', url_for('journal_page')), ('small_wins', 'Small wins', url_for('small_wins_page')), ('moods', 'Moods', url_for('moods_page')), ('goals', 'Goals', url_for('goals_page')), ('reset', 'Monthly reset', url_for('reset_page')), ('shelf', 'Shelf', url_for('shelf_page')), ('last_times', 'Last time I…', url_for('last_times_page')), ('savings', 'Savings', url_for('savings_page')), ('checkin', 'Check-in', url_for('checkin_page')), ('year', 'Year in review', url_for('year_page'))] %}
 <style>
-.personal { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0 0 10px; } .personal a { padding: 8px 0; font-weight: 600; color: var(--quiet); } .personal a[aria-current] { color: var(--ink); text-decoration: none; }
+.personal { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0 0 10px; } .personal a { flex: none; padding: 8px 0; font-weight: 600; color: var(--quiet); } .personal a[aria-current] { color: var(--ink); text-decoration: none; }
+/* One line that slides sideways on a phone, where they'd take up three. */
+@media (max-width: 720px) { .personal { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 10px; padding: 0 16px; } }
 </style>
-<nav class="personal" aria-label="Just for you">{% for name, words, url in personal %}<a href="{{ url }}" {% if page == name %}aria-current="page"{% endif %}>{{ words }}</a>{% endfor %}</nav>
+<nav class="personal no-print" aria-label="Just for you">{% for name, words, url in personal %}<a href="{{ url }}" {% if page == name %}aria-current="page"{% endif %}>{{ words }}</a>{% endfor %}</nav>
+<script>{ const row = document.querySelector('.personal'), here = row.querySelector('[aria-current]'); if (here) row.scrollLeft = here.offsetLeft - row.offsetLeft - (row.clientWidth - here.offsetWidth) / 2; }</script>
