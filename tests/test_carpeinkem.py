@@ -16,8 +16,8 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, bills, daily, holidays, lists, looks, mail, memories, morning, pages, puns, push, quick, repeats, showers, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
-from carpeinkem.canvas import Canvas, _font, default_scale
+from carpeinkem import alerts, bills, daily, holidays, lettering, lists, looks, mail, memories, morning, pages, puns, push, quick, repeats, showers, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem.canvas import Canvas, default_scale
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, HUES, PALETTES, SHADES, contrast, fitted, other_shade, own_theme, pick_theme, text_on, themes, to_hex
@@ -1023,25 +1023,27 @@ def test_extras_fit_every_screen(name, palette, tmp_path):
 
 @pytest.mark.parametrize("text", [1, 1.25, 1.5])
 @pytest.mark.parametrize("size", [(390, 844), (390, 664), (360, 560), (390, 365), (844, 390), (750, 342), (667, 331), (640, 190), (1872, 1404)])
-def test_today_never_draws_words_over_each_other(size, text, tmp_path, monkeypatch):
+@pytest.mark.parametrize("font", lettering.FONTS)
+def test_today_never_draws_words_over_each_other(size, text, font, tmp_path, monkeypatch):
     """On a phone, the date used to cover the small month and the weather."""
     boxes, draw = [], Canvas.text
+    near = 0 if font == "inter" else round(default_scale(*size) * text * 2)  # the tail of a letter may reach a little further
 
     def noted(c, x, y, words, size, weight="regular", fill=None, anchor="la", max_px=None):
         shown = c.fit(str(words), size, weight, max_px) if max_px is not None else str(words)
         if shown:
-            boxes.append((shown, c.draw.textbbox((round(x), round(y)), shown, font=_font(weight, c.u(size)), anchor=anchor)))
+            boxes.append((shown, c.draw.textbbox((round(x), round(y)), shown, font=lettering.load(font, weight, c.u(size)), anchor=anchor)))
         draw(c, x, y, words, size, weight, fill, anchor, max_px)
 
     monkeypatch.setattr(Canvas, "text", noted)
     for day in (date(2026, 9, 30), date(2026, 8, 26)):  # a long name, and a month of six weeks
         boxes.clear()
         extras = {"weather": {day: weather.Weather("rain", "Light rain", 48, 39, 70)}, "countdowns": [("Trip", 9)], "pun": puns.PUNS[0]}
-        screen = {"width": size[0], "height": size[1], "palette": "full", "scale": default_scale(*size) * text}
+        screen = {"width": size[0], "height": size[1], "palette": "full", "scale": default_scale(*size) * text, "font": font}
         make_image({"template": "today", "screen": screen, "extras": extras}, tmp_path, day)
         for i, (one, a) in enumerate(boxes):
             for other, b in boxes[i + 1:]:
-                assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], f"{one!r} covers {other!r}"
+                assert min(a[2], b[2]) - max(a[0], b[0]) <= near or min(a[3], b[3]) - max(a[1], b[1]) <= near, f"{one!r} covers {other!r}"
 
 
 def test_busy_days_keep_their_events(tmp_path):
