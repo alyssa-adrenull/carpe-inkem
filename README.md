@@ -10,6 +10,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **A quick tour** the first time someone new signs in, and then a short setup list that ticks itself off. Both are easy to skip. **More** in the menu lists every page.
 - **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
 - **Repeats** every other week, on the first Monday of the month, every weekday, and most other ways people plan things.
+- **Search:** one box that finds any event, to-do, journal line, collection, meal, gift idea or page as you type, whatever the capitals and accents. It looks in your own things and the shared calendars you're in, and only you see what it finds.
 - **Private accounts** for friends and family, by invite. Everyone has their own events, links, template and screen.
 - **Google Calendar, both ways,** if whoever runs the site [sets it up](docs/server.md#changing-google-events). People connect their account, then add, change and delete Google events from here. The private read-only links keep working too.
 - **Password resets by email,** if you connect a [Postmark](https://postmarkapp.com/) account. Without one, the owner can make reset links.
@@ -25,7 +26,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Dinner suggestions:** a night with nothing planned gets one of your saved meals as an idea. Take it, ask for another, or say no thanks. It skips what you've had in the last week, and it isn't a plan until you say so.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, in Settings.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
-- **Gift ideas:** jot them down on someone's big day all year, and get them back two weeks before, on your Calendar page and your phone. Only you can see them, and only on their own page, so a shared screen can't spoil the surprise.
+- **Gift ideas:** jot them down on someone's big day all year, and get them back two weeks before, on your Calendar page and your phone. Only you can see them, on their own page or when you search, so a shared screen can't spoil the surprise.
 - **Collections:** your own lists for anything, such as places to go, restaurants to try or a packing list. Things on them can have a note and a link, be checked off or not, and get picked for you when you can't decide. Keep one private, or share it on a shared calendar.
 - **Trips:** the dates, a plan for each day, bookings with their confirmation codes, and a packing list that can start from one you already have. The wall counts down the days and shows nothing else about it but the dates. Plan one by yourself, or together on a shared calendar.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
@@ -48,7 +49,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Period tracking,** only for people who turn it on: a page with past periods and when to expect the next one. The dates are locked in the browser with a passphrase the server never gets, so not even whoever runs it can read what's saved. A recovery code sets a new passphrase. It never shows on the calendar, screens, shared calendars or alerts. It needs https.
 - **Paper pages:** for people who like a pen. Print pages to fill in by hand, such as a daily page, a monthly reset, one line a day, a question a day, a year to color in, habits, a bookshelf, small wins, goals, a savings jar, a trip, a packing list, dinners and groceries, lined paper and a dot grid. Most can also come with what's already saved. Letter, A4, half letter or A5, with room for holes if you keep a binder.
 - **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
-- **Keyboard shortcuts:** `/` to type an event, `n` for a new one, `t` for today, arrows for the month before or after, and `g` then a letter for every page. `?` shows them all, and can turn them off.
+- **Keyboard shortcuts:** `/` to type an event, `n` for a new one, `t` for today, arrows for the month before or after, and `g` then a letter for every page, or `g` then `/` to search. `?` shows them all, and can turn them off.
 - **Installs like an app** on iPhone, Android and computers, with its own icon and no browser around it. "Get the app" at the bottom of every page shows how.
 - **Phone alerts** when a reminder is due, on iPhone, Android and computers. Each person turns them on for themselves.
 - **Time to leave:** add how many minutes away an event is, and get an alert when it's time to go. It works on shared, Google and linked

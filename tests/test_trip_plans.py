@@ -179,3 +179,15 @@ def test_words():
     assert booked(booking, str) == "Mar 11, 22:00 to Mar 12, 07:00" and booked(booking | {"until": None, "until_time": ""}, str) == "Mar 11, 22:00"
     days = by_day(trip, [{"day": date(2027, 3, 12), "time": "06:00", "title": "Nap", "note": ""}], [booking])
     assert list(days)[0] == date(2027, 3, 11) and [(i["what"], i["title"]) for i in days[date(2027, 3, 12)]] == [("", "Nap"), ("Arrives", "TP")]
+
+
+def test_searching(app, client):
+    sam, _, _, _ = join(app, client, "sam")
+    first = soon(app)
+    path = start(client, first)
+    client.post(f"{path}/bookings", data={"kind": "stay", "title": "Casa Azul", "day": first, "code": "QX7RTL"})
+    client.post(f"{path}/plans", data={"title": "Tile museum", "day": first})
+    client.post(f"{path}/packing", data={"title": "Sunscreen"})
+    find = lambda c, words: c.post("/search", data={"words": words}).text
+    for words, place in ("qx7rtl", "#bookings-1"), ("tile", "#plans-1"), ("sunscreen", "#packing-1"), ("lisbon", ""):
+        assert f'href="{path}{place}"' in find(client, words) and path not in find(sam, words)
