@@ -71,6 +71,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. Each person can pick what falls instead of confetti, such as stars, petals or cats, and turn it down or off, on the Look page.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Fonts:** eight to pick from, handwriting and a typewriter among them, for the site, the wall and the printer alike.
+- **Saved looks:** keep how everything looks under a name, switch back in one click, have it change by itself with the seasons, or send a copy to someone else on the site.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
 The first e-ink screen it works with is the reTerminal E1003. Its program is in
@@ -259,6 +260,9 @@ wall, and gets a bit lighter or darker where it would be hard to see.
 The same page has the calendar's style: square or rounded boxes, thin to bold lines, compact to roomy spacing, and events as
 a stripe, a filled block, a dot or an outline. Each calendar can also have an emoji in front of its events. Those show on the
 site, on the wall and on a printed month. The choices are in `carpeinkem/style.py`, and the emoji in `carpeinkem/emoji.py`.
+
+Saved looks keep all of that under a name. A new setting joins them with its name in `PARTS` in `carpeinkem/saved_looks.py`,
+which also says whether it goes along when someone sends their look. Anything private shouldn't, unless they tick it.
 
 ## Fonts
 
