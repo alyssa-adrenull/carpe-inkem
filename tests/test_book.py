@@ -60,6 +60,7 @@ def test_leaving_things_out(client, filled):
     text = client.get("/book/2025").text
     assert "Long walks" in text and "For you.\n\nEnjoy &lt;i&gt;" in text and "Fixed the tap" in text and "You left out 2 things." in text
     assert "heron" not in text and "Piranesi" not in text
+    assert 'href="/book/2025/choose"' in client.post("/search", data={"words": "enjoy"}).text
     assert filled.books.left_out() == {"journal/2024-03-09", "journal/2025-03-09", "shelf/1"}
     assert client.get("/book/2025/choose").text.count(" checked>") == 2
     # It's only the book: nothing is gone, and it can go back in.

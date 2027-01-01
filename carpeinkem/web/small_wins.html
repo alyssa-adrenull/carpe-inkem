@@ -44,7 +44,7 @@ summary b { min-width: 0; margin-right: auto; font-weight: 400; overflow-wrap: a
 <section>
   <h3>{{ day_name(day) }} <span>{{ day.strftime('%B') }} {{ day.day }}</span></h3>
   <ul>{% for w in wins %}
-    <li><details data-box="win/{{ w.id }}"><summary><b>{{ w.title }}</b> <span>Change</span></summary>
+    <li id="win-{{ w.id }}"><details data-box="win/{{ w.id }}"><summary><b>{{ w.title }}</b> <span>Change</span></summary>
       <form class="change" method="post" action="{{ url_for('change_small_win', win_id=w.id) }}">
         <label>What went well? <input name="title" value="{{ w.title }}" required maxlength="{{ longest }}" autocomplete="off"></label>
         <div><label>When <input type="date" name="day" value="{{ w.day }}" min="{{ first }}" max="{{ today }}" required></label>

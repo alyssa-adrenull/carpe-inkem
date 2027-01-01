@@ -1,7 +1,7 @@
 """Gift ideas: jotted down for a big day at any time of the year, and brought back two weeks before it.
 
 The person a gift is for may see the writer's screens, phone or shared calendars. So the ideas are only ever shown on the
-Gift ideas page, and what points there from the calendar or an alert doesn't say that it's about a gift.
+Gift ideas page and, folded, when the writer searches (search.py). What points there from the calendar or an alert doesn't say that it's about a gift.
 """
 from __future__ import annotations
 

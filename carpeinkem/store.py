@@ -87,6 +87,7 @@ class Store:
         self.google = google.Google(self.db)
         self.bills = bills.Bills(self.db)
         self.gifts = gifts.Gifts(self.db)
+        # Besides the pages named here, search.py finds what's in most of these, for the person it belongs to.
         self.collections = collections_page.Collections(self.db)  # only for their own pages and paper
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
@@ -255,16 +256,19 @@ class Store:
             if once and r["repeat"] != "none":
                 continue
             length = date.fromisoformat(r["last_day"]) - date.fromisoformat(r["first_day"])
-            for day in days_of(r, start - length, end):
-                if r["start_time"]:
-                    s = datetime.combine(day, time.fromisoformat(r["start_time"]))
-                    e = datetime.combine(day + length, time.fromisoformat(r["end_time"]))
-                else:
-                    s = datetime.combine(day, time())
-                    e = datetime.combine(day + length + timedelta(1), time())
-                found.append((Event(r["title"], s, e, not r["start_time"], r["location"], 0,
-                                    bool(r["reminder"]) and r["repeat"] == "daily" and r["step"] == 1, trip=str(r["id"])), r))
+            found += [(self.as_event(r, day), r) for day in days_of(r, start - length, end)]
         return found
+
+    @staticmethod
+    def as_event(r: dict, day: date) -> Event:
+        """A row as the event that starts on this day."""
+        last = day + (date.fromisoformat(r["last_day"]) - date.fromisoformat(r["first_day"]))
+        if r["start_time"]:
+            s, e = datetime.combine(day, time.fromisoformat(r["start_time"])), datetime.combine(last, time.fromisoformat(r["end_time"]))
+        else:
+            s, e = datetime.combine(day, time()), datetime.combine(last + timedelta(1), time())
+        return Event(r["title"], s, e, not r["start_time"], r["location"], 0,
+                     bool(r["reminder"]) and r["repeat"] == "daily" and r["step"] == 1, trip=str(r["id"]))
 
     # Travel times, as in trips.py
 

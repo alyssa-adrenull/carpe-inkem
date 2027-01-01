@@ -38,6 +38,11 @@ class Books:
             row = db.execute("SELECT title, name, opening FROM books WHERE year = ?", (year,)).fetchone()
         return dict(row) if row else dict.fromkeys(LONGEST, "")
 
+    def fronts(self) -> dict[int, dict[str, str]]:
+        """What's written at the front of each year's, the latest first."""
+        with self.db() as db:
+            return {r["year"]: {name: r[name] for name in LONGEST} for r in db.execute("SELECT * FROM books ORDER BY year DESC")}
+
     def left_out(self) -> set[str]:
         with self.db() as db:
             return {r["what"] for r in db.execute("SELECT what FROM book_left_out")}
