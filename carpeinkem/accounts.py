@@ -26,6 +26,7 @@ from .family import Family
 from .mail import clean
 from .model import Event
 from .parties import Parties
+from .saved_looks import SentLooks
 from .shared import Shared
 from .store import Connection, Store
 from .twostep import TwoStep
@@ -77,6 +78,7 @@ class Accounts:
         self.path.chmod(0o600)
         self.shared, self.family = Shared(self), Family(self)
         self.parties = Parties(self)
+        self.sent_looks = SentLooks(self.db)
         self.two_step = TwoStep(self.db)
         self.screens = screens.Screens(self.db)
         if not self.all():
@@ -237,6 +239,7 @@ class Accounts:
         if account["owner"]:
             raise ValueError("The owner's account can't be deleted.")
         self.shared.forget(account["id"])
+        self.sent_looks.forget(account["id"])
         self.two_step.turn_off(account["id"])
         self.screens.forget(account["id"])
         with self.db() as db:
