@@ -9,6 +9,13 @@ main { padding-bottom: 60px; }
 .falls label:has(:checked) { box-shadow: 0 0 0 2.5px var(--ink); } .falls label:has(:focus-visible) { outline: 3px solid var(--highlight); outline-offset: 3px; }
 .falls input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
 .sizes { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .sizes button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+{% for one in fonts.values() if one not in (font, usual_font) %}{% for weight, file in one.files if weight != 600 %}
+@font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); }
+{% endfor %}{% endfor %}
+.fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; max-width: 860px; }
+.fonts button { display: block; text-align: left; padding: 12px 14px; border-color: var(--line); border-radius: 8px; font-weight: 400; overflow-wrap: anywhere; } .fonts button:hover { border-color: var(--ink); }
+.fonts button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); } .fonts [aria-pressed=true] b::after { content: " ✓"; }
+.fonts b { display: block; font-size: 20px; line-height: 1.3; } .fonts span { display: block; } .fonts b + span { color: var(--quiet); }
 {{ themes.style() }}
 {% macro vars(all) %}{% for hue, c in all.items() %}--{{ hue }}: {{ c }}; {% endfor %}{% endmacro %}
 .cals { {{ vars(hues) }}max-width: 860px; } {% if hues_dark %}@media (prefers-color-scheme: dark) { .cals { {{ vars(hues_dark) }}} }{% endif %}
@@ -22,10 +29,27 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Look</h1>
-<p class="note">Pick how this site looks for you, on every device you sign in on. Nobody else's changes. The colors on your wall are separate, on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
+<p class="note">Pick how this site looks for you, on every device you sign in on. Nobody else's changes. The colors and text size on your wall are separate, on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
 
 <h2>Colors</h2>
 {{ themes.picker(picker, url_for('save_settings'), 'look') }}
+
+<h2 id="font">Font</h2>
+<p class="note">For this site, for what's on your wall and for what you print. Letters that a font doesn't have are written in {{ usual_font.name }}.</p>
+<form method="post" action="{{ url_for('save_settings') }}" class="fonts">
+  <input type="hidden" name="back" value="font">
+  {% for key, one in fonts.items() %}
+  <button name="font" value="{{ key }}" aria-pressed="{{ 'true' if one == font else 'false' }}" style="font-family:{{ one.family }}, var(--font)"><b>{{ one.name }}</b><span>{{ one.about }}</span><span>Dinner with Sam, {{ show_time(six) }}</span></button>
+  {% endfor %}
+</form>
+
+<h2>Text size</h2>
+<form method="post" action="{{ url_for('save_settings') }}" class="sizes">
+  <input type="hidden" name="back" value="look">
+  {% for size, scale in text_sizes.items() %}
+  <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize }}</button>
+  {% endfor %}
+</form>
 
 <h2 id="calendars">Calendar colors</h2>
 <p class="note">Pick a color for each calendar. These are for this site and for what's on your wall, and only you see them. The ready-made ones change to match the colors you use, and one you mix yourself gets a bit lighter or darker where it would be hard to see. E-ink with few colors shows the nearest one it has, and black and white e-ink shows grays.</p>
@@ -53,14 +77,6 @@ document.querySelector('.cals').oninput = e => {
   all.querySelector('legend').style.setProperty('--c', all.querySelector(':checked').style.getPropertyValue('--c'));
 };
 </script>
-
-<h2>Text size</h2>
-<form method="post" action="{{ url_for('save_settings') }}" class="sizes">
-  <input type="hidden" name="back" value="look">
-  {% for size, scale in text_sizes.items() %}
-  <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize }}</button>
-  {% endfor %}
-</form>
 
 <h2 id="festive">Holidays and celebrations</h2>
 <p class="note">These are for this site and for what's on your wall. The holidays are the ones for the country you picked in <a href="{{ url_for('settings_page') }}#dates">Settings</a>.</p>

@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import looks, puns, sources, templates, widgets
+from . import lettering, looks, puns, sources, templates, widgets
 from .canvas import Canvas
 from .palettes import PALETTES, SHADES, for_calendars, pick_theme
 
@@ -44,7 +44,7 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
         theme = replace(theme, calendars=for_calendars(palette, theme, screen["calendars"]))
     canvas = Canvas(
         int(screen.get("width", 1872)), int(screen.get("height", 1404)),
-        palette, screen.get("scale"), theme,
+        palette, screen.get("scale"), theme, screen.get("font", lettering.USUAL),
     )
     extra = base / config["template_dir"] if config.get("template_dir") else None
     template = templates.load(config.get("template", "desk"), extra)
@@ -90,6 +90,7 @@ def main(argv=None) -> int:
     p.add_argument("--palette", choices=PALETTES)
     p.add_argument("--theme", help="a color theme, such as ocean")
     p.add_argument("--shade", choices=SHADES, help="the light or dark version of the theme")
+    p.add_argument("--font", choices=lettering.FONTS)
     p.add_argument("--date", type=date.fromisoformat, help="pretend today is this date (YYYY-MM-DD)")
     p.add_argument("--sample", action="store_true", help="use made-up events")
     p.add_argument("--list", action="store_true", help="list the templates and stop")
@@ -114,6 +115,8 @@ def main(argv=None) -> int:
             screen["theme"] = a.theme
         if a.shade:
             screen["shade"] = a.shade
+        if a.font:
+            screen["font"] = a.font
         if a.sample:
             config["source"] = [{"type": "sample"}]
             day = a.date or date.today()
