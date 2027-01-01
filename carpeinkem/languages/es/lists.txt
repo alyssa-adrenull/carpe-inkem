@@ -1,0 +1,23 @@
+That file can't be read as a photo. Use a JPEG, PNG or WebP.
+Ese archivo no se puede leer como foto. Usa un JPEG, PNG o WebP.
+
+That meal isn't there anymore, so nothing was changed.
+Esa comida ya no está, así que no se cambió nada.
+
+There's room for {MOST_ITEMS} ingredients in a meal.
+Hay espacio para {MOST_ITEMS} ingredientes en una comida.
+
+There's room for {MOST}. Remove one first.
+Hay espacio para {MOST}. Quita algo primero.
+
+There's room for {groceries}. Remove some first.
+Hay espacio para {groceries!}. Quita algunas primero.
+
+There's room for {meals}. Remove one first.
+Hay espacio para {meals!}. Quita una primero.
+
+There's room for {notes}. Remove one first.
+Hay espacio para {notes!}. Quita una primero.
+
+{title} is already in your meal ideas.
+{title} ya está en tus ideas de comidas.

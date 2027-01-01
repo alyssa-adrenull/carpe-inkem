@@ -1,0 +1,65 @@
+Big or small both count: a trip, a class, or finally sorting the photos.
+Grande o pequeño, todo cuenta: un viaje, un curso o por fin ordenar las fotos.
+
+Change the words
+Cambiar las palabras
+
+Check the day and time.
+Revisa el día y la hora.
+
+It never shows on your screens or shared calendars until you put something on a day.
+Nunca aparece en tus pantallas ni calendarios compartidos hasta que pones algo en un día.
+
+Move to to-dos
+Pasar a pendientes
+
+Nothing here yet.
+Todavía no hay nada aquí.
+
+Only you can see this list.
+Solo tú puedes ver esta lista.
+
+Pick today or a later day.
+Elige hoy o un día posterior.
+
+Picking something for {%A,%B} {day}.
+Eligiendo algo para el {%A,%B} {day}.
+
+Plan or change
+Planear o cambiar
+
+Put it on the calendar
+Ponerlo en el calendario
+
+See the northern lights
+Ver la aurora boreal
+
+Someday
+Algún día
+
+There's room for {MOST} on your someday list. Do or remove one first.
+Hay espacio para {MOST} en tu lista para algún día. Haz o quita una cosa primero.
+
+Things you want to do that don't have a day yet.
+Cosas que quieres hacer y que todavía no tienen día.
+
+Time (optional)
+Hora (opcional)
+
+What would you like to do?
+¿Qué te gustaría hacer?
+
+When you have one, put it on your calendar from here.
+Cuando tengas uno, ponlo en tu calendario desde aquí.
+
+Write what you'd like to do.
+Escribe qué te gustaría hacer.
+
+{name} (times in {timezone})
+{name} (horas de {timezone})
+
+{title} is on your calendar for {when}.
+{title} está en tu calendario: {when!}.
+
+{title} is on your to-do list now.
+{title} ya está en tu lista de pendientes.

@@ -1,0 +1,128 @@
++ Add event
++ Agregar evento
+
+<b>To do:</b> {chores}
+<b>Pendientes:</b> {chores}
+
+Add an event for {name}
+Agregar un evento para {name}
+
+Add names for people without an account, such as kids.
+Agrega nombres de personas sin cuenta, como los niños.
+
+Anyone in {name} can change these.
+Cualquiera en {name} puede cambiarlos.
+
+Everyone who joined {name} has one.
+Todas las personas que se unieron a {name} tienen una.
+
+Find a time
+Encontrar un horario
+
+If you remove someone, events that were only for them are for everyone again.
+Si quitas a alguien, los eventos que eran solo para esa persona vuelven a ser para todos.
+
+It's built on a shared calendar, so make one first.
+Se basa en un calendario compartido, así que primero crea uno.
+
+Leo, Mia
+Leo, Mía
+
+Make a shared calendar
+Crear un calendario compartido
+
+Names
+Nombres
+
+Next day
+Día siguiente
+
+On your display
+En tu pantalla
+
+On your screen
+En tu pantalla
+
+One column per person, so everyone can see their own day.
+Una columna por persona, para que cada quien vea su propio día.
+
+Pick another template
+Elegir otro diseño
+
+Previous day
+Día anterior
+
+Remove {name}
+Quitar a {name}
+
+Saved. That's what everyone in it sees now.
+Listo. Eso es lo que ven ahora todos los que están en él.
+
+Show this on my display
+Mostrar esto en mi pantalla
+
+Show this on my e-ink screen
+Mostrar esto en mi pantalla de tinta electrónica
+
+There's room for {MOST_NAMES} names, besides the people with an account.
+Hay espacio para {MOST_NAMES} nombres, además de las personas con cuenta.
+
+This decides what everyone in {name} sees of yours, now and if they join later, here and on their screens.
+Esto decide qué ven de lo tuyo todos en {name}, ahora y si se unen después, aquí y en sus pantallas.
+
+Type a name first.
+Escribe un nombre primero.
+
+What shows in your column
+Qué aparece en tu columna
+
+Which calendar
+Qué calendario
+
+Who has a column
+Quién tiene columna
+
+With that or “My own calendar”, others can also <a>find a time</a> when you're free, which can show them what time it is where you are.
+Con eso o con “Mi propio calendario”, los demás también pueden <a>encontrar un horario</a> en que estés libre, lo que puede mostrarles qué hora es donde estás.
+
+You can be the only one in it, and add names for people without an account, such as kids.
+Puedes ser la única persona en él, y agregar nombres de personas sin cuenta, como los niños.
+
+You see the same as they do.
+Ves lo mismo que los demás.
+
+Your display shows the family view the next time it updates. To change it back, pick another template on the Screen page.
+Tu pantalla mostrará la vista en familia la próxima vez que se actualice. Para volver a la de antes, elige otro diseño en la página Pantalla.
+
+Your display shows this view.
+Tu pantalla muestra esta vista.
+
+Your e-ink screen shows the family view the next time it updates. To change it back, pick another template on the Screen page.
+Tu pantalla de tinta electrónica mostrará la vista en familia la próxima vez que se actualice. Para volver a la de antes, elige otro diseño en la página Pantalla.
+
+Your e-ink screen shows this view.
+Tu pantalla de tinta electrónica muestra esta vista.
+
+Your own column
+Tu propia columna
+
+Your own reminders, big days, trips, renewals and bills never show here.
+Tus propios recordatorios, fechas especiales, viajes, renovaciones y cuentas nunca aparecen aquí.
+
+until {time}
+hasta las {time}
+
+{name} already has a column.
+{name} ya tiene una columna.
+
+{time} to {time2}
+{time} a {time2}
+
+“My own calendar” shows everything on it, with your linked and Google calendars.
+“Mi propio calendario” muestra todo lo que tiene, con tus calendarios conectados y los de Google.
+
+“My own calendar” shows everything on it, with your linked calendars.
+“Mi propio calendario” muestra todo lo que tiene, con tus calendarios conectados.
+
+“When I'm busy” shows only the times, without names or places.
+“Cuando estoy ocupado” muestra solo las horas, sin nombres ni lugares.

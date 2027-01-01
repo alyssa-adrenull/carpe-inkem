@@ -1,0 +1,38 @@
+Check the dates and times.
+Revisa las fechas y las horas.
+
+Give it a name, such as Miso or the kitchen fern.
+Ponle un nombre, como Miso o el helecho de la cocina.
+
+Pick a day for it.
+Elige un día.
+
+Pick today or a day before it.
+Elige hoy o un día anterior.
+
+Pick what it is.
+Elige qué es.
+
+Pick when to be alerted.
+Elige cuándo recibir la alerta.
+
+That's already done for that day. Pick a later one for the next time.
+Eso ya está hecho ese día. Elige uno posterior para la próxima vez.
+
+The last day is before the first one.
+El último día es antes del primero.
+
+There's room for {most} {what}. Remove one first.
+Hay espacio para {most} {what!}. Quita algo primero.
+
+Use a year from {years} to {years2}.
+Usa un año entre {years} y {years2}.
+
+Write what there is to do, such as Food or Water.
+Escribe qué hay que hacer, como Comida o Agua.
+
+{name}: {title} was already done ({said}).
+{name}: {title} ya estaba hecho ({said!}).
+
+{values} moved. Vet visits stay on the calendar they're on, and you can change that under Reminders.
+{values} cambió de lugar. Las visitas al veterinario se quedan en el calendario donde están, y puedes cambiar eso en Recordatorios.

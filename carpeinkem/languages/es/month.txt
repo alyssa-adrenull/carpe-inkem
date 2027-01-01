@@ -1,0 +1,128 @@
+, all in a row.
+, todos seguidos.
+
+, {lines_run} in a row.
+, {lines_run} seguidos.
+
+A blank page
+Una página en blanco
+
+Busy
+Ocupado
+
+Fullest day
+El día más lleno
+
+Goals you reached
+Metas que cumpliste
+
+How it felt
+Cómo se sintió
+
+In photos
+En fotos
+
+In your words
+En tus palabras
+
+Linked calendars only go back to {%B} {day}, {year} here, so their earlier events aren't counted.
+Aquí los calendarios conectados solo llegan hasta el {day} de {%B} de {year}, así que sus eventos anteriores no cuentan.
+
+Look back on it
+Recordarlo
+
+Look back on them
+Recordarlos
+
+Most often
+Lo más frecuente
+
+Nothing is on the calendar for {name} yet.
+Todavía no hay nada en el calendario de {name}.
+
+Nothing is on the calendar for {name}.
+No hay nada en el calendario de {name}.
+
+On the calendar
+En el calendario
+
+Only you can see this.
+Solo tú puedes ver esto.
+
+Open your photos
+Abrir tus fotos
+
+Open your shelf
+Abrir tu estante
+
+Open {name} on your calendar
+Abrir {name} en tu calendario
+
+Pick or change a color
+Elegir o cambiar un color
+
+Quiet
+Tranquilo
+
+Read them all
+Leerlas todas
+
+Star the ones you want to see here
+Ponles estrella a las que quieras ver aquí
+
+That's every day with an event, a big day, a habit you kept, a line in your journal, a photo, a small win or something you finished from your shelf.
+Cuenta cada día con un evento, una fecha especial, un hábito cumplido, una línea en tu diario, una foto, un pequeño logro o algo que terminaste de tu estante.
+
+These got all five stars:
+Estos se llevaron las cinco estrellas:
+
+What you add fills in here.
+Aquí aparece lo que vayas agregando.
+
+You finished {finished_says}.
+Terminaste {finished_says!}.
+
+You seized <b>{seized}</b> day
+Aprovechaste <b>{seized}</b> día
+
+You seized <b>{seized}</b> day so far
+Aprovechaste <b>{seized}</b> día hasta ahora
+
+You seized <b>{seized}</b> days
+Aprovechaste <b>{seized}</b> días
+
+You seized <b>{seized}</b> days so far
+Aprovechaste <b>{seized}</b> días hasta ahora
+
+You wrote
+Escribiste
+
+You wrote down
+Anotaste
+
+Your bookshelf
+Tu librero
+
+on
+en
+
+small win
+pequeño logro
+
+{%A} the {day}th
+{%A} {day}
+
+{%A} the {day}{get}
+{%A} {day}
+
+{name} {year} <span>in review</span>
+{name} {year} <span>en resumen</span>
+
+{name} {year} in review
+{name} {year} en resumen
+
+{name}, day by day
+{name}, día por día
+
+{year} in review
+{year} en resumen

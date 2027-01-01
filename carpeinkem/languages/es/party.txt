@@ -1,0 +1,101 @@
+<b>{maybe}</b> maybe
+<b>{maybe}</b> tal vez
+
+<b>{name}</b> and {x} more <span>New</span>
+<b>{name}</b> y {x} más <span>Nueva</span>
+
+<b>{name}</b> and {x} more <span>{x2}</span>
+<b>{name}</b> y {x} más <span>{x2!}</span>
+
+<b>{no}</b> can't make it
+<b>{no}</b> no pueden
+
+<b>{yes}</b> coming
+<b>{yes}</b> vienen
+
+A note for your guests, if you like
+Una nota para tus invitados, si quieres
+
+Anyone who has it can open the invite and reply, so send it only to people you want to come.
+Quien lo tenga puede abrir la invitación y responder, así que envíalo solo a quienes quieras que vengan.
+
+Anyone with the link sees the event's name, date, time and place, who it's from, and your note.
+Quien tenga el enlace ve el nombre, la fecha, la hora y el lugar del evento, de quién es y tu nota.
+
+Back to the calendar
+Volver al calendario
+
+Change what the invite says
+Cambiar lo que dice la invitación
+
+Copy link
+Copiar enlace
+
+Everyone on this shared calendar can see the replies and change the invite.
+Todos en este calendario compartido pueden ver las respuestas y cambiar la invitación.
+
+From
+De
+
+If you change the event, the invite shows it, but guests aren't told.
+Si cambias el evento, la invitación lo muestra, pero no se avisa a los invitados.
+
+Invite to {title}
+Invitar a {title}
+
+Make a link to send to people.
+Crea un enlace para enviar a la gente.
+
+Make the invite
+Crear la invitación
+
+New
+Nueva
+
+New replies show at the top of your calendar.
+Las respuestas nuevas aparecen arriba en tu calendario.
+
+Nobody has replied yet.
+Todavía no ha respondido nadie.
+
+Nobody replied.
+No respondió nadie.
+
+Print the guest list
+Imprimir la lista de invitados
+
+Remove the reply from {name}
+Quitar la respuesta de {name}
+
+Replies
+Respuestas
+
+See what they see
+Ver lo que ven
+
+Send this link to your guests
+Envía este enlace a tus invitados
+
+Share
+Compartir
+
+The event stays on your calendar.
+El evento se queda en tu calendario.
+
+The link stops working and the replies are deleted.
+El enlace deja de funcionar y se eliminan las respuestas.
+
+They can say whether they're coming, and don't need an account.
+Pueden decir si vienen, y no necesitan una cuenta.
+
+They don't see anything else on your calendar, or who else replied.
+No ven nada más de tu calendario, ni quién más respondió.
+
+This happens by itself {kept} days after the event.
+Esto pasa solo {kept} días después del evento.
+
+To change the name, time or place, change the event on your calendar.
+Para cambiar el nombre, la hora o el lugar, cambia el evento en tu calendario.
+
+Turn the invite off
+Desactivar la invitación

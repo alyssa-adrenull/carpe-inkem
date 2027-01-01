@@ -1,0 +1,35 @@
+Clear what's checked off
+Borrar lo marcado
+
+Dinners this week
+Cenas de esta semana
+
+Keep this page open, and it saves when you're back online.
+Deja esta página abierta, y se guarda cuando vuelvas a tener conexión.
+
+Milk, eggs, bread
+Leche, huevos, pan
+
+Not saved yet.
+Todavía no se guarda.
+
+Nothing to get.
+No hay nada que comprar.
+
+Plan dinners
+Planear cenas
+
+Show it
+Mostrarla
+
+This doesn't show beside your calendar yet.
+Esto todavía no aparece junto a tu calendario.
+
+To share this list with the people you live with, <a>make a shared calendar</a> and invite them.
+Para compartir esta lista con la gente con quien vives, <a>crea un calendario compartido</a> e invítalos.
+
+Tonight
+Esta noche
+
+What to get
+Qué comprar

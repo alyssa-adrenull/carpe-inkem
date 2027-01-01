@@ -1,0 +1,155 @@
+<a>Add an event</a> or <a2>link a calendar</a2>, and its squares fill in here.
+<a>Agrega un evento</a> o <a2>conecta un calendario</a2>, y sus cuadritos se llenan aquí.
+
+Add a book, show or movie
+Agregar un libro, serie o película
+
+Add a habit
+Agregar un hábito
+
+Add birthdays and anniversaries
+Agregar cumpleaños y aniversarios
+
+Add one
+Agregar uno
+
+Add one photo a day, and the year fills in here.
+Agrega una foto al día, y el año se llena aquí.
+
+Add today's
+Agregar la de hoy
+
+Books, shows and movies you finish line up here.
+Los libros, series y películas que terminas se alinean aquí.
+
+Busiest month
+Mes más lleno
+
+Carpe diem?
+¿Carpe diem?
+
+Events each month
+Eventos de cada mes
+
+Every big year starts with a few filled-in squares.
+Todo gran año empieza con unos cuantos cuadritos llenos.
+
+Favorite weekday
+Día de la semana favorito
+
+Little things that went well count too.
+Las cositas que salieron bien también cuentan.
+
+Make a book
+Hacer un libro
+
+Moods, day by day
+Estados de ánimo, día por día
+
+No days ticked in {year}.
+No hay días marcados en {year}.
+
+No lines from {year}.
+No hay líneas de {year}.
+
+No photos from {year}.
+No hay fotos de {year}.
+
+None in {year} so far.
+Ninguno en {year} hasta ahora.
+
+None in {year}.
+Ninguno en {year}.
+
+None written down for {year}.
+Ninguno anotado para {year}.
+
+None written down in {year}.
+Ninguno anotado en {year}.
+
+Nothing is on the calendar for {year} yet.
+Todavía no hay nada en el calendario de {year}.
+
+Nothing is on the calendar for {year}.
+No hay nada en el calendario de {year}.
+
+Pick a color for how each day feels, and the year fills in here.
+Elige un color para cómo se siente cada día, y el año se llena aquí.
+
+Pick a few things you'd love to do, and the ones you reach show up here.
+Elige unas cuantas cosas que te encantaría hacer, y las que logres aparecen aquí.
+
+Pick a month to look back on just that one.
+Elige un mes para mirar solo ese.
+
+Pick something small to keep up, and its best streak shows up here.
+Elige algo pequeño que mantener, y su mejor racha aparece aquí.
+
+Pick today's color
+Elegir el color de hoy
+
+Plenty of diem, nicely carped.
+Mucho diem, y muy bien aprovechado.
+
+See it
+Verlo
+
+See them
+Verlos
+
+Set your goals
+Pon tus metas
+
+That's every day with an event, a big day, a habit you kept, a line in your journal, a small win or something you finished from your shelf.
+Eso es cada día con un evento, una fecha especial, un hábito cumplido, una línea en tu diario, un pequeño logro o algo que terminaste de tu estante.
+
+The year in photos
+El año en fotos
+
+The year, day by day
+El año, día por día
+
+Tick one off today
+Marcar uno hoy
+
+Write one down
+Anotar uno
+
+Write one line a day, and your favorites show up here.
+Escribe una línea al día, y tus favoritas aparecen aquí.
+
+Write one now
+Escribir una ahora
+
+Write today's
+Escribir la de hoy
+
+You carped most of them.
+Aprovechaste la mayoría.
+
+You reached {reached} of
+Lograste {reached} de
+
+You seized <b>{format}</b> day
+Aprovechaste <b>{format}</b> día
+
+You seized <b>{format}</b> day so far
+Aprovechaste <b>{format}</b> día hasta ahora
+
+You seized <b>{format}</b> days
+Aprovechaste <b>{format}</b> días
+
+You seized <b>{format}</b> days so far
+Aprovechaste <b>{format}</b> días hasta ahora
+
+so far.
+hasta ahora.
+
+{name} in review
+{name} en resumen
+
+{x} more
+{x} más
+
+{year} <span>in review</span>
+{year} <span>en resumen</span>

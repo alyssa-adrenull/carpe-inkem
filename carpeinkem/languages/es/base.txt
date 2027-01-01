@@ -1,0 +1,53 @@
+Backups have stopped working.
+Los respaldos dejaron de funcionar.
+
+Calendars and dates
+Calendarios y fechas
+
+Credits
+Créditos
+
+Have a look
+Échale un vistazo
+
+Look
+Aspecto
+
+Menu
+Menú
+
+More
+Más
+
+Nothing you change here is kept, and the real site isn't affected.
+Nada de lo que cambies aquí se guarda, y el sitio de verdad no se afecta.
+
+Paper pages
+Páginas de papel
+
+People
+Personas
+
+Privacy
+Privacidad
+
+Quick tour
+Recorrido rápido
+
+Search
+Buscar
+
+See when the last one worked
+Ver cuándo funcionó el último
+
+Settings
+Ajustes
+
+Terms
+Términos
+
+This is a practice copy, made from a backup.
+Esta es una copia de práctica, hecha con un respaldo.
+
+{person} sent you a look: {name}.
+{person} te envió un aspecto: {name}.

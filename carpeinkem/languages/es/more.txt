@@ -1,0 +1,14 @@
+Also in your menu
+También en tu menú
+
+Change your menu
+Cambiar tu menú
+
+Hidden pages ({out})
+Páginas ocultas ({out})
+
+These still work, and nothing on them was deleted.
+Todavía funcionan, y no se eliminó nada de ellas.
+
+To put one back, go to <a>Menu</a>.
+Para devolver una, ve a <a>Menú</a>.

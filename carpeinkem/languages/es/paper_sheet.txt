@@ -1,0 +1,53 @@
+A page to print
+Una página para imprimir
+
+Dinner
+Cena
+
+Goal<span></span>
+Meta<span></span>
+
+Goal<span>{title}</span>
+Meta<span>{title}</span>
+
+In the jar
+En el frasco
+
+Left edge
+Borde izquierdo
+
+More paper pages
+Más páginas de papel
+
+On the page
+En la página
+
+One line to remember
+Una línea para recordar
+
+Plans
+Planes
+
+Reached {%b} {day}
+Cumplida el {day} {%b}
+
+The dates in period tracking are locked so that only you can read them, and this site never prints them.
+Las fechas del registro del periodo están cerradas con llave para que solo tú puedas leerlas, y este sitio nunca las imprime.
+
+The {span} after
+Después: {span!}
+
+The {span} before
+Antes: {span!}
+
+This one is always empty.
+Esta siempre sale vacía.
+
+Which one
+Cuál
+
+Why it matters<span></span>
+Por qué importa<span></span>
+
+Why it matters<span>{why}</span>
+Por qué importa<span>{why}</span>

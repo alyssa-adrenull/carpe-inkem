@@ -1,0 +1,29 @@
+Check what you have, and your saved meals that fit show up below.
+Marca lo que tienes, y abajo aparecen las comidas guardadas que puedes hacer.
+
+Clear all
+Borrar todo
+
+Meal ideas
+Ideas de comidas
+
+Plan it
+Planearla
+
+Plan {title}
+Planear {title}
+
+Save a meal
+Guardar una comida
+
+Save some meals with their ingredients first.
+Primero guarda algunas comidas con sus ingredientes.
+
+Then check what's in your kitchen here, and see which ones you can make.
+Luego marca aquí lo que hay en tu cocina, y mira cuáles puedes hacer.
+
+This page needs JavaScript.
+Esta página necesita JavaScript.
+
+What can I make?
+¿Qué puedo cocinar?

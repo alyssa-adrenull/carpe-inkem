@@ -1,0 +1,50 @@
+Another one
+Otro
+
+Earlier wins, from {%B} {year}
+Logros anteriores, de {%B} de {year}
+
+Folded the laundry the same day
+Doblé la ropa el mismo día
+
+It doesn't have to be big: a phone call made or a walk around the block counts.
+No tiene que ser algo grande: una llamada hecha o una vuelta a la cuadra cuentan.
+
+Jot down the little things that went well, as many as you like.
+Anota las cositas que salieron bien, todas las que quieras.
+
+Later wins, from {%B} {year}
+Logros posteriores, de {%B} de {year}
+
+No wins written down for this month.
+No hay logros anotados en este mes.
+
+Nothing yet this month.
+Nada todavía este mes.
+
+Remind me of an old win
+Recuérdame un logro de antes
+
+That win isn't there anymore, so nothing was changed.
+Ese logro ya no está, así que no se cambió nada.
+
+There's room for {n} wins, and you've filled it. That's quite a winning streak.
+Hay espacio para {n} logros, y ya lo llenaste. Vaya racha ganadora.
+
+Write what went well.
+Escribe qué salió bien.
+
+Yesterday
+Ayer
+
+Your <a>year in review</a> only counts them.
+Tu <a>resumen del año</a> solo los cuenta.
+
+Your wins never go on your screens, shared calendars, alerts or printed months.
+Tus logros nunca van a tus pantallas, calendarios compartidos, alertas ni meses impresos.
+
+{%B} {year} <span>{count} win</span>
+{%B} de {year} <span>{count} logro</span>
+
+{%B} {year} <span>{count} wins</span>
+{%B} de {year} <span>{count} logros</span>

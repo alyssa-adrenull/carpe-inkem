@@ -41,7 +41,7 @@ function show() {
   list.append(...meals.sort((a, b) => a.missing - b.missing || b.got - a.got));
   const fit = meals.filter(m => !m.hidden).length;
   $('title').hidden = !fit; $('clear').hidden = !have.size;
-  $('said').textContent = have.size ? `${fit} meal${fit === 1 ? ' uses' : 's use'} these. You have everything for ${full}.` : '';
+  $('said').textContent = have.size ? (fit === 1 ? `${fit} meal uses these.` : `${fit} meals use these.`) + ` You have everything for ${full}.` : '';
 }
 function open() {
   let have = [];

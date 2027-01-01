@@ -1,0 +1,134 @@
+A few is easier to keep up than a lot, but it's your year.
+Unas pocas son más fáciles de cumplir que muchas, pero es tu año.
+
+A goal has room for {MOST_STEPS} steps. Try fewer, bigger ones, or make it two goals.
+Una meta tiene espacio para {MOST_STEPS} pasos. Prueba con menos y más grandes, o haz dos metas.
+
+Add a step to {title}
+Agregar un paso a {title}
+
+Add another goal
+Agregar otra meta
+
+Add goal
+Agregar meta
+
+Another step
+Otro paso
+
+Delete it
+Eliminarla
+
+Delete this goal
+Eliminar esta meta
+
+Goal
+Meta
+
+Goals <span>for {year}</span>
+Metas <span>para {year}</span>
+
+Goals for {year}
+Metas para {year}
+
+I reached this goal
+Cumplí esta meta
+
+It can't be undone.
+No se puede deshacer.
+
+Learn to swim
+Aprender a nadar
+
+More on privacy
+Más sobre privacidad
+
+Move to {next_year}
+Pasar a {next_year}
+
+No goals were written down for {year}.
+No se anotaron metas para {year}.
+
+Not reached yet
+Aún sin cumplir
+
+Pick a few things you'd love to do in {year}, and break each one into steps small enough to start.
+Elige unas cuantas cosas que te encantaría hacer en {year}, y divide cada una en pasos pequeños para poder empezar.
+
+Print a page
+Imprimir una página
+
+Reached on {%B} {day}
+Cumplida el {day} de {%B}
+
+Reached on {%B} {day}, {year}
+Cumplida el {day} de {%B} de {year}
+
+So I can go in the lake with the kids
+Para meterme al lago con los niños
+
+Step {index}
+Paso {index}
+
+Steps
+Pasos
+
+Steps, one on each line <small>(optional, you can add them later)</small>
+Pasos, uno en cada línea <small>(opcional, puedes agregarlos después)</small>
+
+That step isn't there anymore, so nothing was changed.
+Ese paso ya no está, así que no se cambió nada.
+
+The <a>monthly reset</a> checks in on these.
+El <a>repaso del mes</a> vuelve a ellas.
+
+The ones you reach show up in your year in review.
+Las que cumplas aparecen en tu resumen del año.
+
+The person who runs this site has the key to what's saved, so they could still read them.
+Quien administra este sitio tiene la llave de lo guardado, así que podría leerlo.
+
+They never go on your screens, shared calendars, alerts or printed months, and only go on paper if you <a>print them yourself</a>.
+Nunca van a tus pantallas, calendarios compartidos, alertas ni meses impresos, y solo van al papel si <a>tú las imprimes</a>.
+
+This deletes the goal and its steps.
+Esto elimina la meta y sus pasos.
+
+This deletes the goal.
+Esto elimina la meta.
+
+To remove a step, clear its words.
+Para quitar un paso, borra sus palabras.
+
+What do you want to do?
+¿Qué quieres hacer?
+
+What's the first small step?
+¿Cuál es el primer pasito?
+
+Why it matters to you <small>(optional)</small>
+Por qué te importa <small>(opcional)</small>
+
+Write what the goal is.
+Escribe cuál es la meta.
+
+Write what the step is.
+Escribe cuál es el paso.
+
+You have {goals}.
+Tienes {goals!}.
+
+You reached {reached} of {goals}.
+Cumpliste {reached} de {goals!}.
+
+Your goals are only shown to you, here and in your monthly reset.
+Tus metas solo se te muestran a ti, aquí y en tu repaso del mes.
+
+{ticked} of {steps} step done
+{ticked} de {steps} paso hecho
+
+{ticked} of {steps} steps done
+{ticked} de {steps} pasos hechos
+
+{year} already has {MOST} goals, which is all there's room for. Finish or delete one first.
+{year} ya tiene {MOST} metas, que es todo lo que cabe. Termina o elimina una primero.

@@ -1,0 +1,149 @@
+<b>{name}</b> (this device) <span>since {%b}{day}</span>
+<b>{name!}</b> (este dispositivo) <span>desde el {day} {%b}</span>
+
+Add a travel time to an event on your <a>calendar</a>, and you get an alert when it's time to go.
+Agrega un tiempo de viaje a un evento de tu <a>calendario</a>, y te llega una alerta cuando es hora de salir.
+
+Alerts
+Alertas
+
+Alerts are off on this device.
+Las alertas están desactivadas en este dispositivo.
+
+Alerts are on for this device.
+Las alertas están activadas en este dispositivo.
+
+Alerts pass through Apple, Google or whoever makes your browser.
+Las alertas pasan por Apple, Google o quien haga tu navegador.
+
+An alert can be late or missed if your phone is off, offline or set to silence them, so keep a second plan for anything you can't miss.
+Una alerta puede llegar tarde o no llegar si tu teléfono está apagado, sin conexión o en silencio, así que ten un segundo plan para lo que no te puedes perder.
+
+Changing your password turns them off everywhere else.
+Cambiar tu contraseña las desactiva en todos los demás.
+
+Everything <span>The name, time and note, such as “Vitamin D, 8 am · With food” or “Time to leave for Dentist”, and what a bill or renewal costs. Events marked private in a linked calendar stay unnamed. This can show on a locked phone.</span>
+Todo <span>El nombre, la hora y la nota, como “Vitamina D, 8 am · Con comida” o “Hora de salir hacia Dentista”, y lo que cuesta una cuenta o renovación. Los eventos marcados como privados en un calendario conectado se quedan sin nombre. Esto puede verse en un teléfono bloqueado.</span>
+
+For the weather, <a>pick a place</a>.
+Para el clima, <a>elige un lugar</a>.
+
+Get an alert in the evening if a habit isn't ticked yet.
+Recibe una alerta por la noche si todavía no marcaste un hábito.
+
+Get an alert on your phone when one of your <a>reminders</a> is due, before one of your <a2>renewals and bills</a2>, including ones on calendars you share, when it's time to leave for something, and a <a3>morning summary</a3> if you like.
+Recibe una alerta en tu teléfono cuando toca uno de tus <a>recordatorios</a>, antes de una de tus <a2>renovaciones y cuentas</a2>, también las de calendarios que compartes, cuando es hora de salir hacia algo, y un <a3>resumen de la mañana</a3> si quieres.
+
+Go to Reminders, then Alerts, and turn them on there.
+Ve a Recordatorios, luego a Alertas, y actívalas ahí.
+
+Good to know
+Bueno saberlo
+
+Habit nudges
+Empujoncitos para hábitos
+
+If you saved <a>gift ideas</a> for a big day, you get an alert at 9 am two weeks before it, unless you already got something.
+Si guardaste <a>ideas de regalo</a> para una fecha especial, te llega una alerta a las 9 am dos semanas antes, a menos que ya tengas algo.
+
+It goes to every device where your alerts are on.
+Llega a todos los dispositivos donde tienes alertas activadas.
+
+It never mentions gifts, and it only names the day if you pick Everything above.
+Nunca menciona regalos, y solo nombra la fecha si arriba elegiste Todo.
+
+It works for shared and linked calendars too, and only you get the alert.
+También funciona con calendarios compartidos y conectados, y la alerta solo te llega a ti.
+
+It works for shared, Google and linked calendars too, and only you get the alert.
+También funciona con calendarios compartidos, de Google y conectados, y la alerta solo te llega a ti.
+
+Just how many plans <span>Nobody who sees your phone learns what they are. Dinner shows as you wrote it. Today's would say:</span>
+Solo cuántos planes <span>Nadie que vea tu teléfono sabe cuáles son. La cena se ve como la escribiste. Hoy diría:</span>
+
+Just the time <span>“Reminder, 8 am”. Nobody who sees your phone learns what it's for. “Time to leave” only adds when you have to be there, and a nudge only says that a habit is waiting.</span>
+Solo la hora <span>“Recordatorio, 8 am”. Nadie que vea tu teléfono sabe para qué es. “Hora de salir” solo agrega cuándo tienes que llegar, y un empujoncito solo dice que hay un hábito esperando.</span>
+
+Morning summary
+Resumen de la mañana
+
+Off
+Desactivado
+
+On an iPhone or iPad, add Carpe Inkem to your Home Screen first:
+En un iPhone o iPad, primero agrega Carpe Inkem a tu pantalla de inicio:
+
+Once it's ticked, there's no nudge that day.
+Si ya lo marcaste, ese día no hay empujoncito.
+
+One alert a day with your plans, the weather, dinner and a pun.
+Una alerta al día con tus planes, el clima, la cena y un chiste.
+
+Reminders without a time, renewals and bills alert at 9 am.
+Los recordatorios sin hora, las renovaciones y las cuentas avisan a las 9 am.
+
+Send a test
+Enviar una prueba
+
+Send a test to {name}
+Enviar una prueba a {name!}
+
+Send it at
+Enviarlo a las
+
+Send today's to this device now
+Enviar ahora el de hoy a este dispositivo
+
+Signing out turns alerts off on that device.
+Cerrar sesión desactiva las alertas en ese dispositivo.
+
+That's in your time zone, {zone}.
+Es en tu zona horaria, {zone}.
+
+The travel time is the one you type: the site doesn't look up traffic.
+El tiempo de viaje es el que escribes: el sitio no consulta el tráfico.
+
+There aren't any yet, so turn alerts on first.
+Todavía no hay ninguno, así que primero activa las alertas.
+
+They're locked on the way, so those companies can see that an alert was sent, but not what it says.
+Van cerradas con llave por el camino, así que esas empresas ven que se envió una alerta, pero no lo que dice.
+
+They're off until you turn one on, under Change on each of your <a>habits</a>, and you pick the time.
+Están desactivados hasta que actives uno, en Cambiar en cada uno de tus <a>hábitos</a>, y tú eliges la hora.
+
+This needs iOS 16.4 or newer.
+Se necesita iOS 16.4 o posterior.
+
+Time to leave
+Hora de salir
+
+Turn alerts on separately on each phone or computer you want alerted.
+Activa las alertas por separado en cada teléfono o computadora donde las quieras.
+
+Turn off
+Desactivar
+
+Turn off alerts on {name}
+Desactivar alertas en {name!}
+
+Turn on alerts here
+Activar alertas aquí
+
+What these alerts say
+Qué dicen estas alertas
+
+What's planned <span>This can show on a locked phone. Events marked private in a linked calendar only say “Private event”, and your reminders, renewals and bills only say “Reminder” unless you pick Everything below. Today's would say:</span>
+Lo que hay planeado <span>Esto puede verse en un teléfono bloqueado. Los eventos marcados como privados en un calendario conectado solo dicen “Evento privado”, y tus recordatorios, renovaciones y cuentas solo dicen “Recordatorio”, a menos que elijas Todo abajo. Hoy diría:</span>
+
+What's planned <span>This can show on a locked phone. Events marked private in a linked calendar only say “Private event”. Today's would say:</span>
+Lo que hay planeado <span>Esto puede verse en un teléfono bloqueado. Los eventos marcados como privados en un calendario conectado solo dicen “Evento privado”. Hoy diría:</span>
+
+Where alerts go
+A dónde van las alertas
+
+You can change it in <a>Settings</a>.
+Puedes cambiarla en <a>Ajustes</a>.
+
+since {%b}{day}
+desde el {day} {%b}

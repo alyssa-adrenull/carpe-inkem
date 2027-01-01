@@ -25,6 +25,7 @@ DEFAULTS = {
     "display": "eink", "live_template": "desk", "live_picked": 0, "live_text": "normal", "live_dim": "bright",
     "live_night_from": "22:00", "live_night_until": "07:00",  # when live_dim counts, on the person's clock
     "title": "", "title_icon": "",  # the calendar's own name, and one of decor.STICKERS or empty, see naming.py
+    "language": "en",  # one of languages.LANGUAGES, for the site, alerts, emails and every screen
     "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
     "width": 1872, "height": 1404, "palette": "gray16",
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.

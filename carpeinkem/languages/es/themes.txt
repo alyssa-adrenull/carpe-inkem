@@ -1,0 +1,17 @@
+Light or dark
+Claro u oscuro
+
+Make your own
+Crea el tuyo
+
+Make your own (in use)
+Crea el tuyo (en uso)
+
+Use these colors
+Usar estos colores
+
+Words turn black or white by themselves, so they stay easy to read.
+Las palabras cambian solas a negro o blanco, para que siempre se lean bien.
+
+You picked {shade}, so what you see is a {shade2} version of these colors.
+Elegiste el modo {shade!}, así que ves la versión en modo {shade2!} de estos colores.

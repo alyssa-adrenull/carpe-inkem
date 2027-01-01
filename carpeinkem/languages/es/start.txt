@@ -1,0 +1,29 @@
+Do these in any order, and skip what you don't need.
+Hazlos en el orden que quieras, y salta lo que no necesites.
+
+Go to my calendar
+Ir a mi calendario
+
+Looks right
+Está bien así
+
+Set up your calendar
+Configura tu calendario
+
+Skip
+Saltar
+
+Skip: {name}
+Saltar: {name!}
+
+You can come back here from <a>More</a>.
+Puedes volver aquí desde <a>Más</a>.
+
+Your calendar already works without them.
+Tu calendario ya funciona sin ellos.
+
+{name} <span>(done)</span>
+{name!} <span>(listo)</span>
+
+{name} <span>(skipped)</span>
+{name!} <span>(saltado)</span>

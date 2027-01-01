@@ -1,0 +1,41 @@
+Give your look a name, such as Cozy winter.
+Ponle un nombre a tu aspecto, como Invierno acogedor.
+
+Nobody here has that user name. They need an account on this site first.
+Nadie aquí tiene ese nombre de usuario. Primero necesita una cuenta en este sitio.
+
+Pick at least one thing to keep in your look.
+Elige al menos una cosa para guardar en tu aspecto.
+
+Pick at least one thing to send.
+Elige al menos una cosa para enviar.
+
+Saved. You can switch back to {join} at any time.
+Listo, guardado. Puedes volver a {join} cuando quieras.
+
+Saved. Your look changes by itself when the season does.
+Listo, guardado. Tu aspecto cambia solo cuando cambia la estación.
+
+Saved. Your look stays the same all year.
+Listo, guardado. Tu aspecto queda igual todo el año.
+
+That's the most looks you can save ({MOST}). Delete one first.
+Es el máximo de aspectos que puedes guardar ({MOST}). Elimina uno primero.
+
+That's you. This look is already yours.
+Ese nombre es el tuyo. Este aspecto ya lo tienes.
+
+You already have a look called {name}. Pick another name.
+Ya tienes un aspecto que se llama {name}. Elige otro nombre.
+
+{name} is now how things look at the moment.
+{name} ahora tiene cómo se ve todo en este momento.
+
+{name} is on its way to {to}. They can keep it or say no.
+{name} va en camino a {to}. Puede quedárselo o decir que no.
+
+{name} is with your saved looks now. Nothing changes until you switch to it.
+{name} ya está con tus aspectos guardados. Nada cambia hasta que lo pongas en uso.
+
+{to} has a few looks to answer first. Try again later.
+{to} tiene unos aspectos por responder primero. Prueba más tarde.

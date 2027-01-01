@@ -1,0 +1,104 @@
+<span>Price</span> (optional)
+<span>Precio</span> (opcional)
+
+<span>{says}</span>, then {amount} {how}
+<span>{says!}</span>, luego {amount} {how!}
+
+<span>{says}</span>, then {how}
+<span>{says!}</span>, luego {how!}
+
+About <b>{month}</b> a month, or {year} a year.
+Más o menos <b>{month}</b> al mes, o {year} al año.
+
+Alerts: on for {phones} device
+Alertas: activadas en {phones} dispositivo
+
+Alerts: on for {phones} devices
+Alertas: activadas en {phones} dispositivos
+
+Change it
+Cambiarlo
+
+Get a heads-up before a subscription renews, a free trial ends or a bill is due.
+Recibe un aviso antes de que se renueve una suscripción, termine una prueba gratis o venza una cuenta.
+
+Get the heads-up on your phone
+Recibir el aviso en tu teléfono
+
+Give it a name, such as Netflix or Rent.
+Ponle un nombre, como Netflix o Alquiler.
+
+Heads-up
+Aviso
+
+Keeping your free trials would add about {month} a month.
+Quedarte con tus pruebas gratis sumaría como {month} al mes.
+
+Keeping your free trials would cost about {month} a month.
+Quedarte con tus pruebas gratis costaría como {month} al mes.
+
+Mark paid
+Marcar como pagada
+
+Mark {title} as paid
+Marcar {title} como pagada
+
+Next renewal
+Próxima renovación
+
+No heads-up
+Sin aviso
+
+Over
+Terminado
+
+Paid the one from {paid_on}.
+Pagada la del {paid_on!}.
+
+Pick how often it comes back.
+Elige cada cuánto vuelve.
+
+Pick what kind it is.
+Elige de qué tipo es.
+
+Pick when to get a heads-up.
+Elige cuándo recibir el aviso.
+
+Please leave out card and account numbers.
+No pongas números de tarjetas ni de cuentas bancarias.
+
+Print this list
+Imprimir esta lista
+
+Putting money aside for something?
+¿Ahorras dinero para algo?
+
+Shared on {name}
+Compartido en {name}
+
+Start a savings jar
+Empieza un frasco de ahorros
+
+That's the most one calendar can hold ({MOST}).
+Es lo máximo que cabe en un calendario ({MOST}).
+
+They show on the calendar and the screen by name.
+Aparecen por su nombre en el calendario y en la pantalla.
+
+Undo paying {title}
+Deshacer el pago de {title}
+
+What they cost only shows here and in alerts, if you let those say everything.
+Lo que cuestan solo se ve aquí y en las alertas, si dejas que digan todo.
+
+What they cost only shows here.
+Lo que cuestan solo se ve aquí.
+
+Write the amount as a number, such as 15.49.
+Escribe la cantidad como número, por ejemplo 15.49.
+
+{title} is saved. {what_happens}, which is too soon for the heads-up you picked, so it starts with the time after that.
+{title} se guardó. {what_happens!}, demasiado pronto para el aviso que elegiste, así que empieza desde la siguiente vez.
+
+{title} is saved. {what_happens}, which is too soon for the heads-up you picked.
+{title} se guardó. {what_happens!}, demasiado pronto para el aviso que elegiste.

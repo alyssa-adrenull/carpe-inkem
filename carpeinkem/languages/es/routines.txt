@@ -1,0 +1,86 @@
+Add steps
+Agregar pasos
+
+Change or reorder<span> the {names}</span>
+Cambiar u ordenar<span> {names}</span>
+
+Dishes, brush teeth, phone away
+Platos, dientes, guardar el teléfono
+
+Evening starts at
+La noche empieza a las
+
+From then on, the evening routine is on top here and beside your calendar.
+Desde esa hora, la rutina de la noche está primero aquí y junto a tu calendario.
+
+If you show your routines beside your calendar, they're also on your display, so anyone who looks at it can read the steps.
+Si muestras tus rutinas junto a tu calendario, también están en tu pantalla, así que quien la mire puede leer los pasos.
+
+If you show your routines beside your calendar, they're also on your screen, so anyone who looks at it can read the steps.
+Si muestras tus rutinas junto a tu calendario, también están en tu pantalla, así que quien la mire puede leer los pasos.
+
+Meds, water, stretch
+Medicinas, agua, estirarme
+
+Move {title} down
+Bajar {title}
+
+Move {title} up
+Subir {title}
+
+Only you see this page.
+Solo tú ves esta página.
+
+Pick a time after 3 in the morning.
+Elige una hora después de las 3 de la mañana.
+
+Print a week
+Imprimir una semana
+
+Routines
+Rutinas
+
+Save names
+Guardar nombres
+
+Saved.
+Listo, guardado.
+
+Short lists for the start and end of your day.
+Listas cortas para empezar y terminar el día.
+
+Show them
+Mostrarlas
+
+There's room for {MOST} steps in a routine.
+Hay espacio para {MOST} pasos en una rutina.
+
+These don't show beside your calendar yet.
+Todavía no aparecen junto a tu calendario.
+
+They start fresh at 3 in the morning, and nothing keeps score.
+Empiezan de cero a las 3 de la mañana, y nada lleva la cuenta.
+
+To count days in a row, make it a <a>habit</a>.
+Para contar días seguidos, conviértelo en un <a>hábito</a>.
+
+To get an alert, make it a <a>reminder</a>.
+Para recibir una alerta, conviértelo en un <a>recordatorio</a>.
+
+What are the steps?
+¿Cuáles son los pasos?
+
+When the evening routine takes over
+Cuándo empieza la rutina de la noche
+
+Write at least one step.
+Escribe al menos un paso.
+
+You can check off either one at any time.
+Puedes marcar cualquiera de las dos a cualquier hora.
+
+{names}<span>All done</span>
+{names}<span>Todo listo</span>
+
+“Morning pills” works as well as the real name.
+“Pastillas de la mañana” funciona tan bien como el nombre real.

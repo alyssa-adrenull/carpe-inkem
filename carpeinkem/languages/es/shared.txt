@@ -1,0 +1,95 @@
+<b>{manager_name}</b> invited you to <b2>{name}</b2>.
+<b>{manager_name}</b> te invitó a <b2>{name}</b2>.
+
+A shared calendar can have up to {MAX_PEOPLE} people.
+Un calendario compartido puede tener hasta {MAX_PEOPLE} personas.
+
+Create
+Crear
+
+Delete calendar
+Eliminar calendario
+
+Event times are saved in this time zone.
+Las horas de los eventos se guardan en esta zona horaria.
+
+Everyone in one can add, change and delete its events, and they show on each person's site and screen.
+Todos los que están en uno pueden agregar, cambiar y eliminar sus eventos, que aparecen en el sitio y la pantalla de cada quien.
+
+Everything you don't put there stays private, unless you turn on more in its family view.
+Todo lo que no pones ahí sigue siendo privado, a menos que actives más en su vista en familia.
+
+Family view
+Vista en familia
+
+For a household or a group.
+Para una casa o un grupo.
+
+Give the calendar a name.
+Ponle un nombre al calendario.
+
+Household
+Casa
+
+If you join, its events show on your calendar and your screen, and its to-dos, dinners and groceries on your lists.
+Si te unes, sus eventos aparecen en tu calendario y tu pantalla, y sus pendientes, cenas y compras en tus listas.
+
+Invite
+Invitar
+
+Invite by user name
+Invitar por nombre de usuario
+
+Invited, hasn't joined yet
+Con invitación, todavía no se une
+
+Invited, hasn't joined yetYou
+Con invitación, todavía no se uneTú
+
+It has to-dos, chores, dinners, meal ideas and a <a>grocery list</a> to share too.
+También tiene pendientes, tareas de la casa, cenas, ideas de comidas y una <a>lista de compras</a> para compartir.
+
+Its events and lists stay for everyone else, including what you added.
+Sus eventos y listas se quedan para los demás, incluido lo que agregaste.
+
+Leave
+Dejar
+
+Leave {name}
+Dejar {name}
+
+Manages it
+Lo administra
+
+Manages itYou
+Lo administraTú
+
+Name and time zone
+Nombre y zona horaria
+
+New shared calendar
+Nuevo calendario compartido
+
+People somewhere else see them in their own.
+Quienes están en otro lugar las ven en la suya.
+
+Remove {name} from {name2}
+Quitar a {name} de {name2}
+
+Shared calendars
+Calendarios compartidos
+
+This deletes its events and lists for everyone, for good.
+Esto elimina para siempre sus eventos y listas, para todos.
+
+Whoever joined first after you will manage it.
+Lo administrará quien se haya unido primero después de ti.
+
+You
+Tú
+
+You can be in up to {MAX_CALENDARS} shared calendars.
+Puedes estar en hasta {MAX_CALENDARS} calendarios compartidos.
+
+{name} is already in {name2} or invited to it.
+{name} ya está en {name2} o tiene una invitación.

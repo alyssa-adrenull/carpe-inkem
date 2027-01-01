@@ -1,0 +1,152 @@
+(optional)
+(opcional)
+
+<b>{in_it}</b> of {goal}
+<b>{in_it}</b> de {goal}
+
+A week at the beach
+Una semana en la playa
+
+Add the jar
+Agregar el frasco
+
+Amount for {title}
+Cantidad para {title}
+
+By when?
+¿Para cuándo?
+
+Color
+Color
+
+Delete this jar
+Eliminar este frasco
+
+Each ball is worth (optional)
+Cada bolita vale (opcional)
+
+Each ball is {ball_worth}.
+Cada bolita es {ball_worth}.
+
+Each goal is a jar that fills up as you save.
+Cada meta es un frasco que se llena a medida que ahorras.
+
+Fill it with
+Llenarlo con
+
+Full!
+¡Lleno!
+
+History and changes
+Historial y cambios
+
+How much?
+¿Cuánto?
+
+Leave it empty for a round amount that takes 50 balls or fewer.
+Déjalo vacío para una cantidad redonda que necesite 50 bolitas o menos.
+
+More was taken out since then, so removing this would leave less than nothing in the jar.
+Desde entonces se sacó más, así que quitar esto dejaría menos que nada en el frasco.
+
+One ball can't be worth more than the whole goal.
+Una bolita no puede valer más que toda la meta.
+
+Pick a color.
+Elige un color.
+
+Pick a day after today, or leave it empty.
+Elige un día después de hoy, o déjalo vacío.
+
+Pick a day, or leave it empty.
+Elige un día, o déjalo vacío.
+
+Pick what fills the jar.
+Elige con qué se llena el frasco.
+
+Print a jar
+Imprimir un frasco
+
+Print this jar
+Imprimir este frasco
+
+Put in
+Meter
+
+Rather color it in?
+¿Prefieres colorearlo?
+
+Remove {amount} from {on}
+Quitar {amount} del {on}
+
+Saved so far (optional)
+Ahorrado hasta ahora (opcional)
+
+Savings goals
+Metas de ahorro
+
+Start a jar
+Empezar un frasco
+
+Start another jar
+Empezar otro frasco
+
+Take out
+Sacar
+
+That takes {n} balls, and the jar holds {MOST_BALLS}. Make each one worth at least {written}.
+Eso necesita {n} bolitas, y en el frasco caben {MOST_BALLS}. Haz que cada una valga al menos {written}.
+
+The shelf is full: there's room for {MOST_JARS} jars.
+El estante está lleno: hay espacio para {MOST_JARS} frascos.
+
+There isn't that much in the jar.
+No hay tanto en el frasco.
+
+There's room for {n} amounts, and you've filled it.
+Hay espacio para {n} cantidades, y ya lo llenaste.
+
+This deletes the goal and its history.
+Esto elimina la meta y su historial.
+
+This jar is counted like {written}, so write the amount that way.
+Este frasco se cuenta como {written}, así que escribe la cantidad de esa forma.
+
+This page is only shown to you, and it isn't connected to any bank.
+Esta página solo se te muestra a ti, y no está conectada a ningún banco.
+
+What for?
+¿Para qué?
+
+What went in and out
+Lo que entró y salió
+
+Write an amount, such as 20.
+Escribe una cantidad, como 20.
+
+Write down what you put aside, wherever you keep it.
+Anota lo que apartas, lo guardes donde lo guardes.
+
+Write how much you need, such as 500.
+Escribe cuánto necesitas, como 500.
+
+Write what you're saving for.
+Escribe para qué estás ahorrando.
+
+Yes, delete it
+Sí, eliminarlo
+
+You did it.
+Lo lograste.
+
+Your goals and amounts never go on your screens, shared calendars, alerts, printed months or year in review.
+Tus metas y cantidades nunca van a tus pantallas, calendarios compartidos, alertas, meses impresos ni resumen del año.
+
+Your own color
+Tu propio color
+
+{pace} Each ball is {ball_worth}.
+{pace!} Cada bolita es {ball_worth}.
+
+{percent}% full, {left} to go.
+{percent}% lleno, faltan {left}.

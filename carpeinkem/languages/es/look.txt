@@ -1,0 +1,155 @@
+A few days drawn in this style
+Unos días dibujados con este estilo
+
+Automatic
+Automático
+
+Background
+Fondo
+
+Calendar colors
+Colores de los calendarios
+
+Calendar style
+Estilo del calendario
+
+Dinner with Sam, {show_time}
+Cena con Sam, {show_time}
+
+Dress up for holidays and birthdays
+Vestirse de gala en fiestas y cumpleaños
+
+E-ink with few colors shows the nearest one it has, and black and white e-ink shows grays.
+La tinta electrónica con pocos colores muestra el más parecido que tenga, y la de blanco y negro muestra grises.
+
+Each to-do and habit gets a small burst, and finishing everything gets the whole shower.
+Cada pendiente y hábito recibe una pequeña explosión, y terminar todo trae la lluvia completa.
+
+Emoji
+Emoji
+
+Emoji for {name}
+Emoji para {name!}
+
+Font
+Letra
+
+For this site, for what's on your wall and for what you print.
+Para este sitio, para lo que está en tu pared y para lo que imprimes.
+
+Holidays and celebrations
+Fiestas y celebraciones
+
+How the days and events are drawn on this site, on your wall and on the months you print.
+Cómo se dibujan los días y los eventos en este sitio, en tu pared y en los meses que imprimes.
+
+Icon
+Ícono
+
+Keep it under a name, so you can try something else and switch back in one click.
+Guárdalo con un nombre, para probar otra cosa y volver con un clic.
+
+Leave it empty for no title.
+Déjalo vacío para no tener título.
+
+Letters that a font doesn't have are written in {name}.
+Las letras que no tiene una fuente se escriben en {name}.
+
+Like how everything looks?
+¿Te gusta cómo se ve todo?
+
+More about saved looks
+Más sobre los aspectos guardados
+
+Name your calendar
+Ponle nombre a tu calendario
+
+No, keep it plain
+No, prefiero que siga sencillo
+
+Nobody else's changes.
+A los demás no les cambia nada.
+
+On shared calendars, people keep seeing the name it has there.
+En los calendarios compartidos, los demás siguen viendo el nombre que tienen ahí.
+
+Only you see it.
+Solo tú lo ves.
+
+Pick a color for each calendar, and an emoji to go in front of its events if you like.
+Elige un color para cada calendario y, si quieres, un emoji para poner delante de sus eventos.
+
+Pick how this site looks for you, on every device you sign in on.
+Elige cómo se ve este sitio para ti, en todos los dispositivos donde inicies sesión.
+
+Pick one to see it.
+Elige uno para verlo.
+
+Save colors and emoji
+Guardar colores y emojis
+
+Save name
+Guardar nombre
+
+Save style
+Guardar estilo
+
+Saved looks
+Aspectos guardados
+
+Send, change or switch by season
+Enviar, cambiar o alternar por estación
+
+Special days bring their own, like balloons on a birthday, unless you keep holidays plain.
+Los días especiales traen lo suyo, como globos en un cumpleaños, a menos que prefieras las fiestas sencillas.
+
+Such as: Our house
+Por ejemplo: Nuestra casa
+
+Text size
+Tamaño del texto
+
+The colors and text size on your wall are separate, on the <a>Screen</a> page.
+Los colores y el tamaño del texto de tu pared van aparte, en la página <a>Pantalla</a>.
+
+The holidays are the ones for the country you picked in <a>Settings</a>.
+Los días festivos son los del país que elegiste en <a>Ajustes</a>.
+
+The ready-made ones change to match the colors you use, and one you mix yourself gets a bit lighter or darker where it would be hard to see.
+Los colores ya hechos cambian para combinar con los que usas, y el que mezcles tú se aclara u oscurece un poco donde costaría verlo.
+
+These are for this site and for what's on your wall, and only you see them.
+Son para este sitio y para lo que está en tu pared, y solo tú los ves.
+
+These are for this site and for what's on your wall.
+Son para este sitio y para lo que está en tu pared.
+
+What falls
+Qué cae
+
+What's behind your calendar on the Calendar page.
+Lo que hay detrás de tu calendario en la página Calendario.
+
+When you finish to-dos and habits
+Cuando terminas pendientes y hábitos
+
+Words stay easy to read on all of them.
+Las palabras se leen bien en todos.
+
+Yes, hang up a garland
+Sí, cuelga una guirnalda
+
+Your own
+Lo tuyo
+
+Your own color for {name}
+Tu propio color para {name!}
+
+Your own title for the top of your Calendar page, what's on your wall and the months you print, with a little icon if you like.
+Tu propio título para la parte de arriba de tu página Calendario, lo que está en tu pared y los meses que imprimes, con un iconito si quieres.
+
+Your title
+Tu título
+
+Your wall has its own, on the <a>Screen</a> page.
+Tu pared tiene el suyo, en la página <a>Pantalla</a>.

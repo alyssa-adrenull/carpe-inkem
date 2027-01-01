@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from . import backup, gifts, habits, morning, push, trips
 from .accounts import Accounts
+from .languages import say, speaking
 from .repeats import days_of
 from .templates import clock_words
 
@@ -87,16 +88,18 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
     def nudges(account_id, store, settings, tz, after):
         return [(when, habits.message(when, waiting, settings["alert_text"])) for when, waiting in habits.due(store, tz, after, now)]
 
-    def extra(what, make, account_id, *args):
+    def extra(what, make, language, account_id, *args):
         """[(when, message)] for what is due on any of someone's phones. Trouble with it never holds up reminders."""
         try:
-            return make(account_id, *args)
+            with speaking(language):
+                return make(account_id, *args)
         except Exception as error:
             print(f"carpeinkem: couldn't make {what} for account {account_id}: {type(error).__name__}")
             return []
 
     def one(phone, rows, settings, tz, extras):
-        ready = [(when, message(when, reminders, settings, tz)) for when, reminders in due(rows, tz, since(phone), now)]
+        with speaking(settings["language"]):
+            ready = [(when, message(when, reminders, settings, tz)) for when, reminders in due(rows, tz, since(phone), now)]
         ready += [x for x in extras if x[0] > since(phone)]
         for when, words in sorted(ready, key=lambda x: x[0]):
             result = push.send(key, phone, words)
@@ -119,10 +122,10 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 for c in shared:
                     theirs_too = accounts.shared.store(c)
                     rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts() + theirs_too.care.alerts()]
-                extras = extra("a morning summary", summary, account_id, settings, tz, after)
-                extras += extra("a time to leave", leaving, account_id, store, shared, settings, tz, after)
-                extras += extra("a big day alert", big_days, account_id, store, settings, tz, after)
-                extras += extra("a habit nudge", nudges, account_id, store, settings, tz, after)
+                extras = extra("a morning summary", summary, settings["language"], account_id, settings, tz, after)
+                extras += extra("a time to leave", leaving, settings["language"], account_id, store, shared, settings, tz, after)
+                extras += extra("a big day alert", big_days, settings["language"], account_id, store, settings, tz, after)
+                extras += extra("a habit nudge", nudges, settings["language"], account_id, store, settings, tz, after)
                 jobs += [pool.submit(one, phone, rows, settings, tz, extras) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago
                 print(f"carpeinkem: couldn't check account {account_id} for alerts: {type(error).__name__}")

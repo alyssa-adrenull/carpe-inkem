@@ -1,0 +1,83 @@
+A thing, a hint or a link
+Una cosa, una pista o un enlace
+
+Add a big day
+Agregar una fecha especial
+
+For
+Para
+
+Given before
+Regalado antes
+
+Got it
+Lo tengo
+
+Got something
+Tengo algo
+
+Heard someone say “I've always wanted one of those”?
+¿Oíste a alguien decir “siempre quise uno de esos”?
+
+Idea
+Idea
+
+Ideas go with a birthday, an anniversary or any other big day, so add one of those first.
+Las ideas van con un cumpleaños, un aniversario o cualquier otra fecha especial, así que primero agrega una.
+
+In {days} days
+En {days} días
+
+Jot it down on their <a>big day</a>.
+Anótalo en su <a>fecha especial</a>.
+
+Keep it
+Conservarlo
+
+No ideas yet.
+Todavía no hay ideas.
+
+Nobody you share a calendar with can see these, and they never show on your screens or in an alert.
+Nadie con quien compartas un calendario puede verlas, y nunca aparecen en tus pantallas ni en una alerta.
+
+Nothing yet.
+Nada todavía.
+
+Other ideas
+Otras ideas
+
+Pick a big day
+Elige una fecha especial
+
+Remove it all
+Quitar todo
+
+Remove {title}?
+¿Quitar {title}?
+
+That's the most gift ideas you can save ({MAX_IDEAS}).
+Es el máximo de ideas de regalo que puedes guardar ({MAX_IDEAS}).
+
+The first one's a gift.
+La primera va de regalo.
+
+The list stays folded, in case someone is looking over your shoulder.
+La lista se queda plegada, por si alguien mira por encima de tu hombro.
+
+Tomorrow
+Mañana
+
+Two weeks before, your Calendar page points you back here, and so does your phone if you have <a>alerts</a> on.
+Dos semanas antes, tu página del calendario te trae de vuelta aquí, y también tu teléfono si tienes las <a>alertas</a> activadas.
+
+What you saved here for it goes too.
+También se va lo que guardaste aquí para esa fecha.
+
+Write down the idea first.
+Escribe la idea primero.
+
+{ideas} idea
+{ideas} idea
+
+{ideas} ideas
+{ideas} ideas

@@ -26,6 +26,8 @@ from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
+from .languages import LANGUAGES, best, current, say, speaking, use as speak
+from .languages.pages import Site
 from .lists import LONGEST_NOTE, UP_FOR, Together
 from .model import month_grid, sort_events
 from .repeats import REPEATS, days_of
@@ -60,7 +62,7 @@ PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27), "half": ("Ha
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
-    "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
+    "language": LANGUAGES, "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
     "shower": showers.NAMES, "shower_amount": showers.AMOUNTS,
 }
 # What to call a device, by a word in what its browser says it is.
@@ -103,14 +105,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     `practice` marks every page of a copy that was made to try out a backup."""
     accounts = Accounts(folder, password, name)
     accounts.google = client
-    app = Flask(__name__, template_folder="web", static_folder=None)
+    app = Site(__name__, template_folder="web", static_folder=None)
     app.accounts = accounts
     app.secret_key = accounts.session_key()
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=https,
         PERMANENT_SESSION_LIFETIME=timedelta(days=90), MAX_CONTENT_LENGTH=256 * 1024,
     )
+    speak("en")
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
+    app.jinja_env.filters["t"] = say  # for words that come from the code, see languages/pages.py
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
     replying = {}  # replies to invites, by address
@@ -126,6 +130,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def use(account: dict) -> None:
         g.user, g.store = account, accounts.store(account)
+        speak(g.store.settings()["language"])
         g.shared = accounts.shared.of(account["id"])
         g.google = g.store.google.shown() if client else []
         g.together = Together(g.store.lists, g.shared, lambda c: accounts.shared.store(c).lists)
@@ -286,7 +291,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             holiday = g.store.holiday_events(day, day + timedelta(family.AHEAD + 1))
             tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
-            "template": name, "template_dir": extra and str(extra.resolve()),
+            "language": s["language"], "template": name, "template_dir": extra and str(extra.resolve()),
             "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day), "titled": naming.of(s), "backdrop": behind,
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
@@ -319,7 +324,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dark = dark_too(s)
         colors = all_colors if "store" in g else css_colors
         return {
-            "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden,
+            "language": current(), "languages": LANGUAGES, "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden,
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
@@ -369,6 +374,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.before_request
     def check_request():
+        # Until it's known who this is: what they picked at the bottom of a page, or what their browser asks for.
+        asked_for = request.args.get("lang", "")
+        if asked_for in LANGUAGES:
+            g.language_cookie = asked_for
+        speak(asked_for if asked_for in LANGUAGES else request.cookies.get("language") or best(request.headers.get("Accept-Language", "")))
         # A form on some other website can't act as someone who's signed in here.
         if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             abort(403)
@@ -395,6 +405,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response.headers["X-Frame-Options"] = "SAMEORIGIN" if request.endpoint == "live_page" else "DENY"
         if "screen_cookie" in g:
             keep_key(response, g.screen_cookie)
+        if "language_cookie" in g:
+            response.set_cookie("language", g.language_cookie, max_age=365 * 86400, secure=https, httponly=True, samesite="Lax")
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.endpoint != "font":
             response.headers.setdefault("Cache-Control", "private, no-store")
@@ -556,6 +568,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 news = check_code(person, request.form.get("code", "")) if needs_code else ""
                 account = accounts.use_link(token, request.form.get("name", ""), request.form.get("password", ""))
                 start_session(account)
+                if not found["account"]:
+                    accounts.store(account).save_settings(language=current())
                 if news:
                     flash(news)
                 if address:

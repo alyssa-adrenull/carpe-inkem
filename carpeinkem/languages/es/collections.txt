@@ -1,0 +1,47 @@
+Collections
+Colecciones
+
+Collections never show on your screens or printed months.
+Las colecciones nunca aparecen en tus pantallas ni en los meses impresos.
+
+Empty so far
+Vacía por ahora
+
+Ideas for a name
+Ideas para el nombre
+
+Print an empty one
+Imprimir una vacía
+
+Rather use a pen?
+¿Prefieres usar lápiz?
+
+Start another
+Empezar otra
+
+Start it
+Empezarla
+
+Start your first one
+Empieza la primera
+
+The ones marked “Only you” are private.
+Las que dicen “Solo tú” son privadas.
+
+To share one with the people you live with, <a>make a shared calendar</a> and invite them.
+Para compartir una con la gente con quien vives, <a>crea un calendario compartido</a> e invítalos.
+
+What's on it (optional)
+Qué tiene (opcional)
+
+Your own lists for anything: places to go, restaurants to try, what you've lent to whom.
+Tus propias listas para lo que sea: lugares que visitar, restaurantes que probar, qué le prestaste a quién.
+
+{count} thing
+{count} cosa
+
+{count} things
+{count} cosas
+
+{done} of {count} checked off
+{done} de {count} marcadas

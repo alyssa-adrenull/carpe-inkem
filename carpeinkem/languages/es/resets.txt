@@ -1,0 +1,5 @@
+Pick today or a later day for each to-do that goes on the calendar. Nothing is saved yet.
+Elige hoy o un día posterior para cada pendiente que va al calendario. Todavía no se guardó nada.
+
+Saved. {left} still to go through, whenever you like.
+Listo. Quedan {left} por revisar, cuando quieras.

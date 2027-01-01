@@ -1,0 +1,59 @@
+Colors
+Colores
+
+Edit book
+Editar libro
+
+Inside
+Contenido
+
+It's made from your <a>journal</a>, <a2>photos</a2>, <a3>moods</a3>, <a4>small wins</a4> and <a5>shelf</a5>.
+Está hecho con tu <a>diario</a>, tus <a2>fotos</a2>, tus <a3>estados de ánimo</a3>, tus <a4>pequeños logros</a4> y tu <a5>estante</a5>.
+
+My year
+Mi año
+
+Only you can see it here, but anyone who finds the book can read it, so look through it first.
+Aquí solo tú lo ves, pero cualquiera que encuentre el libro puede leerlo, así que revísalo primero.
+
+Paper
+Papel
+
+Print on
+Imprimir en
+
+The shelf
+El estante
+
+The year in color
+El año en colores
+
+There's nothing to put in the {year} book with these choices.
+No hay nada que poner en el libro de {year} con estas opciones.
+
+There's nothing to put in the {year} book yet.
+Todavía no hay nada que poner en el libro de {year}.
+
+To have it printed and bound at a shop, pick “Save as PDF” in the print window.
+Para mandarlo a imprimir y encuadernar, elige “Guardar como PDF” en la ventana de impresión.
+
+You left out {left_out} thing.
+Dejaste fuera {left_out} cosa.
+
+You left out {left_out} things.
+Dejaste fuera {left_out} cosas.
+
+{finished_says} finished.
+Terminaste {finished_says!}.
+
+{name}<span>{n} day</span>
+{name!}<span>{n} día</span>
+
+{name}<span>{n} days</span>
+{name!}<span>{n} días</span>
+
+{year} <span>as a book</span>
+{year} <span>en un libro</span>
+
+{year} as a book
+{year} en un libro

@@ -1,0 +1,35 @@
+Add
+Agregar
+
+Add a small win
+Agregar un pequeño logro
+
+Hide this row
+Ocultar esta fila
+
+How is today?
+¿Qué tal va el día?
+
+Mood
+Ánimo
+
+Open it in your journal
+Abrir en tu diario
+
+Take the color off
+Quitar el color
+
+Today's line in your journal
+La línea de hoy en tu diario
+
+What do you want to remember about today?
+¿Qué quieres recordar de hoy?
+
+Your day
+Tu día
+
+{wins} small win. Another?
+{wins} pequeño logro. ¿Otro?
+
+{wins} small wins. Another?
+{wins} pequeños logros. ¿Otro?

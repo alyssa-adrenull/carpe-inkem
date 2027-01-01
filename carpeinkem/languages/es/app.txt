@@ -1,0 +1,98 @@
+Android
+Android
+
+Anyone who can unlock your phone can still open it, until you sign out or change your password.
+Quien pueda desbloquear tu teléfono puede abrirla, hasta que cierres sesión o cambies tu contraseña.
+
+App-solutely nothing left to do here.
+Aquí ya no hay nada que hacer. ¡App-laudimos!
+
+Chrome
+Chrome
+
+Click the install button at the right end of the address bar.
+Haz clic en el botón de instalar, a la derecha de la barra de direcciones.
+
+Click the web apps button in the address bar.
+Haz clic en el botón de aplicaciones web en la barra de direcciones.
+
+Computer
+Computadora
+
+Edge
+Edge
+
+Firefox on Windows
+Firefox en Windows
+
+Give Carpe Inkem its own icon on your phone or computer.
+Dale a Carpe Inkem su propio ícono en tu teléfono o computadora.
+
+If it isn't on your Home Screen, look with your other apps.
+Si no está en tu pantalla de inicio, búscala con tus otras apps.
+
+In the menu bar, choose <b>File</b>, then <b2>Add to Dock</b2>.
+En la barra de menús, elige <b>Archivo</b> y luego <b2>Agregar al Dock</b2>.
+
+Install Carpe Inkem
+Instalar Carpe Inkem
+
+It doesn't keep a copy of your calendar for when you're offline, so there's less to find on a lost phone.
+No guarda una copia de tu calendario para cuando no hay conexión, así que hay menos que encontrar en un teléfono perdido.
+
+It opens full screen, without the browser around it.
+Se abre en pantalla completa, sin el navegador alrededor.
+
+On an iPhone, iPad or in Safari on a Mac, the app has its own.
+En un iPhone, un iPad o Safari en una Mac, la app tiene su propia sesión.
+
+Open Carpe Inkem from its new icon.
+Abre Carpe Inkem desde su nuevo ícono.
+
+Open the <b>…</b> menu, then <b2>More tools</b2>, <b3>Apps</b3>, and <b4>Install this site as an app</b4>.
+Abre el menú <b>…</b>, luego <b2>Más herramientas</b2>, <b3>Aplicaciones</b3> e <b4>Instalar este sitio como aplicación</b4>.
+
+Open this page in Chrome and tap the <b>⋮</b> menu at the top.
+Abre esta página en Chrome y toca el menú <b>⋮</b> de arriba.
+
+Or open the <b>⋮</b> menu, then <b2>Cast, save, and share</b2>, then <b3>Install page as app</b3>.
+O abre el menú <b>⋮</b>, luego <b2>Transmitir, guardar y compartir</b2> y <b3>Instalar página como app</b3>.
+
+Point its camera here to open this page there.
+Apunta la cámara aquí para abrir esta página allá.
+
+QR code that opens this page
+Código QR que abre esta página
+
+Safari on a Mac
+Safari en una Mac
+
+Tap <b>Add to Home screen</b> or <b2>Install app</b2>, whichever you see, and then <b3>Install</b3>.
+Toca <b>Agregar a la pantalla principal</b> o <b2>Instalar app</b2>, lo que veas, y luego <b3>Instalar</b3>.
+
+The app needs a connection.
+La app necesita conexión.
+
+There's no app store and nothing to pay, and it updates by itself.
+No hay tienda de apps ni nada que pagar, y se actualiza sola.
+
+This needs macOS Sonoma or newer.
+Se necesita macOS Sonoma o posterior.
+
+To hear about reminders, open the app and check that <a>alerts</a> are on there.
+Para enterarte de tus recordatorios, abre la app y revisa que las <a>alertas</a> estén activadas ahí.
+
+To remove it, delete the icon like any other app.
+Para quitarla, borra el ícono como con cualquier otra app.
+
+Want it on your phone?
+¿La quieres en tu teléfono?
+
+You're using the app right now.
+Ya estás usando la app.
+
+Your calendar stays safe on the site.
+Tu calendario sigue seguro en el sitio.
+
+iPhone or iPad
+iPhone o iPad

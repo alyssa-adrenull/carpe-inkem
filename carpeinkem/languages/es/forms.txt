@@ -1,0 +1,56 @@
+12 hour
+12 horas
+
+24 hour
+24 horas
+
+America/New_York
+America/New_York
+
+Calendar
+Calendario
+
+Clock
+Reloj
+
+Every
+Cada
+
+Holidays
+Días festivos
+
+Nobody else has joined {name} yet.
+Nadie más se ha unido a {name} todavía.
+
+None
+Ninguno
+
+On
+El
+
+Only you
+Solo tú
+
+Only you can see this one.
+Solo tú puedes ver este.
+
+Repeats
+Se repite
+
+Shared with {people}.
+Compartido con {people}.
+
+Time zone
+Zona horaria
+
+Until (optional)
+Hasta (opcional)
+
+Week starts
+La semana empieza el
+
+Whose list
+De quién es la lista
+
+{name} (Google)
+{name} (Google)

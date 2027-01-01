@@ -1,0 +1,38 @@
+Backup code
+Código de respaldo
+
+Code
+Código
+
+I don't have my phone
+No tengo mi teléfono
+
+If you're still signed in on another device, you can turn two-step sign-in off on the Account page there.
+Si todavía tienes la sesión abierta en otro dispositivo, puedes desactivar ahí la verificación en dos pasos, en la página Cuenta.
+
+No codes either?
+¿Tampoco tienes códigos?
+
+Otherwise, ask the person who runs this site to turn it off for you.
+Si no, pídele a la persona que administra este sitio que la desactive.
+
+Otherwise, turn it off on the server itself.
+Si no, desactívala en el servidor mismo.
+
+Start over
+Empezar de nuevo
+
+The <a>server guide</a> shows how.
+La <a>guía del servidor</a> explica cómo.
+
+These are the ones you saved when you turned on two-step sign-in.
+Son los que guardaste al activar la verificación en dos pasos.
+
+Type the 6-digit code from your authenticator app.
+Escribe el código de 6 dígitos de tu app de autenticación.
+
+Use a backup code
+Usar un código de respaldo
+
+Your code
+Tu código

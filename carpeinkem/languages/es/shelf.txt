@@ -1,0 +1,80 @@
+<a>Print a list</a> or <a2>a bookshelf to color in</a2>
+<a>Imprimir una lista</a> o <a2>un librero para colorear</a2>
+
+Add to the shelf
+Agregar al estante
+
+Books, shows and movies
+Libros, series y películas
+
+Bookshelf
+Librero
+
+Clear
+Borrar
+
+Each row is 200px tall.
+Each row is 200px tall.
+
+Finished on
+Terminado el
+
+No rating
+Sin calificación
+
+Nothing on the shelf from {year}.
+No hay nada en el estante de {year}.
+
+Nothing yet this year.
+Nada todavía este año.
+
+Only you can see your shelf, here and in your <a>year in review</a>.
+Solo tú puedes ver tu estante, aquí y en tu <a>resumen del año</a>.
+
+Pick a book, show or movie, and up to five stars.
+Elige un libro, una serie o una película, y hasta cinco estrellas.
+
+Pick the day you finished it.
+Elige el día en que lo terminaste.
+
+Put what you've finished on your shelf.
+Pon en tu estante lo que terminaste.
+
+That isn't on your shelf anymore, so nothing was changed.
+Eso ya no está en tu estante, así que no se cambió nada.
+
+There's room for {n} on the shelf, and it's full. That's a whole library.
+En el estante caben {n}, y está lleno. Es toda una biblioteca.
+
+What did you finish last?
+¿Qué fue lo último que terminaste?
+
+What was it?
+¿Qué era?
+
+What you thought (optional)
+Qué te pareció (opcional)
+
+Who it's by (optional)
+De quién es (opcional)
+
+Write what it's called.
+Escribe cómo se llama.
+
+Your rating
+Tu calificación
+
+{n} star
+{n} estrella
+
+{n} stars
+{n} estrellas
+
+{stars} star
+{stars} estrella
+
+{stars} stars
+{stars} estrellas
+
+{stars}<span>Change</span>
+{stars!}<span>Cambiar</span>

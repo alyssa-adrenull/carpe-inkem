@@ -1,0 +1,26 @@
+Arrange widgets
+Acomodar widgets
+
+Arrange your widgets.
+Acomoda tus widgets.
+
+Choose widgets
+Elegir widgets
+
+Done
+Listo
+
+Drag one to either side or the bottom, or pick a size.
+Arrastra uno a cualquier lado o abajo, o elige un tamaño.
+
+Drag, or use the arrow keys
+Arrastra, o usa las flechas del teclado
+
+Move
+Mover
+
+Your display changes too.
+Tu pantalla también cambia.
+
+Your e-ink screen changes too.
+Tu pantalla de tinta electrónica también cambia.

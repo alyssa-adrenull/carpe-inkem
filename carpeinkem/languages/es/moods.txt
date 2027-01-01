@@ -1,0 +1,62 @@
+Back to today
+Volver a hoy
+
+Change any color below to make a palette of your own.
+Cambia cualquier color de abajo para crear tu propia paleta.
+
+Change colors and words
+Cambiar colores y palabras
+
+Changes also count for days you've already picked.
+Los cambios también valen para los días que ya elegiste.
+
+Color {index}
+Color {index}
+
+Delete all moods
+Eliminar todos los estados de ánimo
+
+Delete every color
+Eliminar todos los colores
+
+How was {when}?
+¿Qué tal estuvo {when!}?
+
+Leave a word empty to hide that color.
+Deja una palabra vacía para ocultar ese color.
+
+Moods
+Estados de ánimo
+
+Not used
+Sin usar
+
+One of those isn't a color, so nothing was changed.
+Uno de esos no es un color, así que no se cambió nada.
+
+Only you see it here: it's never on your screens, shared calendars or alerts.
+Solo tú lo ves aquí: nunca está en tus pantallas, calendarios compartidos ni alertas.
+
+Palette
+Paleta
+
+Pick the color that fits the day.
+Elige el color que va con el día.
+
+Print a year to color in
+Imprimir un año para colorear
+
+Rather use pencils?
+¿Prefieres lápices de colores?
+
+This takes the color off every day, in every year.
+Esto quita el color de todos los días, en todos los años.
+
+What color {index} means
+Qué significa el color {index}
+
+{%B} {day}, nothing picked
+{day} de {%B}, sin color
+
+{year} in color
+{year} en colores

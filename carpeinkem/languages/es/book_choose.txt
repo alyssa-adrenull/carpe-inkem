@@ -1,0 +1,41 @@
+<small>Small win</small>{title}
+<small>Pequeño logro</small>{title}
+
+Check anything you'd rather keep to yourself, and it stays out of the book.
+Marca todo lo que prefieras guardarte, y no saldrá en el libro.
+
+Check what stays out
+Marcar lo que no sale
+
+Choose what goes in the {year} book
+Elige qué va en el libro de {year}
+
+Name on the cover <small>(optional)</small>
+Nombre en la portada <small>(opcional)</small>
+
+Nothing is deleted from your own pages.
+No se elimina nada de tus propias páginas.
+
+Opening words <small>(optional)</small>
+Palabras de apertura <small>(opcional)</small>
+
+Photo from {%B} {day}
+Foto del {day} de {%B}
+
+Save and see the book
+Guardar y ver el libro
+
+Someone else may read it one day.
+Algún día podría leerlo alguien más.
+
+The first pages
+Las primeras páginas
+
+There's nothing from {year} to choose from yet.
+Todavía no hay nada de {year} para elegir.
+
+Title <small>(optional)</small>
+Título <small>(opcional)</small>
+
+What goes in <span>the {year} book</span>
+Qué va en <span>el libro de {year}</span>

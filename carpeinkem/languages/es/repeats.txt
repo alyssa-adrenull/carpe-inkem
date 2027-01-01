@@ -1,0 +1,14 @@
+An event can repeat every 1 to {MOST} {UNITS}s.
+Un evento puede repetirse cada 1 a {MOST} {UNITS!}.
+
+Pick how often it repeats.
+Elige cada cuánto se repite.
+
+Pick the day of the month it repeats on.
+Elige el día del mes en que se repite.
+
+Pick the days of the week it repeats on.
+Elige los días de la semana en que se repite.
+
+{%B} {day} isn't the last {DAY_NAMES} of the month. Check the start date.
+El {day} de {%B} no es el último {DAY_NAMES!} del mes. Revisa la fecha de inicio.

@@ -1,0 +1,80 @@
+Add day
+Agregar día
+
+And {earlier} earlier
+Y {earlier} anteriores
+
+Another day I did it
+Otro día que lo hice
+
+Change<span> {title}</span>
+Cambiar<span> {title}</span>
+
+Clear the date.
+Borra la fecha.
+
+Days you did it
+Días que lo hiciste
+
+Delete this and all its days
+Eliminar esto y todos sus días
+
+Did it today
+Lo hice hoy
+
+Don't remember when?
+¿No recuerdas cuándo?
+
+Done ✓
+Hecho ✓
+
+For things you do now and then, to see how long it's been.
+Para cosas que haces de vez en cuando, y ver cuánto tiempo ha pasado.
+
+I {title} today
+Hoy: {title}
+
+If it should come back on its own, make it a <a>chore</a>, and if it's for every day, a <a2>habit</a2>.
+Si debe volver por sí solo, ponlo como <a>tarea de la casa</a>, y si es de todos los días, como <a2>hábito</a2>.
+
+It never goes on your screens, shared calendars, alerts or printed months, and only goes on paper if you <a>print it yourself</a>.
+Nunca va a tus pantallas, calendarios compartidos, alertas ni meses impresos, y solo va al papel si <a>tú lo imprimes</a>.
+
+Last time I…
+La última vez que…
+
+No date yet
+Sin fecha todavía
+
+Nothing here is ever due.
+Aquí nada tiene fecha límite.
+
+Remove {words}
+Quitar {words}
+
+Some to start with: watered the plants, called Grandma, cleaned the fridge, got a haircut.
+Algunas para empezar: regué las plantas, llamé a mi abuela, limpié el refrigerador, me corté el pelo.
+
+The person who runs this site has the key to what's saved, so they could still read it.
+Quien administra este sitio tiene la llave de lo guardado, así que podría leerlo.
+
+There's room for {MOST} of these. Remove one you don't need first.
+Hay espacio para {MOST} de estas. Quita primero una que no necesites.
+
+Undo {title} today
+Deshacer {title} de hoy
+
+When
+Cuándo
+
+Write what you did, such as “changed the sheets”.
+Escribe qué hiciste, por ejemplo “cambié las sábanas”.
+
+You already have “{title}”.
+Ya tienes “{title}”.
+
+changed the sheets
+cambié las sábanas
+
+usually {usual}
+normalmente {usual!}

@@ -1,0 +1,131 @@
+<a>Flask</a> and its companions <a2>Werkzeug</a2>, <a3>Jinja</a3>, <a4>MarkupSafe</a4>, <a5>ItsDangerous</a5> and <a6>Click</a6> (BSD 3-Clause), and <a7>Blinker</a7> (MIT)
+<a>Flask</a> y sus compañeros <a2>Werkzeug</a2>, <a3>Jinja</a3>, <a4>MarkupSafe</a4>, <a5>ItsDangerous</a5> y <a6>Click</a6> (BSD 3-Clause), y <a7>Blinker</a7> (MIT)
+
+<a>Pillow</a>, which draws the pictures (MIT-CMU)
+<a>Pillow</a>, que dibuja las imágenes (MIT-CMU)
+
+<a>Powered by FreeHoroscopeAPI</a>, which the daily readings come from.
+<a>Powered by FreeHoroscopeAPI</a>, de donde vienen las lecturas diarias.
+
+<a>Segno</a>, which draws the QR code for two-step sign-in (BSD 3-Clause)
+<a>Segno</a>, que dibuja el código QR para la verificación en dos pasos (BSD 3-Clause)
+
+<a>Waitress</a> (Zope Public License 2.1)
+<a>Waitress</a> (Zope Public License 2.1)
+
+<a>Weather data by Open-Meteo.com</a>, under <a2>CC BY 4.0</a2>.
+<a>Datos del clima de Open-Meteo.com</a>, bajo <a2>CC BY 4.0</a2>.
+
+<a>cryptography</a> (Apache 2.0 or BSD 3-Clause)
+<a>cryptography</a> (Apache 2.0 o BSD 3-Clause)
+
+<a>holidays</a> (MIT)
+<a>holidays</a> (MIT)
+
+<a>icalendar</a> (BSD 2-Clause)
+<a>icalendar</a> (BSD 2-Clause)
+
+<a>python-dateutil</a> (Apache 2.0 and BSD 3-Clause), <a2>cffi</a2> (MIT-0) and <a3>pycparser</a3> (BSD 3-Clause)
+<a>python-dateutil</a> (Apache 2.0 y BSD 3-Clause), <a2>cffi</a2> (MIT-0) y <a3>pycparser</a3> (BSD 3-Clause)
+
+<a>recurring-ical-events</a> and <a2>x-wr-timezone</a2> (LGPL 3.0 or later)
+<a>recurring-ical-events</a> y <a2>x-wr-timezone</a2> (LGPL 3.0 o posterior)
+
+<a>sqlcipher3</a> (zlib) and <a2>SQLCipher</a2> (BSD 3-Clause, copyright Zetetic LLC), which keep saved data encrypted
+<a>sqlcipher3</a> (zlib) y <a2>SQLCipher</a2> (BSD 3-Clause, copyright Zetetic LLC), que mantienen cifrados los datos guardados
+
+<a>tzdata</a> (Apache 2.0)
+<a>tzdata</a> (Apache 2.0)
+
+All but Inter were cut down to the letters calendars need, and resized to match each other.
+Todas menos Inter se recortaron a las letras que necesita un calendario y se ajustaron para tener el mismo tamaño.
+
+All of these are under the <a>SIL Open Font License 1.1</a>, and copyright of the project authors they're named after.
+Todas están bajo la <a>SIL Open Font License 1.1</a>, con copyright de los autores de los proyectos que les dan nombre.
+
+Atkinson Hyperlegible Next
+Atkinson Hyperlegible Next
+
+Backups, where they're turned on, are made with <a>restic</a> (BSD 2-Clause).
+Los respaldos, donde están activados, se hacen con <a>restic</a> (BSD 2-Clause).
+
+Carpe Inkem is made by Aly Argento.
+Carpe Inkem es obra de Aly Argento.
+
+Carpe Inkem isn't made or endorsed by Google.
+Carpe Inkem no está hecho ni respaldado por Google.
+
+Caveat
+Caveat
+
+Courier Prime
+Courier Prime
+
+Fraunces
+Fraunces
+
+Google Calendar
+Google Calendar
+
+Google Calendar is a trademark of Google LLC.
+Google Calendar es una marca comercial de Google LLC.
+
+Inter
+Inter
+
+It's open source under the <a>MIT license</a>, so you can <a2>read the code or run your own copy</a2>.
+Es código abierto bajo la <a>licencia MIT</a>, así que puedes <a2>leer el código o tener tu propia copia</a2>.
+
+Lettering and emoji
+Letras y emojis
+
+Literata
+Literata
+
+Nunito
+Nunito
+
+Place names from <a>GeoNames</a>, by way of Open-Meteo, under <a2>CC BY 4.0</a2>.
+Nombres de lugares de <a>GeoNames</a>, por medio de Open-Meteo, bajo <a2>CC BY 4.0</a2>.
+
+Playpen Sans
+Playpen Sans
+
+Quotes, moon and sun
+Frases, luna y sol
+
+Software
+Programas
+
+Temperatures and chances of rain are rounded here.
+Aquí las temperaturas y las probabilidades de lluvia están redondeadas.
+
+The emoji on screens are from <a>Noto Emoji</a>, copyright Google LLC, under the same license.
+Los emojis de las pantallas son de <a>Noto Emoji</a>, copyright Google LLC, bajo la misma licencia.
+
+The forecasts build on the work of <a>national weather services</a>.
+Los pronósticos se basan en el trabajo de <a>servicios meteorológicos nacionales</a>.
+
+The one for a monitor on a <a>Raspberry Pi</a> uses Python and Pillow too.
+El de un monitor con una <a>Raspberry Pi</a> también usa Python y Pillow.
+
+The program on the e-ink screen is built with <a>ESP-IDF</a>, by Espressif (Apache 2.0).
+El programa de la pantalla de tinta electrónica está hecho con <a>ESP-IDF</a>, de Espressif (Apache 2.0).
+
+The quotes are from books in the public domain.
+Las frases vienen de libros de dominio público y de refranes.
+
+The readings are theirs, and aren't part of this project's open source license.
+Las lecturas son suyas, y no son parte de la licencia de código abierto de este proyecto.
+
+The site is written in <a>Python</a> and stands on these open source projects:
+El sitio está escrito en <a>Python</a> y se apoya en estos proyectos de código abierto:
+
+The times of the moon and sun are worked out from formulas in <i>Astronomical Algorithms</i> by Jean Meeus.
+Las horas de la luna y del sol se calculan con fórmulas de <i>Astronomical Algorithms</i>, de Jean Meeus.
+
+Weather and places
+Clima y lugares
+
+Zodiac
+Zodiaco

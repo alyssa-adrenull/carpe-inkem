@@ -1,0 +1,227 @@
+A calendar link starts with https:// or webcal://
+Un enlace de calendario empieza con https:// o webcal://
+
+A code is on its way to {address}. Type it in below.
+Un código va en camino a {address}. Escríbelo abajo.
+
+Add the year for {name}, since it happens once.
+Agrega el año de {name}, porque pasa una sola vez.
+
+Alerts are on for this device. Send a test to see one.
+Las alertas están activadas en este dispositivo. Envía una de prueba para ver cómo es.
+
+An event can last up to a year.
+Un evento puede durar hasta un año.
+
+Another test is being sent. Try again in a moment.
+Ya se está enviando otra prueba. Intenta de nuevo en un momento.
+
+Check the date for {name}.
+Revisa la fecha de {name}.
+
+Check-ins are off, and your answers are deleted.
+Los chequeos están desactivados, y tus respuestas se eliminaron.
+
+Checked in. Thanks for asking yourself.
+Chequeo guardado. Gracias por preguntarte cómo estás.
+
+Every mood is deleted.
+Se eliminaron todos los estados de ánimo.
+
+For {name}, use the year it started, from 1900 to {year}, or leave it empty.
+Para {name}, usa el año en que empezó, de 1900 a {year}, o déjalo vacío.
+
+Give the event a title.
+Ponle un título al evento.
+
+Google isn't connected, and nothing was changed.
+Google no está conectado, y no se cambió nada.
+
+I couldn't tell your time zone, so times are in UTC for now. Pick yours in Settings.
+No pude saber tu zona horaria, así que por ahora las horas están en UTC. Elige la tuya en Ajustes.
+
+Keep a word for at least one color.
+Deja una palabra en al menos un color.
+
+Night mode can't start and end at the same time, so the times weren't changed.
+El modo nocturno no puede empezar y terminar a la misma hora, así que las horas no cambiaron.
+
+Night mode needs a time to start and a time to end.
+El modo nocturno necesita una hora para empezar y otra para terminar.
+
+No screen is showing that code. Check it, or wait for the screen to show a new one.
+Ninguna pantalla muestra ese código. Revísalo, o espera a que la pantalla muestre uno nuevo.
+
+Nothing was deleted, because the name didn't match.
+No se eliminó nada, porque el nombre no coincide.
+
+One of the days needs a name.
+Uno de los días necesita un nombre.
+
+People are invited to this event, so it can't repeat. Turn its invite off first.
+Este evento tiene invitados, así que no puede repetirse. Desactiva su invitación primero.
+
+People are invited to this event, so it stays on Carpe Inkem. Turn its invite off first to move it.
+Este evento tiene invitados, así que se queda en Carpe Inkem. Desactiva su invitación primero para moverlo.
+
+Period tracking is off, and everything on its page is deleted.
+El registro del periodo está desactivado, y todo lo de su página se eliminó.
+
+Pick a time for the morning summary.
+Elige una hora para el resumen de la mañana.
+
+Pick what kind of day it is.
+Elige qué tipo de día es.
+
+Pick what kind of reminder it is.
+Elige qué tipo de recordatorio es.
+
+Pick which big day it's for.
+Elige para qué fecha especial es.
+
+Reminders stay on Carpe Inkem, so it can alert you.
+Los recordatorios se quedan en Carpe Inkem, para que pueda avisarte.
+
+Saved for {%A}.
+Guardado para el {%A}.
+
+Saved. The invite shows it now.
+Listo. La invitación ya lo muestra.
+
+Saved. The welcome, terms and privacy pages show it now.
+Listo. Las páginas de bienvenida, términos y privacidad ya lo muestran.
+
+Screens can't show emoji, so the name was saved without them. You can pick an icon instead.
+Las pantallas no pueden mostrar emojis, así que el nombre se guardó sin ellos. Puedes elegir un ícono.
+
+That Google account is disconnected. Nothing in Google Calendar changed.
+Esa cuenta de Google está desconectada. Nada cambió en Google Calendar.
+
+That calendar isn't there anymore, so nothing was changed.
+Ese calendario ya no está, así que no se cambió nada.
+
+That check-in is deleted.
+Ese chequeo se eliminó.
+
+That code isn't right. Each one works once, so wait for the app to show a new one.
+Ese código no es correcto. Cada uno funciona una vez, así que espera a que la app muestre otro.
+
+That didn't start here, or took too long. Try connecting again.
+Eso no empezó aquí, o tardó demasiado. Intenta conectar otra vez.
+
+That isn't your current password.
+Esa no es tu contraseña actual.
+
+That link was saved, but no calendar could be read from it. Check that it's the iCal link.
+Ese enlace se guardó, pero no se pudo leer ningún calendario en él. Revisa que sea el enlace iCal.
+
+That name only has emoji in it, and screens can't show those, so it wasn't saved. Type a word or two, and pick an icon to go with it.
+Ese nombre solo tiene emojis, y las pantallas no pueden mostrarlos, así que no se guardó. Escribe una o dos palabras, y elige un ícono para acompañarlas.
+
+That password isn't right.
+Esa contraseña no es correcta.
+
+That screen is removed. It stops showing your calendar the next time it checks.
+Esa pantalla se quitó. Dejará de mostrar tu calendario la próxima vez que revise.
+
+That user name and password don't match.
+Ese nombre de usuario y esa contraseña no coinciden.
+
+That's a lot of emails for one day. Try again tomorrow.
+Son muchos correos para un día. Intenta de nuevo mañana.
+
+That's a lot of replies from one place. Wait 15 minutes and try again.
+Son muchas respuestas desde un mismo lugar. Espera 15 minutos e intenta de nuevo.
+
+The email couldn't be sent. Check the address, or try again later.
+No se pudo enviar el correo. Revisa la dirección, o intenta más tarde.
+
+The event ends before it starts.
+El evento termina antes de empezar.
+
+The event is longer than the time between its repeats.
+El evento dura más que el tiempo entre sus repeticiones.
+
+The event stops repeating before it starts.
+El evento deja de repetirse antes de empezar.
+
+The invite to {title} is off, and its replies are deleted. The event is still on your calendar.
+La invitación a {title} está desactivada, y sus respuestas se eliminaron. El evento sigue en tu calendario.
+
+The old address no longer works.
+La dirección antigua ya no funciona.
+
+The questions are hidden. You can bring them back at the bottom of this page.
+Las preguntas están ocultas. Puedes devolverlas al final de esta página.
+
+The row for today is hidden. You can bring it back at the bottom of your Journal page.
+La fila de hoy está oculta. Puedes devolverla al final de tu página Diario.
+
+The two new passwords don't match.
+Las dos contraseñas nuevas no coinciden.
+
+The two passwords don't match.
+Las dos contraseñas no coinciden.
+
+There's a small question for each day now.
+Ahora hay una pequeña pregunta para cada día.
+
+There's already another line for this day, maybe from another device. It's in the list below. Save again to replace it with this one.
+Ya hay otra línea para este día, tal vez de otro dispositivo. Está en la lista de abajo. Guarda otra vez para reemplazarla con esta.
+
+Too many tries. Wait 15 minutes and try again.
+Demasiados intentos. Espera 15 minutos y prueba otra vez.
+
+Too many wrong codes for this account today. Use a backup code, or try again tomorrow.
+Demasiados códigos incorrectos para esta cuenta hoy. Usa un código de respaldo, o intenta mañana.
+
+Two-step sign-in is off for {name}. Their password is enough to sign in now.
+La verificación en dos pasos está desactivada para {name}. Ahora basta su contraseña para iniciar sesión.
+
+Two-step sign-in is off. Your password is enough to sign in now.
+La verificación en dos pasos está desactivada. Ahora basta tu contraseña para iniciar sesión.
+
+Use a year from {YEARS} to {YEARS2}.
+Usa un año entre {YEARS} y {YEARS2}.
+
+Write something first. To take a line away, use Remove.
+Escribe algo primero. Para quitar una línea, usa Quitar.
+
+Your account and everything in it are deleted.
+Tu cuenta y todo lo que tenía se eliminaron.
+
+Your calendar has the row for today again.
+Tu calendario tiene otra vez la fila de hoy.
+
+Your colors and words are saved.
+Tus colores y palabras están guardados.
+
+Your dates are deleted.
+Tus fechas se eliminaron.
+
+Your email address is confirmed. You can use it if you forget your password.
+Tu correo electrónico está confirmado. Puedes usarlo si olvidas tu contraseña.
+
+Your email address is removed.
+Tu correo electrónico se quitó.
+
+Your password is changed. Other devices are signed out.
+Tu contraseña cambió. Se cerró la sesión en los otros dispositivos.
+
+Your user name is changed.
+Tu nombre de usuario cambió.
+
+{name} and their calendar are deleted.
+{name} y su calendario se eliminaron.
+
+{name} is connected. Your main calendar shows now, and you can pick others.
+{name} está conectado. Ya se muestra tu calendario principal, y puedes elegir otros.
+
+{name} is deleted.
+{name} se eliminó.
+
+{name} is invited, and can join from the Shared page.
+{name} tiene una invitación, y puede unirse desde la página Compartidos.
+
+“{called}” is connected. Your calendar shows there in a few seconds.
+“{called}” está conectada. Tu calendario aparece ahí en unos segundos.

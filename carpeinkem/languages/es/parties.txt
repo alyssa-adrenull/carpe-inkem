@@ -1,0 +1,23 @@
+Add your name, so they know who's replying.
+Agrega tu nombre, para que sepan quién responde.
+
+Between 1 and {MAX_PEOPLE} people can come on one reply.
+En una respuesta pueden venir entre 1 y {MAX_PEOPLE} personas.
+
+Invites are for events that happen once. Add this one as an event of its own to invite people.
+Las invitaciones son para eventos que pasan una sola vez. Agrega este como un evento aparte para invitar gente.
+
+Pick whether you're coming.
+Elige si vienes.
+
+Reminders are only for you, so they can't have an invite. Add it as an event instead.
+Los recordatorios son solo para ti, así que no pueden tener invitación. Agrégalo como un evento.
+
+Say who the invite is from.
+Escribe de quién es la invitación.
+
+That event is already over.
+Ese evento ya pasó.
+
+This invite was just turned off.
+Esta invitación se acaba de desactivar.

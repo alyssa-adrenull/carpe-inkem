@@ -1,0 +1,44 @@
+<b>More</b> and the search
+<b>Más</b> y la búsqueda
+
+A phone has room for three or four.
+En un teléfono caben tres o cuatro.
+
+All pages
+Todas las páginas
+
+Always first
+Siempre primero
+
+Always last
+Siempre al final
+
+As many as fit are shown, in this order, so put the ones you use most first.
+Se muestran las que quepan, en este orden, así que pon primero las que más usas.
+
+Go back to the usual menu
+Volver al menú de siempre
+
+Hidden pages are in a fold at the bottom of More, and the search still finds them.
+Las páginas ocultas están plegadas al final de Más, y la búsqueda las sigue encontrando.
+
+Hiding a page deletes nothing on it.
+Ocultar una página no elimina nada de ella.
+
+In your menu
+En tu menú
+
+Move {name} down
+Bajar {name!}
+
+Move {name} up
+Subir {name!}
+
+Pick which pages are in the menu at the top, and hide the ones you never use.
+Elige qué páginas están en el menú de arriba, y oculta las que nunca usas.
+
+The others wait at the top of More.
+Las demás esperan al principio de Más.
+
+This is only for you, on every device you sign in on.
+Esto es solo para ti, en todos los dispositivos donde inicies sesión.

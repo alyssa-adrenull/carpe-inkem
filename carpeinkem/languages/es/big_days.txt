@@ -1,0 +1,62 @@
+Add the year they started, if you know it, to show the age or how many years it has been.
+Agrega el año en que empezó, si lo sabes, para mostrar la edad o cuántos años han pasado.
+
+Big days
+Fechas especiales
+
+Birthdays and anniversaries come back every year.
+Los cumpleaños y aniversarios vuelven cada año.
+
+Birthdays, anniversaries, weddings and anything else worth a spot on the wall.
+Cumpleaños, aniversarios, bodas y todo lo que merezca un lugar en la pared.
+
+Change
+Cambiar
+
+Change big day
+Cambiar fecha especial
+
+Change {title}
+Cambiar {title}
+
+Day
+Día
+
+Fill in as many as you like and save them together.
+Llena todas las que quieras y guárdalas juntas.
+
+Gift ideas
+Ideas de regalo
+
+Gift ideas for {title}
+Ideas de regalo para {title}
+
+Kind
+Tipo
+
+Know what someone would love?
+¿Sabes qué le encantaría a alguien?
+
+Month
+Mes
+
+Name
+Nombre
+
+Print them, month by month
+Imprímelas, mes por mes
+
+Remove {title}
+Quitar {title}
+
+Save it with their day, and get it back two weeks before.
+Guárdalo con su fecha y te lo recordamos dos semanas antes.
+
+Saved
+Guardado
+
+See your year in review
+Mira tu año en resumen
+
+Year
+Año

@@ -1,0 +1,53 @@
+<a>Open that page</a>, unlock it, and choose “Save a copy of my dates”.
+<a>Abre esa página</a>, desbloquéala y elige “Guardar una copia de mis fechas”.
+
+<b>Passwords and keys stay out,</b> and so do the addresses of your screens, invites and linked calendars, because those open things.
+<b>Las contraseñas y llaves se quedan fuera,</b> igual que las direcciones de tus pantallas, invitaciones y calendarios conectados, porque con eso se puede entrar.
+
+Add the calendars I share<small>That's {shared}, including what other people put there.</small>
+Agregar los calendarios que comparto<small>Son {shared}, con lo que pusieron ahí otras personas.</small>
+
+Anyone who opens it can read all of it, so keep it somewhere only you can get to, and don't save it on a shared computer.
+Quien lo abra puede leerlo todo, así que guárdalo donde solo tú puedas llegar, y no en una computadora compartida.
+
+Back to Account
+Volver a Cuenta
+
+Code from your authenticator app, or a backup code
+Código de tu app de autenticación, o un código de respaldo
+
+Download
+Descargar
+
+Get one zip file with everything you've added.
+Recibe un archivo zip con todo lo que agregaste.
+
+If you use it, we can't read those dates, so they can't be in this file.
+Si lo usas, no podemos leer esas fechas, así que no pueden estar en este archivo.
+
+It's only a copy.
+Es solo una copia.
+
+Nothing here changes or gets deleted.
+Aquí no cambia ni se elimina nada.
+
+Period tracking has its own button.
+El registro del periodo tiene su propio botón.
+
+Someone else is saving theirs right now. Try again in a minute.
+Otra persona está guardando los suyos ahora mismo. Prueba otra vez en un minuto.
+
+The file isn't locked.
+El archivo no está cerrado con llave.
+
+With a lot of photos it can take a minute.
+Con muchas fotos puede tardar un minuto.
+
+Your download is starting.
+Tu descarga está empezando.
+
+Your events come as a calendar file for Google, Apple or Outlook, your photos as pictures, and the rest as spreadsheets.
+Tus eventos vienen como un archivo de calendario para Google, Apple u Outlook, tus fotos como imágenes y lo demás como hojas de cálculo.
+
+“Start here” inside says what each file is.
+Adentro, “Start here” dice qué es cada archivo.

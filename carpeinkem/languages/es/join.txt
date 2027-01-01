@@ -1,0 +1,56 @@
+Ask the person who runs this site to turn off two-step sign-in for you.
+Pídele a la persona que administra este sitio que desactive tu verificación en dos pasos.
+
+Ask whoever sent it for a new one, or <a>sign in</a>.
+Pide uno nuevo a quien te lo envió, o <a>inicia sesión</a>.
+
+By creating a calendar you agree to the <a>terms</a>.
+Al crear un calendario aceptas los <a>términos</a>.
+
+Choose a new password for <b>{name}</b>.
+Elige una contraseña nueva para <b>{name}</b>.
+
+Create my calendar
+Crear mi calendario
+
+Each link works once and for a short time.
+Cada enlace funciona una vez y por poco tiempo.
+
+Email, if you like
+Correo, si quieres
+
+If you forgot your password, you can <a>get a link by email</a>.
+Si olvidaste tu contraseña, puedes <a>recibir un enlace por correo</a>.
+
+Join
+Unirme
+
+New password
+Contraseña nueva
+
+No phone and no backup codes?
+¿Sin teléfono y sin códigos de respaldo?
+
+Only used to reset your password if you forget it.
+Solo se usa para restablecer tu contraseña si la olvidas.
+
+Other people here can't see your calendar, but the person who runs this server could read what's stored on it, including your calendar links.
+Otras personas de aquí no pueden ver tu calendario, pero quien administra este servidor podría leer lo que guarda, incluidos los enlaces de tus calendarios.
+
+Password again
+Otra vez la contraseña
+
+Password, at least {shortest} characters
+Contraseña, de al menos {shortest} caracteres
+
+Pick a user name and password to get your own calendar.
+Elige un nombre de usuario y una contraseña para tener tu propio calendario.
+
+Save password
+Guardar contraseña
+
+This link has expired
+Este enlace ya venció
+
+Welcome
+Te damos la bienvenida
