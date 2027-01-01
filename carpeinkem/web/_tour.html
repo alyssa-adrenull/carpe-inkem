@@ -56,9 +56,9 @@
   const tour = $('tour'), spot = $('spot'), card = $('card'), steps = [...document.querySelectorAll('template[data-step]')], last = steps.length - 1;
   const began = [scrollX, scrollY];
   let at = 0, unseen = {{ tour_new|tojson }};
-  const target = () => {  // on a phone, what isn't in the menu is under More
-    const on = steps[at].dataset.at && document.querySelector(steps[at].dataset.at);
-    return on && !on.offsetWidth ? document.querySelector(`header a[href='{{ url_for('more_page') }}']`) : on;
+  const target = () => {  // what isn't in the menu, or doesn't fit there, is under More
+    const where = steps[at].dataset.at, on = where && document.querySelector(where);
+    return where?.startsWith('header') && !on?.checkVisibility({ visibilityProperty: true }) ? document.querySelector(`header a[href='{{ url_for('more_page') }}']`) : on;
   };
   function place() {
     const W = tour.clientWidth, H = tour.clientHeight, on = target()?.getBoundingClientRect(), gap = 14;

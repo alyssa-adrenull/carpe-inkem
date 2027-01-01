@@ -26,6 +26,7 @@ main, header, .parts { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 header { display: flex; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
 header a { color: var(--quiet); text-decoration: none; font-weight: 600; padding: 6px 0; border-bottom: 3px solid transparent; }
 header a[aria-current] { color: var(--ink); border-color: var(--ink); }
+header > * { flex: none; } header .menu { flex: 0 1 auto; display: flex; flex-wrap: wrap; column-gap: inherit; row-gap: 12px; height: calc(1.45em + 25px); margin: -5px; padding: 5px; overflow: hidden; }
 header .search { margin-left: auto; display: flex; padding: 9px 6px; } .search svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 li:target { background: var(--soft); scroll-margin-top: 80px; }
 .parts { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 18px; } .parts a { color: var(--quiet); text-decoration: none; font-weight: 600; font-size: 15px; padding: 7px 12px; border-radius: 6px; }
@@ -48,9 +49,9 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: fl
 footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; color: var(--quiet); padding: 10px 0; cursor: pointer; text-decoration: underline; } #keys-link:focus-visible { outline: 3px solid var(--focus); }
 @media (pointer: coarse) and (max-width: 720px) { #keys-link { display: none; } }
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
-@media (max-width: 840px) { header .roomy { display: none; } } @media (max-width: 600px) { header form { display: none; } }
-@media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 12px; font-size: 15px; } header .search { padding: 7px 0; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
-@media (max-width: 400px) { header { font-size: 14px; gap: 0 8px; } } @media (max-width: 370px) { header { gap: 0 5px; } header .search svg { width: 18px; } }  /* so the menu and search fit one row */
+@media (max-width: 600px) { header form { display: none; } }
+@media (max-width: 480px) { header { gap: 12px; font-size: 15px; } header .search { padding: 7px 0; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
+@media (max-width: 400px) { header { font-size: 14px; gap: 8px; } } @media (max-width: 370px) { header { gap: 5px; } header .search svg { width: 18px; } }  /* so the usual four fit beside More and the search */
 @media (display-mode: standalone) { .get-app { display: none; } }
 @media print {  /* any page, in light colors on white */
   :root { {{ colors(look_print) }} } body { background: #fff; zoom: 1; } header, .parts, footer, .flash, .no-print { display: none; } main { max-width: none; padding: 0; }
@@ -64,26 +65,29 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 </head>
 <body>
 {% if page %}
-{# The pages with _personal.html at the top, which all count as Journal in the menu. #}
-{% set journaling = page in ('journal', 'small_wins', 'routines', 'moods', 'photos', 'goals', 'reset', 'shelf', 'last_times', 'savings', 'checkin', 'year') %}
-{% set setting = page in ('settings', 'look', 'account', 'people') %}
-{% macro tab(name, to, here, small=False) %}<a href="{{ url_for(to) }}"{% if small %} class="roomy"{% endif %}{% if here %} aria-current="page"{% endif %}>{{ name }}</a>{% endmacro %}
+{% set menu_at = marked(page) %}
+{% set setting = page in ('settings', 'look', 'menu', 'account', 'people') %}
+{% macro tab(name, to, here) %}<a href="{{ url_for(to) }}"{% if here %} aria-current="page"{% endif %}>{{ name }}</a>{% endmacro %}
 <header>
-  {{ tab('Calendar', 'index', page == 'calendar') }}
-  {{ tab('Journal', 'journal_page', journaling) }}
-  {{ tab('Widgets', 'widgets_page', page == 'widgets') }}
-  {{ tab('Groceries', 'groceries_page', page == 'groceries') }}
-  {# Phones and narrow windows have room for five, so there these three are on the More page. #}
-  {{ tab('Shared', 'shared_page', page == 'shared', small=True) }}
-  {{ tab('Screen', 'screen_page', page == 'screen', small=True) }}
-  {{ tab('Settings', 'settings_page', setting, small=True) }}
+  {# Each person picks these, see pages.py. What doesn't fit in the row wraps out of sight, and is at the top of the More page. #}
+  <nav class="menu" aria-label="Menu">{{ tab('Calendar', 'index', menu_at == 'index') }}
+  {% for p in menu() %}<a href="{{ p.url }}"{% if menu_at == p.id %} aria-current="page"{% endif %}>{{ p.short or p.name }}</a>
+  {% endfor %}</nav>
   {{ tab('More', 'more_page', page == 'more') }}
   <a class="search" href="{{ url_for('search_page') }}" aria-label="Search" title="Search"{% if page == 'search' %} aria-current="page"{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M10.5 10.5 14 14"/></svg></a>
   <form method="post" action="{{ url_for('logout') }}"><button class="plain">Sign out</button></form>
 </header>
+<script>
+function fitMenu() {  // the links out of sight can't be reached with the keyboard either
+  const [first, ...rest] = document.querySelectorAll('header .menu a');
+  for (const a of rest) a.style.visibility = a.offsetTop > first.offsetTop ? 'hidden' : '';
+}
+fitMenu(); addEventListener('resize', fitMenu); document.fonts.ready.then(fitMenu);
+</script>
 {% if setting %}<nav class="parts" aria-label="Settings">
   {{ tab('Calendars and dates', 'settings_page', page == 'settings') }}
   {{ tab('Look', 'look_page', page == 'look') }}
+  {{ tab('Menu', 'menu_page', page == 'menu') }}
   {{ tab('Account', 'account_page', page == 'account') }}
   {% if g.user.owner %}{{ tab('People', 'people_page', page == 'people') }}{% endif %}
 </nav>{% endif %}

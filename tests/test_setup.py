@@ -118,3 +118,63 @@ def test_journal_home(app, client):
     page = client.get("/journal").text
     assert all(words in page for words in ("Zanzibar win", "Zanzibar trip", "0 of 2 steps", "Zanzibar book", "Calm"))
     assert "Zanzibar" not in client.get(f"/journal?day={now.replace(year=now.year - 1, day=1)}").text
+
+
+def menu_of(who, path="/"):
+    return re.findall(r'<a href="([^"]+)"', re.search(r'<nav class="menu".*?</nav>', who.get(path).text, re.S)[0])
+
+
+def test_people_pick_their_own_menu(app, client, household):
+    sam, kim = household[0], household[3]
+    usual = ["/", "/journal", "/widgets", "/groceries", "/shared", "/screen", "/settings"]
+    assert menu_of(client) == usual
+    # Every page can go in the menu, and back.
+    for p in (p for some in pages.GROUPS.values() for p in some if p.id not in pages.ALWAYS):
+        assert client.post("/menu", data={"put": f"menu {p.id}"}).location == f"/menu#at-{p.id}"
+    assert len(menu_of(client)) == sum(map(len, pages.GROUPS.values())) - 1
+    client.post("/menu", data={"usual": "1"})
+    client.post("/menu", data={"put": "more screen_page"})
+    client.post("/menu", data={"put": "menu widgets_page.todos"})
+    client.post("/menu", data={"move": "up widgets_page.todos"})
+    client.post("/menu", data={"move": "up journal_page"})  # already the first
+    assert menu_of(client) == ["/", "/journal", "/widgets", "/groceries", "/shared", "/widgets#todos", "/settings"]
+    assert menu_of(sam) == usual
+    # Family is only there for people in a shared calendar, and moving goes past one that isn't.
+    app.accounts.store(app.accounts.all()[2]).save_settings(menu=["journal_page", "family_page", "goals_page", "gone_page"])
+    assert menu_of(kim) == ["/", "/journal", "/goals"]
+    kim.post("/menu", data={"move": "down journal_page"})
+    assert menu_of(kim) == ["/", "/goals", "/journal"]
+
+
+def test_hidden_pages_can_always_be_found_again(client):
+    more = lambda: client.get("/more").text.partition('id="hidden"')
+    assert not more()[1]
+    client.post("/menu", data={"put": "hide groceries_page"})
+    client.post("/menu", data={"put": "hide moods_page"})
+    before, _, after = more()
+    assert "/groceries" not in menu_of(client) and '<li><a href="/groceries"' not in before and '<li><a href="/groceries"' in after and '<li><a href="/moods"' in after
+    assert client.get("/moods").status_code == 200 and "Groceries" in client.post("/search", data={"words": "groceries"}).text
+    row = lambda path: re.search(r'<nav class="personal.*?</nav>', client.get(path).text, re.S)[0]
+    assert "/moods" not in row("/journal") and "/moods" in row("/moods")
+    assert "<dd>Moods</dd>" not in client.get("/").text and '"o": "/moods"' in client.get("/").text  # off the list, but the key works
+    client.post("/menu", data={"put": "menu moods_page"})
+    assert "/moods" in menu_of(client) and '<li><a href="/moods"' in more()[0]
+    # The ways back can't be hidden, and nothing else gets in.
+    saved = client.get("/menu").text
+    for bad in "hide settings_page", "hide menu_page", "hide index", "more index", "menu nope", "menu periods_page", "elsewhere goals_page", "":
+        client.post("/menu", data={"put": bad})
+    assert "can't go there" in re.sub("&#39;", "'", client.get("/menu").text) and client.get("/menu").text == saved
+    assert "eriod" not in saved
+    client.post("/menu", data={"usual": "1"})
+    assert not more()[1] and "/groceries" in menu_of(client) and "usual menu" not in client.get("/menu").text
+
+
+def test_the_menu_marks_where_someone_is(client):
+    here = lambda path: re.findall(r'<a href="([^"]+)" aria-current="page"', client.get(path).text.partition("</header>")[0])
+    assert (here("/"), here("/reminders"), here("/goals"), here("/look"), here("/more"), here("/trips")) == (["/"], ["/"], ["/journal"], ["/settings"], ["/more"], [])
+    for p in "goals_page", "reminders", "trips_page", "look_page":
+        client.post("/menu", data={"put": f"menu {p}"})
+    for path in "/goals", "/reminders", "/trips", "/look":
+        assert here(path) == [path]
+    client.post("/menu", data={"put": "more journal_page"})
+    assert here("/journal") == []
