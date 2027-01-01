@@ -115,6 +115,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     speak("en")
     mark_words()
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
+    app.jinja_env.globals["LANGUAGES"] = LANGUAGES
     app.jinja_env.filters["t"] = say  # for words that come from the code, see languages/pages.py
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
@@ -325,7 +326,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dark = dark_too(s)
         colors = all_colors if "store" in g else css_colors
         return {
-            "language": current(), "languages": LANGUAGES, "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden,
+            "language": current(), "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden,
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],

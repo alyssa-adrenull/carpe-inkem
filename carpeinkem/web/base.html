@@ -1,6 +1,6 @@
 {% macro colors(c) %}{% for k, v in c.items() %}{{ "color-scheme" if k == "scheme" else "--" ~ k }}: {{ v }}; {% endfor %}{% endmacro %}
 <!doctype html>
-<html lang="en">
+<html lang="{{ language }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -99,7 +99,7 @@ fitMenu(); addEventListener('resize', fitMenu); document.fonts.ready.then(fitMen
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message|t }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
-<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button><a href="{{ url_for('paper_page') }}">Paper pages</a>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
+<footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button><a href="{{ url_for('paper_page') }}">Paper pages</a>{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a>{% if 'user' not in g %}{% for code, name in LANGUAGES.items() if code != language %}<a href="?lang={{ code }}" lang="{{ code }}" hreflang="{{ code }}">{{ name }}</a>{% endfor %}{% endif %}</footer>
 {% if page and 'user' in g %}{% include "_keys.html" %}{% endif %}
 </body>
 </html>

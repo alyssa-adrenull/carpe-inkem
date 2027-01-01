@@ -4,7 +4,7 @@
 {# Leads to a saved meal's ingredients, to check off what's there. With a day, it's ready to be planned for it too. #}
 {% macro check(meal, day=None, cal=None, label='Check ingredients') %}{% if meal['items'] %}<a class="check" href="{{ url_for('meals_page', cal=cal or meal.cal or '', day=day, _anchor='meal-%d' % meal.id) }}">{{ label }}<span class="sr"> for {{ meal.title }}</span></a>{% endif %}{% endmacro %}
 {# The answers to a suggested dinner, for a form that goes to save_dinners. #}
-{% macro answers(idea, day, when) %}<button name="idea" value="yes/{{ day }}/{{ idea.id }}" aria-label="Have {{ idea.title }} {{ when }}">Have it</button>{% if idea.others %}<button name="idea" value="other/{{ day }}/{{ idea.id }}" aria-label="Suggest something else for {{ when }}">Another</button>{% endif %}<button name="idea" value="no/{{ day }}/{{ idea.id }}" aria-label="No suggestion for {{ when }}">No thanks</button>{% endmacro %}
+{% macro answers(idea, day, when) %}<button name="idea" value="yes/{{ day }}/{{ idea.id }}" aria-label="Have {{ idea.title }} {{ when|t }}">Have it</button>{% if idea.others %}<button name="idea" value="other/{{ day }}/{{ idea.id }}" aria-label="Suggest something else for {{ when }}">Another</button>{% endif %}<button name="idea" value="no/{{ day }}/{{ idea.id }}" aria-label="No suggestion for {{ when }}">No thanks</button>{% endmacro %}
 {% macro head(name, month, around) %}
 {% set label, folded = around.names[name], name in around.folded %}
 <div class="head"><h2>{{ caller() }}</h2>

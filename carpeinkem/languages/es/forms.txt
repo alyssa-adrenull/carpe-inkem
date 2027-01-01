@@ -54,3 +54,6 @@ De quién es la lista
 
 {name} (Google)
 {name} (Google)
+
+Language
+Idioma

@@ -212,7 +212,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         for said, d in days:
             answers = g.store.checkins.answers(pace, d) if fill and s["checkin"] else {}
             rows.append([said] + [answers.get(a, "") for a in asks])
-        key = [say(f"{name}: 1 is {low.lower()}, 5 is {high.lower()}.") for name, _, _, low, high in (map(say, checkins.ASKS[a]) for a in asks)]
+        key = [say("{name}: 1 is {low}, 5 is {high}.", name=name, low=low.lower(), high=high.lower()) for name, _, _, low, high in (map(say, checkins.ASKS[a]) for a in asks)]
         return [table(say("Check-in"), [Column(say("Week of") if pace == "week" else "", .7, "date")] + [Column(checkins.ASKS[a][0], look="mid") for a in asks], rows, sub=title, key=key)]
 
     def habits(day, fill):

@@ -35,7 +35,7 @@ def names_pattern(name: str) -> str:
 def part(english: str, language: str) -> str:
     """The name of a day or a month, such as "Tuesday" or "Jan", in another language."""
     for kind, names in ENGLISH.items():
-        if english in names:
+        if english in names and language in NAMES:
             return NAMES[language][kind][names.index(english)]
     return english
 

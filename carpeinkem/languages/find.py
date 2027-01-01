@@ -261,10 +261,26 @@ def everything() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     pages, scripts = {}, {}
     for path in sorted(WEB.glob("*.html")):
         pages[path.name], scripts[path.name] = in_template(path, env)
+    for path in sorted(WEB.glob("*.js")):
+        if path.name != "sw.js":  # it has its own
+            texts = [text for *_, text in script_texts(path.read_text("utf-8"))]
+            scripts[path.name] = {script_key(t)[0] for t in texts if wordy_in_script(t)}
     for path in sorted(CODE.rglob("*.py")):
         if path.name not in SERVER_ONLY:
             pages[str(path.relative_to(CODE))] = told(path)
     return pages, scripts
+
+
+# What looks like words but isn't, or is the same in every language.
+NOT_WORDS = {"Arrow", "Content-Type", "Enter", "Escape", "If-None-Match", "Netflix", "Notification", "PushManager", "Sam", "Shift", "Tab", ", Inter, system-ui, sans-serif",
+             "{numeric}, {split}{location}",
+             # Never come out this way.
+             "Removing it also removes nothing else, since it's empty on it, for everyone.", "Removing it also removes nothing else, since it's empty on it.",
+             "It goes on the calendar calendar, and with your reminders.", "Week of : {x}", "{%A}, , done",
+             # Put together in the code in ways that only their parts have words for.
+             "{kind} calendars", "{n} {what}s", "{n} {lower}s", "{n} {one}s", "{count} today", "{count} today, at {begins}", "{count} today, the first at {begins}", "{PARTS} done!",
+             "{planned} instead of {old}", "About {written} a {each} gets you there by {long_day}.", "Color {x}"}
+A_SELECTOR = re.compile(r"[\w\])]\[[\w-]|^[a-z]+\.\w+,|^input, |^summary |:not\(|^section ")
 
 
 def made_up(key: str, filled: str) -> str:
@@ -281,7 +297,8 @@ def lacks(language: str) -> dict[str, list[str]]:
                 say(made_up(k, filled)) != made_up(k, filled) for filled in ("3", "Xyz"))))
     for name, some in scripts.items():
         lacking[name] = lacking.get(name, []) + sorted(some - in_scripts(language).keys())
-    return {name: some for name, some in lacking.items() if some}
+    found = {name: [k for k in some if k not in NOT_WORDS and not A_SELECTOR.search(k)] for name, some in lacking.items()}
+    return {name: some for name, some in found.items() if some}
 
 
 def main() -> int:

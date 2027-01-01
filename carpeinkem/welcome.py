@@ -12,7 +12,7 @@ from flask import Response, abort, render_template, request
 
 from . import daily, palettes, puns, sky, sources, widgets
 from .cli import make_image
-from .languages import say
+from .languages import LANGUAGES, USUAL, current, say, speaking
 
 SHAPES = {"wide": (1600, 1000, 1.65), "tall": (900, 1380, 2.1)}  # width, height and size of text. Phones get the tall one.
 LOOKS = {"e-ink": "E-ink"} | {name: theme.name for name, theme in palettes.themes("full").items()}
@@ -31,9 +31,9 @@ def sample_widgets(day: date, few: bool) -> dict:
     return {"right": shown[:3] if few else shown}
 
 
-# There are only so many of these, so visitors can't keep the server busy: every look, light and dark, in each shape, for three days.
-@lru_cache(maxsize=3 * len(SHAPES) * len(palettes.SHADES) * len(LOOKS))
-def sample_png(look: str, shade: str, shape: str, day: date) -> bytes:
+# There are only so many of these, so visitors can't keep the server busy: every look, light and dark, in each shape and language, for three days.
+@lru_cache(maxsize=3 * len(LANGUAGES) * len(SHAPES) * len(palettes.SHADES) * len(LOOKS))
+def sample_png(look: str, shade: str, shape: str, day: date, language: str) -> bytes:
     width, height, scale = SHAPES[shape]
     colors = {"palette": "gray16"} if look == "e-ink" else {"palette": "full", "theme": look}
     image = make_image({
@@ -61,8 +61,10 @@ def register(app, accounts, css):
             day = asked if abs(asked - day) <= timedelta(1) else day
         except ValueError:
             pass
-        with drawing:
-            data = sample_png(look, shade, shape, day)
+        words = request.args.get("words", USUAL)  # in the address, since copies of the picture are kept by it
+        words = words if words in LANGUAGES else USUAL
+        with drawing, speaking(words):
+            data = sample_png(look, shade, shape, day, words)
         response = Response(data, mimetype="image/png")
         response.set_etag(hashlib.sha256(data).hexdigest()[:32])
         response.headers["Cache-Control"] = "public, max-age=3600"
@@ -70,7 +72,7 @@ def register(app, accounts, css):
 
     def page():
         return render_template(
-            "welcome.html", about=accounts.about(), day=utc_today(), looks=LOOKS, shapes=SHAPES, shades=palettes.SHADES,
+            "welcome.html", about=accounts.about(), day=utc_today(), words={} if current() == USUAL else {"words": current()}, looks=LOOKS, shapes=SHAPES, shades=palettes.SHADES,
             swatches={shade: {k: css(t) for k, t in ({"e-ink": palettes.themes("gray16", shade)["classic"]} | palettes.themes("full", shade)).items()}
                       for shade in palettes.SHADES})
 

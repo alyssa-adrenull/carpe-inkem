@@ -507,3 +507,33 @@ faltan {n}
 
  You have everything for {full}.
  Tienes todo para {full}.
+
+Check the dates.
+Revisa las fechas.
+
+Check the year.
+Revisa el año.
+
+First day,Last day
+Primer día,Último día
+
+That's more than {LONGEST} days. Check the months.
+Son más de {LONGEST} días. Revisa los meses.
+
+That's the most this page can hold. Remove an old one first.
+Es lo más que cabe en esta página. Quita uno viejo primero.
+
+The last day is before the first one.
+El último día es antes del primero.
+
+The one before has no last day yet. Add that first.
+El anterior todavía no tiene último día. Agrégalo primero.
+
+There's a later one already, so this one needs a last day.
+Ya hay uno más reciente, así que este necesita un último día.
+
+Those days overlap with one that's already here. Change that one instead.
+Esos días se cruzan con uno que ya está aquí. Cambia ese.
+
+Use days up to today. The ones ahead are worked out for you.
+Usa días hasta hoy. Los que vienen se calculan solos.

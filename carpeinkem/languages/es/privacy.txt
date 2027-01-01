@@ -64,7 +64,7 @@
 <b>Search</b> finds what you've saved on every page, journal lines, small wins, goals and gift ideas included, along with what's on shared calendars you're in.
 <b>La búsqueda</b> encuentra lo que guardaste en todas las páginas, incluidas las líneas del diario, los pequeños logros, las metas y las ideas de regalo, además de lo que hay en los calendarios compartidos en los que estás.
 
-<b>Settings:</b> whether you still have the quick tour to see, your time zone, whether and when you get a morning summary, whose holidays you see, the name and icon you give your calendar, colors, background, the style of your calendar, screen, night mode hours, widgets, the month and day of your birthday if you add it for the zodiac (the calendar also wishes you a happy birthday that day, unless you turn that off) and, if you pick one for the weather, sunrise and sunset, a place.
+<b>Settings:</b> whether you still have the quick tour to see, your language, your time zone, whether and when you get a morning summary, whose holidays you see, the name and icon you give your calendar, colors, background, the style of your calendar, screen, night mode hours, widgets, the month and day of your birthday if you add it for the zodiac (the calendar also wishes you a happy birthday that day, unless you turn that off) and, if you pick one for the weather, sunrise and sunset, a place.
 <b>Ajustes:</b> si todavía te falta ver el recorrido rápido, tu idioma, tu zona horaria, si recibes un resumen de la mañana y a qué hora, de qué país son los días festivos que ves, el nombre y el ícono que le das a tu calendario, los colores, el fondo, el estilo de tu calendario, la pantalla, las horas del modo nocturno, los widgets, el mes y el día de tu cumpleaños si lo agregas para el zodiaco (el calendario también te felicita ese día, a menos que lo desactives) y, si eliges uno para el clima, el amanecer y el atardecer, un lugar.
 
 <b>Shared calendars:</b> who is in them or invited, their events, and their renewals and bills, pets and plants, to-dos, groceries, dinners, meal ideas and any collections and trips put there.
@@ -661,7 +661,7 @@ El sitio nunca las pone en tu calendario, pantallas, calendarios compartidos, vi
 The site never puts your lines on your screens, shared calendars, family view, alerts, morning summary or printed months, and they're only on a paper page if you ask for that.
 El sitio nunca pone tus líneas en tus pantallas, calendarios compartidos, vista en familia, alertas, resumen de la mañana ni meses impresos, y solo están en una página de papel si lo pides.
 
-The site sets no cookies then, and saves nothing about you apart from what's under Logs below.
+The only cookie it sets then is for the language, if you change it, and the site saves nothing about you apart from what's under Logs below.
 En ese caso el sitio solo pone la cookie del idioma, si lo cambias, y no guarda nada sobre ti aparte de lo que se explica en Registros, más abajo.
 
 The site shows them your user name, the day you joined and whether you use two-step sign-in.
@@ -679,7 +679,7 @@ Entonces quienes están en él pueden leerla y cambiarla, y sigue sin aparecer e
 Then what's on them, which can be your collections, routines, trips with their booking codes, journal, small wins, shelf, goals, monthly focus, moods, check-in answers or savings goals, only shows to you, on your own page to print.
 Entonces lo que llevan, que pueden ser tus colecciones, rutinas, viajes con sus códigos de reserva, diario, pequeños logros, estante, metas, enfoque del mes, estados de ánimo, respuestas de chequeos o metas de ahorro, solo se te muestra a ti, en tu propia página para imprimir.
 
-There are four, and all are only for running the site:
+There are five, and all are only for running the site:
 Hay cinco, y todas son solo para que el sitio funcione:
 
 These are off unless you turn them on.
@@ -936,3 +936,9 @@ Tus pequeños logros solo están en su propia página, en tu página Diario y en
 
 Zodiac readings come from <a>FreeHoroscopeAPI</a>.
 Las lecturas del zodiaco vienen de <a>FreeHoroscopeAPI</a>.
+
+<b>language</b> is only set if you pick a language at the bottom of a page without being signed in.
+<b>language</b> solo se guarda si eliges un idioma al final de una página sin haber iniciado sesión.
+
+It remembers which one, for up to a year.
+Recuerda cuál es, hasta por un año.

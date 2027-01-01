@@ -12,7 +12,7 @@
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .bar h1 { margin-right: auto; font-variant-numeric: tabular-nums; }
 /* Every month, unseen and with no height, so the title is always as wide as the longest and the buttons after it stay put. It fits any font. */
-.bar h1::after { content: "{% for m in month_names %}{{ m }} {{ shown.year }}{{ '\\a ' if not loop.last }}{% endfor %}"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
+.bar h1::after { content: "{% for m in month_names %}{{ m|t }} {{ shown.year }}{{ '\\a ' if not loop.last }}{% endfor %}"; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid var(--ink); }
 .name { font-size: 13px; font-weight: 600; padding: 4px 6px; }
 .day { min-height: 112px; border-top: 1.5px solid var(--ink); padding: 4px 4px 8px; position: relative; cursor: pointer; }
@@ -242,7 +242,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% macro choose() %}<p class="choose">{% if has_screen %}Same as on your {{ 'display' if around.live else 'e-ink screen' }}. {% endif %}<a href="{{ url_for('pick_widgets') }}">Choose widgets</a></p>{% endmacro %}
 </div>
 {% if around %}
-{% for side in ('left', 'right') %}<aside class="zone {{ side }}" data-zone="{{ side }}" aria-label="Widgets on the {{ side }}"{% if not around[side] %} hidden{% endif %}><p class="zone-name">{{ side|capitalize }} side</p><div class="widgets">{{ show(around[side]) }}</div>{% if side == ('right' if around.right else 'left') %}{{ choose() }}{% endif %}</aside>
+{% for side in ('left', 'right') %}<aside class="zone {{ side }}" data-zone="{{ side }}" aria-label="Widgets on the {{ side }}"{% if not around[side] %} hidden{% endif %}><p class="zone-name">{{ side|capitalize|t }} side</p><div class="widgets">{{ show(around[side]) }}</div>{% if side == ('right' if around.right else 'left') %}{{ choose() }}{% endif %}</aside>
 {% endfor %}
 <div class="zone widgets row" data-zone="bottom"{% if not around.bottom %} hidden{% endif %}><p class="zone-name">Along the bottom</p>{{ show(around.bottom) }}{% if not around.left and not around.right %}{{ choose() }}{% endif %}</div>
 {% endif %}
@@ -374,7 +374,7 @@ $('note-close').onclick = () => $('note').close();
 $('trip-close').onclick = () => $('trip').close();
 function openTrip(e) {
   $('trip-title').textContent = e.title;
-  $('trip-when').textContent = `${new Date(e.first_day + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${clockTime(e.start_time.split(':')[0] * 60 + +e.start_time.split(':')[1])}${e.location ? ' · ' + e.location : ''}`;
+  $('trip-when').textContent = `${new Date(e.first_day + 'T12:00').toLocaleDateString(document.documentElement.lang, { weekday: 'long', month: 'long', day: 'numeric' })}, ${clockTime(e.start_time.split(':')[0] * 60 + +e.start_time.split(':')[1])}${e.location ? ' · ' + e.location : ''}`;
   $('trip-all').textContent = e.trip[0] === 'l' ? 'It counts for every event with this name and place on that calendar.' : 'If it repeats, it counts for every repeat.';
   trip.trip.value = e.trip; trip.start_time.value = e.start_time; trip.travel.value = e.travel || '';
   showLeave(trip); $('trip').showModal();
@@ -618,7 +618,7 @@ function squeeze(day, events) {
 }
 function showDay(day) {
   const date = day.querySelector('[data-day]').dataset.day;
-  $('day-title').textContent = new Date(date + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  $('day-title').textContent = new Date(date + 'T12:00').toLocaleDateString(document.documentElement.lang, { weekday: 'long', month: 'long', day: 'numeric' });
   $('day-events').replaceChildren(...[...day.querySelectorAll('.event')].map(e => {
     const copy = e.cloneNode(true);
     copy.hidden = false;

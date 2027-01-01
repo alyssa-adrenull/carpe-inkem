@@ -441,14 +441,14 @@ Morning routine done!
 Evening routine done!
 ¡Rutina de la noche lista!
 
-About {x} a day gets you there by {day}.
-Con unos {x} al día llegas para el {day}.
+About {x} a day gets you there by {date}.
+Con unos {x} al día llegas para el {date}.
 
-About {x} a week gets you there by {day}.
-Con unos {x} a la semana llegas para el {day}.
+About {x} a week gets you there by {date}.
+Con unos {x} a la semana llegas para el {date}.
 
-About {x} a month gets you there by {day}.
-Con unos {x} al mes llegas para el {day}.
+About {x} a month gets you there by {date}.
+Con unos {x} al mes llegas para el {date}.
 
 Your jar is full: {title}!
 Tu frasco está lleno: ¡{title}!
@@ -783,14 +783,110 @@ Noche de cine
 Robin & Kai's wedding
 Boda de Robin y Kai
 
-The day you picked was {day}. You can pick a later one, or none at all.
-El día que elegiste era el {day}. Puedes elegir otro más adelante, o ninguno.
+The day you picked was {date}. You can pick a later one, or none at all.
+El día que elegiste era el {date}. Puedes elegir otro más adelante, o ninguno.
 
-You wanted to have it by {day}.
-Querías tenerlo para el {day}.
+You wanted to have it by {date}.
+Querías tenerlo para el {date}.
 
 Included: {names}.
 Incluye a: {names}.
 
 <b>Not included:</b> {names}, who might be busy at these times.
 <b>No incluye a:</b> {names}, que pueden tener algo a esas horas.
+
+tonight
+hoy en la noche
+
+desk
+escritorio
+
+week
+semana
+
+month
+mes
+
+agenda
+agenda
+
+family
+familia
+
+{n} goal
+{n} meta
+
+{n} goals
+{n} metas
+
+Due
+Vence
+
+Was due
+Venció
+
+Renews
+Se renueva
+
+Free trial ends
+Termina la prueba gratis
+
+Booking
+Reserva
+
+Plan
+Plan
+
+To pack
+Para la maleta
+
+Joined
+Se unió
+
+User name
+Usuario
+
+Email
+Correo
+
+Time zone
+Zona horaria
+
+Shared calendar
+Calendario compartido
+
+Gets alerts
+Recibe alertas
+
+Invited to
+Invitación a
+
+Your birthday
+Tu cumpleaños
+
+Place for the weather
+Lugar para el clima
+
+Two-step sign-in
+Verificación en dos pasos
+
+hasn't joined yet
+todavía no se une
+
+hasn't turned on “when I'm busy”
+no activó “cuándo tengo algo”
+
+Library books due
+Devolver libros
+
+Week of {%B} {day}: no check-in
+Semana del {day} de {%B}: sin chequeo
+
+Week of {%B} {day}: {x}
+Semana del {day} de {%B}: {x}
+
+{%A}, {%B} {day}, done
+{%A} {day} de {%B}, hecho
+
+Your data from Carpe Inkem, saved on {day}\n\nThis is a copy. Nothing on the site changed, and nothing here updates by itself.\nIt isn't locked, so keep it somewhere only you can open.\n\nWHAT'S HERE\n\n{files}\n\nThe .ics files open in Google Calendar, Apple Calendar, Outlook and most other calendar programs. The .csv files open in\nany spreadsheet program. Text that starts with =, +, - or @ has a ' in front there, so a program can't take it for a formula.\n\nWHAT ISN'T HERE\n\n- Passwords, keys, sign-in codes, and the addresses of your screens, invites and linked calendars. Each of those opens\n  something, so they shouldn't be lying around in a file.\n- Period tracking, if you use it. The site can't read those dates. To save them, open that page, unlock it, and choose\n  "Save a copy of my dates".\n- {shared}\n
+Tus datos de Carpe Inkem, guardados el {day}\n\nEsto es una copia. Nada cambió en el sitio, y nada de lo que hay aquí se actualiza solo.\nNo está cerrada con llave, así que guárdala donde solo tú puedas abrirla.\n\nLO QUE HAY AQUÍ\n\n{files}\n\nLos archivos .ics se abren en Google Calendar, Apple Calendar, Outlook y casi todos los programas de calendario. Los .csv\nse abren en cualquier hoja de cálculo. El texto que empieza con =, +, - o @ lleva un ' delante, para que ningún programa\nlo tome por una fórmula.\n\nLO QUE NO HAY AQUÍ\n\n- Contraseñas, claves, códigos para entrar y las direcciones de tus pantallas, invitaciones y calendarios conectados. Cada\n  una abre algo, así que no deben andar sueltas en un archivo.\n- El registro del periodo, si lo usas. El sitio no puede leer esas fechas. Para guardarlas, abre esa página, desbloquéala\n  y elige "Guardar una copia de mis fechas".\n- {shared}\n

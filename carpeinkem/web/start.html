@@ -14,14 +14,14 @@ main { padding-bottom: 60px; }
 <h1>Set up your calendar</h1>
 <p class="note">Do these in any order, and skip what you don't need. Your calendar already works without them. You can come back here from <a href="{{ url_for('more_page') }}">More</a>.</p>
 {% for title, some in steps %}
-{% if title %}<h2>{{ title }}</h2>{% endif %}
+{% if title %}<h2>{{ title|t }}</h2>{% endif %}
 <ol class="steps">
   {% for s in some %}
   <li id="{{ s.key }}" {% if s.done or s.skipped %}class="done"{% endif %}>
     <span class="mark" aria-hidden="true">{{ '✓' if s.done else '–' if s.skipped else loop.index }}</span>
     <div>
-      <h2>{{ s.name }}{% if s.done %} <span class="note">(done)</span>{% elif s.skipped %} <span class="note">(skipped)</span>{% endif %}</h2>
-      <p class="note">{{ s.about }}</p>
+      <h2>{{ s.name|t }}{% if s.done %} <span class="note">(done)</span>{% elif s.skipped %} <span class="note">(skipped)</span>{% endif %}</h2>
+      <p class="note">{{ s.about|t }}</p>
       {% if s.key == 'dates' %}
       <form method="post" action="{{ url_for('save_settings') }}" class="fields" id="dates-form">
         <input type="hidden" name="back" value="start">
@@ -32,10 +32,10 @@ main { padding-bottom: 60px; }
       {% else %}
       <div class="go">
         {% for name, url, kind in s.links %}
-        {% if kind %}<form method="post" action="{{ url_for('save_settings') }}"><input type="hidden" name="back" value="screens"><button name="display" value="{{ kind }}">{{ name }}</button></form>
-        {% else %}<a class="button" href="{{ url }}">{{ name }}</a>{% endif %}
+        {% if kind %}<form method="post" action="{{ url_for('save_settings') }}"><input type="hidden" name="back" value="screens"><button name="display" value="{{ kind }}">{{ name|t }}</button></form>
+        {% else %}<a class="button" href="{{ url }}">{{ name|t }}</a>{% endif %}
         {% endfor %}
-        {% if not s.done and not s.skipped %}<form method="post" action="{{ url_for('skip_step') }}"><button class="plain" name="step" value="{{ s.key }}" aria-label="Skip: {{ s.name }}">Skip</button></form>{% endif %}
+        {% if not s.done and not s.skipped %}<form method="post" action="{{ url_for('skip_step') }}"><button class="plain" name="step" value="{{ s.key }}" aria-label="Skip: {{ s.name|t }}">Skip</button></form>{% endif %}
       </div>
       {% endif %}
     </div>

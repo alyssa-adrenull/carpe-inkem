@@ -29,8 +29,8 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 </div>
 <figure class="wall">
   <picture>
-    <source media="(max-width: 640px)" width="{{ shapes.tall[0] }}" height="{{ shapes.tall[1] }}" srcset="{{ url_for('sample_picture', shape='tall', shade='light', look='classic', day=day) }}">
-    <img id="sample" width="{{ shapes.wide[0] }}" height="{{ shapes.wide[1] }}" src="{{ url_for('sample_picture', shape='wide', shade='light', look='classic', day=day) }}"
+    <source media="(max-width: 640px)" width="{{ shapes.tall[0] }}" height="{{ shapes.tall[1] }}" srcset="{{ url_for('sample_picture', shape='tall', shade='light', look='classic', day=day, **words) }}">
+    <img id="sample" width="{{ shapes.wide[0] }}" height="{{ shapes.wide[1] }}" src="{{ url_for('sample_picture', shape='wide', shade='light', look='classic', day=day, **words) }}"
       alt="A sample calendar: this month, today's events beside it, this week along the bottom, and a column with to-dos, dinner and habits.">
   </picture>
   <figcaption class="note">A sample, with made-up plans. Any resemblance to your own Tuesday is a coincidence.</figcaption>
@@ -49,7 +49,7 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
   let look = 'classic', shade = 'light';
   const now = new Date(), two = n => String(n).padStart(2, '0');
   const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;  // the server only knows its own
-  const show = () => { source.srcset = `/sample/tall/${shade}/${look}.png?day=${day}`; img.src = `/sample/wide/${shade}/${look}.png?day=${day}`; };
+  const show = () => { source.srcset = `/sample/tall/${shade}/${look}.png?day=${day}{{ '&words=' ~ language if words }}`; img.src = `/sample/wide/${shade}/${look}.png?day=${day}{{ '&words=' ~ language if words }}`; };
   if (day !== '{{ day }}') show();
   looks.hidden = shades.hidden = false;
   looks.onclick = shades.onclick = e => {

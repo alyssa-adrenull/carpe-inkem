@@ -24,7 +24,7 @@ details { margin-top: 28px; } summary { cursor: pointer; font-weight: 600; min-h
 }
 </script>
 {% for title, pages in groups.items() %}
-<h2>{{ title }}</h2>
+<h2>{{ title|t }}</h2>
 <ul class="pages">
   {% for p in pages %}<li><a href="{{ p.url }}"><b>{{ p.name }}</b><small>{{ p.about }}</small></a></li>
   {% endfor %}
