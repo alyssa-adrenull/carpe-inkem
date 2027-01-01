@@ -69,6 +69,7 @@ GROUPS = {
         Page("Screen", "Put your calendar on a tablet, TV or e-ink screen.", "screen_page", "s"),
         Page("Widgets", "Choose what shows beside your calendar.", "widgets_page", "w"),
         Page("Phone alerts", "Reminders, time to leave and a morning summary.", "alerts_page"),
+        Page("Name your calendar", "Your own title at the top, with a little icon.", "look_page", anchor="name"),
         Page("Look", "Colors, font and text size.", "look_page", "l"),
         Page("Saved looks", "Switch in one click or by season, and send one to someone.", "looks_page"),
         Page("Account", "Password, two-step sign-in and signing out.", "account_page", "a"),

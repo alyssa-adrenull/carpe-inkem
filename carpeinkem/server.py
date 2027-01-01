@@ -21,9 +21,9 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
-from .canvas import default_scale
+from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
 from .lists import LONGEST_NOTE, UP_FOR, Together
@@ -280,7 +280,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
             "template": name, "template_dir": extra and str(extra.resolve()),
-            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day),
+            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day), "titled": naming.of(s),
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -818,6 +818,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             calendars=list(calendars().values()), typed=typed,
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
+            titled=naming.of(s),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), cheers=s["confetti"], won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
@@ -882,9 +883,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         events = [e for e, _ in all_events(start, end)
                   if not e.quiet and ("holidays" if e in holiday else str(e.calendar)) in on]
         decor_on = "some" not in request.args or "decor" in request.args.getlist("show")
+        titled = naming.of(g.store.settings())
+        name_on = "some" not in request.args or "name" in request.args.getlist("show")
         _, long, short = PAPERS[picked["paper"]]
         return render_template(
-            "print.html", **decoration(days[0], days[-1]) | ({} if decor_on else {"decorated": {}}), has_decor=g.store.decor.any(), decor_on=decor_on, hues=hue_colors(theme), page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
+            "print.html", **decoration(days[0], days[-1]) | ({} if decor_on else {"decorated": {}}), has_decor=g.store.decor.any(), decor_on=decor_on, titled=titled, name_on=name_on, hues=hue_colors(theme), page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
             earlier=earlier, later=later, time=show_time(), groups=groups, on=on, picked=picked, themes=themes, shapes=SHAPES,
             papers={k: p[0] for k, p in PAPERS.items()}, size=(long, short) if picked["shape"] == "wide" else (short, long),
             sheet_colors=all_colors(theme), calendars=len(names), strong=palettes.to_hex(theme.strong), rest={k: request.args.getlist(k) for k in ("paper", "shape", "colors", "some", "show")},
@@ -1657,6 +1660,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, fonts=lettering.FONTS, picker=theme_choices("site_theme"), calendars=calendar_choices(),
+            icons=decor.STICKERS, decor_version=started, longest_name=naming.LONGEST,
             hues=hues, hues_dark=hues_dark, show_time=show_time(), six=time(18, 30), amounts=showers.AMOUNTS,
             falls=[{"name": n, "label": showers.SHOWERS[n][0] if n in showers.SHOWERS else "Confetti", "parts": shower_parts([n]),
                     "icon": url_for("shower_file", picture=showers.ICONS[n], v=started)} for n in showers.NAMES], **for_look_page(),
@@ -1731,6 +1735,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
+        if "title" in f:
+            typed, name = " ".join(f["title"].split()), naming.read(f["title"])
+            if typed and not name:
+                flash("That name only has emoji in it, and screens can't show those, so it wasn't saved. Type a word or two, and pick an icon to go with it.")
+            else:
+                values["title"] = name
+                if f.get("title_icon", "") in ("", *decor.STICKERS):
+                    values["title_icon"] = f.get("title_icon", "")
+                if clean(typed) != typed:
+                    flash("Screens can't show emoji, so the name was saved without them. You can pick an icon instead.")
         if "shower_amount" in f:
             values["confetti"] = f["shower_amount"] != "off"  # which leaves how much there was, for when it's back on
         if "morning_at" in f:
