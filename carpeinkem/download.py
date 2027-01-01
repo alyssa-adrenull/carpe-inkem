@@ -46,7 +46,9 @@ class Sheet(NamedTuple):
     order: str = "rowid"
     whose: str = ""  # the column with the account's number, where several people have rows
     private: bool = False  # stays out of the copy of a shared calendar
-    picture: str = ""  # a column with a JPEG, which gets a file of its own, called what's in the column "name"
+    # Each row's JPEG gets a file of its own: the column it's in, or for one kept outside the database, a function of the store and the row.
+    picture: str | Callable = ""
+    picture_name: Callable = lambda row: row["name"].rsplit(".", 1)[0]  # without the ending
 
 
 def called(table: str) -> Callable:
@@ -335,7 +337,7 @@ def collect(accounts, account: dict, zone: ZoneInfo, today: date, shared: bool, 
                 files.append(File(f"{folder}{sheet.name}.csv", "" if folder else sheet.about, sheet_file(sheet, found[sheet.table], names)))
             if sheet.picture:
                 for r in found[sheet.table]:
-                    files.append(File(f"{folder}Photos/{file_name(r['name'].rsplit('.', 1)[0])}.jpg", "", picture(source, sheet, r["id"])))
+                    files.append(File(f"{folder}Photos/{file_name(sheet.picture_name(r))}.jpg", "", picture(source, sheet, r)))
         if found.get("events") or found.get("big_days"):
             files.append(File(f"{folder}Calendar.ics", "" if folder else "Your events, reminders and big days, for a calendar program.",
                               own_calendar(found.get("events", []), found.get("big_days", []), zone, uid, name, today)))
@@ -386,11 +388,14 @@ def settings_of(settings: dict) -> dict:
     return {k: v for k, v in settings.items() if k not in ("forecast", "forecast_shown")}
 
 
-def picture(store, sheet: Sheet, row_id: int) -> Callable[[], bytes]:
+def picture(store, sheet: Sheet, row: dict) -> Callable[[], bytes]:
+    """Reads it later. Empty if it was removed a moment ago."""
     def read() -> bytes:
+        if callable(sheet.picture):
+            return sheet.picture(store, row) or b""
         with store.db() as db:
-            row = db.execute(f"SELECT {sheet.picture} FROM {sheet.table} WHERE id = ?", (row_id,)).fetchone()
-        return row[0] if row else b""  # removed a moment ago
+            found = db.execute(f"SELECT {sheet.picture} FROM {sheet.table} WHERE id = ?", (row["id"],)).fetchone()
+        return found[0] if found else b""
     return read
 
 

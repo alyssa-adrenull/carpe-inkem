@@ -32,7 +32,7 @@ def test_everything_saved_is_in_it_or_left_out_on_purpose(app, sheets, left_out,
     assert saved.keys() == known.keys() | left_out.keys()
     for name, sheet in known.items():
         assert not sheet.columns.keys() & sheet.left.keys(), name
-        assert saved[name] == sheet.columns.keys() | sheet.left.keys() | ({sheet.picture} - {""}), name
+        assert saved[name] == sheet.columns.keys() | sheet.left.keys() | ({sheet.picture} if isinstance(sheet.picture, str) and sheet.picture else set()), name
         assert sheet.whose or sheets is download.SHEETS and ("account" not in saved[name] or name == "google_calendars"), f"{name} can have other people's rows"
 
 
@@ -92,6 +92,13 @@ def test_what_is_in_it(app, client):
     assert between(date(2027, 2, 20), date(2027, 3, 1))[0] == ("Ann's birthday", date(2027, 2, 28))
     alarm = next(e for e in calendar.walk("VEVENT") if e["SUMMARY"] == "Dentist").walk("VALARM")[0]
     assert alarm["TRIGGER"].dt == timedelta(minutes=-60)
+
+
+def test_pictures_kept_outside_the_database(app):
+    sheet = download.Sheet("x", "", "", {"day": ""}, picture=lambda store, row: {"2027-01-01": b"jpeg"}.get(row["day"]), picture_name=lambda row: row["day"])
+    files = [download.File(f"Photos/{sheet.picture_name(r)}.jpg", "", download.picture(app.store, sheet, r)) for r in ({"day": "2027-01-01"}, {"day": "2027-01-02"})]
+    found = zipfile.ZipFile(io.BytesIO(b"".join(download.zipped(files, datetime(2027, 1, 2)))))
+    assert found.namelist() == ["Photos/2027-01-01.jpg"] and found.read("Photos/2027-01-01.jpg") == b"jpeg"  # the other was just removed
 
 
 def test_copies_of_linked_and_google_calendars(app, client):
