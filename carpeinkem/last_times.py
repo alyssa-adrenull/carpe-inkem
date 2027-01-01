@@ -11,6 +11,8 @@ from statistics import median
 from flask import g, redirect, render_template, request, url_for
 
 from .forms import telling
+from .languages import say
+from .languages.dates import write
 
 TABLES = """
     CREATE TABLE IF NOT EXISTS last_things (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL);
@@ -74,19 +76,20 @@ class LastTimes:
 
 
 def many(n: int, what: str) -> str:
-    return f"{n} {what}{'' if n == 1 else 's'}"
+    return say(f"{n} {what}{'' if n == 1 else 's'}")
 
 
 def ago(day: date, today: date) -> str:
     """In days for the first month, and then in whole months and years. The day itself can be a day ahead after a flight west."""
     days = (today - day).days
     if days < 2:
-        return "yesterday" if days == 1 else "today"
+        return say("yesterday" if days == 1 else "today")
     months = (today.year - day.year) * 12 + today.month - day.month - (today.day < day.day)
     if months < 1:
-        return f"{days} days ago"
+        return say(f"{days} days ago")
     years, months = divmod(months, 12)
-    return " and ".join(many(n, what) for n, what in ((years, "year"), (months, "month")) if n) + " ago"
+    since = f" {say('and')} ".join(many(n, what) for n, what in ((years, "year"), (months, "month")) if n)
+    return say("{since} ago", since=since)
 
 
 def usual(days: list[date]) -> str:
@@ -95,15 +98,15 @@ def usual(days: list[date]) -> str:
         return ""
     gap = round(median((later - earlier).days for later, earlier in zip(days, days[1:])))
     if gap < 60:
-        return "every day" if gap == 1 else f"every {gap} days"
+        return say("every day" if gap == 1 else f"every {gap} days")
     months = round(gap / 30.44)
     if months < 24:
-        return f"every {months} months"
-    return f"every {round(gap / 365.25)} years"
+        return say(f"every {months} months")
+    return say(f"every {round(gap / 365.25)} years")
 
 
 def day_words(day: date, today: date) -> str:
-    return f"{day:%A, %B} {day.day}" + ("" if day.year == today.year else f", {day.year}")
+    return write(day, "%A, %B %-d" if day.year == today.year else "%A, %B %-d, %Y")
 
 
 def register(app, today, first_year: int):

@@ -34,7 +34,7 @@ textarea { font: inherit; display: block; width: 100%; min-height: 76px; margin-
 {% endif %}
 <form method="post" class="reply">
   <h2>{{ 'Change your reply' if mine else 'Are you coming?' }}</h2>
-  {% if problem %}<p class="flash" style="margin:0" role="alert">{{ problem }}</p>{% endif %}
+  {% if problem %}<p class="flash" style="margin:0" role="alert">{{ problem|t }}</p>{% endif %}
   <label>Your name <input name="name" value="{{ form.name }}" autocomplete="name" maxlength="60" required></label>
   <fieldset><legend>Your answer</legend>
     {% for key, name in answers.items() %}<label><input type="radio" name="answer" value="{{ key }}" required{% if form.answer == key %} checked{% endif %}><span>{{ name }}</span></label>{% endfor %}

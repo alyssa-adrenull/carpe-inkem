@@ -22,7 +22,7 @@ details a { color: inherit; }
   {% if a.stopped %}<p class="flash">Google wants you to sign in again. Until then, this shows the last copy.</p>{% endif %}
   {% for c in a.calendars %}
   <label><input type="checkbox" name="show" value="{{ c.id }}" {% if c.shown %}checked{% endif %}> <span>{{ c.name }}{% if not c.writable %} <span class="note">(can't be changed from here)</span>{% endif %}
-    {% if c.shown and c.error and not a.stopped %}<span class="note">Couldn't update ({{ c.error }}).{% if c.fetched %} Showing the copy from {{ ago(c.fetched).strftime('%b %d, %H:%M') }}.{% endif %}</span>{% endif %}</span></label>
+    {% if c.shown and c.error and not a.stopped %}<span class="note">Couldn't update ({{ c.error|t }}).{% if c.fetched %} Showing the copy from {{ ago(c.fetched).strftime('%b %d, %H:%M') }}.{% endif %}</span>{% endif %}</span></label>
   {% endfor %}
   <div><button>Show these</button> <button class="plain" formaction="{{ url_for('disconnect_google', account_id=a.id) }}">Disconnect</button></div>
 </form>
@@ -35,7 +35,7 @@ details a { color: inherit; }
 <ul class="links">
   {% for l in links %}
   <li><div><b>{{ l.name }}</b><br><span class="note">
-    {% if l.error %}Couldn't update ({{ l.error }}).{% if l.fetched %} Showing the copy from {{ ago(l.fetched).strftime('%b %d, %H:%M') }}.{% endif %}
+    {% if l.error %}Couldn't update ({{ l.error|t }}).{% if l.fetched %} Showing the copy from {{ ago(l.fetched).strftime('%b %d, %H:%M') }}.{% endif %}
     {% elif not l.fetched %}Loading. This can take a minute.{% else %}Updated {{ ago(l.fetched).strftime('%b %d, %H:%M') }}{% endif %}</span></div>
     <form method="post" action="{{ url_for('delete_link', link_id=l.id) }}"><button class="plain">Remove</button></form></li>
   {% endfor %}

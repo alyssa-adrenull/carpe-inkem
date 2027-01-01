@@ -13,6 +13,8 @@ from flask import flash, g, redirect, render_template, request, session, url_for
 
 from .bills import SIGNS, read_amount, written
 from .forms import telling
+from .languages import say
+from .languages.dates import write
 from .palettes import HUES
 
 TABLES = """
@@ -160,7 +162,7 @@ def stacked(count: int, wide: float, tall: float) -> tuple[float, list[tuple[flo
 
 
 def long_day(day: date) -> str:
-    return f"{day:%B} {day.day}, {day.year}"
+    return write(day, "%B %-d, %Y")
 
 
 def pace(jar: dict, today: date) -> str:
@@ -170,11 +172,11 @@ def pace(jar: dict, today: date) -> str:
         return ""
     days = (until - today).days
     if days < 0:
-        return f"The day you picked was {long_day(until)}. You can pick a later one, or none at all."
+        return say(f"The day you picked was {long_day(until)}. You can pick a later one, or none at all.")
     if days < 14:
-        return f"You wanted to have it by {long_day(until)}."
+        return say(f"You wanted to have it by {long_day(until)}.")
     count, each = (days // 7, "week") if days < 70 else (round(days / 30.44), "month")
-    return f"About {written(ceil(left / count / 100) * 100, jar['money'])} a {each} gets you there by {long_day(until)}."
+    return say(f"About {written(ceil(left / count / 100) * 100, jar['money'])} a {each} gets you there by {long_day(until)}.")
 
 
 def register(app, today, shown_colors):
@@ -269,7 +271,7 @@ def register(app, today, shown_colors):
             if g.store.settings()["confetti"] and not out:
                 session["burst"] = f"jar/{jar_id}"
                 if filled:
-                    session["won"] = f"Your jar is full: {jar['title']}!"
+                    session["won"] = say(f"Your jar is full: {jar['title']}!")
         return back(jar_id)
 
     @app.post("/savings/<int:jar_id>/moves/<int:move_id>/delete")

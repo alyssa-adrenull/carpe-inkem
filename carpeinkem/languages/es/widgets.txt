@@ -374,13 +374,13 @@ empujoncito a las
 {body}<span>Puesta hasta el final de hoy</span>
 
 {body}<span>Up until {%a,%b}{day}</span>
-{body}<span>Puesta hasta el {%a,%b}{day}</span>
+{body}<span>Puesta hasta el {%a} {day} {%b}</span>
 
 {every}, back {%a,%b} {day}
-{every!}, vuelve el {%a,%b} {day}
+{every!}, vuelve el {%a} {day} {%b}
 
 {every}, back {%a,%b} {day}{on}
-{every!}, vuelve el {%a,%b} {day}{on!}
+{every!}, vuelve el {%a} {day} {%b}{on!}
 
 {habits} of {habits2} today
 {habits} de {habits2} hoy

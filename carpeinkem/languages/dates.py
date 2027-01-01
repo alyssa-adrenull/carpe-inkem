@@ -18,6 +18,15 @@ NAMES = {
     },
 }
 
+# A whole date, where the order isn't the same as in English. %-d is the day without a zero in front.
+ORDER = {
+    "es": {
+        "%B %-d": "%-d de %B", "%b %-d": "%-d %b", "%a, %b %-d": "%a %-d %b", "%A, %B %-d": "%A %-d de %B",
+        "%B %-d, %Y": "%-d de %B de %Y", "%b %-d, %Y": "%-d %b %Y", "%a, %b %-d, %Y": "%a %-d %b %Y", "%A, %B %-d, %Y": "%A %-d de %B de %Y",
+        "%B %Y": "%B de %Y",
+    },
+}
+
 
 def names_pattern(name: str) -> str:
     return "|".join(ENGLISH[re.match(r"%\w", name)[0]])
@@ -32,10 +41,17 @@ def part(english: str, language: str) -> str:
 
 
 def write(day: date, pattern: str) -> str:
-    """strftime in the language of whoever it's for. Numbers stay as they are, and the order is up to the sentence around it."""
+    """strftime in the language of whoever it's for."""
     from . import USUAL, current
     language = current()
+    pattern = ORDER.get(language, {}).get(pattern, pattern).replace("%-d", str(day.day))
     if language == USUAL:
         return day.strftime(pattern)
     return "".join(part(day.strftime(bit), language) if bit in ENGLISH else day.strftime(bit) if "%" in bit else bit
                    for bit in re.split(r"(%[aAbB])", pattern) if bit)
+
+
+def heading(day: date, pattern: str) -> str:
+    """For the start of a line, with a capital in every language."""
+    words = write(day, pattern)
+    return words[:1].upper() + words[1:]

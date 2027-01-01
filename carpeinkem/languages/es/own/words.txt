@@ -1,0 +1,61 @@
+# Word, what kind of word, and what it means in our own words.
+arrebol | sustantivo | El color rojo de las nubes cuando les da el sol.
+petricor | sustantivo | El olor de la lluvia al caer sobre suelo seco.
+sobremesa | sustantivo | El rato de charla en la mesa después de comer.
+madrugada | sustantivo | Las horas entre la medianoche y el amanecer.
+estrenar | verbo | Usar algo por primera vez.
+efímero | adjetivo | Que dura muy poco.
+serendipia | sustantivo | Un hallazgo feliz que ocurre por casualidad.
+desvelo | sustantivo | La falta de sueño, o el cuidado que se pone en alguien.
+luminiscencia | sustantivo | Luz que se emite sin dar calor.
+ojalá | interjección | Expresa el deseo fuerte de que algo pase. Viene del árabe.
+inefable | adjetivo | Tan grande que no cabe en palabras.
+crepúsculo | sustantivo | La claridad antes de salir el sol o después de ponerse.
+cachivache | sustantivo | Objeto viejo o inútil que nadie se decide a tirar.
+murmullo | sustantivo | Un sonido bajo y suave, como el del agua o las hojas.
+friolento | adjetivo | Que siente frío con mucha facilidad.
+entrecejo | sustantivo | El espacio entre las dos cejas.
+apapachar | verbo | Abrazar o mimar con cariño. Viene del náhuatl.
+tertulia | sustantivo | Reunión de gente que se junta para conversar.
+resiliencia | sustantivo | La capacidad de reponerse de algo difícil.
+trasnochar | verbo | Pasar la noche, o buena parte de ella, sin dormir.
+vaivén | sustantivo | Movimiento de un lado a otro, como el de una hamaca.
+zarandear | verbo | Mover algo de un lado a otro con rapidez.
+hojarasca | sustantivo | Las hojas que caen de los árboles y cubren el suelo.
+parsimonia | sustantivo | Lentitud y calma al hacer las cosas.
+alba | sustantivo | La primera luz del día.
+sempiterno | adjetivo | Que durará siempre.
+ensimismado | adjetivo | Metido en sus propios pensamientos.
+bonhomía | sustantivo | Sencillez y amabilidad en el trato.
+recoveco | sustantivo | Un rincón escondido, o la vuelta de una calle o un pasillo.
+chapuzón | sustantivo | Una entrada rápida al agua para refrescarse.
+quincena | sustantivo | Quince días, o la paga que llega cada quince.
+remolonear | verbo | Hacer las cosas con pereza, sobre todo levantarse.
+acurrucarse | verbo | Encogerse para estar a gusto o quitarse el frío.
+penúltimo | adjetivo | El que va justo antes del último.
+bisiesto | adjetivo | Se dice del año con 366 días.
+rocío | sustantivo | Las gotitas que deja la noche sobre las plantas.
+tiquismiquis | sustantivo | Persona a la que le molesta cualquier detalle.
+compinche | sustantivo | Amigo cercano, sobre todo para las travesuras.
+bullicio | sustantivo | El ruido que hace mucha gente junta.
+antier | adverbio | El día antes de ayer.
+ventisca | sustantivo | Tormenta de viento y nieve.
+esdrújula | adjetivo | Palabra con el acento en la antepenúltima sílaba, como ella misma.
+lúnula | sustantivo | La media luna blanca en la base de la uña.
+tenaz | adjetivo | Que no se rinde con facilidad.
+etéreo | adjetivo | Tan ligero y delicado que parece de otro mundo.
+alboroto | sustantivo | Desorden ruidoso, a veces de pura alegría.
+plenilunio | sustantivo | La luna llena.
+despilfarro | sustantivo | Gasto mucho mayor de lo que hacía falta.
+garabato | sustantivo | Dibujo o letra hecha sin cuidado, a menudo en una reunión.
+melifluo | adjetivo | Dulce y suave como la miel, sobre todo al hablar.
+querencia | sustantivo | La inclinación a volver al lugar donde uno se crió.
+sosiego | sustantivo | Tranquilidad y descanso.
+trabalenguas | sustantivo | Frase difícil de decir rápido, hecha para jugar.
+zozobra | sustantivo | Inquietud de quien no sabe qué va a pasar.
+merienda | sustantivo | Comida ligera de la tarde, antes de la cena.
+cascabel | sustantivo | Bolita de metal hueca que suena al moverse.
+ínfulas | sustantivo | Aires de importancia que alguien se da.
+nimio | adjetivo | Sin importancia, o muy pequeño.
+perenne | adjetivo | Que dura todo el año, o que no se acaba.
+vespertino | adjetivo | De la tarde.

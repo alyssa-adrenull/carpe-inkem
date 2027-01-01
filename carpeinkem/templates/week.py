@@ -1,6 +1,8 @@
 """Seven days side by side on an hour timeline, showing busy and free time."""
 from datetime import datetime, time, timedelta
 
+from carpeinkem.languages import say
+from carpeinkem.languages.dates import heading
 from carpeinkem.model import lay_out_row
 from carpeinkem.palettes import text_on
 from carpeinkem.templates._decor import beside_number, row_shift, tapes
@@ -48,7 +50,7 @@ def render(c, v):
         kwargs = {"fill": fill} if fill else {}
         space = (xs[i + 1] - xs[i] - c.width(str(day.day), 24, "bold")) / 2 - u(6)
         beside_number(c, v, day, mid - c.width(str(day.day), 24, "bold") / 2 - u(3), u(29), space)
-        c.text(mid, u(17), f"{day:%a}", 12, "semibold", anchor="mm", **kwargs)
+        c.text(mid, u(17), heading(day, "%a"), 12, "semibold", anchor="mm", **kwargs)
         w = v.weather.get(day) if day >= v.today else None
         if w and beside:
             x = xs[i + 1] - u(17)
@@ -57,7 +59,7 @@ def render(c, v):
         elif w:
             day_weather(c, v, day, mid + (u(17) + c.width(f"{w.high}°", 11)) / 2, u(63), u(24) + c.width(f"{w.high}°", 11))
         c.text(mid, u(37), day.day, 24, "bold", anchor="mm", **kwargs)
-    c.text(u(6), u(37), f"{v.today:%b}", 12, "semibold", anchor="lm")
+    c.text(u(6), u(37), heading(v.today, "%b"), 12, "semibold", anchor="lm")
 
     row = lay_out_row([e for e in v.events if e.is_bar], days, 3)
     line_h, top = c.space(17), u(57) if beside or not v.weather else u(74)
@@ -68,7 +70,7 @@ def render(c, v):
         c.bar(xs[a] + u(2), top + s * line_h, xs[b + 1] - u(2), top + (s + 1) * line_h - u(2), e.title, e.calendar, long=b > a)
     for i, n in enumerate(row.hidden):
         if n:
-            c.text(xs[i] + u(4), top + 2.5 * line_h, f"+{n} more", 10, "semibold", anchor="lm")
+            c.text(xs[i] + u(4), top + 2.5 * line_h, say(f"+{n} more"), 10, "semibold", anchor="lm")
     used = max([s + 1 for _, s, _, _ in row.bars] + [3 if any(row.hidden) else 0])
     top += used * line_h + u(3)
 

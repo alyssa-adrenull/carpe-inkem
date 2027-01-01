@@ -2,6 +2,8 @@
 from datetime import timedelta
 
 from carpeinkem.family import AHEAD, Column
+from carpeinkem.languages import say
+from carpeinkem.languages.dates import heading
 from carpeinkem.palettes import text_on
 from carpeinkem.templates._decor import stickers_after, tape_line
 from carpeinkem.templates._extras import corner, corner_width, strip
@@ -11,7 +13,7 @@ from carpeinkem.templates._parts import day_name, when
 def today_event(c, v, e, color, x, y, w, bottom):
     """An event of today's, if it fits. Returns the height used, or 0."""
     u = c.u
-    if e.is_bar and when(e, v, v.today) == "All day":
+    if e.is_bar and when(e, v, v.today) == say("All day"):
         if y + u(19) > bottom:
             return 0
         c.bar(x, y, x + w, y + u(19), e.title, e.calendar, 12, color=color, pad=5)
@@ -23,7 +25,7 @@ def today_event(c, v, e, color, x, y, w, bottom):
     if y + h > bottom:
         return 0
     left, _, fill = c.mark(x, y, x + w, y + h, color, 4, left, y + u(7), u(2))
-    until = f" to {v.time(e.end)}" if e.end > e.start and e.end.date() == e.start.date() == v.today else ""
+    until = " " + say("to {time}", time=v.time(e.end)) if e.end > e.start and e.end.date() == e.start.date() == v.today else ""
     whole = when(e, v, v.today) + until
     c.text(left, y, whole if c.width(whole, 11) <= room else when(e, v, v.today), 11, fill=fill, max_px=room)
     for i, line in enumerate(lines):
@@ -51,20 +53,20 @@ def column(c, v, one):
             ahead.append((day, new))
 
     if not todays and not one.chores:
-        c.text(x, y, "Nothing planned", 12, max_px=w)
+        c.text(x, y, say("Nothing planned"), 12, max_px=w)
         y += u(22)
     for i, e in enumerate(todays):
         left = len(todays) - i
         used = today_event(c, v, e, color, x, y, w, bottom - (u(16) if left > 1 else 0))
         if not used:
-            c.text(x, y, f"+{left} more", 12, "semibold", max_px=w)
+            c.text(x, y, say(f"+{left} more"), 12, "semibold", max_px=w)
             return False
         y += used
     for i, chore in enumerate(one.chores):
         left = len(one.chores) - i
         if y + u(16) * (2 if left > 1 else 1) > bottom:
             if y + u(14) <= bottom:
-                c.text(x, y, f"+{left} to do", 12, "semibold", max_px=w)
+                c.text(x, y, say(f"+{left} to do"), 12, "semibold", max_px=w)
             return False
         c.rect(x, y + u(1), x + u(12), y + u(13), outline=c.ink, width=u(1), radius=u(2))
         c.text(x + u(18), y, chore, 12, max_px=w - u(18))
@@ -83,7 +85,7 @@ def column(c, v, one):
             left = len(events) - i
             if y + u(16) * (2 if left > 1 else 1) > bottom:
                 if y + u(14) <= bottom:
-                    c.text(x, y, f"+{left} more", 11, "semibold", max_px=w)
+                    c.text(x, y, say(f"+{left} more"), 11, "semibold", max_px=w)
                 return False
             start = "" if e.is_bar else v.time(e.start, short=True) + " "
             c.text(x, y, start + e.title, 12, max_px=w)
@@ -94,7 +96,7 @@ def column(c, v, one):
 
 def render(c, v):
     u, m = c.u, c.u(16)
-    title = f"{v.today:%A}, {v.today:%B} {v.today.day}"
+    title = heading(v.today, "%A, %B %-d")
     size = c.size_for(title, 26, c.w - 2 * m, 12)
     c.text(m, u(29), title, size, "bold", anchor="lm")
     left = m + c.width(title, size, "bold")
@@ -108,13 +110,13 @@ def render(c, v):
         bottom -= strip(c, v, m, c.w - m, bottom)
 
     # Someone who shares no calendar gets their own day.
-    people = [p for p in v.family if p.events or not p.everyone] or [Column("You", tuple(v.on(v.today) + [e for e in v.events if e.first_day > v.today]))]
+    people = [p for p in v.family if p.events or not p.everyone] or [Column(say("You"), tuple(v.on(v.today) + [e for e in v.events if e.first_day > v.today]))]
     fit = max(1, int((c.w - 2 * m + gap) / (u(112) + gap)))
     rows = max(1, min(-(-len(people) // fit), int((bottom - top + gap) / (u(150) + gap))))
     left = len(people) - rows * fit
     if left > 0:
         bottom -= u(18)
-        c.text(m, bottom + u(4), f"+{left} more {'person' if left == 1 else 'people'}", 12, "semibold")
+        c.text(m, bottom + u(4), say(f"+{left} more {'person' if left == 1 else 'people'}"), 12, "semibold")
         people = people[:rows * fit]
     across = -(-len(people) // rows)
     w, h = (c.w - 2 * m + gap) / across - gap, (bottom - top + gap) / rows - gap

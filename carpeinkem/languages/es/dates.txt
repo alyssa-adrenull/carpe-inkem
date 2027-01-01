@@ -1,0 +1,79 @@
+# Dates, where the order changes.
+
+{%B} {day}
+{day} de {%B}
+
+{%B} {day}, {year}
+{day} de {%B} de {year}
+
+{%b} {day}
+{day} {%b}
+
+{%b} {day}, {year}
+{day} {%b} {year}
+
+{title} <span>{%b}{day}</span>
+{title} <span>{day} {%b}</span>
+
+{kinds}, {%B} {day}
+{kinds!}, {day} de {%B}
+
+{%A}, <span>{%B} {day}</span>
+{%A}, <span>{day} de {%B}</span>
+
+{%A}, {%B} {day}
+{%A} {day} de {%B}
+
+{%A,%B} {day}
+{%A} {day} de {%B}
+
+{%A,%B} {day}, {year}
+{%A} {day} de {%B} de {year}
+
+{%B} {year}
+{%B} de {year}
+
+{%A}, {date}
+{%A} {date}
+
+{%A}, {date}, {year}
+{%A} {date} de {year}
+
+{%a%b}{day}
+{%a} {day} {%b}
+
+{%a%b}{day}, {time}
+{%a} {day} {%b}, {time}
+
+{%a%b}{day}{,%Y}
+{%a} {day} {%b} {%Y}
+
+{%a%b}{day}{,%Y}, {time}
+{%a} {day} {%b} {%Y}, {time}
+
+{%a,%b} {day}
+{%a} {day} {%b}
+
+{%a}<b>{day}</b>{%b}
+{%a}<b>{day}</b>{%b}
+
+{%B} <span>{year}</span>
+{%B} <span>{year}</span>
+
+{%a} {day}
+{%a} {day}
+
+{%A} {day}
+{%A} {day}
+
+{%a}<b>{day}</b>
+{%a}<b>{day}</b>
+
+<span>{%a}</span> {day}
+<span>{%a}</span> {day}
+
+{%a} {day}<small><i></i></small>
+{%a} {day}<small><i></i></small>
+
+{%a} {day}<small><i></i>{word}</small>
+{%a} {day}<small><i></i>{word}</small>

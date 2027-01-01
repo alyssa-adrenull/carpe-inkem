@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .languages import own
+
 LONGEST = 80  # characters, so each fits in a corner
 
 SPECIAL = {  # month and day
@@ -125,4 +127,8 @@ PUNS = (
 
 
 def for_day(day: date) -> str:
+    if theirs := own("puns"):  # a pun can't be translated
+        special = {d: pun for d, *pun in theirs if pun}
+        plain = [pun for pun, *rest in theirs if not rest]
+        return special.get(f"{day:%m-%d}", [""])[0] or plain[day.toordinal() % len(plain)]
     return SPECIAL.get((day.month, day.day)) or PUNS[day.toordinal() % len(PUNS)]

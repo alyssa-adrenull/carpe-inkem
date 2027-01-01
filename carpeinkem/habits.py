@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from .collections_page import read_link, site
+from .languages import say
 from .morning import short
 from .widgets import Habit
 
@@ -68,12 +69,13 @@ def due(store, tz: ZoneInfo, after: float, now: float) -> list[tuple[float, list
 def message(when: float, waiting: list[Habit], says: str) -> dict:
     """What the phone shows. As with reminders, it only names a habit if the person chose that."""
     one = len(waiting) == 1
-    title, body = "A habit is waiting" if one else f"{len(waiting)} habits are waiting", "Still time to tick it off today." if one else "Still time to tick them off today."
+    title = say("A habit is waiting" if one else f"{len(waiting)} habits are waiting")
+    body = say("Still time to tick it off today." if one else "Still time to tick them off today.")
     if says == "full":
         if one:
-            title = f"{short(waiting[0].name)}: not ticked yet"
+            title = say(f"{short(waiting[0].name)}: not ticked yet")
             if (streak := waiting[0].streak) > 1:
-                body = f"Keep your {streak} days in a row going."
+                body = say(f"Keep your {streak} days in a row going.")
         else:
-            body = "\n".join(short(h.name) for h in waiting[:MOST]) + (f"\nand {len(waiting) - MOST} more" if len(waiting) > MOST else "")
+            body = "\n".join(short(h.name) for h in waiting[:MOST]) + ("\n" + say(f"and {len(waiting) - MOST} more") if len(waiting) > MOST else "")
     return {"title": title, "body": body, "tag": f"habit-{int(when)}", "url": "/widgets#habits"}

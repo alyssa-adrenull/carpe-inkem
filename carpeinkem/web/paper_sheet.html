@@ -192,7 +192,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
     {% if key == 'savings' and not fill %}<label>In the jar <select name="balls">{{ forms.options(jars, request.args.balls or '') }}</select></label>{% endif %}
     {% if one.saved %}<label>On the page <select name="fill">{{ forms.options({'': 'Empty, to write on', '1': "What I've saved"}, '1' if fill else '') }}</select></label>{% endif %}
     {% if of %}<label>Which one <select name="of">{{ forms.options(of, chosen) }}</select></label>{% endif %}
-    {% if most > 1 %}<label class="few">{{ {'quarter': 'Pages', '': 'Pages'}.get(span) or span.capitalize() ~ 's' }} <input type="number" name="count" min="1" max="{{ most }}" value="{{ count }}" inputmode="numeric"></label>{% endif %}
+    {% if most > 1 %}<label class="few">{{ {'day': 'Days', 'week': 'Weeks', 'month': 'Months', 'year': 'Years'}.get(span, 'Pages')|t }} <input type="number" name="count" min="1" max="{{ most }}" value="{{ count }}" inputmode="numeric"></label>{% endif %}
     <label>Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
     <label>Left edge <select name="holes">{{ forms.options(holes, picked.holes) }}</select></label>
     <label>Colors <select name="colors">{{ forms.options(themes, picked.colors) }}</select></label>

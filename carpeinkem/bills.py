@@ -13,6 +13,8 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from . import repeats
 from .forms import telling
+from .languages import say
+from .languages.dates import write
 from .model import Event
 from .repeats import days_of
 
@@ -72,9 +74,9 @@ def named(b: dict, day: date) -> str:
     """What the calendar says on one of its days."""
     if b["kind"] == "bill":
         if day.isoformat() == b["paid"]:
-            return f"{b['title']} paid"
-        return b["title"] if day.isoformat() <= b["handled"] else f"{b['title']} due"
-    return f"{b['title']} free trial ends" if ends_trial(b, day) else f"{b['title']} renews"
+            return say(f"{b['title']} paid")
+        return b["title"] if day.isoformat() <= b["handled"] else say(f"{b['title']} due")
+    return say(f"{b['title']} free trial ends" if ends_trial(b, day) else f"{b['title']} renews")
 
 
 def upcoming(b: dict, today: date) -> date | None:
@@ -87,13 +89,13 @@ def upcoming(b: dict, today: date) -> date | None:
 
 def day_words(day: date, today: date) -> str:
     near = {0: "today", 1: "tomorrow", -1: "yesterday"}.get((day - today).days)
-    return near or f"{day:%a, %b} {day.day}" + ("" if abs(day - today) < timedelta(300) else f", {day.year}")
+    return say(near) if near else write(day, "%a, %b %-d" if abs(day - today) < timedelta(300) else "%a, %b %-d, %Y")
 
 
 def what_happens(b: dict, day: date, today: date) -> str:
     """Such as "Free trial ends tomorrow"."""
     verb = ("Was due" if day < today else "Due") if b["kind"] == "bill" else "Free trial ends" if ends_trial(b, day) else "Renews"
-    return f"{verb} {day_words(day, today)}"
+    return say("{verb} {when}", verb=verb, when=day_words(day, today))
 
 
 def times_a_year(b: dict) -> float:

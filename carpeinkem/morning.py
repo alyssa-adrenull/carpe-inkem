@@ -9,6 +9,8 @@ from zoneinfo import ZoneInfo
 
 from . import puns
 from .holidays import CALENDAR as HOLIDAYS
+from .languages import say
+from .languages.dates import heading
 from .lists import Together
 from .model import sort_events
 from .templates import clock_words
@@ -48,9 +50,9 @@ def message(accounts, account_id: int, now: datetime, says: str) -> dict:
 
     def name(e) -> str:
         if e.private:
-            return "Private event"
+            return say("Private event")
         # Reminders can be about someone's health, and bills about their money, so they stay hidden here unless their own alerts may say it.
-        return "Reminder" if (rows[e].get("reminder") or rows[e].get("bill")) and s["alert_text"] != "full" else short(e.title)
+        return say("Reminder") if (rows[e].get("reminder") or rows[e].get("bill")) and s["alert_text"] != "full" else short(e.title)
 
     def begins(e) -> str:
         return clock_words(e.start, int(s["clock"]))
@@ -58,19 +60,18 @@ def message(accounts, account_id: int, now: datetime, says: str) -> dict:
     lines = list(dict.fromkeys(holidays))
     timed = [e for e in plans if not e.all_day and e.first_day == day]
     if not plans:
-        lines.append("Nothing planned today")
+        lines.append(say("Nothing planned today"))
     elif says != "full":
         count = "1 thing" if len(plans) == 1 else f"{len(plans)} things"
-        first = f", {'at' if len(plans) == 1 else 'the first at'} {begins(timed[0])}" if timed else ""
-        lines.append(f"{count} today{first}")
+        lines.append(say(f"{count} today{f', at {begins(timed[0])}' if len(plans) == 1 else f', the first at {begins(timed[0])}'}" if timed else f"{count} today"))
     else:
         lines += [f"{begins(e)}: {name(e)}" if e in timed else name(e) for e in plans[:MOST]]
         if len(plans) > MOST:
-            lines.append(f"and {len(plans) - MOST} more")
+            lines.append(say(f"and {len(plans) - MOST} more"))
     if w := store.weather(now).get(day):
-        wet = f", {w.chance}% chance of {'snow' if w.kind == 'snow' else 'rain'}" if w.chance >= 20 else ""
-        lines.append(f"{w.words}, {w.high}° / {w.low}°{wet}")
+        wet = ", " + say(f"{w.chance}% chance of snow" if w.kind == "snow" else f"{w.chance}% chance of rain") if w.chance >= 20 else ""
+        lines.append(f"{say(w.words)}, {w.high}° / {w.low}°{wet}")
     if dinner := Together(store.lists, shared, lambda c: accounts.shared.store(c).lists).dinners().get(day):
-        lines.append(f"Dinner: {short(dinner, 100)}")
+        lines.append(say(f"Dinner: {short(dinner, 100)}"))
     lines.append(puns.for_day(day))
-    return {"title": f"{day:%A, %B} {day.day}", "body": "\n".join(lines), "tag": "morning", "url": "/"}
+    return {"title": heading(day, "%A, %B %-d"), "body": "\n".join(lines), "tag": "morning", "url": "/"}

@@ -16,7 +16,7 @@
 .list b { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list small { display: block; font-size: 14px; font-weight: 400; color: var(--quiet); } .list span { flex: none; color: var(--quiet); } .list .when { width: 64px; } .words b { font-weight: 400; } .words + p { margin-top: 12px; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; } h2 + p { margin-top: 0; } p a { color: inherit; }
 {% endmacro %}
-{% macro count(n, one) %}{{ '{:,}'.format(n) }} {{ one }}{{ '' if n == 1 else 's' }}{% endmacro %}
+{% macro count(n, one) %}{{ ('{:,}'.format(n) ~ ' ' ~ one ~ ('' if n == 1 else 's'))|t }}{% endmacro %}
 {% macro big(items) %}{% for e in items %}<li><span class="when">{{ e.start.strftime('%b') }} {{ e.start.day }}</span> <b>{{ e.title }}</b></li>{% endfor %}{% endmacro %}
 {% macro mood_names(counts) %}<ul class="names">{% for color, name, n in counts %}<li><i class="box" style="background:var(--m-{{ color }});box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent)"></i>{{ name }} <span>{{ count(n, 'day') }}</span></li>{% endfor %}</ul>{% endmacro %}
 {% macro words(lines) %}<ul class="list words">{% for l in lines %}<li><span class="when">{{ l.day.strftime('%b') }} {{ l.day.day }}</span> <b>{% if l.ask %}<small>{{ l.ask }}</small>{% endif %}{{ l.line }}</b></li>{% endfor %}</ul>{% endmacro %}

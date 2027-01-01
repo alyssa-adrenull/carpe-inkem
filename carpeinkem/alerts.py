@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from . import backup, gifts, habits, morning, push, trips
 from .accounts import Accounts
+from .languages.dates import write
 from .languages import say, speaking
 from .repeats import days_of
 from .templates import clock_words
@@ -45,12 +46,12 @@ def message(when: float, reminders: list[tuple[dict, datetime]], settings: dict,
     alert_day = datetime.fromtimestamp(when, tz).date()
 
     def at(r, begins):
-        words = [] if begins.date() == alert_day else [f"{begins:%a, %b} {begins.day}"]
-        words += [clock_words(begins, int(settings["clock"]))] if r["start_time"] else [] if words else ["Today"]
+        words = [] if begins.date() == alert_day else [write(begins, "%a, %b %-d")]
+        words += [clock_words(begins, int(settings["clock"]))] if r["start_time"] else [] if words else [say("Today")]
         return ", ".join(words)
 
     reminders = sorted(reminders, key=lambda x: (x[1], x[0]["title"]))
-    title = "Reminder" if len(reminders) == 1 else f"{len(reminders)} reminders"
+    title = say("Reminder" if len(reminders) == 1 else f"{len(reminders)} reminders")
     if settings["alert_text"] != "full":
         body = " · ".join(dict.fromkeys(at(*x) for x in reminders))
     elif len(reminders) == 1:
@@ -59,7 +60,7 @@ def message(when: float, reminders: list[tuple[dict, datetime]], settings: dict,
     else:
         body = "\n".join(f"{at(r, begins)}: {r['title'][:60]}" for r, begins in reminders[:5])
         if len(reminders) > 5:
-            body += f"\nand {len(reminders) - 5} more"
+            body += "\n" + say(f"and {len(reminders) - 5} more")
     kinds = {r["reminder"] for r, _ in reminders}
     opens = {"url": "/bills"} if kinds == {"bill"} else {"url": "/pets"} if kinds == {"care"} else {}  # otherwise the reminders
     return {"title": title, "body": body, "tag": f"reminder-{int(when)}"} | opens
@@ -137,9 +138,10 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
 def warn_about_backups(accounts: Accounts) -> None:
     """Tell the owner's phones that backups have stopped."""
     owner = next(a for a in accounts.all() if a["owner"])
+    with speaking(accounts.store(owner).settings()["language"]):
+        words = {"title": say("Backups have stopped"), "body": say("The People page says when the last one worked."), "tag": "backups"}
     for phone in accounts.phones(owner["id"]):
-        push.send(accounts.push_key(), phone, {
-            "title": "Backups have stopped", "body": "The People page says when the last one worked.", "tag": "backups"})
+        push.send(accounts.push_key(), phone, words)
 
 
 def keep_sending(accounts: Accounts) -> None:

@@ -13,6 +13,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from . import backdrops, bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from .languages import say
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -89,9 +90,9 @@ def counted(big_day: dict, years: int) -> str:
     if years < 1:
         return big_day["title"]
     if big_day["kind"] == "birthday":
-        return f"{big_day['name']} turns {years}"
+        return say("{name} turns {n}", name=big_day["name"], n=years)
     ending = "th" if years % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(years % 10, "th")
-    return f"{big_day['name']}'s {years}{ending} anniversary"
+    return say("{name}'s {n}{ending} anniversary", name=big_day["name"], n=years, ending=ending)
 
 
 class Store:
@@ -323,7 +324,7 @@ class Store:
     def big_days(self) -> list[dict]:
         with self.db() as db:
             rows = [dict(r) for r in db.execute("SELECT * FROM big_days ORDER BY year, month, day, name")]
-        return [r | {"title": BIG_DAYS[r["kind"]][0].format(r["name"])} for r in rows]
+        return [r | {"title": say(BIG_DAYS[r["kind"]][0]).format(r["name"])} for r in rows]
 
     def add_big_days(self, rows: list[tuple[str, str, int, int, int, int]]) -> None:
         """Kind, name, year (0 for every year), month, day and first year (0 if unknown) of each.

@@ -4,7 +4,8 @@ The readings come from FreeHoroscopeAPI (freehoroscopeapi.com). One download hol
 told who uses it, or anyone's sign or birthday. Their terms ask for a "Powered by FreeHoroscopeAPI" link that people can
 see, and say a credits page is a good place for it. It's on ours, so keep it there.
 
-When there's no reading for a day, such as when their site is down, one of our own fills in.
+When there's no reading for a day, such as when their site is down, one of our own fills in. Theirs are in English, so in any
+other language it's always one of ours.
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
+from .languages import USUAL, current
 from .sources import download
 
 FEED = "https://freehoroscopeapi.com/api/v1/get-horoscope/all?period=daily&date="
@@ -80,7 +82,7 @@ def refresh(saved: dict, now: datetime) -> dict | None:
 def reading_for(birthday: str, day: date, saved: dict) -> Reading:
     sign = sign_for(birthday)
     text = saved.get("days", {}).get(day.isoformat(), {}).get(sign)
-    if text:
+    if text and current() == USUAL:  # theirs are only in English
         return Reading(SIGNS[sign][0], tuple(re.split(r"(?<=[.!?]) (?=[A-Z])", text)))
     # Signs are five of ours apart, so each has its own, and all of them move on by one every day.
     return Reading(SIGNS[sign][0], (OURS[(day.toordinal() + 5 * list(SIGNS).index(sign)) % len(OURS)],))

@@ -11,6 +11,8 @@ import hashlib
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from .languages import say
+from .languages.dates import write
 from .model import Event
 from .morning import short
 from .templates import clock_words
@@ -69,17 +71,18 @@ def message(when: float, leaving: list[tuple[Event, int]], settings: dict, tz: Z
     today: date = datetime.fromtimestamp(when, tz).date()
 
     def at(e: Event) -> str:
-        day = "" if e.first_day == today else f"{e.start:%a, %b} {e.start.day}, "
+        day = "" if e.first_day == today else write(e.start, "%a, %b %-d, ")
         return day + clock_words(e.start, int(settings["clock"]))
 
     leaving = sorted(leaving, key=lambda x: (x[0].start, x[0].title))
-    title, says = "Time to leave", settings["alert_text"] == "full"
+    title, says = say("Time to leave"), settings["alert_text"] == "full"
     if says and len(leaving) == 1 and not leaving[0][0].private:
         (e, minutes), = leaving
-        title += f" for {short(e.title)}"
-        body = f"{at(e)} · {minutes} minute{'' if minutes == 1 else 's'} away" + (f" · {short(e.location, 100)}" if e.location else "")
+        title = say(f"Time to leave for {short(e.title)}")
+        body = f"{at(e)} · " + say("1 minute away" if minutes == 1 else f"{minutes} minutes away") + (f" · {short(e.location, 100)}" if e.location else "")
     elif says and len(leaving) > 1:
-        body = "\n".join(f"{at(e)}: {'Private event' if e.private else short(e.title)}" for e, _ in leaving[:5])
+        body = "\n".join(f"{at(e)}: {say('Private event') if e.private else short(e.title)}" for e, _ in leaving[:5])
     else:
-        body = "To be there at " + " · ".join(dict.fromkeys(at(e) for e, _ in leaving[:5]))
+        times = " · ".join(dict.fromkeys(at(e) for e, _ in leaving[:5]))
+        body = say(f"To be there at {times}")
     return {"title": title, "body": body, "tag": f"leave-{int(when)}", "url": "/"}

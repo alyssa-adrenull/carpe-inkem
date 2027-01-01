@@ -47,7 +47,7 @@ table { border-collapse: collapse; font-variant-numeric: tabular-nums; } th, td 
 {{ choices('Turn on check-ins') }}
 {% else %}
 {% if pace == 'day' %}
-<ul class="days" aria-label="The last seven days">{% for d in days %}<li><a href="{{ url_for('checkin_page', day=d if d != today else None) }}" class="{{ 'done' if d in done }}"{% if d == day %} aria-current="date"{% endif %} aria-label="{{ d.strftime('%A') }}, {{ date(d) }}{{ ', done' if d in done }}">{{ d.strftime('%a') }}<b>{{ d.day }}</b><small>{{ '✓' if d in done }}</small></a></li>{% endfor %}</ul>
+<ul class="days" aria-label="The last seven days">{% for d in days %}<li><a href="{{ url_for('checkin_page', day=d if d != today else None) }}" class="{{ 'done' if d in done }}"{% if d == day %} aria-current="date"{% endif %} aria-label="{{ d.strftime('%A') }}, {{ date(d) }}{% if d in done %}, done{% endif %}">{{ d.strftime('%a') }}<b>{{ d.day }}</b><small>{{ '✓' if d in done }}</small></a></li>{% endfor %}</ul>
 <h2>{% if day == today %}How was today?{% else %}How was {{ day.strftime('%A') }}?{% endif %}</h2>
 {% else %}
 <h2>How was your week?</h2>

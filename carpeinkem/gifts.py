@@ -8,6 +8,8 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from .languages import say
+
 AHEAD = timedelta(14)  # how long before a big day its ideas come back
 AT = time(9)  # when the alert goes out
 MAX_IDEAS, LONGEST = 1000, 300
@@ -87,10 +89,10 @@ def due(store, tz: ZoneInfo, after: float, now: float) -> list[tuple[float, list
 def message(days: list[dict], says: str) -> dict:
     """What the phone shows. Never an idea, or that there are any, since the person it's for may see the phone."""
     one = len(days) == 1
-    title, body = ("A big day is two weeks away" if one else f"{len(days)} big days are two weeks away"), "Tap to see what you saved."
+    title, body = say("A big day is two weeks away" if one else f"{len(days)} big days are two weeks away"), say("Tap to see what you saved.")
     if says == "full":
         if one:
-            title = f"{days[0]['title']} is in two weeks"
+            title = say(f"{days[0]['title']} is in two weeks")
         else:
-            body = "\n".join(d["title"][:60] for d in days[:5]) + (f"\nand {len(days) - 5} more" if len(days) > 5 else "")
+            body = "\n".join(d["title"][:60] for d in days[:5]) + ("\n" + say(f"and {len(days) - 5} more") if len(days) > 5 else "")
     return {"title": title, "body": body, "tag": "big-day", "url": f"/gifts?day={days[0]['id']}" if one else "/gifts"}

@@ -12,6 +12,7 @@ from flask import Response, abort, render_template, request
 
 from . import daily, palettes, puns, sky, sources, widgets
 from .cli import make_image
+from .languages import say
 
 SHAPES = {"wide": (1600, 1000, 1.65), "tall": (900, 1380, 2.1)}  # width, height and size of text. Phones get the tall one.
 LOOKS = {"e-ink": "E-ink"} | {name: theme.name for name, theme in palettes.themes("full").items()}
@@ -21,11 +22,11 @@ drawing = threading.Lock()
 def sample_widgets(day: date, few: bool) -> dict:
     week, today = tuple(i in (1, 2, 4) for i in range(7)), (day.weekday() + 1) % 7
     shown = [
-        ("todos", [widgets.Todo(0, title) for title in ("Water the plants", "Return library books", "Buy more ink")]),
-        ("dinner", widgets.Dinners({day: "Taco 'bout tasty", day + timedelta(1): "Dinner at Jo's", day + timedelta(2): "Chili at the cabin"})),
-        ("habits", [widgets.Habit("Stretch", tuple(i <= today for i in range(7)), 12, today=today),
-                    widgets.Habit("Read a chapter", tuple(did and i < today for i, did in enumerate(week)), 0, today=today)]),
-        ("notes", ["The cat has been fed. Don't believe the cat."]), ("sky", sky.for_day(day, timezone.utc)), ("word", daily.word_for(day)),
+        ("todos", [widgets.Todo(0, say(title)) for title in ("Water the plants", "Return library books", "Buy more ink")]),
+        ("dinner", widgets.Dinners({day: say("Taco 'bout tasty"), day + timedelta(1): say("Dinner at Jo's"), day + timedelta(2): say("Chili at the cabin")})),
+        ("habits", [widgets.Habit(say("Stretch"), tuple(i <= today for i in range(7)), 12, today=today),
+                    widgets.Habit(say("Read a chapter"), tuple(did and i < today for i, did in enumerate(week)), 0, today=today)]),
+        ("notes", [say("The cat has been fed. Don't believe the cat.")]), ("sky", sky.for_day(day, timezone.utc)), ("word", daily.word_for(day)),
     ]
     return {"right": shown[:3] if few else shown}
 

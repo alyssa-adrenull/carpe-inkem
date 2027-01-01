@@ -8,6 +8,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw
 
 from . import emoji, lettering
+from .languages import shown
 from .palettes import PALETTES, Theme, pick_theme, text_on
 from .style import Style
 
@@ -86,9 +87,10 @@ class Canvas:
         return round(self._length(text, size, weight))
 
     def _length(self, text: str, size: float, weight: str) -> float:
-        return sum(lettering.load(font, weight, self.u(size)).getlength(part) for font, part in lettering.pieces(self.font, text))
+        return sum(lettering.load(font, weight, self.u(size)).getlength(part) for font, part in lettering.pieces(self.font, shown(text)))
 
     def fit(self, text: str, size: float, weight: str, max_px: int) -> str:
+        text = shown(text)
         if self.width(text, size, weight) <= max_px:
             return text
         fits, over = 0, len(text)  # halving is much quicker than taking off a letter at a time
@@ -107,7 +109,7 @@ class Canvas:
         return size
 
     def wrap(self, text: str, size: float, weight: str, max_px: int, max_lines: int) -> list[str]:
-        words, lines = clean(text).split(), []
+        words, lines = clean(shown(text)).split(), []
         while words and len(lines) < max_lines:
             line = words.pop(0)
             if len(lines) == max_lines - 1:
@@ -119,7 +121,7 @@ class Canvas:
         return lines
 
     def text(self, x, y, text, size, weight="regular", fill=None, anchor="la", max_px=None) -> None:
-        text = clean(str(text))
+        text = clean(str(shown(text)))
         if max_px is not None:
             text = self.fit(text, size, weight, max_px)
         fill, parts = self.ink if fill is None else fill, lettering.pieces(self.font, text)

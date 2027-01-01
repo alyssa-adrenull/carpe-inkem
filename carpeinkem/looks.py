@@ -12,6 +12,7 @@ from math import cos, pi, sin
 from PIL import Image, ImageDraw
 
 from . import holidays
+from .languages import USUAL, say
 from .palettes import BLUE, GREEN, RED, RGB, YELLOW, contrast
 
 # The names a holiday goes by in the lists of different countries, what hangs on the garland, what takes the place
@@ -57,11 +58,11 @@ def for_day(day: date, country: str, big_days: list[tuple[str, str]]) -> Dress |
         found = [name for k, name in big_days if k == kind]
         if found:
             named = [n for n in found if n]
-            names = " and ".join(filter(None, (", ".join(named[:-1]), *named[-1:])))
+            names = f" {say('and')} ".join(filter(None, (", ".join(named[:-1]), *named[-1:])))
             motifs += hung
             showers.append(shower)
-            words.append(f"{greeting}, {names}!" if names else f"{greeting}!")
-    coming = holidays.between(country, day, day + timedelta(1 + max(early for *_, early in OCCASIONS)))
+            words.append(say(f"{greeting}, {names}!" if names else f"{greeting}!"))
+    coming = holidays.between(country, day, day + timedelta(1 + max(early for *_, early in OCCASIONS)), USUAL)
     for pattern, hung, shower, greeting, early in OCCASIONS:
         for e in coming:
             name = e.title.removesuffix(" (estimated)")
@@ -69,7 +70,7 @@ def for_day(day: date, country: str, big_days: list[tuple[str, str]]) -> Dress |
                 motifs += hung
                 if e.first_day == day:
                     showers.append(shower)
-                    words.append(greeting.format(name))
+                    words.append(say(greeting.format(name)))
                 break
     return Dress(tuple(dict.fromkeys(motifs)), " ".join(dict.fromkeys(words)), tuple(dict.fromkeys(showers))) if motifs else None
 

@@ -65,7 +65,7 @@ Show these
 Mostrar estos
 
 Showing the copy from {%b%d,%H:%M}.
-Se muestra la copia del {%b%d,%H:%M}.
+Se muestra la copia del {%d} {%b}, {%H}:{%M}.
 
 This can take a minute.
 Esto puede tardar un minuto.
@@ -77,7 +77,7 @@ Until then, this shows the last copy.
 Hasta entonces, esto muestra la última copia.
 
 Updated {%b%d,%H:%M}
-Actualizado el {%b%d,%H:%M}
+Actualizado el {%d} {%b}, {%H}:{%M}
 
 Where to find the link
 Dónde encontrar el enlace
@@ -95,7 +95,7 @@ https://…
 {name} <span>(no se puede cambiar desde aquí)</span>
 
 {name}<span>Couldn't update ({error}). Showing the copy from {%b%d,%H:%M}.</span>
-{name}<span>No se pudo actualizar ({error!}). Se muestra la copia del {%b%d,%H:%M}.</span>
+{name}<span>No se pudo actualizar ({error!}). Se muestra la copia del {%d} {%b}, {%H}:{%M}.</span>
 
 {name}<span>Couldn't update ({error}).</span>
 {name}<span>No se pudo actualizar ({error!}).</span>

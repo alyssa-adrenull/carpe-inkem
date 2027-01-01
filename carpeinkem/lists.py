@@ -15,6 +15,7 @@ from datetime import date, timedelta
 
 from PIL import Image, ImageOps
 
+from .languages import say
 from .model import week_start
 from .widgets import Habit, Idea, Photo
 
@@ -417,11 +418,11 @@ class Together:
         found = {}
         todos = self.todos_today(today) if "todos" in on else []
         if todos and not any(t["open"] for t in todos):
-            found["todos"] = "Everything's done. Nice work!"
+            found["todos"] = say("Everything's done. Nice work!")
         for h in self.own.habits(today) if "habits" in on else ():
             reached = max(0, *(n for n in STREAKS if n <= h.streak), h.streak // 7 * 7, h.streak // 100 * 100, h.streak // 365 * 365)
             if reached:
-                found[f"habit{h.id}-{reached}"] = f"{h.name}: {h.streak} days in a row!"
+                found[f"habit{h.id}-{reached}"] = say(f"{h.name}: {h.streak} days in a row!")
         return found
 
     def groceries(self, today: date) -> list[dict]:

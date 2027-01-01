@@ -23,6 +23,7 @@ from PIL import Image, ImageOps
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from . import lists, vault
+from .languages import say
 
 TABLES = """
     CREATE TABLE IF NOT EXISTS day_photos (  -- name is what its files are called
@@ -157,15 +158,15 @@ def register(app, today, written_day, first_year: int):
                 saved = mine.describe(day, caption)
                 says = says if saved else GONE
             else:
-                says = "Pick a photo first."
+                says = say("Pick a photo first.")
         except RequestEntityTooLarge:
             flash("That photo is too big. Try a smaller copy.")
             return back(day)  # the form can't be read, so neither can where it came from
         except ValueError as error:
-            says = str(error)
+            says = say(str(error))
         if request.form.get("back") == "calendar":  # its script shows this, with the button as it is now
             button = get_template_attribute("_camera.html", "button")
-            return jsonify(saved=saved, says=ANOTHER_THERE if says == ANOTHER else says, button=button(mine.on(day), day))
+            return jsonify(saved=saved, says=say(ANOTHER_THERE) if says == ANOTHER else says, button=button(mine.on(day), day))
         flash(says)
         return back(day)
 

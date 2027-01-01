@@ -14,6 +14,7 @@ from flask import flash, g, redirect, render_template, request, url_for
 
 from . import palettes, style
 from .forms import telling
+from .languages import say
 
 TABLES = """
     CREATE TABLE IF NOT EXISTS saved_looks (  -- look is the settings in it, as JSON
@@ -223,7 +224,7 @@ def register(app, accounts, today, css_colors):
         saved = ("full", s["site_theme"], s["site_colors"])
         shade = palettes.settle(*saved, s["site_shade"])[1]
         return {"css": css_colors(palettes.pick_theme(*saved, shade)), "dark": css_colors(palettes.pick_theme(*saved, "dark")) if shade == "auto" else None,
-                "parts": ["Everything"] if len(parts_of(look)) == len(PARTS) else [PARTS[p].name for p in parts_of(look)]}
+                "parts": [say("Everything")] if len(parts_of(look)) == len(PARTS) else [PARTS[p].name for p in parts_of(look)]}
 
     def shown(found: list[dict], s: dict) -> list[dict]:
         return [x | preview(x["look"], s) | {"now": in_use(x["look"], s)} for x in found]

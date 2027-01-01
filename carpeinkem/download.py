@@ -26,6 +26,8 @@ from flask import Response, flash, g, redirect, render_template, request, url_fo
 
 from . import bills, care, checkins, decor, moods, repeats, shelf, trip_plans, trips
 from .google import rule
+from .languages import say, shown as in_words
+from .languages.dates import write
 from .store import BIG_DAYS, REMINDERS
 
 AT_ONCE = 2  # downloads on the whole site, since each one keeps a thread busy until it's done
@@ -57,7 +59,7 @@ def called(table: str) -> Callable:
 
 
 def yes(value, _) -> str:
-    return "Yes" if value else ""
+    return say("Yes") if value else ""
 
 
 def money(cents, _):
@@ -242,12 +244,12 @@ def spreadsheet(heads: list[str], lines: list[list]) -> bytes:
 def sheet_file(sheet: Sheet, found: list[dict], names: Names) -> bytes:
     heads = {c: h if isinstance(h, tuple) else (h, lambda v, _: v) for c, h in sheet.columns.items()}
     shown = {c: h for c, h in heads.items() if h[0]}
-    return spreadsheet([h for h, _ in shown.values()], [[say(r[c], names) for c, (_, say) in shown.items()] for r in found])
+    return spreadsheet([say(h) for h, _ in shown.values()], [[in_words(write(r[c], names)) for c, (_, write) in shown.items()] for r in found])
 
 
 def file_name(name: str) -> str:
     """A name people typed, without what a computer can't have in a file's name."""
-    return re.sub(r'[\s\x00-\x1f\x7f<>:"/\\|?*]+', " ", name).strip(" .")[:80] or "Untitled"
+    return re.sub(r'[\s\x00-\x1f\x7f<>:"/\\|?*]+', " ", name).strip(" .")[:80] or say("Untitled")
 
 
 def calendar_file(events: list[icalendar.Event], name: str, zones: bool = False) -> bytes:
@@ -364,12 +366,12 @@ def collect(accounts, account: dict, zone: ZoneInfo, today: date, shared: bool, 
                 found[sheet.table] = rows(db, sheet, me)
         for sheet in sheets:
             if sheet.name and found[sheet.table]:
-                files.append(File(f"{folder}{sheet.name}.csv", "" if folder else sheet.about, sheet_file(sheet, found[sheet.table], names)))
+                files.append(File(f"{folder}{say(sheet.name)}.csv", "" if folder else say(sheet.about), sheet_file(sheet, found[sheet.table], names)))
             if sheet.picture:
                 for r in found[sheet.table]:
-                    files.append(File(f"{folder}Photos/{file_name(sheet.picture_name(r))}.jpg", "", picture(source, sheet, r)))
+                    files.append(File(f"{folder}{say('Photos')}/{file_name(sheet.picture_name(r))}.jpg", "", picture(source, sheet, r)))
         if found.get("events") or found.get("big_days"):
-            files.append(File(f"{folder}Calendar.ics", "" if folder else "Your events, reminders and big days, for a calendar program.",
+            files.append(File(f"{folder}{say('Calendar')}.ics", "" if folder else say("Your events, reminders and big days, for a calendar program."),
                               own_calendar(found.get("events", []), found.get("big_days", []), zone, uid, name, today)))
         return found
 
@@ -378,16 +380,16 @@ def collect(accounts, account: dict, zone: ZoneInfo, today: date, shared: bool, 
     copies += [("Google", c["id"], c["name"], [e["row"] for e in json.loads(c["events"])]) for c in google_calendars(store)]
     for kind, number, name, found in copies:
         if found:
-            files.append(File(f"{kind} calendars/{file_name(name)}.ics", f"The site's copy of {name}, from about a year back to two years ahead.",
+            files.append(File(say(f"{kind} calendars") + f"/{file_name(name)}.ics", say(f"The site's copy of {name}, from about a year back to two years ahead."),
                               copied_calendar(found, f"{site} {account['joined']} {kind} {number}", name)))
     together = []
     for c in calendars:
         people = {p["key"]: p["name"] for p in accounts.family.people(c)}
         sheets = [s for s in SHEETS if (s.whose or shared) and not s.private]
-        folder = f"Shared calendars/{file_name(c['name'])} {c['id']}/"  # two can have the same name
+        folder = f"{say('Shared calendars')}/{file_name(c['name'])} {c['id']}/"  # two can have the same name
         theirs = take(accounts.shared.store(c), folder, ZoneInfo(c["timezone"]), people, sheets, f"{site} shared {c['id']}", c["name"])
         if any(f.name.startswith(folder) for f in files):
-            files.append(File(folder, f"What's on {c['name']}, including what others put there." if shared else f"Your travel times for {c['name']}.", b""))
+            files.append(File(folder, say(f"What's on {c['name']}, including what others put there." if shared else f"Your travel times for {c['name']}."), b""))
         together.append({"name": c["name"], "timezone": c["timezone"], "you_manage_it": c["manager"] == me} | theirs)
 
     with accounts.db() as db:
@@ -396,20 +398,20 @@ def collect(accounts, account: dict, zone: ZoneInfo, today: date, shared: bool, 
     clock = lambda t: datetime.fromtimestamp(t, zone).strftime("%Y-%m-%d")
     place = settings["weather_place"]
     facts = [("User name", account["name"]), ("Joined", clock(account["joined"])), ("Email", "".join(e["email"] for e in about["emails"])),
-             ("Two-step sign-in", "On" if two_step else "Off"), ("Time zone", settings["timezone"]), ("Your birthday", settings["birthday"]),
+             ("Two-step sign-in", say("On") if two_step else say("Off")), ("Time zone", settings["timezone"]), ("Your birthday", settings["birthday"]),
              ("Place for the weather", place and place["name"])]
     facts += [("Screen", s["name"]) for s in about["screens"]] + [("Gets alerts", p["name"]) for p in about["phones"]]
-    facts += [("Shared calendar", c["name"] + (" (you manage it)" if c["manager"] == me else "")) for c in calendars]
+    facts += [("Shared calendar", c["name"] + (f" {say('(you manage it)')}" if c["manager"] == me else "")) for c in calendars]
     facts += [("Invited to", c["name"]) for c in accounts.shared.of(me, joined=False)]
-    files.append(File("Account.csv", "Your account, screens and devices, and the calendars you share.", spreadsheet(["What", "Yours"], [list(f) for f in facts if f[1]])))
+    files.append(File(f"{say('Account')}.csv", say("Your account, screens and devices, and the calendars you share."), spreadsheet([say("What"), say("Yours")], [[say(f[0]), f[1]] for f in facts if f[1]])))
 
-    if any("/Photos/" in f"/{f.name}" for f in files):
-        files.append(File("Photos/", "Your photos, at the size the site keeps them.", b""))
+    if any(f"/{say('Photos')}/" in f"/{f.name}" for f in files):
+        files.append(File(f"{say('Photos')}/", say("Your photos, at the size the site keeps them."), b""))
     everything = {"saved_on": today.isoformat(), "account": about | {"two_step_sign_in": two_step}, "settings": settings_of(settings), "yours": mine, "shared_calendars": together}
-    files.append(File("Everything.json", "All of it in one file, exactly as it's saved, settings too. Mostly useful to a program.",
+    files.append(File(f"{say('Everything')}.json", say("All of it in one file, exactly as it's saved, settings too. Mostly useful to a program."),
                       json.dumps(everything, ensure_ascii=False, indent=1).encode()))
     guide = "\n".join(f"- {f.name}: {f.about}" for f in sorted(files, key=lambda f: ("/" in f.name, f.name)) if f.about)
-    files.insert(0, File("Start here.txt", "", START.format(day=f"{today:%B} {today.day}, {today.year}", files=guide, shared=WITH if shared else WITHOUT).replace("\n", "\r\n").encode("utf-8-sig")))
+    files.insert(0, File(f"{say('Start here')}.txt", "", say(START).format(day=write(today, "%B %-d, %Y"), files=guide, shared=say(WITH if shared else WITHOUT)).replace("\n", "\r\n").encode("utf-8-sig")))
     return [f for f in files if f.data]
 
 

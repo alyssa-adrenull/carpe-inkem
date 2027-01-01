@@ -11,6 +11,9 @@ from __future__ import annotations
 import calendar
 from datetime import date, timedelta
 
+from .languages import current, say
+from .languages.dates import part
+
 REPEATS = {"none": "Never", "daily": "Daily", "weekly": "Weekly", "monthly": "Monthly", "yearly": "Yearly"}
 UNITS = {"daily": "day", "weekly": "week", "monthly": "month", "yearly": "year"}
 DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -125,7 +128,7 @@ def gap(repeat: str, step: int, pattern: str) -> int:
 
 
 def listed(words: list[str]) -> str:
-    return " and ".join(filter(None, (", ".join(words[:-1]), words[-1])))
+    return f" {say('and')} ".join(filter(None, (", ".join(words[:-1]), words[-1])))
 
 
 def words(row: dict) -> str:
@@ -136,15 +139,17 @@ def words(row: dict) -> str:
     unit = UNITS[repeat]
     every = f"every {unit}" if step == 1 else f"every other {unit}" if step == 2 else f"every {step} {unit}s"
     if not pattern:
-        return every
+        return say(every)
     if repeat == "weekly":
         days = weekdays(pattern)
         if step == 1 and set(days) in ({0, 1, 2, 3, 4}, {5, 6}):
-            return "every weekend" if 5 in days else "every weekday"
-        return f"{every} on {listed([DAY_NAMES[d] for d in days])}"
+            return say("every weekend" if 5 in days else "every weekday")
+        return say("{every} on {listed}", every=every, listed=listed([part(DAY_NAMES[d], current()) for d in days]))
     first = date.fromisoformat(row["first_day"])
     which = "last" if pattern == "last" else NTHS[(first.day - 1) // 7]
-    return f"{every} on the {which} {DAY_NAMES[first.weekday()]}" + (f" of {first:%B}" if repeat == "yearly" else "")
+    if repeat == "yearly":
+        return say("{every} on the {which} {%A} of {%B}", every=every, which=which, **{"%A": f"{first:%A}", "%B": f"{first:%B}"})
+    return say("{every} on the {which} {%A}", every=every, which=which, **{"%A": f"{first:%A}"})
 
 
 def rule(row: dict) -> str:

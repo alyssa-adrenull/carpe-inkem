@@ -8,7 +8,9 @@ To add a language: a folder with the same files, a line in LANGUAGES, and its da
 """
 from __future__ import annotations
 
+import dataclasses
 import re
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
@@ -81,9 +83,23 @@ def in_scripts(language: str) -> dict[str, str]:
     return read(path) if path.exists() else {}
 
 
+def own(name: str) -> list[tuple[str, ...]]:
+    """What a language has of its own instead of a translation, such as its puns: languages/es/own/puns.txt. Empty for English,
+    which is in the code. One on each line, with | between its parts."""
+    return _own(name, current())
+
+
+@lru_cache(maxsize=None)
+def _own(name: str, language: str) -> list[tuple[str, ...]]:
+    path = FILES / language / "own" / f"{name}.txt"
+    found = path.read_text("utf-8").splitlines() if path.exists() else []
+    return [tuple(map(str.strip, line.split("|"))) for line in found if line and not line.startswith("# ")]
+
+
 # A sentence has a place for each thing that's filled in, such as "{n} things today". The name says what goes there, and a
 # translation can put them in another order. {%B} and the like are parts of a date, which are turned into the language.
 PLACE = re.compile(r"\{([^{}\s]+?)(!?)\}")
+SHORT = 4  # with fewer letters in a row than this, a sentence is only found with its places, see `say`
 LOOKS_LIKE = {"year": r"\d{4}", "day": r"\d{1,2}", "n": r"\d[\d,]*"}
 
 
@@ -104,6 +120,8 @@ def _patterns(language: str) -> list[tuple[re.Pattern, tuple[str, ...], str, str
         fixed = parts[::3]
         pattern = "".join(re.escape(t) + (f"({looks_like(parts[i * 3 + 1])})" if i * 3 + 1 < len(parts) else "") for i, t in enumerate(fixed))
         names = tuple(parts[1::3])
+        if all(looks_like(n) == ".+?" for n in names) and max(sum(map(str.isalpha, t)) for t in fixed) < SHORT:
+            continue
         exact = sum(map(len, fixed)) + sum(3 for n in names if looks_like(n) != ".+?")
         found.append((exact, re.compile(pattern, re.S), names, max(fixed, key=len), text))
     return [rest for _, *rest in sorted(found, key=lambda f: -f[0])]
@@ -126,12 +144,76 @@ def _say(text: str, language: str) -> str:
     return text
 
 
-def say(text) -> str:
-    """One of the site's own sentences, with everything filled in, in the language of whoever it's for."""
+def say(text, **places) -> str:
+    """One of the site's own sentences, in the language of whoever it's for, with everything filled in.
+
+    A short one, such as "On {name}", is given with its places and what goes in them, since it would fit too many others."""
     language = _now.get()
-    return text if language == USUAL or not text else _say(str(text), language)
+    if places:
+        return fill(sentences(language).get(text, text) if language != USUAL else text, {k: str(v) for k, v in places.items()}, language)
+    if language == USUAL or not text:
+        return text
+    if isinstance(text, Words) and (own := sentences(language).get(f"{text.about}: {text}")):
+        return own
+    return _say(str(text), language)
 
 
 def lines(text: str) -> str:
     """`say` for each line."""
     return "\n".join(map(say, text.split("\n")))
+
+
+class Words(str):
+    """The site's own words, so a page or a picture that shows them knows to look them up. Anything else may be what someone typed.
+
+    `about` is the file they're from. A word that means two things has a line for each, such as "weather: Clear"."""
+    about = ""
+
+
+def shown(text) -> str:
+    """For somewhere that shows both what people typed and the site's own words: only the latter are looked up."""
+    return say(text) if isinstance(text, Words) else text
+
+
+def ours(value, about: str, so_far: dict):
+    """The same value with each string in it as Words, apart from the keys."""
+    if type(value) is str:
+        if not re.search(r"[A-Z]|[a-z] [a-z]", value):  # a name in the code
+            return value
+        value = Words(value)
+        value.about = about
+        return value
+    if id(value) in so_far:
+        return so_far[id(value)]
+    out = value
+    if type(value) is dict:
+        value.update({k: ours(v, about, so_far) for k, v in value.items()})
+    elif type(value) is list:
+        value[:] = [ours(v, about, so_far) for v in value]
+    elif isinstance(value, tuple):
+        made = [ours(v, about, so_far) for v in value]
+        if any(a is not b for a, b in zip(made, value)):
+            out = type(value)(*made) if hasattr(value, "_fields") else tuple(made)
+    elif dataclasses.is_dataclass(value) and not isinstance(value, type):
+        for f in dataclasses.fields(value):
+            object.__setattr__(value, f.name, ours(getattr(value, f.name), about, so_far))
+    so_far[id(value)] = out
+    return out
+
+
+PLAIN = ("SHEETS", "SITE")  # of download.py, which looks up what it needs
+_marked: dict[str, dict] = {}
+
+
+def mark_words() -> None:
+    """Makes Words of what's in the tables of the code, such as KINDS = {"cat": "Cat"}, so the tables need nothing special themselves."""
+    so_far = {}
+    for name, module in list(sys.modules.items()):
+        if module is None or not name.startswith("carpeinkem.") or name.startswith("carpeinkem.languages") or _marked.get(name) is module:
+            continue
+        _marked[name] = module
+        for key, value in list(vars(module).items()):
+            if key.isupper() and key not in PLAIN:
+                made = ours(value, name.rpartition(".")[2], so_far)
+                if made is not value:
+                    setattr(module, key, made)

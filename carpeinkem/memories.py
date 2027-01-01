@@ -11,6 +11,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from .languages import say
 from .model import Event
 
 MOST, MOST_HIDDEN = 3, 200
@@ -82,9 +83,9 @@ class Past:
         first = min((e.first_day.year for e in self.events), default=today.year)
         for n in range(1, today.year - first + 1):
             if best := self._best(earlier(today, 12 * n)):
-                years.append(Memory("A year ago" if n == 1 else f"{n} years ago", best.title))
+                years.append(Memory(say("A year ago") if n == 1 else say(f"{n} years ago"), best.title))
         if years:
             return years[:MOST]
         near = [("A year ago this week", earlier(today, 12) + timedelta(by)) for by in (-1, 1, -2, 2, -3, 3)]
         near += [(when, earlier(today, n)) for when, n in (("Six months ago", 6), ("Three months ago", 3), ("A month ago", 1))]
-        return next(([Memory(when, best.title)] for when, day in near if (best := self._best(day))), [])
+        return next(([Memory(say(when), best.title)] for when, day in near if (best := self._best(day))), [])

@@ -18,6 +18,8 @@ from flask import flash, g, redirect, render_template, request, url_for
 
 from . import repeats
 from .forms import telling
+from .languages import say
+from .languages.dates import write
 from .repeats import days_of, occurrences
 
 TABLES = """
@@ -56,7 +58,7 @@ GONE = "That isn't there anymore, so nothing was changed."
 
 def below(when: str, done: str) -> str:
     """What goes under its name, such as "7 am: done 7:42 am, sam"."""
-    return (f"{when}: done {done}" if when else f"Done {done}") if done else when
+    return say(f"{when}: done {done}" if when else f"Done {done}") if done else when
 
 
 @dataclass(frozen=True)
@@ -270,7 +272,8 @@ class Care:
         found = []
         for c in rows:
             c["times"] = json.loads(c["times"])
-            title = f"{c['name']}: {c['title']}" + (" isn't checked off" if c["alert"] else "")
+            title = f"{c['name']}: {c['title']}"
+            title = say(f"{title} isn't checked off") if c["alert"] else title
             last = c["until"]
             if not every_day(c):  # again for a few days, until someone does it
                 nag = (date.fromisoformat(c["next"]) + timedelta(NAG)).isoformat()
@@ -290,7 +293,7 @@ def code(slot: str) -> int:
 def near(day: date, today: date) -> str:
     gap = (day - today).days
     words = {0: "today", 1: "tomorrow", -1: "yesterday"}.get(gap)
-    return words or f"{day:%a, %b} {day.day}" + ("" if day.year == today.year or abs(gap) < 180 else f", {day.year}")
+    return say(words) if words else write(day, "%a, %b %-d" if day.year == today.year or abs(gap) < 180 else "%a, %b %-d, %Y")
 
 
 def register(app, accounts, store_for, zone, show_time, read_event_form, visit_alerts, years, showing):
@@ -309,7 +312,7 @@ def register(app, accounts, store_for, zone, show_time, read_event_form, visit_a
 
     def names(calendar: dict | None, you: str) -> dict[int, str]:
         others = {p["id"]: p["name"] for p in accounts.shared.people(calendar)} if calendar else {}
-        return others | {g.user["id"]: you, SCREEN: "on a screen", LEFT: "someone who left"}
+        return others | {g.user["id"]: you, SCREEN: say("on a screen"), LEFT: say("someone who left")}
 
     def said(done: dict, called: dict, show_day: str = "") -> str:
         """Such as "7:42 am, sam", on the reader's clock."""
@@ -328,7 +331,7 @@ def register(app, accounts, store_for, zone, show_time, read_event_form, visit_a
                     for slot, done in t["slots"]:
                         time_of = slot or (t["times"] or [""])[0]
                         waiting = not done and not every_day(t) and t["next"] < today
-                        when = f"Since {near(t['next'], today)}" if waiting else show(time.fromisoformat(time_of)) if time_of else ""
+                        when = say(f"Since {near(t['next'], today)}") if waiting else show(time.fromisoformat(time_of)) if time_of else ""
                         found.append({
                             "key": (f"{c['id']}-" if c else "") + str(t["id"] * 10000 + code(slot)), "cal": c and c["id"], "care": t["id"], "slot": slot, "day": today,
                             "title": f"{p['name']}: {t['title']}", "when": when, "done": said(done, called) if done else "", "below": below(when, said(done, called) if done else ""), "order": ("" if waiting else time_of or "~")})

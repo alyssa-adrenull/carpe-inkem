@@ -12,8 +12,8 @@ from pathlib import Path
 
 from jinja2 import Environment, nodes
 
-from . import FILES, in_scripts, sentences
-from .pages import CLOSE, CUT, DIRTY, LETTERS, NAMED, OPEN, FILLED, is_date, key_of, name_of, scan, script_key, script_texts, text_items, wordy, wordy_in_script
+from . import FILES, PLACE, in_scripts, say, sentences, speaking
+from .pages import CLOSE, CUT, LETTERS, NAMED, OPEN, FILLED, is_date, key_of, name_of, scan, script_key, script_texts, text_items, wordy, wordy_in_script
 
 CODE = FILES.parent
 WEB = CODE / "web"
@@ -143,7 +143,7 @@ def in_template(path: Path, env: Environment) -> tuple[set[str], set[str]]:
     def sentence(items):
         key, _ = key_of(items)
         rest = FILLED.sub("", key)
-        if LETTERS.search(rest) and not re.search(r"[{};]|^//|\dpx", rest):  # or it's a style
+        if (LETTERS.search(rest) or re.search(r"\{%\w*[aAbB].*\{", key) and not rest.strip(" ,")) and not re.search(r"[{};]|^//|\dpx", rest):  # or it's a style
             page.add(key)
         return ""
 
@@ -166,7 +166,7 @@ def in_template(path: Path, env: Environment) -> tuple[set[str], set[str]]:
 
 def script_ways(code: str, env: Environment) -> set[str]:
     """A script with its choices made one way and the other."""
-    tree, out = env.parse(code), set()
+    tree = env.parse(code)
 
     def read(some, turn) -> str:
         text = ""
@@ -267,16 +267,29 @@ def everything() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     return pages, scripts
 
 
+def made_up(key: str, filled: str) -> str:
+    """A sentence from the code with something in its places."""
+    return PLACE.sub(lambda m: {"%A": "Monday", "%a": "Mon", "%B": "June", "%b": "Jun", "year": "2027"}.get(m[1], filled), key)
+
+
+def lacks(language: str) -> dict[str, list[str]]:
+    """By file: what has no translation. Names of places in the code only matter to whoever writes them, so those sentences are tried."""
+    lacking, (pages, scripts), known = {}, everything(), sentences(language)
+    with speaking(language):
+        for name, some in pages.items():
+            lacking[name] = sorted(k for k in some - known.keys() if not (name.endswith(".py") and any(
+                say(made_up(k, filled)) != made_up(k, filled) for filled in ("3", "Xyz"))))
+    for name, some in scripts.items():
+        lacking[name] = lacking.get(name, []) + sorted(some - in_scripts(language).keys())
+    return {name: some for name, some in lacking.items() if some}
+
+
 def main() -> int:
     language = sys.argv[1]
-    known, known_scripts = sentences(language), in_scripts(language)
-    lacking = 0
-    for found, have in zip(everything(), (known, known_scripts)):
-        for name, some in found.items():
-            if left := sorted(some - have.keys()):
-                print(f"\n# {name}", *left, sep="\n")
-                lacking += len(left)
-    return bool(lacking)
+    found = lacks(language)
+    for name, some in found.items():
+        print(f"\n# {name}", *some, sep="\n")
+    return bool(found)
 
 
 if __name__ == "__main__":

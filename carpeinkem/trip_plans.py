@@ -15,6 +15,8 @@ from flask import flash, g, redirect, render_template, request, url_for
 
 from .collections_page import LINK, read_link, site
 from .forms import telling
+from .languages import say, shown
+from .languages.dates import write
 from .model import Event
 
 TABLES = """
@@ -62,25 +64,25 @@ THING_GONE = "That one isn't there anymore, so nothing was changed."
 
 
 def short(day: date) -> str:
-    return f"{day:%a, %b} {day.day}"
+    return write(day, "%a, %b %-d")
 
 
 def dates(trip: dict) -> str:
     """Such as "Fri, Mar 12 to Thu, Mar 18, 2027"."""
     first, last = trip["first_day"], trip["last_day"]
     if first == last:
-        return f"{short(first)}, {first.year}"
-    return f"{short(first)}{'' if first.year == last.year else f', {first.year}'} to {short(last)}, {last.year}"
+        return write(first, "%a, %b %-d, %Y")
+    return f" {say('to')} ".join((short(first) if first.year == last.year else write(first, "%a, %b %-d, %Y"), write(last, "%a, %b %-d, %Y")))
 
 
 def away(trip: dict, today: date) -> str:
     """How long until it starts, or which day of it this is."""
     days = (trip["first_day"] - today).days
     if days > 0:
-        return "Tomorrow!" if days == 1 else f"{days} days to go"
+        return say("Tomorrow!" if days == 1 else f"{days} days to go")
     if today > trip["last_day"]:
-        return "Over"
-    return "Today!" if trip["first_day"] == trip["last_day"] else f"Day {1 - days} of {length(trip)}"
+        return say("Over")
+    return say("Today!" if trip["first_day"] == trip["last_day"] else f"Day {1 - days} of {length(trip)}")
 
 
 def length(trip: dict) -> int:
@@ -100,7 +102,7 @@ def by_day(trip: dict, plans: list[dict], bookings: list[dict]) -> dict[date, li
         apart = b["until"] and (kind.two or b["until"] != b["day"])
         says = apart or b["kind"] not in ("ticket", "other")  # those only need their name
         found.setdefault(b["day"], []).append({"time": b["time"], "what": kind.starts if says else "", "title": b["title"], "note": "",
-                                               "until": "" if apart else b["until_time"], "ends": kind.ends.lower(), "booking": b})
+                                               "until": "" if apart else b["until_time"], "ends": shown(kind.ends).lower(), "booking": b})
         if apart:
             found.setdefault(b["until"], []).append({"time": b["until_time"], "what": kind.ends, "title": b["title"], "note": "", "until": "", "booking": b})
     return {day: sorted(some, key=lambda i: i["time"]) for day, some in sorted(found.items())}
@@ -109,9 +111,9 @@ def by_day(trip: dict, plans: list[dict], bookings: list[dict]) -> dict[date, li
 def booked(b: dict, clock) -> str:
     """When a booking is, such as "Mar 12, 3 pm to Mar 15"."""
     def at(day, when):
-        return ", ".join(x for x in (f"{day:%b} {day.day}" if day else "", when and clock(when)) if x)
+        return ", ".join(x for x in (write(day, "%b %-d") if day else "", when and clock(when)) if x)
 
-    return " to ".join(x for x in (at(b["day"], b["time"]), at(b["until"] if b["until"] != b["day"] else None, b["until_time"])) if x)
+    return f" {say('to')} ".join(x for x in (at(b["day"], b["time"]), at(b["until"] if b["until"] != b["day"] else None, b["until_time"])) if x)
 
 
 class TripPlans:
@@ -314,7 +316,7 @@ def register(app, accounts, store_for, today, show_time, years):
         for cal, store in everywhere():
             number = str(cal["id"]) if cal else ""
             on = f" ({cal['name']})" if cal else ""
-            found |= {f"trip-{number}-{t['id']}": f"{t['title']}, {t['first_day']:%b %Y}{on}" for t in reversed(store.trip_plans.all()) if t["count"] and (number, t["id"]) != but}
+            found |= {f"trip-{number}-{t['id']}": f"{t['title']}, {write(t['first_day'], '%b %Y')}{on}" for t in reversed(store.trip_plans.all()) if t["count"] and (number, t["id"]) != but}
             found |= {f"list-{number}-{c['id']}": f"{c['name']}{on}" for c in store.collections.all() if c["count"]}
         return found
 

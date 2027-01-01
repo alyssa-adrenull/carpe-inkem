@@ -62,25 +62,25 @@ hoy, {time} ({timezone})
 {how!}{how2}, el próximo hoy, {time} ({timezone})
 
 {how}{how2}, next {%a%b}{day}
-{how!}{how2}, el próximo {%a%b}{day}
+{how!}{how2}, el próximo {%a} {day} {%b}
 
 {how}{how2}, next {%a%b}{day} ({timezone})
-{how!}{how2}, el próximo {%a%b}{day} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b} ({timezone})
 
 {how}{how2}, next {%a%b}{day}, {time}
-{how!}{how2}, el próximo {%a%b}{day}, {time}
+{how!}{how2}, el próximo {%a} {day} {%b}, {time}
 
 {how}{how2}, next {%a%b}{day}, {time} ({timezone})
-{how!}{how2}, el próximo {%a%b}{day}, {time} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b}, {time} ({timezone})
 
 {how}{how2}, next {%a%b}{day}{,%Y}
-{how!}{how2}, el próximo {%a%b}{day}{,%Y}
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y}
 
 {how}{how2}, next {%a%b}{day}{,%Y} ({timezone})
-{how!}{how2}, el próximo {%a%b}{day}{,%Y} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y} ({timezone})
 
 {how}{how2}, next {%a%b}{day}{,%Y}, {time}
-{how!}{how2}, el próximo {%a%b}{day}{,%Y}, {time}
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y}, {time}
 
 {how}{how2}, next {%a%b}{day}{,%Y}, {time} ({timezone})
-{how!}{how2}, el próximo {%a%b}{day}{,%Y}, {time} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y}, {time} ({timezone})

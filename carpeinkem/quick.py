@@ -10,6 +10,8 @@ from calendar import monthrange
 from datetime import date, datetime, time, timedelta
 
 from . import repeats
+from .languages import say
+from .languages.dates import write
 from .repeats import DAY_NAMES
 
 LONGEST = 300
@@ -529,18 +531,18 @@ def describe(values: dict, today: date, clock) -> str:
     def day(text: str) -> str:
         d = date.fromisoformat(text)
         ahead = (d - today).days
-        written = f"{d:%a, %b} {d.day}" + ("" if d.year == today.year or 0 <= ahead < 300 else f", {d.year}")
-        return {0: f"Today ({written})", 1: f"Tomorrow ({written})"}.get(ahead, written)
+        written = write(d, "%a, %b %-d" if d.year == today.year or 0 <= ahead < 300 else "%a, %b %-d, %Y")
+        return f"{say('Today' if ahead == 0 else 'Tomorrow')} ({written})" if ahead in (0, 1) else written
 
     def at(text: str) -> str:
         return clock(datetime.combine(today, time.fromisoformat(text)))
 
     first, last = values["first_day"], values["last_day"]
     if values["start_time"]:
-        when = f"{day(first)}, {at(values['start_time'])} to " + ("" if first == last else f"{day(last)}, ") + at(values["end_time"])
+        when = f"{day(first)}, {at(values['start_time'])} {say('to')} " + ("" if first == last else f"{day(last)}, ") + at(values["end_time"])
     else:
-        when = day(first) + (", all day" if first == last else f" to {day(last)}")
+        when = day(first) + (f", {say('all day')}" if first == last else f" {say('to')} {day(last)}")
     if values["repeat"] != "none":
         when += f", {repeats.words(values)}"
-        when += f" until {day(values['until'])}" if values["until"] else ""
-    return when + (f", at {values['location']}" if values["location"] else "")
+        when += f" {say('until')} {day(values['until'])}" if values["until"] else ""
+    return when + (", " + say("at {x}", x=values["location"]) if values["location"] else "")

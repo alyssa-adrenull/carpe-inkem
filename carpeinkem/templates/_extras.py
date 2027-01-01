@@ -7,6 +7,8 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw
 
+from carpeinkem.languages import say, shown
+
 CREDIT = "Open-Meteo.com"  # they ask to be named wherever their forecast is shown
 
 
@@ -96,7 +98,7 @@ def today_weather(c, v, x, y, room, size=16):
     temps = f"{w.high}° / {w.low}°"
     c.text(left, y + h * .3, temps, size, "bold", anchor="lm", max_px=space)
     wet = f", {w.chance}%" if w.chance >= 20 else ""
-    c.text(left, y + h * .76, w.words + wet, size * .75, anchor="lm", max_px=space)
+    c.text(left, y + h * .76, shown(w.words) + wet, size * .75, anchor="lm", max_px=space)
     if c.width(temps, size, "bold") + u(8) + c.width(CREDIT, 8) <= space:
         c.text(x + room, y + h * .3, CREDIT, 8, anchor="rm")
     else:
@@ -107,11 +109,11 @@ def today_weather(c, v, x, y, room, size=16):
 
 def days_until(days):
     """The words after the number in a countdown."""
-    return f"day{'' if days == 1 else 's'} until"
+    return say(f"day{'' if days == 1 else 's'} until")
 
 
 def countdown(days, title):
-    return f"{days} {days_until(days)} {title}"
+    return say(f"{days} day{'' if days == 1 else 's'} until {title}")
 
 
 class Footer:

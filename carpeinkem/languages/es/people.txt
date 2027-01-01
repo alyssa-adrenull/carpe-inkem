@@ -41,7 +41,7 @@ It works once and lasts {days} days.
 Funciona una vez y dura {days} días.
 
 Joined {%b%d,%Y}
-Se unió el {%b%d,%Y}
+Se unió el {%d} {%b} {%Y}
 
 Last backup:
 Último respaldo:

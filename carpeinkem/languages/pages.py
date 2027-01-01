@@ -18,7 +18,7 @@ from jinja2.runtime import Undefined
 from jinja2.visitor import NodeTransformer
 from markupsafe import Markup, escape
 
-from . import USUAL, _say, current, dates, in_scripts, say, sentences
+from . import USUAL, Words, _say, current, dates, in_scripts, say, sentences
 
 # Characters that no text has. A place is OPEN, its name, NAMED, what goes there, CLOSE. CUT is the edge of a piece made elsewhere.
 OPEN, NAMED, CLOSE, CUT = "\ufdd0", "\ufdd1", "\ufdd2", "\ufdd3"
@@ -27,8 +27,8 @@ SLOT = re.compile(f"{OPEN}([^{NAMED}]*){NAMED}([^{CLOSE}]*){CLOSE}")
 DIRTY = re.compile(f"[{OPEN}-{CUT}]")
 
 
-class Words(str):
-    """Words a template has in quotes, such as {{ tab('Calendar') }}, so they're still known to be the site's after a macro or a set."""
+class Typed(Markup):
+    """What someone typed, with tags around some of it, such as what a search found."""
 
 
 # Marking what a template fills in
@@ -56,7 +56,7 @@ def slot(value, name: str):
         value = ""
     if isinstance(value, Words):
         value = say(value)
-    elif hasattr(value, "__html__"):  # from a macro or made in the code, where its own words are marked already
+    elif hasattr(value, "__html__") and not isinstance(value, Typed):  # from a macro or made in the code, where its own words are marked already
         return Markup(f"{CUT}{value.__html__()}{CUT}")
     return Markup(f"{OPEN}{name}{NAMED}{DIRTY.sub('', str(escape(value)))}{CLOSE}")
 
@@ -193,6 +193,11 @@ def key_of(items: list) -> tuple[str, dict]:
             _, name, value = SLOT.fullmatch(text).group(0, 1, 2)
             name = numbered(name)
             filled[f"{{{name}}}"] = (name, value)
+            if "%" in name and not re.fullmatch(r"%\w\d*", name):  # each part of a date has a place too, since its order can change
+                parts, values = re.findall(r"%\w", name), re.split(r"[\s,:]+", value.strip(" ,"))
+                if len(parts) == len(values):
+                    for part, one in zip(parts, values):
+                        filled.setdefault(f"{{{part}}}", (part, one))
             key.append(f"{{{name}}}")
         else:
             closing = text.startswith("</")
@@ -336,7 +341,7 @@ def scan(html: str, sentence, attribute, script):
     for m in BIT.finditer(html):
         if m.start() != at:
             raise ValueError("lost the place")
-        at, kind = m.end(), m.lastgroup
+        at = m.end()
         if m["text"] is not None:
             run.append(("text", m["text"], ""))
         elif m["slot"] is not None:
@@ -365,8 +370,15 @@ def text_items(text: str) -> list:
     return [("slot" if t.startswith(OPEN) else "text", t, "") for t in re.split(f"({OPEN}[^{CLOSE}]*{CLOSE})", text.replace(CUT, "")) if t]
 
 
+@lru_cache(maxsize=None)
+def names_at_start(language: str) -> re.Pattern:
+    names = sorted({n for some in dates.NAMES[language].values() for n in some}, key=len, reverse=True)
+    return re.compile(rf"^(?:{OPEN}%[^{NAMED}]*{NAMED})?(?=(?:{'|'.join(names)})\b)\w")
+
+
 def translate(html: str, language: str) -> str:
     known = sentences(language)
+    at_start = names_at_start(language)
 
     def look_up(items):
         key, filled = key_of(items)
@@ -374,8 +386,12 @@ def translate(html: str, language: str) -> str:
         if found is None:
             if missing is not None and LETTERS.search(FILLED.sub("", key)):
                 missing.add(key)
-            return "".join(t for _, t, _ in items).strip()
-        return put(found, filled, language)
+            return start("".join(t for _, t, _ in items).strip())
+        return start(put(found, filled, language))
+
+    def start(text):
+        """Days and months are in small letters in some languages, but not at the start."""
+        return at_start.sub(lambda m: m[0][:-1] + m[0][-1].upper(), text, count=1)
 
     def attribute(text):
         if not LETTERS.search(MARKS.sub("", text)):

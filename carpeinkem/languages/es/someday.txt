@@ -23,7 +23,7 @@ Pick today or a later day.
 Elige hoy o un día posterior.
 
 Picking something for {%A,%B} {day}.
-Eligiendo algo para el {%A,%B} {day}.
+Eligiendo algo para el {%A} {day} de {%B}.
 
 Plan or change
 Planear o cambiar

@@ -13,6 +13,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from .feed import expand, to_events
+from .languages import say
 from .model import Event
 
 
@@ -21,11 +22,11 @@ def sample(today: date, index: int = 0) -> list[Event]:
 
     def at(offset, h, mi, minutes, title, location="", cal=0):
         s = datetime.combine(today + timedelta(offset), time(h, mi))
-        return Event(title, s, s + timedelta(minutes=minutes), False, location, cal)
+        return Event(say(title), s, s + timedelta(minutes=minutes), False, say(location), cal)
 
     def all_day(offset, days, title, cal=0):
         s = datetime.combine(today + timedelta(offset), time())
-        return Event(title, s, s + timedelta(days=days), True, "", cal)
+        return Event(say(title), s, s + timedelta(days=days), True, "", cal)
 
     events = [
         at(0, 9, 30, 30, "Team check-in", "Video call"),
@@ -60,7 +61,7 @@ def sample_extras(today: date) -> dict:
 
     days = ((61, 9, 4, 70), (2, 11, 3, 10), (0, 12, 2, 0), (3, 8, 1, 20), (73, 1, -4, 80), (45, 5, 0, 10), (95, 10, 5, 60))
     forecast = {(today + timedelta(i)).isoformat(): [*day] for i, day in enumerate(days)}
-    return {"weather": read(forecast, "f"), "countdowns": [("Mum's birthday", 10), ("Robin & Kai's wedding", 45)]}
+    return {"weather": read(forecast, "f"), "countdowns": [(say("Mum's birthday"), 10), (say("Robin & Kai's wedding"), 45)]}
 
 
 def read_ics(data: bytes, start: date, end: date, tz: ZoneInfo, index: int = 0) -> list[Event]:

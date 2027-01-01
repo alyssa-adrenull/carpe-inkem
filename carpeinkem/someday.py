@@ -9,6 +9,7 @@ from datetime import date, datetime, time, timedelta
 from flask import flash, g, redirect, render_template, request, url_for
 
 from .forms import telling
+from .languages.dates import write
 
 TABLES = """
     CREATE TABLE IF NOT EXISTS someday (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL);
@@ -109,7 +110,7 @@ def register(app, today, zone, read_event_form, put_event):
                 raise ValueError("Pick today or a later day.")
             put_event(event)  # on the calendar picked in the form
             g.store.someday.remove(item_id)
-            when = "today" if day == today() else f"{day:%A, %B} {day.day}" + (f", {day.year}" if day.year != today().year else "")
+            when = "today" if day == today() else write(day, "%A, %B %-d" if day.year == today().year else "%A, %B %-d, %Y")
             flash(f"{title} is on your calendar for {when}.")
             if asked_day():
                 return redirect(url_for("index", month=f"{day:%Y-%m}"))
