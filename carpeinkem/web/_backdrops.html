@@ -57,9 +57,9 @@
     {% if b.photo %}background: url({{ url_for('backdrop_photo', name=b.photo) }}) center / cover; opacity: {{ b.fade }};
     {% else %}background: var(--mark); -webkit-mask: url({{ b.tile }}) 0 0 / {{ b.across }}px repeat; mask: url({{ b.tile }}) 0 0 / {{ b.across }}px repeat;{% endif %} }
   .day.out { background: color-mix(in srgb, var(--soft) 65%, transparent); } .day:hover, .day.out:hover { background: color-mix(in srgb, var(--softer) 65%, transparent); }
-  {% if b.photo %}header, footer, .garland, .focus, .today, .key, .row, aside, .cal > .note { background: var(--over); }
-  .bar, .garland, .focus, .today, .key, .row, aside { box-shadow: -8px 0 var(--over), 8px 0 var(--over); }
-  .bar, .garland, .focus, .today { margin-bottom: 0; padding-bottom: 6px; }
+  {% if b.photo %}header, footer, .garland, .titled, .focus, .today, .key, .row, aside, .cal > .note { background: var(--over); }
+  .bar, .garland, .titled, .focus, .today, .key, .row, aside { box-shadow: -8px 0 var(--over), 8px 0 var(--over); }
+  .bar, .garland, .titled, .focus, .today { margin-bottom: 0; padding-bottom: 6px; }
   @media (min-width: 721px) { .bar { background: var(--over); } }
   .name, .more { background: var(--near); } .flash { background: var(--paper); } .button.plain, button.plain { background: transparent; }{% endif %}
 }
