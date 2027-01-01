@@ -19,12 +19,14 @@ from flask import g, render_template, request, url_for
 from markupsafe import Markup, escape
 
 from . import bills, pages
+from .care import KINDS as CREATURES
 from .lists import EVERY
 from .repeats import days_of, words as repeat_words
 from .routines import PARTS
 from .shared import moved
 from .shelf import KINDS
 from .store import AHEAD, BACK, Store
+from .trip_plans import dates
 
 LONGEST = 100  # letters to search for
 FIRST, MOST = 5, 100  # shown under each heading before "more", and altogether
@@ -34,6 +36,7 @@ LEFT_OUT = {
     "period_box": "It's locked, so the server can't read it. That has to stay so.",
     "checkins": "Only numbers.", "moods": "Only colors.", "decor": "Only stickers and tape.", "savings_moves": "Only amounts.",
     "last_times": "Only days. What they're for is in last_things.", "habit_days": "Only days.", "turned_down": "Only numbers.", "trips": "Only minutes.",
+    "care_done": "Only days and times.", "vet_visits": "Found as the reminders they are.",
     "book_left_out": "Only which things they are. Each is found on its own page.",
     "photos": "No words in them.", "settings": "Not something people wrote down to find again.", "google_accounts": "Keys and addresses.",
     "parties": "Found as the event they're for.", "guests": "Other people's names and messages, which stay on the invite's page.",
@@ -230,6 +233,16 @@ def renewals(look: Look):
                 yield Thing(b["title"], "bills_page", {"bill_id": b["id"], "cal": cal}, says=_and(bills.KINDS[b["kind"]], look.on(day) if day else "Over", name), day=day)
 
 
+@finds("Pets and plants", "pets", "care")
+def pets(look: Look):
+    for store, name, cal in look.stores:
+        for p in store.care.all(look.today, history=False):
+            at = {"_anchor": f"pet{cal or ''}-{p['id']}"}
+            yield Thing(p["name"], "pets_page", at, p["note"], _and(CREATURES[p["kind"]], name))
+            for c in p["care"]:
+                yield Thing(c["title"], "pets_page", at, c["note"], _and(f"For {p['name']}", name))
+
+
 @finds("Sticky notes", "notes")
 def notes(look: Look):
     for n in g.store.lists.notes(look.today):
@@ -252,6 +265,18 @@ def collections(look: Look):
                 yield Thing(t["title"], "collection_page", at | {"_anchor": f"thing-{t['id']}"}, _and(t["note"], t["site"]), _and(f"On {c['name']}", name))
 
 
+@finds("Trips", "trip_plans", "trip_days", "trip_bookings", "trip_packing")
+def trips(look: Look):
+    for store, name, cal in look.stores:
+        for t in store.trip_plans.all():
+            at, on = {"trip_id": t["id"], "cal": cal}, f"On {t['title']}"
+            yield Thing(t["title"], "trip_page", at, t["note"], _and(dates(t), name), t["first_day"] if t["last_day"] < look.today else max(t["first_day"], look.today))
+            for part, says in (("plans", "Plan"), ("bookings", "Booking"), ("packing", "To pack")):
+                for x in store.trip_plans.things(t["id"], part):
+                    day = x.get("day")
+                    yield Thing(x["title"], "trip_page", at | {"_anchor": f"{part}-{x['id']}"}, _and(x.get("code", ""), x.get("note", "")), _and(says, look.on(day) if day else "", on, name), day)
+
+
 # Folded, like on its own page: whoever it's for may be looking along when someone types their name.
 @finds("Gift ideas", "gifts", folded=True)
 def gifts(look: Look):
@@ -266,6 +291,13 @@ def journal(look: Look):
     mine = g.store.journal
     for line in (line for year in mine.years() for line in mine.year(year)):
         yield Thing(line["line"], "journal_page", {"day": line["day"]}, says=look.on(line["day"]), day=line["day"])
+
+
+@finds("Photos", "day_photos")
+def photos(look: Look):
+    mine = g.store.photos
+    for p in (p for year in mine.years() for p in mine.year(year) if p["caption"]):
+        yield Thing(p["caption"], "photos_page", {"day": p["day"]}, says=look.on(p["day"]), day=p["day"])
 
 
 @finds("Small wins", "small_wins")

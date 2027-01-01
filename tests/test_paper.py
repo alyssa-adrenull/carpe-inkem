@@ -49,10 +49,13 @@ def fill_in(store, day):
     store.lists.add_todo("Zanzibar", 0)
     store.someday.add("Zanzibar")
     store.lists.add_groceries(["Zanzibar"])
+    store.care.save_care({"title": "Food", "note": "", "repeat": "daily", "step": 1, "times": [], "next": day, "until": None, "alert": -1}, day, store.care.add_pet("cat", "Zanzibar", ""))
     store.lists.save_meal("Zanzibar", ["Salt"])
     store.lists.save_dinners({day: "Zanzibar"}, day)
     store.collections.add("Places", True, [{"title": "Zanzibar"}])
     store.savings.add("Zanzibar", 50000, "$#", None, 0, day)
+    trip = store.trip_plans.add({"title": "Away", "first_day": day, "last_day": day, "note": "", "shown": 0}, ["Zanzibar"])
+    store.trip_plans.put(trip, "plans", [{"title": "Zanzibar", "day": day, "time": "", "note": ""}])
     store.add_big_days([("birthday", "Zanzibar", 0, day.month, day.day, 0)])
 
 
@@ -61,7 +64,7 @@ def test_saved_things_only_show_when_asked_for(app, client):
     fill_in(app.store, day)
     client.post("/reminders", data={"title": "Zanzibar", "reminder": "doctor", "repeat": "none", "first_day": str(day), "times": ""})
     client.post("/bills", data={"kind": "subscription", "title": "Zanzibar", "first_day": str(day), "amount": "5", "repeat": "monthly", "ahead": "7"})
-    named = {"day", "week", "reset", "journal", "wins", "shelf", "bookshelf", "habits", "routines", "todos", "someday", "last", "dinners", "meals", "reminders", "bigdays", "bills", "savings", "collection"}
+    named = {"day", "week", "reset", "journal", "wins", "shelf", "bookshelf", "habits", "routines", "todos", "someday", "last", "pets", "dinners", "meals", "reminders", "bigdays", "bills", "savings", "trip", "packing", "collection"}
     client.get("/")  # shows any message
     assert not [name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}").text]
     assert {name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}?fill=1").text} == named

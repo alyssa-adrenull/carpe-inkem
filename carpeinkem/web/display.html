@@ -272,8 +272,8 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   }
 
   // Each list's heading, and what to call the spot that opens it. Then one thing on each.
-  var ALL = { todos: ["To do", "All to-dos"], items: ["Groceries", "All groceries"], habits: ["Habits", "All habits"], steps: ["Routine", "All steps of the routine"], notes: ["Notes", "All notes"] };
-  var WORDS = { todo: "to-do", item: "groceries", habit: "habit", step: "step" };
+  var ALL = { todos: ["To do", "All to-dos"], items: ["Groceries", "All groceries"], habits: ["Habits", "All habits"], steps: ["Routine", "All steps of the routine"], cares: ["Pets and plants", "All pet and plant care"], notes: ["Notes", "All notes"] };
+  var WORDS = { todo: "to-do", item: "groceries", habit: "habit", step: "step", care: "pet and plant care" };
 
   function find(kind, id) {
     return (lists[kind + "s"] || []).filter(function (r) { return String(r.id) === String(id); })[0];

@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import icalendar
 from flask import Response, flash, g, redirect, render_template, request, url_for
 
-from . import bills, checkins, decor, moods, repeats, shelf, trips
+from . import bills, care, checkins, decor, moods, repeats, shelf, trip_plans, trips
 from .google import rule
 from .store import BIG_DAYS, REMINDERS
 
@@ -95,6 +95,13 @@ SHEETS = (
         "id": "", "kind": ("Kind", lambda v, _: bills.KINDS.get(v, v)), "title": "Name", "cents": ("Price", money), "money": ("Currency", sign),
         "first_day": "Date", "repeat": ("Repeats", lambda v, _: bills.REPEATS.get(v, v)), "step": "", "pattern": "", "until": "Until",
         "ahead": ("Heads-up", lambda v, _: bills.AHEAD.get(v, v)), "handled": "", "paid": "Last paid"}, order="first_day, id"),
+    Sheet("pets", "Pets and plants", "Your pets and plants. Vet visits are with your events.", {"id": "", "kind": ("Kind", lambda v, _: care.KINDS.get(v, v)), "name": "Name", "note": "Good to know"}),
+    Sheet("care", "Pet and plant care", "What each pet and plant needs, and when.", {
+        "id": "", "pet": ("For", called("pets")), "title": "What", "note": "How much", "step": "Every", "repeat": ("Days, weeks, months or years", lambda v, _: care.REPEATS.get(v, v)),
+        "times": ("At", listed), "next": "Due, or the first day", "until": "Last day", "alert": ("Alert", lambda v, _: care.ALERTS.get(v, v))}, order="pet, id"),
+    Sheet("care_done", "Pet and plant care done", "Each time something was checked off. It doesn't say by whom.", {
+        "care": ("What", called("care")), "day": "Day", "slot": "For", "at": ("Checked off", lambda v, names: names.moment(v))}, {"who": NUMBER, "was": UPKEEP}, order="day, slot"),
+    Sheet("vet_visits", "", "", {"event": "", "pet": ""}),
     Sheet("todos", "To-dos", "To-dos and chores.", {
         "id": "", "title": "To-do", "every": ("Every so many days", lambda v, _: v or ""), "done": "Last done", "turns": ("Whose turn, next one first", listed),
         "moved": "", "moves": ""}),
@@ -112,6 +119,9 @@ SHEETS = (
     Sheet("journal", "Journal", "Your journal, one line a day.", {
         "day": "Day", "line": "Line", "star": ("Starred", yes), "ask": "The question it answers"}, order="day"),
     Sheet("moods", "Moods", "The color you gave each day.", {"day": "Day", "color": ("Mood", called("moods"))}, order="day"),
+    Sheet("day_photos", "Photo a day", "The words with each day's photo. The photos themselves are in the Photos folder.", {"day": "Day", "caption": "Words"},
+          {"name": UPKEEP, "width": UPKEEP, "height": UPKEEP}, order="day",
+          picture=lambda store, row: store.photos.picture(date.fromisoformat(row["day"])), picture_name=lambda row: row["day"]),
     Sheet("decor", "Stickers and washi tape", "How you decorated each day.", {
         "day": "Day", "stickers": ("Stickers", lambda v, _: ", ".join(decor.STICKERS.get(s, s) for s in v.split())), "tape": "Tape"}, order="day", private=True),
     Sheet("small_wins", "Small wins", "Your small wins.", {"id": "", "day": "Day", "title": "Win"}, order="day, id"),
@@ -135,6 +145,15 @@ SHEETS = (
     Sheet("collections", "", "", {"id": "", "name": "", "checks": ""}),
     Sheet("collected", "Collections", "Your own lists, with everything on them.", {
         "id": "", "collection": ("Collection", called("collections")), "title": "Thing", "note": "Note", "link": "Link", "done": ("Checked off", yes)}, order="collection, id"),
+    Sheet("trip_plans", "Trips", "Your trips and their dates.", {
+        "id": "", "title": "Trip", "first_day": "First day", "last_day": "Last day", "note": "Note", "shown": ("On the calendar", yes)}, order="first_day, id"),
+    Sheet("trip_days", "Trip plans", "What you planned for each day of a trip.", {
+        "id": "", "trip": ("Trip", called("trip_plans")), "day": "Day", "time": "Time", "title": "Plan", "note": "Place or note"}, order="trip, day, time, id"),
+    Sheet("trip_bookings", "Trip bookings", "Your bookings, with their confirmation codes.", {
+        "id": "", "trip": ("Trip", called("trip_plans")), "kind": ("Kind", lambda v, _: trip_plans.KINDS[v].name if v in trip_plans.KINDS else v), "title": "Name",
+        "day": "Starts on", "time": "Starts at", "until": "Ends on", "until_time": "Ends at", "code": "Code", "link": "Link", "note": "Address or note"}, order="trip, day, time, id"),
+    Sheet("trip_packing", "Trip packing", "What to pack for each trip.", {
+        "id": "", "trip": ("Trip", called("trip_plans")), "title": "Thing", "done": ("Packed", yes)}, order="trip, id"),
     Sheet("last_things", "", "", {"id": "", "title": ""}),
     Sheet("last_times", "Last time I", "The days you did each thing.", {"thing": ("What", called("last_things")), "day": "Day"}, order="thing, day"),
     Sheet("links", "", "", {"id": "", "name": ""}, {
@@ -169,13 +188,14 @@ SITE_LEFT_OUT = {
 class Names:
     """What to call the rows of other tables."""
 
-    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title"}
+    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "trip_plans": "title", "pets": "name"}
 
     def __init__(self, store, zone: ZoneInfo, people: dict[str, str]):
         self.zone, self._found = zone, {"people": people}
         with store.db() as db:
             for table, column in self.TITLES.items():
                 self._found[table] = dict(db.execute(f"SELECT id, {column} FROM {table}").fetchall())
+            self._found["care"] = dict(db.execute("SELECT care.id, pets.name || ': ' || care.title FROM care JOIN pets ON pets.id = care.pet").fetchall())
         words = moods.NAMES | store.settings()["mood_names"]
         self._found["moods"] = {color: f"{word} ({color})" if word else color for color, word in words.items()}
         away = {str(k): title for k, title in self._found["events"].items()}

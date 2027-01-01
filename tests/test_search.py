@@ -1,10 +1,12 @@
 """Search finds what someone saved, only for them, and leaves alone what it shouldn't read."""
+import io
 import re
 from datetime import date, datetime, timedelta
 
 import pytest
+from PIL import Image
 
-from carpeinkem import search
+from carpeinkem import photos, search
 from carpeinkem.search import Words
 from tests.test_carpeinkem import NY, app, client, event, household, join  # noqa: F401
 
@@ -50,7 +52,7 @@ def test_every_table_is_searched_or_left_out_on_purpose(app):  # noqa: F811
     assert tables == set(searched) | set(search.LEFT_OUT)
 
 
-def test_finds_it_on_every_page_and_leads_there(app, client, household):  # noqa: F811
+def test_finds_it_on_every_page_and_leads_there(app, client, household, monkeypatch):  # noqa: F811
     now, store = today(), app.store
     client.post("/events", data=event(title="Zanzibar flight", first_day=str(now), last_day=str(now)))
     client.post("/reminders", data={"reminder": "medication", "title": "Zanzibar shots", "first_day": str(now), "times": ["08:00"], "repeat": "daily", "alert": "0"})
@@ -62,12 +64,18 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household):  # noqa
         lists.add_groceries(["Zanzibar cloves"])
         lists.save_dinners({now: "Zanzibar curry"}, now)
         lists.save_meal("Pilau", ["rice", "zanzibar spice"])
+    client.post("/pets", data={"name": "Zanzibar", "kind": "cat", "calendar": "1"})
     store.lists.add_note("Zanzibar!", None)
     store.lists.add_habit("Zanzibar words")
     store.routines.add("evening", ["Zanzibar playlist"])
     store.someday.add("Dive in Zanzibar")
     store.collections.add("Zanzibar", True, [{"title": "Stone Town", "note": "the heart of zanzibar"}])
+    store.trip_plans.add({"title": "Zanzibar", "first_day": now, "last_day": now, "note": "", "shown": 1}, ["Zanzibar guidebook"])
     store.journal.save(now - timedelta(400), "Dreamt of Zanzibar", "")
+    picture = io.BytesIO()
+    Image.new("RGB", (40, 30)).save(picture, "JPEG")
+    monkeypatch.setattr(photos, "ROOM", 0)
+    store.photos.save(now - timedelta(2), picture.getvalue(), "Zanzibar on the map", "")
     store.small_wins.add(now - timedelta(40), "Booked Zanzibar")
     store.goals.add(now.year, "See Zanzibar", "", ["Save for Zanzibar"])
     store.resets.save(now.replace(day=1), "Zanzibar plans")
@@ -80,7 +88,7 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household):  # noqa
     hits = found(client, "zanzibar")
     assert list(hits) == [p.heading for p in search.PLACES if p.heading != "Pages"]
     assert len(hits["On the calendar"]) == 3 and len(hits["To-dos"]) == len(hits["Groceries"]) == 2 and len(hits["Dinners and meal ideas"]) == 4
-    assert len(hits["Collections"]) == len(hits["Goals"]) == 2
+    assert len(hits["Collections"]) == len(hits["Goals"]) == len(hits["Trips"]) == 2
     for heading, things in hits.items():
         for address, words in things:
             path, _, anchor = address.partition("#")

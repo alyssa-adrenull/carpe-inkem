@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}{{ one.title }}{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .top h1 { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .back { color: var(--quiet); font-weight: 600; display: inline-block; padding: 6px 0; }
+.when { margin: 4px 0 0; } .when b { white-space: nowrap; } .written { white-space: pre-line; overflow-wrap: anywhere; max-width: 65ch; margin: 12px 0 0; }
+.jump { display: none; gap: 20px; margin-top: 10px; } .jump a { color: inherit; font-weight: 600; padding: 10px 0; }
+.sides { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 48px; } .sides h2 { margin-top: 28px; } .sides section { scroll-margin-top: 8px; }
+.a-day { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 12px; border-top: 1px solid var(--line); padding: 10px 0; } .a-day h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; } .a-day h3 b { display: block; font-size: 24px; letter-spacing: -.02em; line-height: 1.15; } .a-day.now h3 { color: var(--strong, var(--ink)); } .a-day.now { border-top: 3px solid var(--highlight); }
+.a-day ul, .rows { list-style: none; margin: 0; padding: 0; } .a-day li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 10px; padding: 3px 0; overflow-wrap: anywhere; } .a-day li > b { font-size: 14px; line-height: 23px; font-variant-numeric: tabular-nums; } .a-day small, .rows small { display: block; font-size: 14px; color: var(--quiet); } .a-day small a { color: inherit; }
+.rows li { border-top: 1px solid var(--line); overflow-wrap: anywhere; } .booking { padding: 10px 0; } .booking > b { font-size: 17px; } .booking code { font: inherit; font-weight: 700; color: var(--ink); user-select: all; } .booking a { color: inherit; }
+details > summary { cursor: pointer; font-size: 14px; color: var(--quiet); padding: 6px 0; } .quiet > summary { display: inline-block; text-decoration: underline; text-underline-offset: 3px; list-style: none; padding: 4px 0; } .quiet > summary::-webkit-details-marker { display: none; }
+button.to-day { min-height: 32px; padding: 4px 0; font-size: 14px; font-weight: 400; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; }
+.edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 6px 0 12px; } .edit > * { grid-column: 1 / -1; } .edit > .half { grid-column: auto; } .edit input { font-weight: 400; } .edit > button { justify-self: start; } .do { display: flex; flex-wrap: wrap; gap: 8px; }
+.adding { background: var(--softer); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; } .adding .edit { padding: 0; } .adding > summary { font-weight: 600; color: var(--ink); font-size: 16px; } .adding[open] > summary { margin-bottom: 6px; }
+.pack li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 12px; padding: 1px 0; } .what { flex: 1; min-width: 0; padding: 9px 0; } .done .what { color: var(--quiet); text-decoration: line-through; } .pack details { padding-top: 6px; } .pack details[open] { flex-basis: 100%; }
+.tick { border: 0; padding: 9px 6px; background: none; } .tick span { width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 18px; line-height: 1; color: transparent; } .tick[aria-pressed=true] span { background: var(--ink); color: var(--paper); }
+.quick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-bottom: 14px; } .below { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 12px; } .below label { flex: 1 1 180px; }
+.change { margin-top: 32px; border-top: 1px solid var(--line); } .change .edit { max-width: 460px; } textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: 16px; } .check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+@media (max-width: 760px) { .sides { grid-template-columns: minmax(0, 1fr); } .jump { display: flex; } .top h1 { flex-basis: 100%; } .a-day { grid-template-columns: 52px minmax(0, 1fr); } }
+{% endblock %}
+{% macro to(name) %}{{ url_for(name, trip_id=one.id, cal=cal, **kwargs) }}{% endmacro %}
+{% macro day_choice(chosen) %}<select name="day" aria-label="Day" required>{% for d in days %}<option value="{{ d }}"{% if d|string == chosen %} selected{% endif %}>{{ d.strftime('%a, %b') }} {{ d.day }}</option>{% endfor %}</select>{% endmacro %}
+{% macro plan_fields(p, day) %}
+<label>What <input name="title" value="{{ p.title or '' }}" required maxlength="{{ longest.title }}" autocomplete="off"></label>
+<label class="half">Day {{ day_choice(day) }}</label>
+<label class="half">Time (optional) <input type="time" name="time" value="{{ p.time or '' }}"></label>
+<label>Place or note (optional) <input name="note" value="{{ p.note or '' }}" maxlength="{{ longest.note }}" autocomplete="off"></label>
+{% endmacro %}
+{% macro booking_fields(b) %}
+<label>Kind <select name="kind">{% for k, kind in kinds.items() %}<option value="{{ k }}" data-starts="{{ kind.starts }}" data-ends="{{ kind.ends }}"{% if k == b.kind %} selected{% endif %}>{{ kind.name }}</option>{% endfor %}</select></label>
+<label>Name <input name="title" value="{{ b.title or '' }}" required maxlength="{{ longest.title }}" autocomplete="off"></label>
+{% set kind = kinds.get(b.kind) or kinds.flight %}
+<label class="half"><span class="starts">{{ kind.starts }}</span> <input type="date" name="day" value="{{ b.day or '' }}" max="{{ last }}"></label>
+<label class="half">Time <input type="time" name="time" value="{{ b.time or '' }}"></label>
+<label class="half"><span class="ends">{{ kind.ends }}</span> <input type="date" name="until" value="{{ b.until or '' }}" max="{{ last }}"></label>
+<label class="half">Time <input type="time" name="until_time" value="{{ b.until_time or '' }}"></label>
+<label>Confirmation code <input name="code" value="{{ b.code or '' }}" maxlength="{{ longest.code }}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<label>Link <input name="link" value="{{ b.link or '' }}" maxlength="{{ longest.link }}" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="example.com"></label>
+<label>Address or note <input name="note" value="{{ b.note or '' }}" maxlength="{{ longest.note }}" autocomplete="off"></label>
+{% endmacro %}
+{% block body %}
+<a class="back" href="{{ url_for('trips_page') }}">All trips</a>
+<div class="top"><h1>{{ one.title }}</h1>
+  {% set of = (cal ~ '-' if cal else '') ~ one.id %}
+  <a class="button" href="{{ url_for('paper_sheet', name='trip', fill=1, of=of) }}">Print the plan</a><a class="button" href="{{ url_for('paper_sheet', name='packing', fill=1, of=of) }}">Print the packing list</a></div>
+<p class="when">{{ dates }}{% if length > 1 %}, {{ length }} days{% endif %}{% if away != 'Over' %} · <b>{{ away }}</b>{% endif %}</p>
+{% if g.shared %}<p class="note" style="margin:4px 0 0">{% if on %}Everyone on {{ on.name }} can see and change all of it, bookings and codes too.{% else %}Only you can see this one.{% endif %}</p>{% endif %}
+{% if one.note %}<p class="written">{{ one.note }}</p>{% endif %}
+<nav class="jump" aria-label="On this page"><a href="#plans">Days</a><a href="#bookings">Bookings</a><a href="#packing">Packing</a></nav>
+<div class="sides">
+<section id="plans"><h2>Day by day</h2>
+  {% set typed = form if part == 'plans' else {} %}
+  <details class="adding" id="add-plans"{% if typed %} open{% endif %}><summary>Add a plan</summary>
+  <form class="edit" method="post" action="{{ to('add_to_trip', part='plans') }}">{{ plan_fields(typed, typed.day or usual) }}<button class="main">Add</button></form></details>
+  {% for d, items in days.items() %}
+  <div class="a-day{{ ' now' if d == today }}">
+    <h3{% if d == today %} aria-current="date"{% endif %}>{{ d.strftime('%a') }}<b>{{ d.day }}</b>{{ d.strftime('%b') }}</h3>
+    <div>{% if items %}<ul>{% for i in items %}
+      <li{% if i.plan %} id="plans-{{ i.plan.id }}"{% endif %}><b>{{ at(i.time) }}</b><div>{{ i.title }}
+        {% if i.booking %}<small>{{ i.what }}{% if i.until %}{{ ', ' ~ i.ends if i.what else 'Until' }} {{ at(i.until) }}{% endif %}{% if i.what or i.until %} · {% endif %}<a href="#bookings-{{ i.booking.id }}">Booking</a></small>
+        {% else %}{% if i.note %}<small>{{ i.note }}</small>{% endif %}
+        <details class="quiet"><summary aria-label="Change {{ i.title }}">Change</summary>
+          <form class="edit" method="post" action="{{ to('change_in_trip', part='plans', thing_id=i.plan.id) }}">{{ plan_fields(i.plan, d|string) }}
+          <div class="do"><button class="main">Save</button><button class="plain" formaction="{{ to('remove_from_trip', part='plans', thing_id=i.plan.id) }}" formnovalidate>Remove</button></div></form></details>{% endif %}</div></li>{% endfor %}</ul>{% endif %}
+      {% if d < one.first_day or d > one.last_day %}<small>Not one of the trip's days</small>{% endif %}
+      <button type="button" class="plain to-day" data-day="{{ d }}" aria-label="Add a plan on {{ d.strftime('%B') }} {{ d.day }}">Add a plan</button></div>
+  </div>{% endfor %}
+</section>
+<div>
+<section id="bookings"><h2>Bookings</h2>
+  {% set typed = form if part == 'bookings' else {} %}
+  <details class="adding" id="add-bookings"{% if typed %} open{% endif %}><summary>Add a booking</summary>
+  <form class="edit" method="post" action="{{ to('add_to_trip', part='bookings') }}">{{ booking_fields(typed) }}<p class="note" style="margin:0">Only the name is needed. Use the local time at each end. Please leave out passport and card numbers.</p><button class="main">Add</button></form></details>
+  {% if bookings %}<ul class="rows">{% for b in bookings %}
+    <li class="booking" id="bookings-{{ b.id }}"><b>{{ b.title }}</b><small>{{ kinds[b.kind].name }}{% if b.when %} · {{ b.when }}{% endif %}</small>
+      {% if b.code %}<small>Code <code>{{ b.code }}</code></small>{% endif %}
+      {% if b.note or b.link %}<small>{{ b.note }}{% if b.note and b.link %} · {% endif %}{% if b.link %}<a href="{{ b.link }}" target="_blank" rel="noopener noreferrer">{{ b.site }}</a>{% endif %}</small>{% endif %}
+      <details class="quiet"><summary aria-label="Change {{ b.title }}">Change</summary>
+        <form class="edit" method="post" action="{{ to('change_in_trip', part='bookings', thing_id=b.id) }}">{{ booking_fields(b) }}
+        <div class="do"><button class="main">Save</button><button class="plain" formaction="{{ to('remove_from_trip', part='bookings', thing_id=b.id) }}" formnovalidate>Remove</button></div></form></details></li>{% endfor %}</ul>{% endif %}
+</section>
+<section id="packing"><h2>Packing</h2>
+  <form class="quick" id="add-packing" method="post" action="{{ to('add_to_trip', part='packing') }}"><label>Something to pack <input name="title" required maxlength="{{ longest.title }}" autocomplete="off" enterkeyhint="done"></label><button class="main">Add</button></form>
+  {% if packing %}<ul class="rows pack" id="things">{% for t in packing %}
+    <li id="packing-{{ t.id }}"{% if t.done %} class="done"{% endif %}>
+      <form method="post" action="{{ to('pack_thing', thing_id=t.id) }}"><button class="tick" name="done" value="{{ 0 if t.done else 1 }}" aria-pressed="{{ 'true' if t.done else 'false' }}" aria-label="{{ t.title }}"><span aria-hidden="true">✓</span></button></form>
+      <span class="what">{{ t.title }}</span>
+        <details class="quiet"><summary aria-label="Change {{ t.title }}">Change</summary>
+        <form class="edit" method="post" action="{{ to('change_in_trip', part='packing', thing_id=t.id) }}"><label>What <input name="title" value="{{ t.title }}" required maxlength="{{ longest.title }}" autocomplete="off"></label>
+          <div class="do"><button class="main">Save</button><button class="plain" formaction="{{ to('remove_from_trip', part='packing', thing_id=t.id) }}" formnovalidate>Remove</button></div></form></details></li>{% endfor %}</ul>
+  <form method="post" action="{{ to('unpack_trip') }}" id="again" style="margin-top:12px"{% if not one.done %} hidden{% endif %}><button>Uncheck everything</button></form>{% endif %}
+  {% if lists %}<form class="below" method="post" action="{{ to('copy_packing') }}"><label>Add everything from another list <select name="from" required><option value="">Pick one</option>{{ forms.options(lists) }}</select></label><button>Add them</button></form>{% endif %}
+</section>
+</div>
+</div>
+<details class="change"><summary>Change the dates, {{ 'share, ' if g.shared }}rename or remove this trip</summary>
+<form class="edit" method="post" action="{{ to('change_trip') }}">
+  <label>Where to? <input name="title" value="{{ one.title }}" required maxlength="{{ longest.name }}" autocomplete="off"></label>
+  <label class="half">First day <input type="date" name="first_day" value="{{ one.first_day }}" max="{{ last }}" required></label>
+  <label class="half">Last day <input type="date" name="last_day" value="{{ one.last_day }}" max="{{ last }}"></label>
+  <label>Notes (optional) <textarea name="note" maxlength="{{ longest.note }}">{{ one.note }}</textarea></label>
+  {% if g.shared %}<label>Who it's for <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}"{% if on and c.id == on.id %} selected{% endif %}>Everyone on {{ c.name }}</option>{% endfor %}</select></label>{% endif %}
+  <label class="check"><input type="checkbox" name="shown" value="1"{% if one.shown %} checked{% endif %}> Show it on the calendar, and count down the days</label>
+  <div class="do"><button class="main">Save</button></div>
+</form>
+<form method="post" action="{{ to('delete_trip') }}"><p class="note">Removing it also removes its plans, bookings and packing list{% if on %}, for everyone{% endif %}. This can't be undone.</p><button>Remove this trip</button></form>
+</details>
+<script>
+const $ = id => document.getElementById(id);
+function adding(id) {  // ready for the next one
+  const box = $(id);
+  if (box.tagName === 'DETAILS') box.open = true;
+  box.querySelector('input').focus();
+}
+if (/^#add-(plans|bookings|packing)$/.test(location.hash)) addEventListener('load', () => setTimeout(() => adding(location.hash.slice(1))));  // once the browser is done going there itself
+document.querySelectorAll('.to-day').forEach(b => b.onclick = () => { $('add-plans').querySelector('[name=day]').value = b.dataset.day; adding('add-plans'); });
+document.querySelectorAll('[name=kind]').forEach(kind => {
+  const f = kind.form, show = () => { for (const end of ['starts', 'ends']) f.querySelector(`.${end}`).textContent = kind.selectedOptions[0].dataset[end]; };
+  kind.onchange = show; show();
+  f.elements.day.addEventListener('change', e => f.elements.until.min = e.target.value);
+});
+// A check shows right away, and what's packed only moves down the next time the page opens.
+$('things')?.addEventListener('submit', async e => {
+  const b = e.submitter;
+  if (!b?.classList.contains('tick')) return;
+  e.preventDefault();
+  const done = b.value === '1', show = on => { b.setAttribute('aria-pressed', on); b.value = on ? 0 : 1; b.closest('li').classList.toggle('done', on); };
+  show(done);
+  b.disabled = true;
+  try {
+    const answer = await fetch(e.target.action, { method: 'POST', body: new URLSearchParams({ done: done ? 1 : 0 }) });
+    // One that's saved leads back to this page. Otherwise it can't be, such as after signing out.
+    if (!answer.ok || new URL(answer.url).pathname !== location.pathname) return location.reload();
+    $('again').hidden = !document.querySelector('#things .done');
+  } catch { show(!done); alertLine.hidden = false; return; }
+  finally { b.disabled = false; b.focus({ preventScroll: true }); }
+  alertLine.hidden = true;
+});
+const alertLine = Object.assign(document.createElement('p'), { className: 'flash', hidden: true, textContent: "That didn't save. Check your connection and try again." });
+alertLine.setAttribute('role', 'alert');
+$('things')?.before(alertLine);
+</script>
+{% endblock %}

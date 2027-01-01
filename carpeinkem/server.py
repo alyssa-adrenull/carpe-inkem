@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -174,9 +174,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """What "On this day" picks from: everything that's kept, and years back for events that were added here."""
         first, kept, end = date(YEARS[0], 1, 1), today() - BACK, today() + AHEAD
         found = [(e, row) for e, row in all_events(kept, end) if not (row and (row.get("big_day") or row.get("bill")))]
-        found += g.store.own_events(first, kept, once=True)
+        found += g.store.own_events(first, kept, once=True) + g.store.trip_plans.events(first, kept)
         for shared in g.shared:
             found += accounts.shared.events(shared, first, kept, zone(), once=True)
+            found += accounts.shared.store(shared).trip_plans.events(first, kept)
         found += [(e, None) for e in g.store.big_day_events(first, today(), once=True)]
         return memories.Past(found, g.store.settings()["past_hidden"], {e.title for e in g.store.holiday_events(kept, end)})
 
@@ -184,6 +185,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """The renewals and bills that are close, soonest first."""
         found = [d for store in (g.store, *map(accounts.shared.store, g.shared)) for d in store.bills.close(today())]
         return [one for _, one in sorted(found, key=lambda x: (x[0], x[1].title))]
+
+    def away() -> list[tuple[int, str]]:
+        """How many days until each trip, also ones on shared calendars."""
+        return [t for store in (g.store, *map(accounts.shared.store, g.shared)) for t in store.trip_plans.countdowns(today())]
 
     def in_shared(calendar_id: int) -> dict:
         """A shared calendar, if this person is in it."""
@@ -266,7 +271,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         look["calendars"] = color_places()
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
-        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, keep, picks)
+        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, away, lambda: caring(), keep, picks)
         name = template or s["live_template" if live else "template"]
         if name == "family" and (calendar := accounts.family.chosen(g.shared, s)):
             holiday = g.store.holiday_events(day, day + timedelta(family.AHEAD + 1))
@@ -801,7 +806,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not s["today_row"]:
             return None
         return {"lines": {str(x["day"]): {"line": x["line"], "ask": x["ask"]} for x in g.store.journal.between(days[0], days[-1])},
-                "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "longest_win": small_wins.LONGEST,
+                "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "photo": g.store.photos.on(now), "longest_caption": photos.LONGEST, "longest_win": small_wins.LONGEST,
                 "names": moods.words(s), "called": moods.called, "colors": mood_colors(), "mood": g.store.moods.between(now, now).get(now),
                 "wins": len(g.store.small_wins.between(now, now + timedelta(1)))}
 
@@ -1309,10 +1314,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         big, holiday = g.store.big_day_events(start, end), g.store.holiday_events(start, end)
         events = [e for e, row in all_events(start, end) if not (row and (row.get("big_day") or row.get("bill")))]
         habits = [(name, days) for _, name, days in g.store.lists.habit_days()]
-        kept = date.today() - BACK
+        kept, pictures = date.today() - BACK, g.store.photos.year(year)
         return render_template(
             "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year), pictures), pictures=pictures, cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
             moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
@@ -1595,21 +1600,25 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, lambda: mood_colors())
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors())
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
     setup_left, finish_step = start.register(app, accounts, client, WEEKDAYS)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
+    caring = care.register(app, accounts, store_for, zone, show_time, read_event_form, ALERTS, YEARS,
+                           lambda: "care" in dict(widgets.picks(g.store.settings(), g.store.settings()["display"] == "live")["on"]))
     small_wins.register(app, today, YEARS[0])
     someday.register(app, today, zone, read_event_form, put_event)
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     routines.register(app, zone)
     shelf.register(app, today, YEARS[0])
+    photos.register(app, today, written_day, YEARS[0])
     goals.register(app, today, YEARS[0])
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
+    trip_plans.register(app, accounts, store_for, today, show_time, YEARS)
     book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
     download.register(app, accounts, check_password, check_code, zone, today)
     search.register(app, accounts, today, zone, show_time, calendars)

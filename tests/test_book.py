@@ -4,7 +4,9 @@ from datetime import date
 
 import pytest
 
+from carpeinkem import photos
 from carpeinkem.server import create_app
+from tests.test_carpeinkem import jpeg
 
 
 @pytest.fixture
@@ -77,6 +79,19 @@ def test_only_their_own(app, client, filled):
     kim = app.test_client()
     kim.post(path, data={"name": "kim", "password": "long enough", "again": "long enough"})
     assert "nothing to put in the 2025 book yet" in kim.get("/book/2025").text and "heron" not in kim.get("/book/2025/choose").text
+
+
+def test_photos(client, filled, monkeypatch):
+    monkeypatch.setattr(photos, "ROOM", 0)
+    filled.photos.save(DAY, jpeg((600, 800)), "Heron at dawn", "")
+    text = client.get("/book/2025").text
+    src = f"/photos/{DAY}.jpg?v={filled.photos.on(DAY)['name']}"
+    assert src in text and "<figcaption>Heron at dawn" in text and "width:1.875in;aspect-ratio:600/800" in text
+    assert src in (only := client.get("/book/2025?photos=pictures").text) and "<figcaption>" not in only
+    assert src not in client.get("/book/2025?photos=no").text and src in client.get("/book/2025?photos=all").text
+    assert f'value="photo/{DAY}"' in client.get("/book/2025/choose").text
+    client.post("/book/2025/choose", data={"out": [f"photo/{DAY}"]})
+    assert src not in (text := client.get("/book/2025").text) and "Saw a heron" in text
 
 
 def test_years_and_paper(client):

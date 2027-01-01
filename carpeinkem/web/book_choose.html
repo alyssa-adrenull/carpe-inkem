@@ -8,6 +8,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 18px; min-height: 44px; 
 #choose ul { list-style: none; margin: 0 0 14px; padding: 0; } #choose li label { display: grid; grid-template-columns: 22px 62px minmax(0, 1fr); gap: 0 12px; padding: 9px 6px; border-radius: 6px; font-weight: 400; font-size: 16px; cursor: pointer; overflow-wrap: anywhere; } #choose li label:hover { background: var(--soft); }
 #choose li input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ink); } #choose li .when { color: var(--quiet); } #choose li small { display: block; font-size: 14px; color: var(--quiet); }
 #choose li :checked ~ .what { text-decoration: line-through; color: var(--quiet); }
+#choose li img { display: block; margin: 4px 0; border-radius: 4px; } #choose li :checked ~ .what img { opacity: .35; }
 .done { position: sticky; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 12px 0; background: var(--paper); border-top: 1.5px solid var(--ink); } .done p { margin: 0; }
 @media (max-width: 480px) { .front { grid-template-columns: 1fr; } #choose li label { grid-template-columns: 22px 52px minmax(0, 1fr); gap: 0 8px; } }
 {% endblock %}
@@ -23,7 +24,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 18px; min-height: 44px; 
   </div>
   {% if months %}<h2>Check what stays out</h2>{% endif %}
   {% for m in months %}<details{% if loop.first %} open{% endif %}><summary>{{ m.name }} <span></span></summary>
-    <ul>{% for day, things in m.days %}{% for t in things %}<li><label><input type="checkbox" name="out" value="{{ t.key }}"{% if t.key in out %} checked{% endif %}><span class="when">{{ day.strftime('%a') }} {{ day.day }}</span><span class="what">{% if t.what == 'journal' %}{% if t.ask %}<small>{{ t.ask }}</small>{% endif %}{{ t.line }}{% elif t.what == 'win' %}<small>Small win</small>{{ t.title }}{% else %}<small>{{ kinds[t.kind] }}</small>{{ t.title }}{% if t.who %}, {{ t.who }}{% endif %}{% if t.note %}<small>{{ t.note }}</small>{% endif %}{% endif %}</span></label></li>
+    <ul>{% for day, things in m.days %}{% for t in things %}<li><label><input type="checkbox" name="out" value="{{ t.key }}"{% if t.key in out %} checked{% endif %}><span class="when">{{ day.strftime('%a') }} {{ day.day }}</span><span class="what">{% if t.what == 'journal' %}{% if t.ask %}<small>{{ t.ask }}</small>{% endif %}{{ t.line }}{% elif t.what == 'photo' %}<small>Photo</small><img src="{{ url_for('day_photo', day=day, size='small', v=t.name) }}" alt="Photo from {{ day.strftime('%B') }} {{ day.day }}" width="72" height="72" loading="lazy">{{ t.caption }}{% elif t.what == 'win' %}<small>Small win</small>{{ t.title }}{% else %}<small>{{ kinds[t.kind] }}</small>{{ t.title }}{% if t.who %}, {{ t.who }}{% endif %}{% if t.note %}<small>{{ t.note }}</small>{% endif %}{% endif %}</span></label></li>
     {% endfor %}{% endfor %}</ul></details>
   {% else %}<p class="note">There's nothing from {{ year }} to choose from yet.</p>{% endfor %}
   <div class="done"><button class="main">Save and see the book</button><p class="note" id="says" role="status"></p></div>
