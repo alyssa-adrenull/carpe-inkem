@@ -124,12 +124,13 @@ def test_nothing_that_opens_something(app, client):
         db.execute("INSERT INTO google_accounts (name, refresh, access) VALUES ('me@example.com', 'hush-refresh', 'hush-access')")
     day = (date.today() + timedelta(30)).isoformat()
     app.accounts.parties.save(app.store, app.store.save_event(event("Party", day)), 0, 1, "Me", "Hi", 12)
+    app.accounts.countdowns.add(app.store, 1, {"title": "The move", "host": "", "note": "", "day": day, "start": "", "zone": "UTC", "icon": "", "theme": "classic"})
     with app.accounts.db() as db:
-        secrets = [v for table, columns in (("accounts", ("password", "screen_key")), ("screens", ("key",)), ("emails", ("code",)), ("meta", ("value",)), ("party_links", ("token",)))
+        secrets = [v for table, columns in (("accounts", ("password", "screen_key")), ("screens", ("key",)), ("emails", ("code",)), ("meta", ("value",)), ("party_links", ("token",)), ("countdown_links", ("token",)))
                    for r in db.execute(f"SELECT {', '.join(columns)} FROM {table}") for v in r]
     found = save(client)
     everything = b"".join(found.read(n) for n in found.namelist()).decode()
-    assert "Desk" in everything and "Party" in everything and "me@example.com" in everything
+    assert "Desk" in everything and "Party" in everything and "The move" in everything and "me@example.com" in everything
     assert len(secrets) > 6 and "hush" not in everything and not [s for s in secrets if s in everything]
 
 

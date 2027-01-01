@@ -39,6 +39,7 @@ GROUPS = {
         Page("Big days", "Birthdays, anniversaries and weddings, several at a time.", "big_days", "b"),
         Page("Trips", "Days, bookings and packing, with a countdown.", "trips_page"),
         Page("Shifts and timetables", "Work shifts and school weeks that fill in by themselves.", "schedules_page", short="Shifts"),
+        Page("Countdowns to share", "A page that counts down to a wedding or a trip, for guests.", "countdowns_page", short="Countdowns"),
         Page("Someday", "Things to do that don't have a day yet.", "someday_page", "z"),
         Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t", short="Gifts"),
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),

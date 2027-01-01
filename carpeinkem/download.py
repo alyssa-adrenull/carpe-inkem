@@ -89,6 +89,9 @@ SHEETS = (
     Sheet("guests", "Guests", "Replies to your invites.", {
         "id": "", "event": ("Event", called("events")), "name": "Name", "answer": "Coming", "people": "People", "words": "Message",
         "at": ("Replied", lambda v, names: names.moment(v))}, {"token": SECRET, "seen": UPKEEP}, private=True),
+    Sheet("shared_countdowns", "Countdowns", "The countdowns you made to share, and what each page says.", {
+        "id": "", "title": "Name", "day": "Day", "start": "Time", "zone": "Time zone", "icon": "Picture", "note": "Note", "host": "From", "theme": "Colors"},
+        {"token": "is the countdown's link, and anyone who has it can open it"}, order="day, id"),
     Sheet("trips", "Travel times", "How many minutes away you said an event is.", {
         "event": ("Event", called("trips")), "minutes": "Minutes"}, {"account": NUMBER}, whose="account"),
     Sheet("bills", "Renewals and bills", "Subscriptions, free trials and bills.", {
@@ -193,7 +196,7 @@ SITE = (
     Sheet("sent_looks", "", "", {"name": "", "look": "", "sent": ""}, {"id": NUMBER, "sender": NUMBER, "receiver": NUMBER}, whose="receiver"),
 )
 SITE_LEFT_OUT = {
-    "invites": "has links that open an account", "party_links": "has the links of invites", "two_step": SECRET, "backup_codes": SECRET,
+    "invites": "has links that open an account", "party_links": "has the links of invites", "countdown_links": "has the links of countdowns", "two_step": SECRET, "backup_codes": SECRET,
     "meta": "is about the site, not a person", "shared": "belongs to everyone on a shared calendar",
     "relatives": "belongs to everyone on a shared calendar",
 }

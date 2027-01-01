@@ -14,7 +14,7 @@ from datetime import date, datetime, time, timedelta
 from functools import partial
 from pathlib import Path
 
-from . import backdrops, bills, book, care, checkins, collections_page, decor, focus, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, schedules, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from . import backdrops, bills, book, care, checkins, collections_page, countdowns, decor, focus, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, schedules, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -166,7 +166,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + schedules.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + focus.TABLES + book.TABLES + decor.TABLES + backdrops.TABLES + saved_looks.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + schedules.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + focus.TABLES + book.TABLES + decor.TABLES + backdrops.TABLES + saved_looks.TABLES + countdowns.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
         with self.db() as db:
