@@ -1,12 +1,13 @@
 """Every page of the site, for the menu, the More page and the keyboard shortcuts.
 
-A new page only needs a line in GROUPS, and starts on the More page. People can move it to their menu, or hide it. Period tracking is left out on purpose, so no list shows that someone uses it.
+A new page only needs a line in GROUPS, and starts on the More page. People can move it to their menu, or hide it. In simple
+mode, which new people start in, it waits on the More page until they turn it on, unless it's in "Set up" or START. Period tracking is left out on purpose, so no list shows that someone uses it.
 """
 from __future__ import annotations
 
 from typing import NamedTuple
 
-from flask import g, redirect, render_template, request, url_for
+from flask import flash, g, redirect, render_template, request, url_for
 
 from .forms import telling
 
@@ -94,6 +95,9 @@ GROUPS = {
 USUAL = ("journal_page", "widgets_page", "groceries_page", "shared_page", "screen_page", "settings_page")
 ALWAYS = ("index", "search_page")  # in every menu
 KEPT = (*ALWAYS, "settings_page", "menu_page")  # can't be hidden, so there's always a way back
+# Simple mode has these and what's in "Set up", except for LATER.
+START = (*ALWAYS, "big_days", "reminders", "groceries_page", "shared_page")
+LATER = ("widgets_page", "look_page.name", "looks_page")
 # Pages that count as another one in the menu while they aren't in it themselves, by what they give base.html as `page`.
 JOURNAL = ("small_wins", "routines", "moods", "photos", "goals", "reset", "shelf", "last_times", "savings", "checkin", "year", "month")
 SETTINGS = ("look", "menu", "account", "people")
@@ -111,14 +115,41 @@ def shortcuts() -> list[Page]:
     return [p for pages in groups().values() for p in pages if p.key]
 
 
+def waiting() -> set[str]:
+    """In simple mode, the pages that aren't turned on yet. They still open, for whoever finds them with the search or a link."""
+    s = g.store.settings()
+    if not s["simple"]:
+        return set()
+    on = {*START, *KEPT, *(p.id for p in GROUPS["Set up"] if p.id not in LATER), *s["simple_on"]}
+    return {p.id for pages in GROUPS.values() for p in pages} - on
+
+
 def hidden() -> set[str]:
-    return set(g.store.settings()["menu_hidden"]) - set(KEPT)
+    """What the lists of pages leave out."""
+    return set(g.store.settings()["menu_hidden"]) - set(KEPT) | waiting()
+
+
+def visiting() -> Page | None:
+    """The page someone is on, if it isn't turned on yet."""
+    later = waiting()
+    here = [p for pages in groups().values() for p in pages if p.endpoint == request.endpoint]
+    return here[0] if here and all(p.id in later for p in here) else None
+
+
+def turn_on(id: str) -> Page:
+    """Turn a page on in simple mode. It goes in the menu too, unless it's for setting up or a part of the Calendar page."""
+    page = next((p for pages in groups().values() for p in pages if p.id == id), None)
+    if not page:
+        raise ValueError("That page isn't there.")
+    in_menu = id in USUAL or page not in GROUPS["Set up"] and page.endpoint != "index"
+    put(id, "menu" if in_menu else "more")
+    return page
 
 
 def menu() -> list[Page]:
     """What's between Calendar and More for whoever is signed in, in their order."""
-    picked = g.store.settings()["menu"]
-    can_open = {p.id: p for pages in groups().values() for p in pages if p.id not in ALWAYS}
+    picked, later = g.store.settings()["menu"], waiting()
+    can_open = {p.id: p for pages in groups().values() for p in pages if p.id not in ALWAYS and p.id not in later}
     return [can_open[i] for i in (USUAL if picked is None else picked) if i in can_open]
 
 
@@ -142,7 +173,8 @@ def put(id: str, where: str) -> None:
     elif id not in now:
         now.append(id)
     gone = [i for i in s["menu_hidden"] if i != id] + [id] * (where == "hide")
-    g.store.save_settings(menu=now, menu_hidden=gone)
+    on = [i for i in s["simple_on"] if i != id] + [id] * (where != "hide")
+    g.store.save_settings(menu=now, menu_hidden=gone, **({"simple_on": on} if s["simple"] else {}))
 
 
 def move(id: str, by: int) -> None:
@@ -159,14 +191,35 @@ def move(id: str, by: int) -> None:
 def register(app) -> None:
     @app.get("/more")
     def more_page():
-        out, every = hidden(), groups()
+        out, later, every = hidden(), waiting(), groups()
         return render_template("more.html", page="more", groups={t: some for t, pages in every.items() if (some := [p for p in pages if p.id not in out])},
-                               out=[p for pages in every.values() for p in pages if p.id in out])
+                               out=[p for pages in every.values() for p in pages if p.id in out - later],
+                               simple=g.store.settings()["simple"], later={t: some for t, pages in every.items() if (some := [p for p in pages if p.id in later])})
+
+    @app.post("/simple")
+    def save_simple():
+        """Switch simple mode on or off, or turn on one page in it."""
+        s, mode = g.store.settings(), request.form.get("mode")
+        if mode == "off":
+            g.store.save_settings(simple=False)
+            flash("Every page is on now. To go back to simple mode, look at the bottom of Menu.")
+        elif mode == "on":
+            # What they put in their menu themselves is something they use, so it stays.
+            g.store.save_settings(simple=True, simple_on=list(dict.fromkeys([*s["simple_on"], *(s["menu"] or ())])))
+            flash("Simple mode is on. Nothing was deleted, and you can turn pages on again below.")
+        else:
+            with telling():
+                page = turn_on(request.form.get("page", ""))
+                flash(f"{page.name}: turned on. " + ("It's in your menu now." if page.id in {p.id for p in menu()} else "You'll find it under More."))
+                if request.form.get("back") == "there":
+                    return redirect(page.url)
+        return redirect(url_for("more_page"))
 
     @app.get("/menu")
     def menu_page():
+        s = g.store.settings()
         return render_template("menu.html", page="menu", groups=groups(), picked=menu(), out=hidden(), always=ALWAYS, kept=KEPT,
-                               usual=g.store.settings()["menu"] is None and not hidden())
+                               usual=s["menu"] is None and not set(s["menu_hidden"]) - set(KEPT), simple=s["simple"])
 
     @app.post("/menu")
     def save_menu():
