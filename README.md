@@ -111,7 +111,7 @@ To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeink
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
 turned on, put in a column or along the bottom, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
-check off to-dos, groceries and habits there too.
+check off to-dos, groceries and habits there too, or take down a note with its ×. "Undo" puts it back up, and so does the Widgets page until the end of the day.
 The arrow next to a widget's heading folds it away until you unfold it, and the button beside that opens it bigger in a window.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
@@ -220,8 +220,8 @@ The page downloads `/display.png` with its cookie. A program without a browser, 
 a key after the `#`, and sends that in `X-Screen-Key`. Both send the picture's size as `w`, `h` and `ratio` (pixels per unit of size).
 
 With a touch screen or a mouse, tap a to-do, a grocery or a habit's name on the display to check it off. Tap the heading, an earlier day's box
-or "+1 more" to open the whole list. So anyone who can touch the display can do that, if you've put those widgets on it.
-E-ink screens only show a picture, so there you check things off on the Widgets page.
+or "+1 more" to open the whole list. Tap a note to read all of them and take one down. So anyone who can touch the display can do that, if you've put those widgets on it.
+E-ink screens only show a picture, so there you check things off and take down notes on the Calendar or Widgets page.
 
 For a monitor with no computer of its own, a small Raspberry Pi can show the same picture without a browser.
 Follow [monitor/README.md](monitor/README.md). It hasn't been tried on a real one yet.

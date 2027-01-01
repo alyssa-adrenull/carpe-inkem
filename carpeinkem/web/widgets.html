@@ -94,6 +94,10 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 {% if notes %}<ul class="list">{% for n in notes %}
 <li><div class="what">{{ n.body }}{% if n.until %}<span class="note">Up until {{ 'the end of today' if n.until == today else n.until.strftime('%a, %b ') ~ n.until.day }}</span>{% endif %}</div>{{ remove('notes', n.id, 'note') }}</li>
 {% endfor %}</ul>{% endif %}
+{% if taken_down %}<p class="note">Taken down today. They're deleted after that.</p>
+<ul class="list">{% for n in taken_down %}
+<li><div class="what">{{ n.body }}</div><form method="post" action="{{ url_for('take_down_note', note_id=n.id) }}"><button class="plain" name="down" value="0" aria-label="Put back: {{ n.body }}">Put back</button></form></li>
+{% endfor %}</ul>{% endif %}
 <form class="add" method="post" action="{{ url_for('add_note') }}">
   <label class="grow" style="flex-basis:100%">Write a note <textarea name="body" required maxlength="{{ longest_note }}" placeholder="Back at 6. Soup's in the fridge."></textarea></label>
   <label class="some">Keep it up <select name="until">{{ forms.options(up_for) }}</select></label>

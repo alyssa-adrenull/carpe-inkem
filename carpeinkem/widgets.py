@@ -111,7 +111,7 @@ class Block:
     count: bool = True  # say how many rows are missing
     beyond: int = 0  # how many more there are, past the rows
     picture: Image.Image | None = None  # a photo, instead of rows
-    opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries) or "habits". A row can add a spot of its own on top.
+    opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries), "habits" or "notes". A row can add a spot of its own on top.
 
     def steps(self, c, w: int) -> list[int]:
         """The heights it can use, smallest first: one for each number of rows that makes sense."""
@@ -210,7 +210,7 @@ def notes(c, v, items: list[str], w):
 
         return inside[0] + c.u(19), draw
 
-    return Block("Notes", [row(t) for t in items], 1) if items else None
+    return Block("Notes", [row(t) for t in items], 1, opens="notes") if items else None
 
 
 def dinner(c, v, data: Dinners | None, w):

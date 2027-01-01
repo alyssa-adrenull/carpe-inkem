@@ -66,7 +66,10 @@ dialog form { display: grid; gap: 14px; }
 .shape { display: inline-block; flex: none; background: var(--ink); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .moon { flex: none; width: 48px; height: 48px; border: 1px solid var(--ink); border-radius: 50%; background: #111; overflow: hidden; line-height: 0; } .moon .shape { background: #f6f6f2; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.sticky { background: var(--softer); padding: 10px 12px; margin-bottom: 8px !important; white-space: pre-line; }
+.sticky { background: var(--softer); padding: 10px 12px; margin-bottom: 8px !important; display: flex; align-items: flex-start; gap: 4px; } .sticky p { flex: 1; min-width: 0; margin: 0; white-space: pre-line; }
+.widget .sticky button { flex: none; width: 32px; min-height: 32px; margin: -6px -8px -6px 0; padding: 0; justify-content: center; color: var(--quiet); } .sticky svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.sticky-gone { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; margin-bottom: 6px; } .widget .sticky-gone button { min-height: 32px; padding: 4px 8px; text-decoration: underline; }
+@media (pointer: coarse) { .widget .sticky button { width: 40px; min-height: 40px; margin: -10px -12px -10px 0; } .widget .sticky-gone button { min-height: 40px; } }
 .tick-box { flex: none; width: 20px; height: 20px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 14px; line-height: 1; }
 .tick-box.full, .todo.done .tick-box { background: var(--ink); color: var(--paper); }
 .widget button { border: 0; background: none; font-weight: 400; } .widget button:hover { background: var(--soft); }
