@@ -118,6 +118,9 @@ SHEETS = (
     Sheet("shelf", "Books, shows and movies", "What you've finished, with your stars.", {
         "id": "", "kind": ("Kind", lambda v, _: shelf.KINDS.get(v, v)), "title": "Title", "who": "By", "day": "Finished",
         "stars": ("Stars", lambda v, _: v or ""), "note": "What you thought"}, order="day, id"),
+    Sheet("books", "Your year as a book", "What you wrote at the front of each year's book.", {
+        "year": "Year", "title": "Title", "name": "Name on the cover", "opening": "Opening words"}, order="year"),
+    Sheet("book_left_out", "", "", {"what": ""}),
     Sheet("savings", "Savings goals", "What you're saving for.", {
         "id": "", "title": "Goal", "cents": ("Amount", money), "money": ("Currency", sign), "until": "By", "color": "", "fill": "", "ball": ""}),
     Sheet("savings_moves", "Savings, in and out", "What you put in each jar. Less than 0 is what you took out.", {

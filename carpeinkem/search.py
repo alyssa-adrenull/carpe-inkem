@@ -33,6 +33,7 @@ LEFT_OUT = {
     "period_box": "It's locked, so the server can't read it. That has to stay so.",
     "checkins": "Only numbers.", "moods": "Only colors.", "savings_moves": "Only amounts.",
     "last_times": "Only days. What they're for is in last_things.", "habit_days": "Only days.", "turned_down": "Only numbers.", "trips": "Only minutes.",
+    "book_left_out": "Only which things they are. Each is found on its own page.",
     "photos": "No words in them.", "settings": "Not something people wrote down to find again.", "google_accounts": "Keys and addresses.",
     "parties": "Found as the event they're for.", "guests": "Other people's names and messages, which stay on the invite's page.",
 }
@@ -294,6 +295,12 @@ def shelf(look: Look):
     for t in (t for year in mine.years() for t in mine.year(year)):
         yield Thing(t["title"], "shelf_page", {"year": t["day"].year, "_anchor": f"t{t['id']}"}, _and(t["who"], t["note"]),
                     _and(KINDS[t["kind"]], look.on(t["day"]), "★" * t["stars"]), t["day"])
+
+
+@finds("Your year as a book", "books")
+def books(look: Look):
+    for year, front in g.store.books.fronts().items():
+        yield Thing(front["title"] or f"{year} as a book", "choose_for_book", {"year": year}, _and(front["name"], front["opening"]), str(year))
 
 
 @finds("Savings goals", "savings")
