@@ -2875,6 +2875,8 @@ def test_everything_that_can_hang_is_drawn():
 
 @pytest.mark.parametrize("country, day, big_days, falls", [
     ("US", date(2027, 1, 1), [], ("fireworks",)), ("US", date(2027, 2, 14), [], ("hearts",)), ("US", date(2026, 12, 25), [], ("snow",)),
+    ("US", date(2027, 3, 17), [], ("shamrocks",)), ("US", date(2027, 2, 6), [], ("lanterns",)), ("US", date(2027, 3, 9), [], ("stars",)),
+    ("US", date(2027, 5, 16), [], ("stars",)), ("US", date(2026, 3, 20), [], ("stars",)), ("US", date(2026, 5, 27), [], ("stars",)),
     ("US", date(2026, 12, 20), [], ()),  # the garland is up, and the day itself isn't here yet
     ("US", date(2026, 12, 25), [("birthday", "Robin"), ("birthday", "Sam")], ("balloons", "snow")), ("", date(2027, 3, 3), [("wedding", "")], ("flowers",)),
 ])

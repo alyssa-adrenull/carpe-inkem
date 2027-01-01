@@ -113,7 +113,7 @@ It's plain rules in `carpeinkem/quick.py`, and nothing you type is sent to anoth
 
 They come from the [holidays](https://github.com/vacanza/holidays) library and are worked out on
 your machine, so nothing is looked up online. The US list is the federal holidays plus a few
-others, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
+others, such as Valentine's Day, Lunar New Year and Eid, set in `carpeinkem/holidays.py`. Other countries show nationwide public holidays only,
 not ones for a single state or region. Dates set by the moon can be estimates.
 
 The calendar hangs up a garland on the happy ones, and for the birthdays, anniversaries and weddings under Big days.

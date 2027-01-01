@@ -810,7 +810,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         new = session.pop("added", None)
         added = next((r for r in g.store.own_rows() if r["id"] == new), None) if new else None
         return render_template(
-            "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
+            "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, month_names=calendar.month_name[1:], today=now,
             earlier=earlier, later=later, time=show_time(),
             up_for=UP_FOR, longest_note=LONGEST_NOTE,
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
