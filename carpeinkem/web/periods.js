@@ -108,6 +108,9 @@ const Periods = (() => {
     });
   }
 
-  return { create, open, withDates, withWords, withNewCode, put, outlook, months, between };
+  // What someone saves for themselves, as a spreadsheet. The browser makes it, so it never comes from the server or goes there.
+  const copy = dates => ['First day,Last day', ...dates.map(p => p.join(','))].join('\r\n') + '\r\n';
+
+  return { copy, create, open, withDates, withWords, withNewCode, put, outlook, months, between };
 })();
 if (typeof module !== 'undefined') module.exports = Periods;
