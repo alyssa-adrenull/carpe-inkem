@@ -238,7 +238,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <label class="check" id="tell"><input type="checkbox" name="tell" value="1"> Email the guests about it</label>
     <p class="note" id="in-google">This event is in Google Calendar, and changes there too.</p>
     {% endif %}
-    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>, a <a href="{{ url_for('reminders') }}">reminder</a>, or a <a href="{{ url_for('bills_page') }}">renewal or bill</a>.</p>
+    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>, a <a href="{{ url_for('reminders') }}">reminder</a>, or a <a href="{{ url_for('bills_page') }}">renewal or bill</a>.{% if has_someday %} Or pick something from your <a id="from-someday" href="{{ url_for('someday_page') }}">someday list</a>.{% endif %}</p>
     <div class="actions">
       <button type="button" class="plain" id="delete" hidden>Delete</button>
       <button type="button" id="cancel" style="margin-left:auto">Cancel</button>
@@ -348,6 +348,7 @@ function open(e, day, typed) {  // typed is what the quick add box understood
     $('in-google').hidden = !google; $('every').hidden = !(google && e.series); $('tell').hidden = !(google && e.guests);
     f.updated.value = google ? e.updated : ''; f.tell.checked = google && e.guests;
   }
+  if ($('from-someday')) $('from-someday').href = `{{ url_for('someday_page') }}?day=${v.first_day || ''}`;
   sync(); box.showModal(); if (!e && !v.title) f.title.focus();
 }
 let span = 0;
