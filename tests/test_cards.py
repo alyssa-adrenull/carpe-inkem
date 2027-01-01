@@ -71,3 +71,12 @@ def test_it_remembers_the_paper_and_the_fold(client):  # noqa: F811
     client.get("/cards/birthday?paper=a4&fold=half")
     page = client.get("/cards/birthday").text
     assert '<option value="half" selected>' in page and '<option value="a4" selected>' in page
+
+
+@pytest.mark.simple
+def test_newcomers_see_cards_once_they_turn_them_on(app, client, household):  # noqa: F811
+    kim, store = household[3], next(app.accounts.store(a) for a in app.accounts.all() if a["name"] == "kim")
+    robin = add(store, "birthday", "Robin", date(2027, 1, 10))
+    assert "/cards" not in kim.get("/big-days").text and kim.get(f"/cards/{robin}").status_code == 200
+    store.save_settings(simple=False)
+    assert f'href="/cards/{robin}"' in kim.get("/big-days").text

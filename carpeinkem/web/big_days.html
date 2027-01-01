@@ -20,7 +20,8 @@ main { padding-bottom: 60px; }
 <h1>{{ 'Change big day' if editing else 'Big days' }}</h1>
 {% if not editing %}
 <p class="note">Birthdays, anniversaries, weddings and anything else worth a spot on the wall. Fill in as many as you like and save them together. Birthdays and anniversaries come back every year. Add the year they started, if you know it, to show the age or how many years it has been. <a href="{{ url_for('year_page') }}">See your year in review</a></p>
-<p class="note">Know what someone would love? Save it with their day, and get it back two weeks before. <a href="{{ url_for('gifts_page') }}">Gift ideas</a>. Then <a href="{{ url_for('cards_page') }}">make a card</a> to go with it.</p>
+<p class="note">Know what someone would love? Save it with their day, and get it back two weeks before. <a href="{{ url_for('gifts_page') }}">Gift ideas</a>{% if 'cards_page' not in waiting_pages() %}. Then <a href="{{ url_for('cards_page') }}">make a card</a> to go with it.{% endif %}</p>
+{% if 'countdowns_page' not in waiting_pages() %}<p class="note">A wedding or a party coming up? <a href="{{ url_for('countdowns_page') }}">Send guests a countdown</a></p>{% endif %}
 {% endif %}
 <form method="post" class="new">
   {% for kind, name, month, day, year in typed %}
@@ -41,7 +42,7 @@ main { padding-bottom: 60px; }
   {% for b in saved %}
   <li><span>{{ months[b.month] }} {{ b.day }}{% if b.year or b.since %}, {{ b.year or b.since }}{% endif %}</span> <b>{{ b.title }}</b>
     <a class="button" href="{{ url_for('gifts_page', day=b.id) }}" aria-label="Gift ideas for {{ b.title }}">Gift ideas</a>
-    <a class="button" href="{{ url_for('card_page', big_day=b.id) }}" aria-label="Make a card for {{ b.title }}">Card</a>
+    {% if 'cards_page' not in waiting_pages() %}<a class="button" href="{{ url_for('card_page', big_day=b.id) }}" aria-label="Make a card for {{ b.title }}">Card</a>{% endif %}
     <a class="button" href="{{ url_for('big_days', big_day_id=b.id) }}" aria-label="Change {{ b.title }}">Change</a>
     <form method="post" action="{{ url_for('delete_big_day', big_day_id=b.id) }}"><button class="plain" aria-label="Remove {{ b.title }}">Remove</button></form></li>
   {% endfor %}

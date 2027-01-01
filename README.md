@@ -19,6 +19,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Two-step sign-in** for anyone who wants it: a code from an authenticator app as well as the password, with backup codes for a lost phone.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
 - **Party invites:** send a link to an event, and friends can reply without an account: coming, maybe or not, and how many. You see who's coming, and the replies are deleted 30 days after the event.
+- **Countdowns to share:** a page that counts down to a wedding or a trip, for anyone with the link and without an account. They only see what you fill in, and it's deleted 30 days after the day.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
 - **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
 - **Find a time:** pick a few people and see when they're all free, without seeing what they're doing. Only people who agreed are included.
@@ -38,6 +39,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, routines, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own, drags them where they like and chooses how big each one is.
 - **Routines:** short morning and evening checklists, like meds, water, stretch, that start fresh every night. Check them off on your phone or on the wall, where the evening one takes over in the afternoon. Nothing keeps score: habits count days in a row, and this doesn't.
+- **Focus timer:** pick a to-do or type what you're working on, start the timer, and check the to-do off when you're done. It keeps going with the page closed, can alert your phone when the time is up, and adds up where your week went. Only you see it.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **One line a day:** a tiny journal, with what you wrote on the same day in earlier years. If you don't know what to write, answer the day's small question, such as “Who made your day a little easier?” Write it on the Journal page or right on the calendar: in the row for today, or by picking any day up to today. Star a line to put it in your year in review. It never shows on screens, shared calendars, alerts or printed months.
