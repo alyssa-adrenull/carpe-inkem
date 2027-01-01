@@ -26,7 +26,8 @@ main, header, .parts { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 header { display: flex; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
 header a { color: var(--quiet); text-decoration: none; font-weight: 600; padding: 6px 0; border-bottom: 3px solid transparent; }
 header a[aria-current] { color: var(--ink); border-color: var(--ink); }
-header form { margin-left: auto; }
+header .search { margin-left: auto; display: flex; padding: 9px 6px; } .search svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+li:target { background: var(--soft); scroll-margin-top: 80px; }
 .parts { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 18px; } .parts a { color: var(--quiet); text-decoration: none; font-weight: 600; font-size: 15px; padding: 7px 12px; border-radius: 6px; }
 .parts a:hover { background: var(--softer); } .parts a[aria-current] { color: var(--ink); background: var(--soft); }
 h1 { font-size: 30px; margin: 0; letter-spacing: -.02em; } h1 span { font-weight: 400; }
@@ -47,7 +48,8 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: fl
 footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; color: var(--quiet); padding: 10px 0; cursor: pointer; text-decoration: underline; } #keys-link:focus-visible { outline: 3px solid var(--focus); }
 @media (pointer: coarse) and (max-width: 720px) { #keys-link { display: none; } }
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
-@media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 12px; font-size: 15px; } header form, header .roomy { display: none; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
+@media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 12px; font-size: 15px; } header form, header .roomy { display: none; } header .search { padding: 7px 0; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
+@media (max-width: 400px) { header { font-size: 14px; gap: 0 8px; } }  /* so the menu and search fit one row */
 @media (display-mode: standalone) { .get-app { display: none; } }
 @media print {  /* any page, in light colors on white */
   :root { {{ colors(look_print) }} } body { background: #fff; zoom: 1; } header, .parts, footer, .flash, .no-print { display: none; } main { max-width: none; padding: 0; }
@@ -72,6 +74,7 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
   {{ tab('Screen', 'screen_page', page == 'screen', small=True) }}
   {{ tab('Settings', 'settings_page', setting, small=True) }}
   {{ tab('More', 'more_page', page == 'more') }}
+  <a class="search" href="{{ url_for('search_page') }}" aria-label="Search" title="Search"{% if page == 'search' %} aria-current="page"{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M10.5 10.5 14 14"/></svg></a>
   <form method="post" action="{{ url_for('logout') }}"><button class="plain">Sign out</button></form>
 </header>
 {% if setting %}<nav class="parts" aria-label="Settings">
