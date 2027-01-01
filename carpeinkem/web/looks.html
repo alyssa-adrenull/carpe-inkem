@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "_themes.html" as themes %}
+{% import "_looks.html" as looks %}
+{% block title %}Saved looks{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; }
+{{ themes.style() }}
+{{ looks.style() }}
+.all { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 760px; }
+.all > li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 16px; border-top: 1.5px solid var(--ink); padding-top: 14px; } .all .mini { margin: 0; } .all h3 { margin: 0; font-size: 18px; } .all p { margin: 2px 0 8px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; } .all details { grid-column: 2; } .all details .stack { margin: 4px 0 18px; }
+@media (max-width: 480px) { .all > li { grid-template-columns: 96px minmax(0, 1fr); } .all details { grid-column: 1 / -1; } }
+.asked { border: 1.5px solid var(--ink); border-radius: 8px; padding: 14px; max-width: 760px; margin: 16px 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 16px; overflow-wrap: anywhere; } .asked .mini { margin: 0; } .asked p { margin: 0 0 10px; }
+.seasons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 14px; max-width: 760px; } .seasons > button, .seasons > .wide { grid-column: 1 / -1; justify-self: start; } .seasons select { max-width: 100%; }
+.sent { list-style: none; padding: 0; margin: 8px 0; max-width: 760px; } .sent li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 1px solid var(--line); min-height: 46px; } .sent form { margin-left: auto; }
+{% endblock %}
+{% block body %}
+<h1>Saved looks</h1>
+<p class="note">Keep how everything looks under a name, and switch in one click. To change the colors themselves, go to <a href="{{ url_for('look_page') }}">Look</a>.</p>
+{% for x in waiting %}
+<div class="asked" id="sent{{ x.id }}">{{ looks.picture(x, themes) }}
+  <div><p><b>{{ x.person }}</b> sent you a look: <b>{{ x.name }}</b><br><span class="note">{{ x.parts|join(' · ') }}</span></p>
+  <div class="acts"><form method="post" action="{{ url_for('keep_look', sent_id=x.id) }}"><button class="main">Keep it</button></form>
+  <form method="post" action="{{ url_for('remove_sent_look', sent_id=x.id) }}"><button>No thanks</button></form></div></div>
+</div>
+{% endfor %}
+{{ looks.save(parts, longest) }}
+{% if can_go_back %}{{ looks.go_back() }}{% endif %}
+{% if saved %}
+<ul class="all">{% for x in saved %}
+  <li>{{ looks.picture(x, themes) }}
+    <div><h3 class="name">{{ x.name }}</h3><p class="note">{{ x.parts|join(' · ') }}</p>
+    {% if x.now %}<b>In use ✓</b>{% else %}<form method="post" action="{{ url_for('use_look', look_id=x.id) }}"><button>Switch to it</button></form>{% endif %}</div>
+    <details><summary>Send it to someone</summary>
+      <form method="post" action="{{ url_for('send_look', look_id=x.id) }}" class="stack">
+        <label>Their user name <input name="to" maxlength="30" autocomplete="off" autocapitalize="none" required></label>
+        <div class="ticks" role="group" aria-label="What to send">{% for key in parts_of(x.look) if parts[key].sends != 'never' %}<label><input type="checkbox" name="parts" value="{{ key }}"{% if parts[key].sends == 'yes' %} checked{% endif %}> {{ parts[key].name }}</label>{% endfor %}</div>
+        <p class="note" style="margin:0">They get a copy, with this look's name and your user name. Nothing on your calendar goes along, and nothing changes for them until they switch to it.</p>
+        <button>Send</button>
+      </form></details>
+    <details><summary>Change or delete</summary>
+      <form method="post" action="{{ url_for('rename_look', look_id=x.id) }}" class="stack"><label>Name <input name="name" value="{{ x.name }}" maxlength="{{ longest }}" autocomplete="off" required></label><button>Save name</button></form>
+      <form method="post" action="{{ url_for('update_look', look_id=x.id) }}" class="stack"><div><b>Replace it with how things look now</b>{{ looks.ticks(parts, parts_of(x.look)) }}</div><button>Replace</button></form>
+      <form method="post" action="{{ url_for('delete_look', look_id=x.id) }}"><button>Delete {{ x.name }}</button></form>
+    </details></li>
+{% endfor %}</ul>
+
+<h2 id="seasons">Looks by season</h2>
+<p class="note">Your look switches by itself on the first day of each of these, here and on your wall. You can still change anything in between, and it stays that way until the next season. It's {{ season }} now.</p>
+<form method="post" action="{{ url_for('save_seasons') }}" class="seasons">
+  {% for key, name, month in seasons %}
+  <label>{{ name }}, from {{ month }} 1 <select name="{{ key }}"><option value="">Don't change</option>{% for x in saved %}<option value="{{ x.id }}"{% if season_looks[key] == x.id %} selected{% endif %}>{{ x.name }}</option>{% endfor %}</select></label>
+  {% endfor %}
+  <label class="wide">Where you are <select name="south"><option value="0">North of the equator</option><option value="1"{% if south %} selected{% endif %}>South of the equator</option></select></label>
+  <button class="main">Save seasons</button>
+</form>
+{% else %}
+<p class="note">Once you've saved one, you can also send it to someone here, or have your looks change with the seasons.</p>
+{% endif %}
+{% if unanswered %}
+<h2>Sent, not answered yet</h2>
+<ul class="sent">{% for x in unanswered %}<li><span class="name"><b>{{ x.name }}</b> to {{ x.person }}</span><form method="post" action="{{ url_for('remove_sent_look', sent_id=x.id) }}"><button class="plain" aria-label="Take back {{ x.name }} from {{ x.person }}">Take it back</button></form></li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

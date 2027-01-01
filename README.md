@@ -70,6 +70,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself. On the device you're using, the full screen button on the calendar does the same without setting anything up.
 - **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Both can be turned off on the Look page.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
+- **Saved looks:** keep how everything looks under a name, switch back in one click, have it change by itself with the seasons, or send a copy to someone else on the site.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
 The first e-ink screen it works with is the reTerminal E1003. Its program is in
@@ -253,6 +254,9 @@ for you alone, and can also follow your device between light and dark.
 Each calendar gets one of the theme's colors by itself. To pick instead, go to Calendar colors on the Look page: ten
 ready-made colors that every theme has its own version of, or any color you mix. A pick shows on the site and on the
 wall, and gets a bit lighter or darker where it would be hard to see.
+
+Saved looks keep all of that under a name. A new setting joins them with its name in `PARTS` in `carpeinkem/saved_looks.py`,
+which also says whether it goes along when someone sends their look. Anything private shouldn't, unless they tick it.
 
 ## Your own template
 
