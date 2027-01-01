@@ -19,7 +19,7 @@
 .size-small > .tools { zoom: 1.136; } .size-large > .tools { zoom: .769; }  /* so these stay the same size */
 #drop { position: fixed; z-index: 4; border-radius: 3px; background: var(--focus); pointer-events: none; }
 #chip { position: fixed; z-index: 5; padding: 6px 12px; border-radius: 6px; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 14px; pointer-events: none; white-space: nowrap; }
-main:has(> #arranging:not([hidden])) > :is(.garland, .flash:not(#arranging)) { display: none; }  /* more room to work in */
+main:has(> #arranging:not([hidden])) > :is(.garland, .titled, .flash:not(#arranging)) { display: none; }  /* more room to work in */
 @media (min-width: 721px) and (min-height: 560px) { .around.arranging .grid { min-height: 180px; } .around.arranging > .row { max-height: 36vh; } }
 @media (max-width: 999px) { .arranging > aside { min-height: 64px; } }
 @media (min-width: 1000px) { .around.arranging { column-gap: 12px; --l: 110px; --r: 110px; } .around.arranging > aside { min-width: 0; } }

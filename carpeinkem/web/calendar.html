@@ -47,6 +47,8 @@ dialog form { display: grid; gap: 14px; }
 .read { flex-basis: 100%; display: flex; gap: 8px; align-items: center; border-left: 4px solid var(--c0); background: var(--soft); padding: 4px 4px 4px 12px; }
 .read p { margin: 0 auto 0 0; padding: 4px 0; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; } .read button { flex: none; }
 .read b { display: block; font-weight: 600; } .read form { flex: none; } .read .enter { flex: none; padding-right: 8px; } .unsure .enter { display: none; } @media (pointer: coarse) { .read .enter { display: none; } }
+.titled { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-weight: 700; font-size: 21px; line-height: 1.2; } .titled img { flex: none; width: 32px; height: 32px; }
+.titled a { color: inherit; text-decoration: none; min-width: 0; overflow-wrap: anywhere; } .titled a:hover { text-decoration: underline; }
 {% if dress %}
 .garland { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; font-weight: 700; font-size: 18px; text-align: center; line-height: 1.2; }
 .garland i { flex: 1 1 0; min-width: {{ dress.wide }}px; height: {{ dress.high }}px; background: url({{ dress.tile }}) 0 0 / {{ dress.wide }}px {{ dress.high }}px round; } .garland i:last-child { transform: scaleX(-1); }
@@ -169,6 +171,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% for i in invites if i.new %}<p class="flash">{{ i.new }} new {{ 'reply' if i.new == 1 else 'replies' }} to {{ i.title }}. <a href="{{ url_for('party_page', event_id=i.id, cal=i.cal or None) }}">See who's coming</a></p>{% endfor %}
 {% if reset_due and not setup %}<div class="flash setup"{% if tour %} hidden{% endif %}><span><b>Time for your {{ reset_due.month.strftime('%B') }} reset.</b>{% if reset_due.left %} {{ reset_due.left }} unfinished to-do{{ '' if reset_due.left == 1 else 's' }} to go through.{% endif %}</span> <a class="button" href="{{ url_for('reset_page') }}">Start</a> <form method="post" action="{{ url_for('skip_reset') }}"><button class="plain">Not this month</button></form></div>{% endif %}
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
+{% if titled %}<p class="titled">{% if titled.icon %}<img src="{{ url_for('decor_file', name=titled.icon, v=decor_version) }}" alt="">{% endif %}<a href="{{ url_for('look_page', _anchor='name') }}" title="Change the name">{{ titled.name }}</a></p>{% endif %}
 {% if around %}{{ arrange.bar(around, has_screen) }}{% endif %}
 <div class="around"><div class="cal">
 <div class="bar">
