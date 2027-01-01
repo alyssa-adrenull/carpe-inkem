@@ -55,6 +55,7 @@ GROUPS = {
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
         Page("Last time I…", "How long it's been since you did something.", "last_times_page", "u"),
         Page("Year in review", "The days you seized.", "year_page", "y"),
+        Page("Your year as a book", "Journal, moods, wins and shelf, to print and keep.", "book_page"),
     ],
     "Set up": [
         Page("Setup list", "What's done, and what you could still do.", "start_page"),

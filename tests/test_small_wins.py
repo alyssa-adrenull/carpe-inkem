@@ -81,7 +81,7 @@ def test_they_show_nowhere_else(app, client):
     client.post("/shared", data={"name": "Home"})
     picture = client.get("/screen.png").data
     client.post("/wins", data={"title": "Zanzibar"})
-    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/wins"}
+    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/wins", "/book"}
     assert {"/", "/print", "/family", "/journal", "/year"} <= others and "Zanzibar" in client.get("/wins").text
     assert not [path for path in (*others, f"/year/{now.year}") if b"Zanzibar" in client.get(path).data]
     assert "1 small win" in client.get(f"/year/{now.year}").text
