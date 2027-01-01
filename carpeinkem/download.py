@@ -102,8 +102,8 @@ SHEETS = (
     Sheet("meals", "Meal ideas", "Dinners you like and what goes in them.", {
         "id": "", "title": "Meal", "items": ("Ingredients", listed), "had": "Last had"}),
     Sheet("turned_down", "", "", {"day": "", "meal": ""}),
-    Sheet("habits", "", "", {"id": "", "name": ""}),
-    Sheet("habit_days", "Habits", "Your habits, with a line for each day you ticked one.", {"habit": ("Habit", called("habits")), "day": "Day"}, order="habit, day"),
+    Sheet("habits", "Habits", "Your habits, the app each one opens, and when it nudges you.", {"id": "", "name": "Habit", "opens": "Opens", "nudge": "Nudge at"}),
+    Sheet("habit_days", "Habit days", "A line for each day you ticked a habit.", {"habit": ("Habit", called("habits")), "day": "Day"}, order="habit, day"),
     Sheet("photos", "", "", {"id": "", "name": ""}, picture="jpeg"),
     Sheet("journal", "Journal", "Your journal, one line a day.", {
         "day": "Day", "line": "Line", "star": ("Starred", yes), "ask": "The question it answers"}, order="day"),
