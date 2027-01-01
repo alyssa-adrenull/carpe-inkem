@@ -2,7 +2,7 @@
 
 What's on one stays there until someone removes it, also once it's checked off. Things to do that are waiting for a day
 aren't for here. A collection is private or on a shared calendar, and as with events, ?cal= in the address says which.
-They only show on their own pages and on paper: no screen, alert or printed month has them.
+They only show on their own pages, in searches and on paper: no screen, alert or printed month has them.
 """
 from __future__ import annotations
 
