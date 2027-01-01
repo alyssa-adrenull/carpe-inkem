@@ -23,6 +23,7 @@
   <li><b>Your email address,</b> only if you add one. It's used for resetting your password and nothing else, and other people on the site can't see it.</li>
   <li><b>Two-step sign-in,</b> only if you turn it on: the key your authenticator app uses to make codes, and your backup codes in a scrambled form that can't be read back. No company is involved, and the site learns nothing about your phone.</li>
   <li><b>What you add:</b> events, reminders and big days, with their names, dates, times and places. Reminders and birthdays can say a lot about you and others, such as which medication someone takes. You decide what to write, and “Morning pills” works as well as the real name.</li>
+  <li><b>Stickers and washi tape,</b> if you decorate any days: which ones are on which day. They show on your own Calendar page, your screens and the months you print, so anyone who can see those sees them. They never show on a shared calendar.</li>
   <li><b>Gift ideas:</b> what you jot down for a big day, and which ones you got and for which date.</li>
   <li><b>Renewals and bills:</b> the name, price, dates and heads-up you pick for each, and the last one you marked as paid. The site doesn't connect to your bank or pay anything, and doesn't need card or account numbers.</li>
   <li><b>Collections:</b> the name you give each list, and what you put on it, with any note, link and check mark. The site never opens the links itself. If you follow one, that website knows you visited, but not from which page.</li>
@@ -105,7 +106,7 @@
 <ul>
   <li><b>Email:</b> <a href="https://postmarkapp.com/">Postmark</a> delivers the messages with your code or your link to a new password. It gets your address, your user name and the message, and normally keeps them for 45 days. The code and link stop working after an hour. Nothing from your calendar is sent, and the messages don't track whether you open them.</li>
 </ul>
-<p>Holidays, quick add, the moon and sun, words, quotes, puns, the garlands and the lettering all come from this server. So does the year in review, which is counted from what's already saved each time you open it, and “On this day”, which picks from the events already saved.</p>
+<p>Holidays, quick add, the moon and sun, words, quotes, puns, the garlands, the stickers and the lettering all come from this server. So does the year in review, which is counted from what's already saved each time you open it, and “On this day”, which picks from the events already saved.</p>
 
 {% if can_google %}
 <h2 id="google">What this site does with your Google data</h2>
@@ -139,6 +140,7 @@
   <li>An event, reminder, big day, renewal or bill, journal line, photo, small win, someday idea, savings goal, goal, monthly focus, collection or anything on it, anything under “Last time I…”, linked calendar, place or anything in a widget you remove is taken off the site right away.</li>
   <li>Removing a big day also deletes the gift ideas you saved for it. The site asks first.</li>
   <li>A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it. One you take down on the calendar or a display is kept until the end of that day, so you can put it back, and then deleted the same way. Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded. Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.</li>
+  <li>Stickers and tape you peel off a day are deleted right away.</li>
   <li>You can take the color off one day, or delete all of your moods at once, on the Moods page.</li>
   <li>Turning off an invite deletes it with all its replies right away, and so does deleting its event. Otherwise that happens by itself within a few hours, once 30 days have passed since the event.</li>
   <li>Turning off wellbeing check-ins deletes every answer, and turning off period tracking deletes everything on its page.</li>
@@ -146,7 +148,7 @@
   <li>Turning off two-step sign-in deletes its key and backup codes. A setup you don't finish is deleted after about an hour.</li>
   <li>Removing a screen deletes what's saved about it.</li>
   <li>Signing out or turning alerts off removes that device.</li>
-  <li>Deleting your account removes your calendar, links, invites with their replies, {% if can_google %}Google connection, {% endif %}collections, journal, small wins, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in. Events, invites, renewals, bills, to-dos, groceries, dinners, meal ideas and collections you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
+  <li>Deleting your account removes your calendar, links, invites with their replies, {% if can_google %}Google connection, {% endif %}collections, journal, small wins, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, stickers and washi tape, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in. Events, invites, renewals, bills, to-dos, groceries, dinners, meal ideas and collections you added to a shared calendar stay for the others. If nobody else has joined it, it's deleted too.</li>
   <li>Until you delete them, things stay saved. {% if backups %}Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too. If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.{% else %}If the person who runs this server keeps backups, deleted things can stay in those for a while.{% endif %}</li>
 </ul>
 

@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import icalendar
 from flask import Response, flash, g, redirect, render_template, request, url_for
 
-from . import bills, checkins, moods, repeats, shelf, trips
+from . import bills, checkins, decor, moods, repeats, shelf, trips
 from .google import rule
 from .store import BIG_DAYS, REMINDERS
 
@@ -113,6 +113,8 @@ SHEETS = (
     Sheet("day_photos", "Photo a day", "The words with each day's photo. The photos themselves are in the Photos folder.", {"day": "Day", "caption": "Words"},
           {"name": UPKEEP, "width": UPKEEP, "height": UPKEEP}, order="day",
           picture=lambda store, row: store.photos.picture(date.fromisoformat(row["day"])), picture_name=lambda row: row["day"]),
+    Sheet("decor", "Stickers and washi tape", "How you decorated each day.", {
+        "day": "Day", "stickers": ("Stickers", lambda v, _: ", ".join(decor.STICKERS.get(s, s) for s in v.split())), "tape": "Tape"}, order="day", private=True),
     Sheet("small_wins", "Small wins", "Your small wins.", {"id": "", "day": "Day", "title": "Win"}, order="day, id"),
     Sheet("someday", "Someday", "Things to do that don't have a day yet.", {"id": "", "title": "To do"}),
     Sheet("goals", "Goals", "Your goals for each year.", {"id": "", "year": "Year", "title": "Goal", "why": "Why", "done": "Reached"}, order="year, id"),

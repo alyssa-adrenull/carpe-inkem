@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_widgets.html" import widget %}
 {% import "_forms.html" as forms %}
+{% import "_decor.html" as decor with context %}
 {% import "_moods.html" as moods %}
 {% import "_today.html" as jot %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
@@ -138,6 +139,13 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   .bar .big { flex-basis: 30%; } .bar .now-link { flex-basis: 60px; } .bar .review { flex-basis: auto; }
   .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
 }
+{{ decor.colors(*hues) }}{{ decor.style() }}{{ decor.tray_style() }}
+.taped { padding-top: 14px; }
+@media (min-width: 721px) and (min-height: 560px) { .day { --tape: 9px; } .taped { padding-top: 10px; } .taped .more { top: 10px; } .decorating .grid { min-height: {{ 26 + (days|length // 7) * 64 }}px; } #tray { position: sticky; bottom: 0; z-index: 1; } }
+@media (max-width: 720px) {
+  .day.decked:not(.out) { display: grid !important; } .taped { padding-top: 6px; } .day:has(> .tape) { padding-top: 16px; }
+  .stuck { position: static; grid-column: 2; --s: 34px !important; } .stuck img { display: block !important; }
+}
 {% if journal_row %}{{ moods.style(journal_row.colors) }}{{ jot.style(journal_row) }}{% endif %}
 {{ forms.repeating_style() }}{% endblock %}
 {% block body %}
@@ -176,7 +184,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <div class="grid">
   {% for d in days[:7] %}<div class="name">{{ d.strftime('%a') }}</div>{% endfor %}
   {% for d in days %}
-  <div class="day{{ ' out' if d.month != shown.month }}{{ ' now' if d == today }}{{ ' empty' if not by_day[d] }}">
+  <div class="day{{ ' out' if d.month != shown.month }}{{ ' now' if d == today }}{{ ' empty' if not by_day[d] }}" data-stickers="{{ decorated[d].stickers|join(' ') if d in decorated }}" data-tape="{{ decorated[d].tape if d in decorated }}">
     <button class="num" data-day="{{ d }}" aria-label="{{ 'Open' if journal_row and d <= today else 'Add an event on' }} {{ d.strftime('%B') }} {{ d.day }}"><span class="long">{{ d.strftime('%a') }}</span> {{ d.day }}</button>
     {% for e in by_day[d] %}
     {% set row = rows[key(e)] %}
@@ -195,12 +203,14 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   </div>
   {% endfor %}
 </div>
+{{ decor.tray(stickers, tapes, hues[0]) }}
 <ul class="key">
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
   {% if not (journal_row and journal_row.here) %}<li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>{% endif %}
   {% set notes_on = around and 'notes' in (around.column + around.row)|map(attribute=0) %}
   {% if not notes_on %}<li class="to"><a class="write" href="{{ url_for('widgets_page', _anchor='notes') }}">Add a note</a></li>{% endif %}
+  <li class="to"><a id="decorate" href="#decorate">Decorate</a></li>
   <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
@@ -536,6 +546,7 @@ document.addEventListener('visibilitychange', () => {
   else if (inApp && left && Date.now() - left > 10 * 60 * 1000 && !typing && !document.querySelector('dialog[open]')) location.reload();
 });
 
+{{ decor.script(stickers, decor_version) }}
 // Make everything fit the window. A crowded day gets one line for each event, and then "+2 more".
 const fills = matchMedia('(min-width: 721px) and (min-height: 560px)');
 const tooTall = x => x.scrollHeight > x.clientHeight + 1;
@@ -544,6 +555,13 @@ function fitDay(day) {
   day.querySelector('.more')?.remove();
   day.classList.remove('tight');
   events.forEach(e => e.hidden = false);
+  day.classList.toggle('decked', !!day.querySelector('.tape, .stuck'));  // so a phone's list shows it without events too
+  const stuck = day.querySelector('.stuck');
+  if (stuck) stuck.hidden = true;  // it goes in what's left
+  squeeze(day, events);
+  placeStickers(day, day.querySelector('.num'));
+}
+function squeeze(day, events) {
   if (!fills.matches || !tooTall(day)) return;
   day.classList.add('tight');
   if (!tooTall(day)) return;
@@ -597,7 +615,8 @@ let settle;
 addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(fit, 100); });
 document.querySelectorAll('.widget img').forEach(i => i.addEventListener('load', fit));
 document.fonts.ready.then(fit);
+decorate(document.querySelector('.grid'));
 fit();
-</script>
+{{ decor.tray_script(most_stickers) }}</script>
 {% if tour %}{% include "_tour.html" %}{% endif %}
 {% endblock %}
