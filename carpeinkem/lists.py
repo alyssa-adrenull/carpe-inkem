@@ -29,7 +29,8 @@ TABLES = """
     CREATE TABLE IF NOT EXISTS meals (  -- items is a list of what's in it. had is the last day it was for dinner, or empty.
         id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, items TEXT NOT NULL, had TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS turned_down (day TEXT NOT NULL, meal INTEGER NOT NULL, PRIMARY KEY (day, meal));  -- suggestions. Meal 0 is all of them.
-    CREATE TABLE IF NOT EXISTS habits (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS habits (  -- opens is an app's address, and nudge the time to ask about it, "HH:MM". Both can be empty, see habits.py.
+        id INTEGER PRIMARY KEY, name TEXT NOT NULL, opens TEXT NOT NULL DEFAULT '', nudge TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS habit_days (habit INTEGER NOT NULL, day TEXT NOT NULL, PRIMARY KEY (habit, day));
     CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, jpeg BLOB NOT NULL);
 """
@@ -338,16 +339,23 @@ class Lists:
     def habits(self, today: date, first_weekday: int = 6) -> list[Habit]:
         """Each for the week today is in, which starts as in model.week_start. A streak still counts while today isn't ticked yet."""
         start, found = week_start(today, first_weekday), []
+        more = {r["id"]: r for r in self._rows("SELECT id, opens, nudge FROM habits")}
         for habit_id, name, done in self.habit_days():
+            extra = more.get(habit_id, {})
             day = today if today in done else today - timedelta(1)
             streak = 0
             while day - timedelta(streak) in done:
                 streak += 1
-            found.append(Habit(name, tuple(start + timedelta(i) in done for i in range(7)), streak, habit_id, (today - start).days))
+            found.append(Habit(name, tuple(start + timedelta(i) in done for i in range(7)), streak, habit_id, (today - start).days,
+                               extra.get("opens", ""), extra.get("nudge", "")))
         return found
 
-    def add_habit(self, name: str) -> None:
-        self._add("habits", name=name)
+    def add_habit(self, name: str, opens: str = "", nudge: str = "") -> None:
+        self._add("habits", name=name, opens=opens, nudge=nudge)
+
+    def change_habit(self, habit_id: int, name: str, opens: str, nudge: str) -> None:
+        with self.db() as db:
+            db.execute("UPDATE habits SET name = ?, opens = ?, nudge = ? WHERE id = ?", (name, opens, nudge, habit_id))
 
     def mark(self, habit_id: int, day: date, done: bool) -> None:
         with self.db() as db:
