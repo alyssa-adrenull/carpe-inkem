@@ -330,7 +330,7 @@ def register(app, accounts, store_for, zone, show_time, read_event_form, visit_a
                         waiting = not done and not every_day(t) and t["next"] < today
                         when = f"Since {near(t['next'], today)}" if waiting else show(time.fromisoformat(time_of)) if time_of else ""
                         found.append({
-                            "key": f"{c['id']}-" * bool(c) + str(t["id"] * 10000 + code(slot)), "cal": c and c["id"], "care": t["id"], "slot": slot, "day": today,
+                            "key": (f"{c['id']}-" if c else "") + str(t["id"] * 10000 + code(slot)), "cal": c and c["id"], "care": t["id"], "slot": slot, "day": today,
                             "title": f"{p['name']}: {t['title']}", "when": when, "done": said(done, called) if done else "", "below": below(when, said(done, called) if done else ""), "order": ("" if waiting else time_of or "~")})
         return sorted(found, key=lambda t: (bool(t["done"]), t["order"]))
 
