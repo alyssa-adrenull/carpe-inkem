@@ -68,7 +68,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Six templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself. On the device you're using, the full screen button on the calendar does the same without setting anything up.
-- **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. All of it can be turned off on the Look page.
+- **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. Each person can pick what falls instead of confetti, such as stars, petals or cats, and turn it down or off, on the Look page.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
@@ -116,7 +116,7 @@ not ones for a single state or region. Dates set by the moon can be estimates.
 
 The calendar hangs up a garland on the happy ones, and for the birthdays, anniversaries and weddings under Big days.
 To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeinkem/looks.py`. What fills the page
-that day in place of confetti is in `carpeinkem/showers.py`.
+that day in place of confetti is in `carpeinkem/showers.py`, with everything else people can pick to fall.
 
 ## Widgets
 

@@ -3,18 +3,18 @@
 #won { position: fixed; z-index: 10; left: 0; right: 0; bottom: 24px; text-align: center; pointer-events: none; padding: 0 16px; }
 #won span { display: inline-block; padding: 12px 20px; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 600; overflow-wrap: anywhere; }
 </style>
-<div id="won" role="status" data-words="{{ won }}" data-burst="{{ burst }}" data-showers="{{ showers()|tojson|forceescape }}"></div>
+<div id="won" role="status" data-words="{{ won }}" data-burst="{{ burst }}" {% for what, value in cheer().items() %} data-{{ what }}="{{ value|tojson|forceescape }}"{% endfor %}></div>
 <script>
 {% include "_confetti.html" %}
 let wonTimer;
 // What the server put on #won: words for the big shower, or the box for a small burst. from is where that box was when it was
 // pressed, since a to-do moves down the list once it's done.
-function celebrate({ words, burst, showers }, from) {
+function celebrate({ words, burst, showers, small, share }, from) {
   if (!words) {
     const all = document.querySelector('dialog[open]') || document;
     let box = burst && all.querySelector(`[data-box="${burst}"]`);
     while (box && !box.getClientRects().length) box = box.parentElement;  // it's in a part that's folded
-    if (box) confetti(null, all.body || all, from || box.getBoundingClientRect());
+    if (box) confetti(null, all.body || all, from || box.getBoundingClientRect(), JSON.parse(small), +share);
     return;
   }
   const box = document.getElementById('won'), text = document.createElement('span');
@@ -24,7 +24,7 @@ function celebrate({ words, burst, showers }, from) {
   box.replaceChildren(text);
   clearTimeout(wonTimer);
   wonTimer = setTimeout(() => box.replaceChildren(), 6000);
-  confetti(null, shown, null, JSON.parse(showers));
+  confetti(null, shown, null, JSON.parse(showers), +share);
 }
 addEventListener('load', () => celebrate(document.getElementById('won').dataset));  // once everything is in its place
 </script>

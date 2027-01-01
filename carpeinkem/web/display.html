@@ -286,7 +286,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     won = keys;
     label();
     if (open) fill();
-    if (fresh.length) confetti(document.getElementById("night"), null, null, found.showers);  // under the dimming at night
+    if (fresh.length) confetti(document.getElementById("night"), null, null, found.showers, found.share);  // under the dimming at night
     return fresh.map(function (k) { return found.won[k]; }).join(" ");
   }
 
@@ -346,7 +346,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     var row = find(sent.kind, sent.id), name = row ? row.name : ALL[sent.kind + "s"][0];
     return ask("/display/check", sent).then(function (found) {
       var words = got(found);
-      if (at && !words && found.bursts) confetti(document.getElementById("night"), null, at);
+      if (at && !words && found.bursts) confetti(document.getElementById("night"), null, at, found.small, found.share);
       tell(words || (sent.kind === "note" ? "Note " + (sent.done ? "taken down" : "put back up") : name + (sent.done ? ": done" : ": not done")), function () {
         var back = { kind: sent.kind, id: sent.id, done: sent.done ? 0 : 1 };
         if (sent.day) back.day = sent.day;

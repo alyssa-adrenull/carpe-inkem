@@ -1407,7 +1407,7 @@ def test_checking_off_on_the_display(app, client):
         return [(t[0], *map(int, t[1:])) for t in (t.split(",") for t in found.split(";") if t)]
 
     # Only with the key, and only what's on the display.
-    assert taps() == [] and device.get("/display/lists", headers=key).json == {"won": {}, "bursts": True}
+    assert taps() == [] and device.get("/display/lists", headers=key).json.keys() == {"won", "bursts", "showers", "small", "share"}
     assert check(kind="todo", id=1, done=1).status_code == 404
     client.post("/settings", data={"display": "live"})
     client.post("/widgets/pick", data=pick(("todos", "beside")))
@@ -2882,7 +2882,7 @@ def test_what_falls_on_a_special_day(country, day, big_days, falls):
 
 def test_every_special_day_has_a_shower_with_all_its_pictures(app):
     used = {shower for _, _, shower, *_ in looks.OCCASIONS} | {shower for _, shower, _ in looks.BIG_DAYS.values()}
-    assert used == set(showers.SHOWERS)
+    assert used <= set(showers.SHOWERS)
     anyone = app.test_client()  # a display isn't signed in
     for picture in showers.PICTURES:
         answer = anyone.get(f"/shower/{picture}.png")
@@ -2904,13 +2904,42 @@ def test_a_special_day_changes_the_shower(app, client):
     app.store.add_big_days([("birthday", "Robin", 0, now.month, now.day, 0)])
     assert falls() == (["rise"], True) and falls("/widgets") == (["rise"], False)
     key = {"X-Screen-Key": next(a["screen_key"] for a in app.accounts.all())}
-    assert "showers" not in client.get("/display/lists", headers=key).json
+    assert client.get("/display/lists", headers=key).json["showers"][0]["move"] == "rise"
     client.post("/widgets/todos/1", data={"done": "1"})
     assert client.get("/display/lists", headers=key).json["showers"][0]["pictures"][0].startswith("/shower/balloon-red.png?v=")
     client.post("/settings", data={"confetti": "0"})
     assert falls() == (["rise"], False)  # nothing starts by itself
     client.post("/settings", data={"confetti": "1", "dress_up": "0"})
     assert falls() == ([], False)
+
+
+def test_people_pick_what_falls_and_how_much(app, client):
+    now, key = today(), {"X-Screen-Key": next(a["screen_key"] for a in app.accounts.all())}
+    app.store.save_settings(holidays="", live_widgets={"side": "right", "on": [["todos", "beside"]]})
+
+    def cheer():
+        """What falls, what's in a small burst, and how much: on the page, which has to match a display."""
+        text = client.get("/").text
+        assert "localStorage.getItem('shower')" not in text or app.store.dress(now)  # a pick alone doesn't start anything
+        big, small, share = (json.loads(html.unescape(re.search(rf'id="won"[^>]*data-{what}="([^"]*)"', text)[1])) for what in ("showers", "small", "share"))
+        shown = client.get("/display/lists", headers=key).json
+        assert not shown["bursts"] or (shown["showers"], shown["small"], shown["share"]) == (big, small, share)
+        return [[s["pictures"][0].split("/")[-1].split("-")[0] if s["pictures"] else s["move"] for s in part] for part in (big, small)], share
+
+    assert cheer() == ([[], []], 1)  # confetti
+    client.post("/settings", data={"shower": "cats", "shower_amount": "little"})
+    assert cheer() == ([["cat"], ["cat"]], .35)
+    app.store.add_big_days([("birthday", "Robin", 0, now.month, now.day, 0)])
+    assert cheer() == ([["balloon"], ["cat"]], .35)  # the day's own, and a small burst stays as it was
+    client.post("/settings", data={"dress_up": "0"})
+    assert cheer() == ([["cat"], ["cat"]], .35)
+    client.post("/settings", data={"shower": "anvils", "shower_amount": "off"})
+    s = app.store.settings()
+    assert not s["confetti"] and (s["shower"], s["shower_amount"]) == ("cats", "little") and "showers" not in client.get("/display/lists", headers=key).json
+    client.post("/settings", data={"shower": "fireworks", "shower_amount": "full"})
+    assert app.store.settings()["confetti"] and cheer() == ([["burst"], ["burst"]], 1)
+    page = client.get("/look").text
+    assert page.count('name="shower"') == len(showers.NAMES) and re.search(r'value="fireworks"[^>]*checked', page)
 
 
 def test_dressing_up_can_be_turned_off_and_moves_what_can_be_tapped(app, client):
