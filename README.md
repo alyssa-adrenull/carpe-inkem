@@ -68,8 +68,10 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Six templates**, and you can add your own in a few lines of Python.
 - **Any screen size**, in black and white, grays or color.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself. On the device you're using, the full screen button on the calendar does the same without setting anything up.
-- **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. All of it can be turned off on the Look page.
+- **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. Each person can pick what falls instead of confetti, such as stars, petals or cats, and turn it down or off, on the Look page.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
+- **Fonts:** eight to pick from, handwriting and a typewriter among them, for the site, the wall and the printer alike.
+- **Saved looks:** keep how everything looks under a name, switch back in one click, have it change by itself with the seasons, or send a copy to someone else on the site.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
 The first e-ink screen it works with is the reTerminal E1003. Its program is in
@@ -116,7 +118,7 @@ not ones for a single state or region. Dates set by the moon can be estimates.
 
 The calendar hangs up a garland on the happy ones, and for the birthdays, anniversaries and weddings under Big days.
 To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeinkem/looks.py`. What fills the page
-that day in place of confetti is in `carpeinkem/showers.py`.
+that day in place of confetti is in `carpeinkem/showers.py`, with everything else people can pick to fall.
 
 ## Widgets
 
@@ -259,6 +261,15 @@ Each calendar gets one of the theme's colors by itself. To pick instead, go to C
 ready-made colors that every theme has its own version of, or any color you mix. A pick shows on the site and on the
 wall, and gets a bit lighter or darker where it would be hard to see.
 
+Saved looks keep all of that under a name. A new setting joins them with its name in `PARTS` in `carpeinkem/saved_looks.py`,
+which also says whether it goes along when someone sends their look. Anything private shouldn't, unless they tick it.
+
+## Fonts
+
+Pick one of eight on the Look page: clean, round, extra easy to read, bookish, old-fashioned, two kinds of handwriting, or
+a typewriter. It's for the site, every screen and everything you print. Greek, Cyrillic or Vietnamese letters that a font
+doesn't have are written in Inter. To add one, see `carpeinkem/fonts/build.py` and `carpeinkem/lettering.py`.
+
 ## Your own template
 
 Put a file such as `data/templates/big_day.py` in place and it appears on the owner's Screen page
@@ -303,7 +314,9 @@ belongs in this repository, and `.gitignore` leaves it out. Anyone with a calend
 
 The Credits page on the site lists the services and open source projects this uses, with their licenses.
 
-Inter, by The Inter Project Authors, under the [SIL Open Font License](carpeinkem/fonts/LICENSE-Inter.txt).
+The fonts are Inter, Nunito, Atkinson Hyperlegible Next, Literata, Fraunces, Playpen Sans, Caveat and Courier Prime, each by
+its project authors, under the SIL Open Font License. [Each one's license](carpeinkem/fonts) is beside its files. All but
+Inter were changed by [build.py](carpeinkem/fonts/build.py): cut down to fewer letters, and resized to match Inter.
 
 ## License
 

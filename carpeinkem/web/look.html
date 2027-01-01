@@ -1,11 +1,24 @@
 {% extends "base.html" %}
 {% import "_themes.html" as themes %}
+{% import "_looks.html" as looks %}
 {% block title %}Look{% endblock %}
 {% block style %}
 main { padding-bottom: 60px; }
-.tries { display: flex; flex-wrap: wrap; gap: 8px; max-width: 760px; }
+.falls { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; } .falls[hidden] { display: none; }
+.falls legend { padding: 0; font-size: 14px; font-weight: 600; } .falls .note { grid-column: 1 / -1; margin: 0 0 4px; } #still:empty { display: none; }
+.falls label { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 10px 4px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 13px; cursor: pointer; }
+.falls label:has(:checked) { box-shadow: 0 0 0 2.5px var(--ink); } .falls label:has(:focus-visible) { outline: 3px solid var(--highlight); outline-offset: 3px; }
+.falls input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
 .sizes { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .sizes button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+{% for one in fonts.values() if one not in (font, usual_font) %}{% for weight, file in one.files if weight != 600 %}
+@font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); }
+{% endfor %}{% endfor %}
+.fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; max-width: 860px; }
+.fonts button { display: block; text-align: left; padding: 12px 14px; border-color: var(--line); border-radius: 8px; font-weight: 400; overflow-wrap: anywhere; } .fonts button:hover { border-color: var(--ink); }
+.fonts button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); } .fonts [aria-pressed=true] b::after { content: " ✓"; }
+.fonts b { display: block; font-size: 20px; line-height: 1.3; } .fonts span { display: block; } .fonts b + span { color: var(--quiet); }
 {{ themes.style() }}
+{{ looks.style() }}
 {% macro vars(all) %}{% for hue, c in all.items() %}--{{ hue }}: {{ c }}; {% endfor %}{% endmacro %}
 .cals { {{ vars(hues) }}max-width: 860px; } {% if hues_dark %}@media (prefers-color-scheme: dark) { .cals { {{ vars(hues_dark) }}} }{% endif %}
 
@@ -18,10 +31,37 @@ main { padding-bottom: 60px; }
 {% endblock %}
 {% block body %}
 <h1>Look</h1>
-<p class="note">Pick how this site looks for you, on every device you sign in on. Nobody else's changes. The colors on your wall are separate, on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
+<p class="note">Pick how this site looks for you, on every device you sign in on. Nobody else's changes. The colors and text size on your wall are separate, on the <a href="{{ url_for('screen_page') }}">Screen</a> page.</p>
+
+<h2 id="saved">Saved looks</h2>
+{% if saved %}<form method="post" class="themes">
+  <input type="hidden" name="back" value="look">
+  {% for x in saved %}<button class="theme" formaction="{{ url_for('use_look', look_id=x.id) }}" aria-pressed="{{ 'true' if x.now else 'false' }}">{{ looks.picture(x, themes) }}<span class="name">{{ x.name }}</span></button>
+  {% endfor %}
+</form>{% else %}<p class="note">Like how everything looks? Keep it under a name, so you can try something else and switch back in one click.</p>{% endif %}
+{% if can_go_back %}{{ looks.go_back('look') }}{% endif %}
+{{ looks.save(parts, longest, 'look') }}
+<p><a href="{{ url_for('looks_page') }}" style="color:inherit">{{ 'Send, change or switch by season' if saved else 'More about saved looks' }}</a></p>
 
 <h2>Colors</h2>
 {{ themes.picker(picker, url_for('save_settings'), 'look') }}
+
+<h2 id="font">Font</h2>
+<p class="note">For this site, for what's on your wall and for what you print. Letters that a font doesn't have are written in {{ usual_font.name }}.</p>
+<form method="post" action="{{ url_for('save_settings') }}" class="fonts">
+  <input type="hidden" name="back" value="font">
+  {% for key, one in fonts.items() %}
+  <button name="font" value="{{ key }}" aria-pressed="{{ 'true' if one == font else 'false' }}" style="font-family:{{ one.family }}, var(--font)"><b>{{ one.name }}</b><span>{{ one.about }}</span><span>Dinner with Sam, {{ show_time(six) }}</span></button>
+  {% endfor %}
+</form>
+
+<h2>Text size</h2>
+<form method="post" action="{{ url_for('save_settings') }}" class="sizes">
+  <input type="hidden" name="back" value="look">
+  {% for size, scale in text_sizes.items() %}
+  <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize }}</button>
+  {% endfor %}
+</form>
 
 <h2 id="calendars">Calendar colors</h2>
 <p class="note">Pick a color for each calendar. These are for this site and for what's on your wall, and only you see them. The ready-made ones change to match the colors you use, and one you mix yourself gets a bit lighter or darker where it would be hard to see. E-ink with few colors shows the nearest one it has, and black and white e-ink shows grays.</p>
@@ -50,30 +90,39 @@ document.querySelector('.cals').oninput = e => {
 };
 </script>
 
-<h2>Text size</h2>
-<form method="post" action="{{ url_for('save_settings') }}" class="sizes">
-  <input type="hidden" name="back" value="look">
-  {% for size, scale in text_sizes.items() %}
-  <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize }}</button>
-  {% endfor %}
-</form>
-
 <h2 id="festive">Holidays and celebrations</h2>
 <p class="note">These are for this site and for what's on your wall. The holidays are the ones for the country you picked in <a href="{{ url_for('settings_page') }}#dates">Settings</a>.</p>
 <form method="post" action="{{ url_for('save_settings') }}" class="stack" style="max-width:520px">
   <input type="hidden" name="back" value="look">
   <label>Dress up for holidays and birthdays <select name="dress_up"><option value="1">Yes, hang up a garland</option><option value="0" {% if not s.dress_up %}selected{% endif %}>No, keep it plain</option></select></label>
-  <label>Celebrate finished to-dos and habits <select name="confetti"><option value="1">Yes, throw confetti</option><option value="0" {% if not s.confetti %}selected{% endif %}>No confetti</option></select></label>
+  <label>When you finish to-dos and habits <select name="shower_amount" id="amount">
+    {% for value, label in (("full", "Celebrate with a full shower"), ("little", "Celebrate just a little"), ("off", "Don't celebrate")) %}
+    <option value="{{ value }}" data-share="{{ amounts[value] or 0 }}" {% if value == (s.shower_amount if s.confetti else "off") %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select></label>
+  <fieldset class="falls" id="falls" {% if not s.confetti %}hidden{% endif %}>
+    <legend>What falls</legend>
+    <p class="note">Pick one to see it. Each to-do and habit gets a small burst, and finishing everything gets the whole shower. Special days bring their own, like balloons on a birthday, unless you keep holidays plain.</p>
+    {% for f in falls %}
+    <label><input type="radio" name="shower" value="{{ f.name }}" data-showers="{{ f.parts|tojson|forceescape }}" {% if f.name == s.shower %}checked{% endif %}><img src="{{ f.icon }}" alt="" width="36" height="36" loading="lazy"><span>{{ f.label }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <p class="note" id="still" role="status"></p>
   <button class="main">Save</button>
 </form>
-<p class="note">Special days get their own shower in place of confetti: the first time you open the calendar that day, and whenever you finish everything. Try one:</p>
-<p class="tries"><button type="button" data-showers="[]">Confetti</button>{% for label, parts in tries %} <button type="button" data-showers="{{ parts|tojson|forceescape }}">{{ label }}</button>{% endfor %}</p>
-<p class="note" id="still" role="status"></p>
 <script>
 {% include "_confetti.html" %}
-document.querySelector('.tries').onclick = e => {
-  const showers = e.target.dataset.showers;
-  if (showers) document.getElementById('still').textContent = confetti(null, null, null, JSON.parse(showers)) ? '' : 'This device is set to show less motion, so showers stay off on it.';
-};
+{
+  const amount = document.getElementById('amount'), falls = document.getElementById('falls');
+  const play = () => {
+    document.querySelectorAll('canvas.shower').forEach(c => c.remove());
+    const share = +amount.selectedOptions[0].dataset.share, picked = falls.querySelector(':checked');
+    falls.hidden = !share;
+    const seen = !share || !picked || confetti(null, null, null, JSON.parse(picked.dataset.showers), share);
+    document.getElementById('still').textContent = seen ? '' : 'This device is set to show less motion, so showers stay off on it.';
+  };
+  amount.onchange = play;
+  falls.onclick = e => { if (e.target.name === 'shower') play(); };
+}
 </script>
 {% endblock %}

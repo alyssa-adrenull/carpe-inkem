@@ -9,6 +9,7 @@ height = 1404
 palette = "gray16"           # bw, gray4, gray16, bwr, bwy, bwry, color6 or full
 # theme = "ocean"            # for color6 and full
 # shade = "dark"             # or light
+# font = "nunito"            # or another from carpeinkem/lettering.py
 # scale = 1.8                # bigger number, bigger text
 
 [calendar]
