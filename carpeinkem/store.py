@@ -38,6 +38,8 @@ DEFAULTS = {
     "theme_shade": "", "live_shade": "", "site_shade": "",
     # By calendar, as in place_calendars: the colors picked, from palettes.HUES or "#rrggbb", and which of a theme's own the others get.
     "calendar_colors": {}, "calendar_slots": {},
+    "calendar_emoji": {},  # by calendar too: what goes in front of its events, from emoji.EMOJI
+    "calendar_boxes": "square", "calendar_lines": "medium", "calendar_spacing": "medium", "event_style": "stripe",  # from style.SETTINGS, for the site, screens and the printed month
     "alert_text": "private",  # or full, for what a phone alert says
     "morning": "off", "morning_at": "07:00",  # the morning summary: one of morning.SAYS, and when, on the person's clock
     "holidays": "US",  # a two-letter country code, or empty for none
@@ -224,9 +226,10 @@ class Store:
             for key in others:
                 if key not in slots:
                     slots[key] = next(n for n in range(1, len(others) + 1) if n not in slots.values())
-            # The number of a removed link can be used again, and shouldn't bring its color back.
+            # The number of a removed link can be used again, and shouldn't bring its color or emoji back.
             picked = {k: c for k, c in picked.items() if k in keys or not k.startswith("link")}
-            self.save_settings(calendar_slots=slots, calendar_colors=picked)
+            emoji = {k: e for k, e in s["calendar_emoji"].items() if k in keys or not k.startswith("link")}
+            self.save_settings(calendar_slots=slots, calendar_colors=picked, calendar_emoji=emoji)
         return [(slot, picked.get(k, "")) for k, slot in zip(keys, (0, *(slots[k] for k in others), holidays.CALENDAR))]
 
     # Our own events

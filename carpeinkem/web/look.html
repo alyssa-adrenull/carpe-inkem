@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_themes.html" as themes %}
+{% import "_style.html" as drawn %}
 {% import "_backdrops.html" as backdrops with context %}
 {% import "_looks.html" as looks %}
 {% block title %}Look{% endblock %}
@@ -35,6 +36,16 @@ main { padding-bottom: 60px; }
 .cals [type=radio]:checked { box-shadow: 0 0 0 2.5px var(--ink); }
 .cals label { display: flex; align-items: center; gap: 8px; cursor: pointer; } .cals .auto { margin-right: 10px; } @media (min-width: 721px) { .cals .mine { margin-left: 10px; } }
 .cals [type=color] { width: 52px; min-height: 36px; margin: 0; padding: 3px; cursor: pointer; } .cals .main { margin-top: 8px; }
+.cals .front { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; } .cals .front select { width: auto; margin: 0; } 
+.drawn { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px 32px; align-items: start; max-width: 860px; } @media (max-width: 720px) { .drawn { grid-template-columns: minmax(0, 1fr); } #sample { order: -1; } }
+.drawn fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; } .drawn legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
+.drawn fieldset label { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--ink); border-radius: 6px; font-size: 16px; cursor: pointer; } .drawn fieldset label:hover { background: var(--soft); }
+.drawn [type=radio] { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; } .drawn label:has(:checked) { background: var(--ink); color: var(--paper); } .drawn label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.drawn .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1.5px solid var(--ink); } .drawn .day { min-height: 128px; margin: 0; padding: 4px 4px 8px; border-top: 1.5px solid var(--ink); } .drawn .day + .day { border-left: 1px solid var(--line); }
+.drawn .day > b { display: inline-block; padding: 2px 7px; font-size: 15px; border-radius: 5px; } .drawn .now > b { background: var(--highlight); color: var(--on-highlight); }
+.drawn .event { font-size: 13px; line-height: 1.3; margin-top: 3px; padding: 3px 4px 3px 7px; border-left: 4px solid var(--c); overflow-wrap: anywhere; } .drawn .event b { font-weight: 600; }
+{{ drawn.events() }}{{ drawn.days() }}
+.drawn .lines-bold .day + .day { border-left: 2px solid var(--ink); } .drawn .day.end { border-left: 0; }
 {% endblock %}
 {% block body %}
 <h1>Look</h1>
@@ -97,7 +108,7 @@ document.querySelector('.naming').oninput = e => {
 </form>
 
 <h2 id="calendars">Calendar colors</h2>
-<p class="note">Pick a color for each calendar. These are for this site and for what's on your wall, and only you see them. The ready-made ones change to match the colors you use, and one you mix yourself gets a bit lighter or darker where it would be hard to see. E-ink with few colors shows the nearest one it has, and black and white e-ink shows grays.</p>
+<p class="note">Pick a color for each calendar, and an emoji to go in front of its events if you like. These are for this site and for what's on your wall, and only you see them. The ready-made ones change to match the colors you use, and one you mix yourself gets a bit lighter or darker where it would be hard to see. E-ink with few colors shows the nearest one it has, and black and white e-ink shows grays.</p>
 <form method="post" action="{{ url_for('save_calendar_colors') }}" class="cals">
   {% for c in calendars %}
   {% set mixed = c.color.startswith('#') %}
@@ -107,13 +118,15 @@ document.querySelector('.naming').oninput = e => {
     {% for hue in hues %}<input type="radio" name="{{ c.key }}" value="{{ hue }}" {% if c.color == hue %}checked{% endif %} style="--c:var(--{{ hue }})" aria-label="{{ hue|capitalize }}" title="{{ hue|capitalize }}">
     {% endfor %}
     <label class="mine"><input type="radio" name="{{ c.key }}" value="own" {% if mixed %}checked{% endif %} style="--c:{{ c.now }}"><span>Your own</span><input type="color" name="{{ c.key }}-own" value="{{ c.now }}" aria-label="Your own color for {{ c.name }}"></label>
+    <label class="front">Emoji <select name="{{ c.key }}-emoji" aria-label="Emoji for {{ c.name }}"><option value="">None</option>{% for e, name in emojis.items() %}<option value="{{ e }}" {% if e == c.emoji %}selected{% endif %}>{{ e }} {{ name }}</option>{% endfor %}</select></label>
   </fieldset>
   {% endfor %}
-  <button class="main">Save calendar colors</button>
+  <button class="main">Save colors and emoji</button>
 </form>
 <script>
 document.querySelector('.cals').oninput = e => {
   const all = e.target.closest('fieldset');
+  if (e.target.matches('select')) return;
   if (e.target.type === 'color') {
     const own = all.querySelector('[value=own]');
     own.checked = true;
@@ -121,6 +134,37 @@ document.querySelector('.cals').oninput = e => {
   }
   all.querySelector('legend').style.setProperty('--c', all.querySelector(':checked').style.getPropertyValue('--c'));
 };
+</script>
+
+<h2 id="style">Calendar style</h2>
+<p class="note">How the days and events are drawn on this site, on your wall and on the months you print. Only you see it.</p>
+<form method="post" action="{{ url_for('save_settings') }}" class="drawn" id="drawn">
+  <input type="hidden" name="back" value="style">
+  <div>
+    {% for name, label in (('calendar_boxes', 'Boxes'), ('calendar_lines', 'Lines'), ('calendar_spacing', 'Spacing'), ('event_style', 'Events')) %}
+    <fieldset><legend>{{ label }}</legend>
+      {% for key, says in styles[name].items() %}<label><input type="radio" name="{{ name }}" value="{{ key }}" {% if s[name] == key %}checked{% endif %}>{{ says }}</label>{% endfor %}
+    </fieldset>
+    {% endfor %}
+    <button class="main">Save style</button>
+  </div>
+  <div id="sample" class="{{ style_classes }}" role="img" aria-label="A few days drawn in this style"><div class="grid">
+    {% set made_up = (((0, '9:30 am', 'Dentist'), (1, '7 pm', 'Movie night')), ((2, '', 'Library books due'), (0, '12 pm', 'Lunch with Sam'), (1, '6 pm', 'Yoga')), ((0, '10 am', 'Bake sale'),), ((1, '', 'Long weekend'),), ((1, '', 'Long weekend'), (0, '3 pm', 'Pack the car')), ((2, '5 pm', 'Pizza'),)) %}{# which calendar, when and what #}
+    {% for some in made_up %}
+    <div class="day{{ ' now' if loop.index0 == 1 }}{{ ' end' if loop.index0 == 3 }}"><b>{{ loop.index + 13 }}</b>
+      {% for which, time, title in some %}{% set c = calendars[which % calendars|length] %}
+      <div class="event" style="--c:var(--cal{{ c.place }});--t:var(--on-cal{{ c.place }})"><span class="emoji" data-for="{{ c.key }}">{{ c.emoji ~ ' ' if c.emoji }}</span>{% if time %}<b>{{ time }}</b> {% endif %}{{ title }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div></div>
+</form>
+<script>
+(() => {
+  const form = document.getElementById('drawn'), names = { calendar_boxes: 'boxes', calendar_lines: 'lines', calendar_spacing: 'spacing', event_style: 'event' };
+  form.onchange = () => { document.getElementById('sample').className = Object.entries(names).map(([k, name]) => `${name}-${form.elements[k].value}`).join(' '); };
+  form.onchange();  // a browser can bring back picks that weren't saved
+  document.querySelectorAll('.cals select').forEach(s => s.addEventListener('change', () => document.querySelectorAll(`[data-for="${s.name.slice(0, -6)}"]`).forEach(x => x.textContent = s.value && s.value + ' ')));
+})();
 </script>
 
 <h2 id="festive">Holidays and celebrations</h2>

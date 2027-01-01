@@ -4,6 +4,7 @@
 {% import "_decor.html" as decor with context %}
 {% import "_moods.html" as moods %}
 {% import "_today.html" as jot %}
+{% import "_style.html" as drawn %}
 {% import "_arrange.html" as arrange with context %}
 {% import "_backdrops.html" as backdrops with context %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
@@ -155,6 +156,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   .bar .big { flex-basis: 30%; } .bar .now-link { flex-basis: 60px; } .bar .review { flex-basis: auto; }
   .event { grid-column: 2; font-size: 16px; padding: 7px 4px 7px 10px; margin: 0 0 3px; }
 }
+{{ drawn.events() }}{{ drawn.days() }}
 {{ decor.colors(*hues) }}{{ decor.style() }}{{ decor.tray_style() }}
 .taped { padding-top: 14px; }
 @media (min-width: 721px) and (min-height: 560px) { .day { --tape: 9px; } .taped { padding-top: 10px; } .taped .more { top: 10px; } .decorating .grid { min-height: {{ 26 + (days|length // 7) * 64 }}px; } #tray { position: sticky; bottom: 0; z-index: 1; } }
@@ -175,7 +177,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
 {% if titled %}<p class="titled">{% if titled.icon %}<img src="{{ url_for('decor_file', name=titled.icon, v=decor_version) }}" alt="">{% endif %}<a href="{{ url_for('look_page', _anchor='name') }}" title="Change the name">{{ titled.name }}</a></p>{% endif %}
 {% if around %}{{ arrange.bar(around, has_screen) }}{% endif %}
-<div class="around"><div class="cal">
+<div class="around"><div class="cal {{ style_classes }}">
 <div class="bar">
   <h1>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h1>
   <button type="button" id="whole" data-press="f" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
@@ -208,17 +210,17 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     {% for e in by_day[d] %}
     {% set row = rows[key(e)] %}
     {% if row and row.big_day %}
-    <a class="event" style="--c:var(--cal0)" href="{{ url_for('big_days') }}">
+    <a class="event" style="--c:var(--cal0);--t:var(--on-cal0)" href="{{ url_for('big_days') }}">
     {% elif row and row.bill %}
-    <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" href="{{ url_for('bills_page') }}">
+    <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})" href="{{ url_for('bills_page') }}">
     {% elif row and row.trip_plan %}
-    <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" href="{{ url_for('trip_page', trip_id=row.trip_plan, cal=row.cal) }}">
+    <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})" href="{{ url_for('trip_page', trip_id=row.trip_plan, cal=row.cal) }}">
     {% elif row %}
-    <button class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" data-event="{{ row|tojson|forceescape }}">
+    <button class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})" data-event="{{ row|tojson|forceescape }}">
     {% else %}
-    <div class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})">
+    <div class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})">
     {% endif %}
-      {% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
+      {{ drawn.emoji(e, emoji) }}{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
     {% if row and (row.big_day or row.bill or row.trip_plan) %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
     {% endfor %}
   </div>
@@ -227,7 +229,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {{ decor.tray(stickers, tapes, hues[0]) }}
 <ul class="key">
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
-  <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
+  <li class="to"><a href="{{ url_for('look_page') }}#calendars">Colors and style</a></li>
   {% if not (journal_row and journal_row.here) %}<li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>{% endif %}
   {% set notes_on = around and 'notes' in around.shown %}
   {% if not notes_on %}<li class="to"><a class="write" href="{{ url_for('widgets_page', _anchor='notes') }}">Add a note</a></li>{% endif %}
@@ -314,7 +316,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 </dialog>
 <dialog id="day" aria-labelledby="day-title">
   <h2 id="day-title"></h2>
-  <div id="day-events"></div>
+  <div id="day-events" class="{{ style_classes }}"></div>
   {% if journal_row %}{{ jot.day_line(journal_row, shown.strftime('%Y-%m')) }}{% endif %}
   <div class="actions"><button type="button" id="day-add">Add event</button><button type="button" class="main" id="day-close">Close</button></div>
 </dialog>

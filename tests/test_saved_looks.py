@@ -220,3 +220,14 @@ def test_backgrounds_are_in_it_but_photos_stay_here(app, client, monkeypatch):
     client.post(f"/looks/{look_id}/send", data={"to": "sam", "parts": ["background"]})
     (sent,) = app.accounts.sent_looks.waiting(account["id"])
     assert sent["look"]["live_backdrop"] == "hearts" and sent["look"]["backdrop"] == "dots" and "photo:" not in json.dumps(sent["look"])
+
+
+def test_styles_and_emoji_are_in_it(app, client):
+    client.post("/look/calendars", data={"own": "", "own-emoji": "🦷"})
+    keep(client, "Dots", event_style="dot", calendar_boxes="rounded")
+    client.post("/look/calendars", data={"own": "", "own-emoji": ""})
+    keep(client, "Plain", event_style="stripe", calendar_boxes="square")
+    for name, found in (("Dots", ("dot", "rounded", {"own": "🦷"})), ("Plain", ("stripe", "square", {}))):
+        client.post(f"/looks/{mine(app.store, name)['id']}/use")
+        assert tuple(app.store.settings()[k] for k in ("event_style", "calendar_boxes", "calendar_emoji")) == found
+    assert saved_looks.PARTS["style"].sends == "yes" and saved_looks.PARTS["calendars"].sends == "never"  # emoji are by calendar

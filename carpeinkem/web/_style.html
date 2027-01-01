@@ -1,0 +1,24 @@
+{# The shape of days and events, as picked on the Look page: style.py has the choices. Whatever holds the days and events gets
+   the classes, so the Look page can show a pick before it's saved. Nothing here is for the usual ones, which each page draws itself. #}
+{% macro emoji(e, all) %}{% if all[e.calendar] %}<span class="emoji" aria-hidden="true">{{ all[e.calendar] }}</span> {% endif %}{% endmacro %}
+{% macro events() %}
+.event-block .event { border-left: 0; border-radius: 4px; padding-left: 6px; background: var(--c); color: var(--t); } .event-block .event small { color: inherit; }
+.event-block button.event:hover, .event-block a.event:hover { background: var(--c); box-shadow: 0 0 0 1.5px var(--ink); }
+.event-outline .event { border: 1.5px solid var(--c); border-radius: 4px; padding-left: 5px; }
+.event-dot .event { border-left: 0; padding-left: 17px; text-indent: -13px; } .event-dot .event > * { text-indent: 0; }
+.event-dot .event::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 1px; border-radius: 50%; background: var(--c); vertical-align: .08em; }
+.event-block.boxes-rounded .event, .event-outline.boxes-rounded .event { border-radius: 8px; }
+.emoji { font-weight: 400; }
+{% endmacro %}
+{% macro days() %}
+.lines-thin { --wide: 1px; --edge: var(--line); } .lines-medium { --wide: 1.5px; --edge: var(--ink); } .lines-bold { --wide: 3px; --edge: var(--ink); }
+.lines-thin .grid, .lines-bold .grid { border-bottom: var(--wide) solid var(--edge); } .lines-thin .day, .lines-bold .day { border-top: var(--wide) solid var(--edge); }
+.lines-bold .day + .day:not(:nth-child(7n+1)) { border-left: 2px solid var(--ink); }
+.boxes-rounded .grid { gap: 4px; border-bottom: 0; padding-bottom: 4px; } .boxes-rounded .day.day { border: var(--wide) solid var(--edge) !important; border-radius: 10px; overflow: hidden; }
+.spacing-compact .day .event { margin-top: 1px; padding-top: 1px; padding-bottom: 1px; line-height: 1.2; }
+.spacing-roomy .day:not(.tight) .event { margin-top: 6px; padding-top: 5px; padding-bottom: 5px; }
+@media (max-width: 720px) {
+  .spacing-compact .day .event { margin: 0 0 1px; padding-top: 3px; padding-bottom: 3px; } .spacing-roomy .day:not(.tight) .event { margin: 0 0 8px; padding-top: 10px; padding-bottom: 10px; }
+  .boxes-rounded .day { margin-bottom: 6px; padding-right: 8px; } .boxes-rounded .grid { padding-top: 4px; }
+}
+{% endmacro %}
