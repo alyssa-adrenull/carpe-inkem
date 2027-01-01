@@ -1,7 +1,7 @@
 """Makes the font files in this folder, except for Inter's. Only needed to add a font, which then goes in
 lettering.py and on the Credits page too, or for a newer version of one.
 
-    pip install fonttools && python carpeinkem/fonts/build.py
+    pip install fonttools brotli && python carpeinkem/fonts/build.py
 
 Each font is fetched from Google Fonts, cut down to its three weights and to the letters that calendars need, and
 resized to look as big as Inter and sit at the same height on the line. That way every page and every picture made for
@@ -78,6 +78,14 @@ def note_letters() -> None:
     (HERE / "letters.json").write_text("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in found.items()) + "\n}\n")
 
 
+def pack() -> None:
+    """The same files for web pages, where a smaller download counts. Inter's too."""
+    for path in sorted(p for weight in WEIGHTS for p in HERE.glob(f"*-{weight}.[ot]tf")):
+        font = TTFont(path)
+        font.flavor = "woff2"
+        font.save(path.with_suffix(".woff2"))
+
+
 def main(only: list[str]) -> None:
     """All of them, or just the ones that are named."""
     for name, (folder, files, rest) in FONTS.items():
@@ -104,3 +112,4 @@ def main(only: list[str]) -> None:
 if __name__ == "__main__":
     main(sys.argv[1:])
     note_letters()
+    pack()

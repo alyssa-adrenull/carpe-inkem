@@ -59,8 +59,10 @@ def expand_safely(data: bytes, start: date, end: date) -> list[list]:
     return json.loads(result.stdout)
 
 
-def to_events(rows: list[list], start: date, end: date, tz: ZoneInfo, index: int) -> list[Event]:
-    """Rows from `expand` as events in local time, between start and end."""
+def to_events(rows: list[list], start: date, end: date, tz: ZoneInfo, index: int, trip=lambda title, location: "") -> list[Event]:
+    """Rows from `expand` as events in local time, between start and end. `trip` says what a travel time for one is saved under."""
+    # Most are far from a month that's shown. Times in the rows can be a day off from ours, so this leaves some slack.
+    first_near, last_near = (start - timedelta(2)).isoformat(), (end + timedelta(2)).isoformat()
 
     def local(text: str) -> datetime:
         if len(text) == 10:
@@ -70,11 +72,13 @@ def to_events(rows: list[list], start: date, end: date, tz: ZoneInfo, index: int
 
     events = []
     for title, s, e, location, *private in rows:
+        if s[:10] > last_near or max(s, e)[:10] < first_near:
+            continue
         first, last = local(s), local(e)
         all_day = len(s) == 10
         if all_day and last <= first:
             last = first + timedelta(days=1)
-        event = Event(title, first, last, all_day, location, index, private=bool(private))
+        event = Event(title, first, last, all_day, location, index, private=bool(private), trip=trip(title, location))
         if event.first_day < end and event.last_day >= start:
             events.append(event)
     return events

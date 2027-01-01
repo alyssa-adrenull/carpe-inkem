@@ -593,30 +593,43 @@ document.addEventListener('visibilitychange', () => {
 // Make everything fit the window. A crowded day gets one line for each event, and then "+2 more".
 const fills = matchMedia('(min-width: 721px) and (min-height: 560px)');
 const tooTall = x => x.scrollHeight > x.clientHeight + 1;
-function fitDay(day) {
-  const events = [...day.querySelectorAll('.event')];
-  day.querySelector('.more')?.remove();
-  day.classList.remove('tight');
-  events.forEach(e => e.hidden = false);
-  day.classList.toggle('decked', !!day.querySelector('.tape, .stuck'));  // so a phone's list shows it without events too
-  const stuck = day.querySelector('.stuck');
-  if (stuck) stuck.hidden = true;  // it goes in what's left
-  squeeze(day, events);
-  placeStickers(day, day.querySelector('.num'));
-}
-function squeeze(day, events) {
-  if (!fills.matches || !tooTall(day)) return;
-  day.classList.add('tight');
-  if (!tooTall(day)) return;
-  const more = document.createElement('button');
-  more.className = 'more';
-  more.onclick = e => { e.stopPropagation(); showDay(day); };
-  day.append(more);
-  for (let n = events.length; n-- && tooTall(day);) {
-    events[n].hidden = true;
-    more.textContent = `+${events.length - n}${day.clientWidth < 105 ? '' : ' more'}`;
-    more.setAttribute('aria-label', `${events.length - n} more`);
+// After a change, asking for any size makes the browser lay out the page again. So each step changes every day first, and then looks at them all.
+function fitDays(days) {
+  const all = days.map(day => ({ day, events: [...day.querySelectorAll('.event')] }));
+  for (const { day, events } of all) {
+    day.querySelector('.more')?.remove();
+    day.classList.remove('tight');
+    events.forEach(e => e.hidden = false);
+    day.classList.toggle('decked', !!day.querySelector('.tape, .stuck'));  // so a phone's list shows it without events too
+    const stuck = day.querySelector('.stuck');
+    if (stuck) stuck.hidden = true;  // it goes in what's left
   }
+  if (fills.matches) squeeze(all.filter(x => x.events.length && tooTall(x.day)));
+  days.forEach(day => placeStickers(day, day.querySelector('.num')));
+}
+function squeeze(full) {
+  full.forEach(x => x.day.classList.add('tight'));
+  full = full.filter(x => tooTall(x.day));
+  full.forEach(x => x.word = x.day.clientWidth < 105 ? '' : ' more');
+  for (const x of full) {
+    x.more = document.createElement('button');
+    x.more.className = 'more';
+    x.more.onclick = e => { e.stopPropagation(); showDay(x.day); };
+    x.day.append(x.more);
+    x.least = 0; x.most = x.events.length - 1;  // how many events there can be room for
+  }
+  const show = (x, n) => {
+    const left = x.events.length - n;
+    x.events.forEach((e, i) => e.hidden = i >= n);
+    x.more.textContent = `+${left}${x.word}`;
+    x.more.setAttribute('aria-label', `${left} more`);
+  };
+  const half = x => Math.ceil((x.least + x.most) / 2);
+  for (let open = full; (open = open.filter(x => x.least < x.most)).length;) {
+    open.forEach(x => show(x, half(x)));
+    open.map(x => tooTall(x.day)).forEach((over, i) => { const x = open[i], n = half(x); if (over) x.most = n - 1; else x.least = n; });
+  }
+  full.forEach(x => show(x, x.least));
 }
 function showDay(day) {
   const date = day.querySelector('[data-day]').dataset.day;
@@ -651,7 +664,7 @@ function fit() {
     }
     if (!row || !sides.some(tooTall)) break;
   }
-  document.querySelectorAll('.day').forEach(fitDay);
+  fitDays([...document.querySelectorAll('.day')]);
 }
 let settle;
 addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(fit, 100); });

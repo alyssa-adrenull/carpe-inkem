@@ -1882,6 +1882,7 @@ def test_reminders_saved_before_alerts_get_them(tmp_path):
     home = tmp_path / "users" / "1" / "carpeinkem.db"
     with store_module.Connection(home, first.key) as db:
         db.execute("ALTER TABLE events DROP COLUMN alert")
+        db.execute("PRAGMA user_version = 0")  # not checked since the update, see store.RUN
         db.execute("INSERT INTO events (title, first_day, last_day, start_time, end_time, reminder) "
                    "VALUES ('Kept', '2027-01-05', '2027-01-05', '08:00', '08:00', 'doctor')")
     with first.db() as db:
@@ -2479,6 +2480,7 @@ def test_todos_saved_before_turns_are_kept(tmp_path, app, client):
         db.execute("DROP TABLE todos")
         db.execute("CREATE TABLE todos (id INTEGER PRIMARY KEY, title TEXT NOT NULL, every INTEGER NOT NULL DEFAULT 0, done TEXT NOT NULL DEFAULT '')")
         db.execute("INSERT INTO todos (title, every) VALUES ('Plants', 7)")
+        db.execute("PRAGMA user_version = 0")  # not checked since the update, see store.RUN
     client.post("/widgets/todos/1", data={"done": "1"})
     row, = app.store.lists.todos(today())
     assert row["title"] == "Plants" and not row["open"] and row["who"] == ""
@@ -3494,6 +3496,7 @@ def test_shared_calendars_from_before_the_family_view(app, client, household, tm
         db.executescript("ALTER TABLE members DROP COLUMN shows; DROP TABLE relatives;")
     with app.accounts.shared.store({"id": 1}).db() as db:
         db.execute("ALTER TABLE events DROP COLUMN who")
+        db.execute("PRAGMA user_version = 0")  # not checked since the update, see store.RUN
     again = create_app(tmp_path, "pw").test_client()
     again.post("/login", data={"name": "owner", "password": "pw"})
     page = again.get("/family").text
