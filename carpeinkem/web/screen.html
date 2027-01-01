@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
 {% import "_themes.html" as themes %}
+{% import "_backdrops.html" as backdrops with context %}
 {% block title %}Screen{% endblock %}
 {% block style %}
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; max-width: 860px; margin-bottom: 14px; } .top h1 { margin: 0; }
@@ -10,6 +11,7 @@
 .choice:hover { border-color: var(--ink); } .choice[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
 .choice:focus-visible { outline: 3px solid var(--focus); }
 {{ themes.style() }}
+{{ backdrops.style(backdrop) }}
 .choice img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: var(--soft); display: block; margin-bottom: 8px; }
 .choice b { text-transform: capitalize; } .choice.kind b { text-transform: none; } .choice small { display: block; color: var(--quiet); font-size: 13px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: end; max-width: 860px; }
@@ -124,6 +126,11 @@ It also dresses up for holidays and birthdays, which you can <a href="{{ url_for
 {% else %}{% if sun.sun %}The sun is {{ sun.sun|lower }} today{% else %}The sun rises at {{ show_time(sun.sunrise) }} and sets at {{ show_time(sun.sunset) }} today{% endif %} in {{ s.weather_place.name }}. <a href="{{ url_for('pick_widgets', _anchor='place') }}">Change the place</a>{% endif %}</p>
 {% endif %}
 {{ themes.picker(picker, url_for('save_settings')) }}
+
+<h2 id="background">Background</h2>
+<p class="note">What's behind the calendar on your {{ 'display' if live else 'screen' }}. It keeps clear of everything written there. This site has its own, on the <a href="{{ url_for('look_page') }}#background">Look</a> page.
+{% if not live %}Photos can only go on a tablet, monitor or TV, because e-ink has too few shades to keep words on a photo easy to read.{% endif %}</p>
+{{ backdrops.picker(backdrop, url_for('save_settings'), 'wall') }}
 
 <h2>Widgets</h2>
 <p class="note">To-dos, sticky notes, the weather, photos and more, beside your calendar.</p>
