@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from . import bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -50,6 +50,7 @@ DEFAULTS = {
     "mood_palette": "theme", "mood_colors": {},  # or one of moods.PALETTES, or "own" for the colors they mixed
     "mood_names": {},  # the words someone changed, by color, as in moods.NAMES
     "past_hidden": [],  # words that keep an event out of "On this day"
+    "evening_from": "15:00",  # when the evening routine takes over from the morning one, on the person's clock
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
     "questions": True,  # offer a small question a day on the Journal page
@@ -105,6 +106,7 @@ class Store:
         self.shelf = shelf.Shelf(self.db)  # only for its owner's own pages
         self.savings = savings.Savings(self.db)  # only for their own page
         self.checkins = checkins.Checkins(self.db)  # only for its own page
+        self.routines = routines.Routines(self.db)
         self.last_times = last_times.LastTimes(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
@@ -137,7 +139,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + book.TABLES + decor.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

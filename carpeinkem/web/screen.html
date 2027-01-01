@@ -72,7 +72,7 @@ document.querySelector('.made').scrollIntoView({block: 'center'});
   <label>Name, if you like <input name="name" maxlength="40" placeholder="Kitchen" autocomplete="off"></label>
   <button class="main" style="justify-self:start">Connect</button>
 </form>
-<p class="note">Only type a code from a screen in front of you. It can show your calendar after that, and check off the to-dos, groceries and habits on it, but not change anything else.</p>
+<p class="note">Only type a code from a screen in front of you. It can show your calendar after that, and check off the to-dos, groceries, habits and routine on it, but not change anything else.</p>
 <details><summary>Connect a Raspberry Pi</summary>
 <p class="note">For a plain monitor, a small Raspberry Pi can show the calendar without a browser. <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/monitor/README.md">See how</a>. It needs an address, which you make here.</p>
 <form method="post" action="{{ url_for('add_screen') }}" class="fields"><input type="hidden" name="kind" value="pi">

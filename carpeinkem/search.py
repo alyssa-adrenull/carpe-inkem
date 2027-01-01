@@ -22,6 +22,7 @@ from . import bills, pages
 from .care import KINDS as CREATURES
 from .lists import EVERY
 from .repeats import days_of, words as repeat_words
+from .routines import PARTS
 from .shared import moved
 from .shelf import KINDS
 from .store import AHEAD, BACK, Store
@@ -345,6 +346,13 @@ def savings(look: Look):
 def habits(look: Look):
     for _, name, _ in g.store.lists.habit_days():
         yield Thing(name, "widgets_page", {"_anchor": "habits"})
+
+
+@finds("Routines", "routine_steps")
+def routines(look: Look):
+    for part, steps in g.store.routines.all(look.today).items():
+        for s in steps:
+            yield Thing(s["title"], "routines_page", {"_anchor": part}, says=PARTS[part])
 
 
 @finds("Last time I…", "last_things")

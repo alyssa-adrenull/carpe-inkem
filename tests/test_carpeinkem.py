@@ -1372,6 +1372,8 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     client.post("/widgets/pick", data=pick(*((k, "beside") for k in widgets.WIDGETS)))
     client.post("/widgets/photos", data={"photo": (io.BytesIO(jpeg()), "a.jpg")}, content_type="multipart/form-data")
     client.post("/groceries", data={"items": "Eggs"})
+    client.post("/routines/morning", data={"steps": "Meds"})
+    client.post("/routines/evening", data={"steps": "Dishes"})
     client.post("/pets", data={"name": "Miso", "kind": "cat"})
     client.post("/pets/1/care", data={"title": "Food", "step": "1", "repeat": "daily", "next": now.isoformat(), "alert": "-1"})
     bill(client, first_day=now.isoformat())

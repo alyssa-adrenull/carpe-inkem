@@ -67,6 +67,7 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household, monkeypa
     client.post("/pets", data={"name": "Zanzibar", "kind": "cat", "calendar": "1"})
     store.lists.add_note("Zanzibar!", None)
     store.lists.add_habit("Zanzibar words")
+    store.routines.add("evening", ["Zanzibar playlist"])
     store.someday.add("Dive in Zanzibar")
     store.collections.add("Zanzibar", True, [{"title": "Stone Town", "note": "the heart of zanzibar"}])
     store.trip_plans.add({"title": "Zanzibar", "first_day": now, "last_day": now, "note": "", "shown": 1}, ["Zanzibar guidebook"])

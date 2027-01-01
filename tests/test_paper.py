@@ -42,6 +42,7 @@ def test_every_page(app, client, name):
 def fill_in(store, day):
     store.journal.save(day, "Zanzibar <b>", "")
     store.small_wins.add(day, "Zanzibar")
+    store.routines.add("morning", ["Zanzibar"])
     store.shelf.add({"kind": "book", "title": "Zanzibar", "who": "", "day": str(day), "stars": 4, "note": ""})
     store.lists.add_habit("Zanzibar")
     store.last_times.add("Zanzibar", day)
@@ -63,7 +64,7 @@ def test_saved_things_only_show_when_asked_for(app, client):
     fill_in(app.store, day)
     client.post("/reminders", data={"title": "Zanzibar", "reminder": "doctor", "repeat": "none", "first_day": str(day), "times": ""})
     client.post("/bills", data={"kind": "subscription", "title": "Zanzibar", "first_day": str(day), "amount": "5", "repeat": "monthly", "ahead": "7"})
-    named = {"day", "week", "reset", "journal", "wins", "shelf", "bookshelf", "habits", "todos", "someday", "last", "pets", "dinners", "meals", "reminders", "bigdays", "bills", "savings", "trip", "packing", "collection"}
+    named = {"day", "week", "reset", "journal", "wins", "shelf", "bookshelf", "habits", "routines", "todos", "someday", "last", "pets", "dinners", "meals", "reminders", "bigdays", "bills", "savings", "trip", "packing", "collection"}
     client.get("/")  # shows any message
     assert not [name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}").text]
     assert {name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}?fill=1").text} == named

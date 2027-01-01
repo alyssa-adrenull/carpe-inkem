@@ -17,6 +17,7 @@ from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
 from .questions import question_for
 from .repeats import days_of
+from .routines import PARTS
 from .savings import ball_worth, full, long_day, pile, share, stacked
 from .trip_plans import KINDS as BOOKINGS, booked, by_day, dates
 
@@ -58,6 +59,7 @@ PAGES = {
     "bookshelf": Page("Bookshelf", "A spine to name and color for each one you finish", 0, "year"),
     "checkin": Page("Wellbeing check-in", "A few answers from 1 to 5, every day", 1, "month"),
     "habits": Page("Habits", "A month of boxes to tick", 1, "month"),
+    "routines": Page("Morning and evening routines", "A week of boxes for each step", 1, "week"),
     "periods": Page("Period calendar", "A year to mark by hand", 1, "year", saved=False),
     "todos": Page("To-dos", "A list with boxes to tick", 2),
     "last": Page("Last time I…", "What you do now and then, and the days you did it", 2),
@@ -220,6 +222,12 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             sheets.append(table("Habits", [Column("", .62, "date")] + [Column(name, look="tick") for name, _ in some], rows, sub=f"{day:%B %Y}", named=True))
         return sheets
 
+    def routines(day, fill):
+        """Without any ticks, since only today's are kept."""
+        days, every = [day + timedelta(i) for i in range(7)], g.store.routines.all(day) if fill else {}
+        return [{"kind": "routines", "title": "Routines", "sub": f"{day:%B} {day.day} to {days[-1]:%B} {days[-1].day}", "days": days,
+                 "parts": [(name, [s["title"] for s in every.get(part, ())]) for part, name in PARTS.items()]}]
+
     def periods(day, fill):
         return [a_year(day, title="Period calendar", key=["Mark each day in your own way, such as a dot for light and a full square for heavy."])]
 
@@ -360,7 +368,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 for j in picked] or [{"kind": "jar", "title": "Savings jar", "share": 0, "above": [("Saving for", ""), ("Goal", ""), ("By", "")] + ([("Each ball is", "")] if balls else []),
                                     "pile": {"count": balls, "in": 0, "part": 0} if balls else None, "steps": [""] * STEPS}]
 
-    make = {"day": a_day, "week": a_week, "journal": a_journal, "reset": a_reset, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits,
+    make = {"day": a_day, "week": a_week, "journal": a_journal, "reset": a_reset, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits, "routines": routines,
             "periods": periods, "todos": todos, "someday": someday, "last": last, "pets": pets, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "trip": trip, "packing": packing, "collection": collection}
 
     @app.get("/paper")
