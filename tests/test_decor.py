@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from carpeinkem import decor, lettering, sources, templates
-from carpeinkem.canvas import Canvas, clean
+from carpeinkem.canvas import Canvas, clean, default_scale
 from carpeinkem.cli import make_image
 from carpeinkem.palettes import HUES, PALETTES, SHADES, WHITE, contrast, pick_theme, themes
 from carpeinkem.server import create_app
@@ -89,6 +89,18 @@ def test_decorations_never_cover_or_push_out_an_event(template, screen, style, m
     counts = {word for title, days in extras["countdowns"] for word in (str(days), "days until", *title.split())} | {extras.get("pun")}
     gone = Counter(before) - Counter(w[0] for w in words)
     assert all(set(said.split()) <= counts or "days until" in said for said in gone), gone
+
+
+@pytest.mark.parametrize("template", [t for t in templates.available()])
+@pytest.mark.parametrize("size", ((1872, 1404, 1), (800, 480, 1), (480, 800, 1), (1280, 800, 1), (1180, 820, 1), (1920, 1080, 1.5)))
+@pytest.mark.parametrize("day", (DAY, date(2027, 8, 13)))  # a month of six weeks, and one of five
+@pytest.mark.parametrize("style", ({}, {"spacing": "compact"}, {"boxes": "rounded", "spacing": "roomy"}), ids=("usual", "compact", "rounded"))
+def test_tape_is_high_enough_to_see(template, size, day, style, monkeypatch):
+    high, (w, h, text) = [], size
+    monkeypatch.setattr(_decor, "lay_tape", lambda c, tape, x0, x1, y, h: high.append(h / c.scale))
+    make_image({"screen": {"width": w, "height": h, "palette": "full", "scale": default_scale(w, h) * text, "style": style}, "template": template,
+                "extras": {"decor": {day + timedelta(i): decor.Day((), "dots blue") for i in range(-45, 60)}}}, Path("."), day, sources.sample(day))
+    assert high and min(high) >= 5.5
 
 
 @pytest.mark.parametrize("palette", PALETTES)

@@ -16,7 +16,7 @@ def render(c, v):
     left += put
     shown = corner(c, v, left + u(20), c.w - m, u(9), u(34))
     c.ruled(m, u(50), c.w - m, u(50), 2)
-    tape_line(c, v, v.today, m, c.w - m, u(50), 7)
+    tape_line(c, v, v.today, m, c.w - m, u(50), 9)
 
     n_cols = max(1, round(c.w / c.scale / 400))
     gap = u(24)
@@ -51,7 +51,7 @@ def render(c, v):
                 if day != v.today or not put:  # today's are at the top, if they fit there
                     stickers_after(c, v, day, x + c.width(day_name(day, v.today), 15, "bold") + u(8), y + u(9), room - sky, 18)
                 if day != v.today:
-                    tape_line(c, v, day, x, round(x + col_w), y + u(21), 4)
+                    tape_line(c, v, day, x, round(x + col_w), y + u(21), 6)
                 y += head_h
                 heading = False
             at, end, fill = c.mark(x, y + u(1), x + round(col_w), y + u(16), c.accent(e.calendar), 3, x + u(9), y + u(8.5), u(1))
