@@ -39,6 +39,7 @@ GROUPS = {
         Page("Trips", "Days, bookings and packing, with a countdown.", "trips_page"),
         Page("Someday", "Things to do that don't have a day yet.", "someday_page", "z"),
         Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t", short="Gifts"),
+        Page("Cards", "Birthday and other cards to print and fold, puns included.", "cards_page"),
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),
         Page("Renewals and bills", "Subscriptions, free trials and bills, before they're due.", "bills_page", "n", short="Bills"),
         Page("Collections", "Your own lists: places to go, restaurants to try, anything.", "collections_page"),
