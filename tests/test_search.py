@@ -1,10 +1,12 @@
 """Search finds what someone saved, only for them, and leaves alone what it shouldn't read."""
+import io
 import re
 from datetime import date, datetime, timedelta
 
 import pytest
+from PIL import Image
 
-from carpeinkem import search
+from carpeinkem import photos, search
 from carpeinkem.search import Words
 from tests.test_carpeinkem import NY, app, client, event, household, join  # noqa: F401
 
@@ -50,7 +52,7 @@ def test_every_table_is_searched_or_left_out_on_purpose(app):  # noqa: F811
     assert tables == set(searched) | set(search.LEFT_OUT)
 
 
-def test_finds_it_on_every_page_and_leads_there(app, client, household):  # noqa: F811
+def test_finds_it_on_every_page_and_leads_there(app, client, household, monkeypatch):  # noqa: F811
     now, store = today(), app.store
     client.post("/events", data=event(title="Zanzibar flight", first_day=str(now), last_day=str(now)))
     client.post("/reminders", data={"reminder": "medication", "title": "Zanzibar shots", "first_day": str(now), "times": ["08:00"], "repeat": "daily", "alert": "0"})
@@ -68,6 +70,10 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household):  # noqa
     store.someday.add("Dive in Zanzibar")
     store.collections.add("Zanzibar", True, [{"title": "Stone Town", "note": "the heart of zanzibar"}])
     store.journal.save(now - timedelta(400), "Dreamt of Zanzibar", "")
+    picture = io.BytesIO()
+    Image.new("RGB", (40, 30)).save(picture, "JPEG")
+    monkeypatch.setattr(photos, "ROOM", 0)
+    store.photos.save(now - timedelta(2), picture.getvalue(), "Zanzibar on the map", "")
     store.small_wins.add(now - timedelta(40), "Booked Zanzibar")
     store.goals.add(now.year, "See Zanzibar", "", ["Save for Zanzibar"])
     store.resets.save(now.replace(day=1), "Zanzibar plans")

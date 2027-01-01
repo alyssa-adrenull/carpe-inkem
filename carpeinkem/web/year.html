@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% import "_moods.html" as moods_ %}
 {% import "_shelf.html" as shelf_ %}
+{% import "_photos.html" as photos_ with context %}
 {% block title %}{{ r.year }} in review{% endblock %}
 {% block style %}
 main { padding-bottom: 60px; }
+{% if pictures %}{{ photos_.style() }}{% endif %}
 {% if r.finished %}{{ shelf_.style() }}{% endif %}
 {% if moods.total %}{{ moods_.style(mood_colors) }}{% endif %}
 .names { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 14px 0; padding: 0; max-width: 820px; font-size: 15px; } .names li { display: flex; align-items: center; gap: 7px; } .names .box { width: 16px; } .names span { color: var(--quiet); }
@@ -73,6 +75,13 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 <ul class="names">{% for color, name, n in moods.counts %}<li><i class="box" style="background:var(--m-{{ color }});box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent)"></i>{{ name }} <span>{{ count(n, 'day') }}</span></li>{% endfor %}</ul>
 <p class="note">Only you can see this. <a href="{{ url_for('moods_page') }}">Pick or change a color</a></p>
 {% else %}<p>Pick a color for how each day feels, and the year fills in here. <a href="{{ url_for('moods_page') }}">Pick today's color</a></p>{% endif %}
+
+<h2 id="photos">The year in photos</h2>
+{% if pictures %}
+{{ photos_.mosaic(pictures) }}
+<p class="note">{{ count(pictures|length, 'photo') }}. Only you can see this. <a href="{{ url_for('photos_page', day='%d-12-31' % r.year if r.over else none) }}">Open your photos</a></p>
+{% elif r.over %}<p>No photos from {{ r.year }}. <a href="{{ url_for('photos_page', day='%d-12-31' % r.year) }}">Add one</a></p>
+{% else %}<p>Add one photo a day, and the year fills in here. <a href="{{ url_for('photos_page') }}">Add today's</a></p>{% endif %}
 
 <h2>In your words</h2>
 {% if r.starred %}

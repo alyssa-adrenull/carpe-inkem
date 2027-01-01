@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -801,7 +801,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not s["today_row"]:
             return None
         return {"lines": {str(x["day"]): {"line": x["line"], "ask": x["ask"]} for x in g.store.journal.between(days[0], days[-1])},
-                "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "longest_win": small_wins.LONGEST,
+                "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "photo": g.store.photos.on(now), "longest_caption": photos.LONGEST, "longest_win": small_wins.LONGEST,
                 "names": moods.words(s), "called": moods.called, "colors": mood_colors(), "mood": g.store.moods.between(now, now).get(now),
                 "wins": len(g.store.small_wins.between(now, now + timedelta(1)))}
 
@@ -1309,10 +1309,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         big, holiday = g.store.big_day_events(start, end), g.store.holiday_events(start, end)
         events = [e for e, row in all_events(start, end) if not (row and (row.get("big_day") or row.get("bill")))]
         habits = [(name, days) for _, name, days in g.store.lists.habit_days()]
-        kept = date.today() - BACK
+        kept, pictures = date.today() - BACK, g.store.photos.year(year)
         return render_template(
             "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year), pictures), pictures=pictures, cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
             moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
@@ -1608,6 +1608,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     shelf.register(app, today, YEARS[0])
+    photos.register(app, today, written_day, YEARS[0])
     goals.register(app, today, YEARS[0])
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)

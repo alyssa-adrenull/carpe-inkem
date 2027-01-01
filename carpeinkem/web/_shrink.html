@@ -1,0 +1,31 @@
+{# Makes photos smaller before they're sent, which is quicker on a phone. The server does it too, so this can fail. #}
+<script>
+async function shrunk(file) {
+  try {
+    const picture = await createImageBitmap(file), part = Math.min(1, 1600 / Math.max(picture.width, picture.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(picture.width * part); canvas.height = Math.round(picture.height * part);
+    const pen = canvas.getContext('2d');
+    pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .88));
+    if (blob) return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+  } catch {}
+  return file;
+}
+function shrinkFirst(form, busy) {  // `form` has a file box called photo and one main button
+  if (!form) return;
+  const button = form.querySelector('button'), words = button.textContent;
+  form.addEventListener('submit', async e => {
+    const input = form.elements.photo;
+    if (e.defaultPrevented || e.submitter?.hasAttribute('formaction') || !input.files.length || !window.DataTransfer || !window.createImageBitmap) return;
+    e.preventDefault();
+    button.disabled = true; button.textContent = busy;
+    const files = new DataTransfer();
+    for (const file of input.files) files.items.add(await shrunk(file));
+    input.files = files.files;
+    form.submit();
+  });
+  addEventListener('pageshow', () => { button.disabled = false; button.textContent = words; });
+}
+</script>

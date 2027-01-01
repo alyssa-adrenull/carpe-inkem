@@ -279,6 +279,13 @@ def journal(look: Look):
         yield Thing(line["line"], "journal_page", {"day": line["day"]}, says=look.on(line["day"]), day=line["day"])
 
 
+@finds("Photos", "day_photos")
+def photos(look: Look):
+    mine = g.store.photos
+    for p in (p for year in mine.years() for p in mine.year(year) if p["caption"]):
+        yield Thing(p["caption"], "photos_page", {"day": p["day"]}, says=look.on(p["day"]), day=p["day"])
+
+
 @finds("Small wins", "small_wins")
 def small_wins(look: Look):
     for w in g.store.small_wins.between(date.min, date.max):

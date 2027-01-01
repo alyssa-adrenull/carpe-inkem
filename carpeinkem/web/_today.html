@@ -1,6 +1,8 @@
+{% import "_camera.html" as camera with context %}
 {# Writing in the journal from the Calendar page: a row for today, the window to pick a mood, and the line in a day's own
    window. `j` is what server.journal_row gives. The script saves without loading the page again. Without it, the forms still work. #}
 {% macro style(j) %}
+{{ camera.style() }}
 .today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; }
 .today .button, .today button, .today input:not([type=hidden]) { min-height: 38px; padding: 4px 10px; margin: 0; } .today .button { border-color: var(--line); gap: 8px; }
 .today i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed var(--quiet); } .today i.has { border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); background: var(--m); }
@@ -8,7 +10,7 @@
 .jot:not(.typed) button { display: none; } .today .hide { width: 38px; padding: 0; justify-content: center; } .today .hide svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #said:empty { display: none; } #day-line { margin-bottom: 16px; } #day-line small { display: block; font-weight: 400; color: var(--quiet); } #day-line .main { justify-self: end; } #day-line textarea { min-height: 72px; font-weight: 400; font-size: 16px; }
 #mood .actions { margin-top: 16px; } #mood .actions form { display: block; }
-@media (max-width: 720px) { .today { padding: 4px 0 10px; } .today .button, .today button, .today input:not([type=hidden]) { min-height: 44px; } .today .jot.line { order: 1; flex-basis: 100%; } .today .hide { width: 44px; } }
+@media (max-width: 720px) { .today { padding: 4px 0 10px; } .today .button, .today button, .today input:not([type=hidden]) { min-height: 44px; } .today .jot { flex-basis: 110px; } .today .jot.line { order: 1; flex-basis: 100%; } #said { order: 2; } .today .hide { width: 44px; } }
 @media (min-width: 721px) { .today, .today input { font-size: 15px; } }
 {% endmacro %}
 {% macro hidden(month) %}<input type="hidden" name="back" value="calendar"><input type="hidden" name="month" value="{{ month }}">{% endmacro %}
@@ -16,6 +18,7 @@
 {% set mine = j.lines.get(today|string, {}) %}
 <section class="today" id="today" aria-label="Your day">
   <a class="button" id="pick-mood" href="{{ url_for('moods_page') }}"><i{% if j.mood %} class="has" style="--m:var(--m-{{ j.mood }})"{% endif %}></i>{{ j.called(j.mood, j.names) if j.mood else 'Mood' }}</a>
+  {{ camera.button(j.photo, today) }}
   <form class="jot line" method="post" action="{{ url_for('save_line', day=today) }}">{{ hidden(month) }}<input type="hidden" name="seen" value="{{ mine.line }}"><input type="hidden" name="ask" value="{{ mine.ask }}">
     <input name="line" value="{{ mine.line }}" required maxlength="{{ j.longest }}" aria-label="Today's line in your journal" placeholder="What do you want to remember about today?" autocomplete="off" enterkeyhint="done"><button class="main">Save</button></form>
   <form class="jot" method="post" action="{{ url_for('add_small_win') }}"{% if burst.startswith('win/') %} data-box="{{ burst }}"{% endif %}>{{ hidden(month) }}<input type="hidden" name="day" value="{{ today }}">
@@ -30,7 +33,8 @@
   <h2 id="mood-title">How is today?</h2>
   {{ moods.picker(today, j.names, j.called, j.mood, 'calendar') }}
   <div class="actions">{% if j.mood %}<form method="post" action="{{ url_for('pick_mood') }}"><input type="hidden" name="day" value="{{ today }}"><input type="hidden" name="back" value="calendar"><button class="plain" name="color" value="">Take the color off</button></form>{% endif %}<button type="button" class="main" id="mood-close">Close</button></div>
-</dialog>{% endif %}
+</dialog>
+{{ camera.window(today, j.longest_caption) }}{% endif %}
 {% endmacro %}
 {% macro day_line(j, month) %}
 <form class="jot" id="day-line" method="post" hidden>{{ hidden(month) }}<input type="hidden" name="seen"><input type="hidden" name="ask">
@@ -39,7 +43,7 @@
   <p class="note" style="margin:0">Only you see this. <a href="{{ url_for('journal_page') }}">Open it in your journal</a></p>
 </form>
 {% endmacro %}
-{% macro script(today) %}
+{% macro script(today, here) %}
 // The journal: see _today.html.
 let lines = JSON.parse($('lines').textContent), leaving = false;
 const drafts = {}, dayLine = $('day-line'), lineOf = form => form.elements.line || form.elements.title;
@@ -105,4 +109,5 @@ const narrow = matchMedia('(max-width: 720px)'), todayCell = document.querySelec
 const settleRow = () => { const row = $('today'); if (row && todayCell) narrow.matches ? todayCell.after(row) : document.querySelector('.grid').before(row); };
 narrow.addEventListener('change', settleRow);
 settleRow();
+{% if here %}{{ camera.script() }}{% endif %}
 {% endmacro %}

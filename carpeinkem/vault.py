@@ -4,9 +4,11 @@ Each database file is encrypted with SQLCipher (AES-256), so a copy of the data 
 read without the key. The key is in a file of its own outside that folder: CARPEINKEM_KEY_FILE, or
 `data.key` beside a folder called `data`. Lose the key and nobody can open the calendars again.
 
+The photos from photos.py are files of their own, encrypted with a key made from that one (AES-256-GCM).
+
 The site encrypts older data by itself when it starts. Two commands, with the same settings as the site:
 
-    python -m carpeinkem.vault copy FOLDER    a copy of every database, still encrypted, even while the site runs
+    python -m carpeinkem.vault copy FOLDER    a copy of every database and photo, still encrypted, even while the site runs
     python -m carpeinkem.vault decrypt        back to files anyone can read, with the site stopped
 """
 from __future__ import annotations
@@ -14,13 +16,19 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import shutil
 import sys
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlcipher3 import dbapi2 as sqlite3
 
 PLAIN = b"SQLite format 3\0"  # how a database that isn't encrypted starts
+PHOTO, LOCKED = ".photo", b"carpeinkem photo 1\0"  # how a photo's file ends, and how an encrypted one starts
 
 
 def key_file(folder: Path) -> Path:
@@ -76,6 +84,47 @@ def connect(path: Path, key: str = ""):
     return conn
 
 
+def _photo_cipher(key: str) -> AESGCM:
+    return AESGCM(HKDF(hashes.SHA256(), 32, salt=None, info=b"carpeinkem photos").derive(bytes.fromhex(key)))
+
+
+def write_photo(path: Path, key: str, data: bytes) -> None:
+    """Encrypted, or as it is without a key. The file is only ever there whole."""
+    if key:
+        nonce = secrets.token_bytes(12)
+        data = LOCKED + nonce + _photo_cipher(key).encrypt(nonce, data, path.name.encode())
+    part = path.with_name(path.name + ".new")
+    part.unlink(missing_ok=True)
+    try:
+        with open(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(part, path)
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def read_photo(path: Path, key: str) -> bytes:
+    data = path.read_bytes()
+    if not data.startswith(LOCKED):
+        return data
+    start = len(LOCKED) + 12
+    try:
+        return _photo_cipher(key).decrypt(data[len(LOCKED):start], data[start:], path.name.encode())
+    except InvalidTag:
+        raise ValueError(f"{path} is damaged, or encrypted with another key.") from None
+
+
+def photos(folder: Path, encrypted: bool) -> list[Path]:
+    """The saved photos that are encrypted, or the ones that aren't."""
+    def locked(path):
+        with path.open("rb") as file:
+            return file.read(len(LOCKED)) == LOCKED
+
+    return [p for p in sorted(folder.rglob("*" + PHOTO)) if locked(p) == encrypted]
+
+
 def _contents(conn) -> dict:
     conn.text_factory = bytes
     tables = conn.execute("SELECT name, sql FROM sqlite_master ORDER BY type, name").fetchall()
@@ -109,19 +158,23 @@ def _rewrite(paths: list[Path], old: str, new: str) -> None:
 
 def encrypt(folder: Path, key: str) -> int:
     """Encrypt whatever isn't yet, and say how many databases that was."""
+    for photo in photos(folder, encrypted=False):
+        write_photo(photo, key, photo.read_bytes())
     paths = databases(folder, encrypted=False)
     _rewrite(paths, "", key)
     return len(paths)
 
 
 def decrypt(folder: Path, key: str) -> int:
+    for photo in photos(folder, encrypted=True):  # before the databases, so that if this is cut off, running it again goes on
+        write_photo(photo, "", read_photo(photo, key))
     paths = databases(folder, encrypted=True)
     _rewrite(paths, key, "")
     return len(paths)
 
 
 def copy(folder: Path, key: str, to: Path) -> int:
-    """Put a copy of every database in another folder, each as it was at one moment. They open with the same key."""
+    """Put a copy of every database and photo in another folder, each as it was at one moment. They open with the same key."""
     paths = databases(folder, encrypted=True)
     for path in paths:
         target = to / path.relative_to(folder)
@@ -129,6 +182,12 @@ def copy(folder: Path, key: str, to: Path) -> int:
         os.close(os.open(target, os.O_CREAT | os.O_EXCL, 0o600))  # never over something that's there
         with closing(connect(path, key)) as source, closing(connect(target, key)) as made:
             source.backup(made)
+    for path in photos(folder, encrypted=True):
+        target = to / path.relative_to(folder)
+        target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with suppress(FileNotFoundError), path.open("rb") as source:  # one removed a moment ago
+            with open(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as made:
+                shutil.copyfileobj(source, made)
     return len(paths)
 
 
