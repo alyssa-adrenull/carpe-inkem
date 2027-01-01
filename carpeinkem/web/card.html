@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Card{% endblock %}
+{% set pun = puns[first] %}
+{% block style %}
+/* The card is in real inches, so nothing else may scale it. --w and --h are one side of it once it's folded. */
+body { zoom: 1; } header, footer, .top, .flash, #picks { zoom: {{ zoom }}; }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; } .top h1 { margin-right: auto; overflow-wrap: anywhere; min-width: 0; } .top p { flex-basis: 100%; max-width: none; margin: 0; }
+.maker { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 32px; align-items: start; padding-bottom: 50px; }
+#picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } #picks input, #picks select { font-weight: 400; } #picks > * { grid-column: 1 / -1; } #picks .half { grid-column: auto; } #picks button { justify-self: start; }
+#picks textarea { font: inherit; font-size: 16px; font-weight: 400; display: block; width: 100%; min-height: 120px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+#picks .check { display: flex; gap: 8px; align-items: center; min-height: 40px; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
+#desk { overflow: hidden; display: grid; gap: 22px; } #desk h2 { font-size: 15px; margin: 0 0 6px; }
+#card { {% for k, v in sheet_colors.items() %}{{ 'color-scheme' if k == 'scheme' else '--' ~ k }}: {{ v }}; {% endfor %} color: var(--ink); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+/* Each side's words go by its width, so a small card has small ones. */
+.spread { display: flex; width: calc(var(--w) * 2); height: var(--h); background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: calc(var(--w) / 24); line-height: 1.35; }
+.side { position: relative; width: var(--w); height: var(--h); flex: none; padding: max(.3in, 1.8em); display: flex; flex-direction: column; overflow: hidden; overflow-wrap: anywhere; } .spread .side + .side { border-left: 1px dashed var(--line); }
+.side p { margin: 0; } .fits { font-size: calc(1em * var(--fit, 1)); min-height: 0; }
+.front { padding: max(.25in, 1.2em); } .cover { position: relative; flex: 1; min-height: 0; border-radius: 1em; background: var(--pale); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2em; padding: 1.6em 1.3em; text-align: center; overflow: hidden; }
+.cover > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--strong); } .cover img { position: relative; width: 60%; transform: rotate(-4deg); } .cover p { position: relative; font-size: calc(2.35em * var(--fit, 1)); font-weight: 700; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; max-width: 100%; }
+.plain .cover { background: none; border: 2pt solid var(--strong); }
+.years { margin: auto; text-align: center; color: var(--strong); } .years b { display: block; font-size: 9em; line-height: 1; letter-spacing: -.05em; } .years span { color: var(--ink); font-size: 1.1em; }
+.words { margin: auto 0; display: grid; gap: 1em; } .words .greeting { font-size: 1.9em; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; } .words .punchline { font-size: 1.3em; line-height: 1.3; } .words .message, .words .from { white-space: pre-line; font-size: 1.1em; } .words p:empty { display: none; }
+.back { justify-content: flex-end; align-items: center; text-align: center; font-size: .72em; color: var(--quiet); } .back b { color: var(--ink); }
+@media (max-width: 760px) { .maker { grid-template-columns: minmax(0, 1fr); } #desk { order: -1; } .top h1 { flex-basis: 100%; } }
+@media print {
+  html, body { background: #fff; } header, footer, .top, .flash, #picks, #desk h2 { display: none !important; }
+  main { max-width: none; margin: 0; padding: 0; } .maker { display: block; padding: 0; } #desk { display: block; overflow: visible; }
+  #card { zoom: 1 !important; } .spread { box-shadow: none; break-inside: avoid; } .spread .side + .side { border: 0; }
+  /* In four: the inside goes at the top, upside down, and comes out right once it's folded. In half: each has its own side of the paper. */
+  .four { display: flex; flex-direction: column-reverse; } .four .inside { transform: rotate(180deg); }
+  .half-fold .inside { break-before: page; }
+}
+{% endblock %}
+{% block body %}
+<div class="top">
+  <h1>{{ title }}</h1>
+  <a class="button" href="{{ url_for('cards_page') }}">All cards</a>
+  <button class="main" id="print">Print</button>
+  <p class="note">{% if when %}{{ when }}. {% endif %}<span id="how"></span></p>
+</div>
+<style id="paper"></style>
+<div class="maker">
+  <form id="picks" autocomplete="off">
+    <label>Pun <select id="pun">{% for p in puns %}<option value="{{ loop.index0 }}" {% if loop.index0 == first %}selected{% endif %}>{{ p.front }}</option>{% endfor %}</select></label>
+    <button type="button" id="another">Another pun</button>
+    <label>On the front <input name="front" value="{{ pun.front }}" maxlength="{{ longest.front }}"></label>
+    <label>Inside, the rest of the pun <input name="inside" value="{{ pun.inside }}" maxlength="{{ longest.inside }}"></label>
+    <label>Greeting <input name="greeting" value="{{ greeting }}" maxlength="{{ longest.greeting }}"></label>
+    <label>Your message <textarea name="message" maxlength="{{ longest.message }}" placeholder="Or leave this empty and write it by hand"></textarea></label>
+    <label>From <input name="from" maxlength="{{ longest.from }}"></label>
+    {% if years %}<label class="check"><input type="checkbox" name="years" {% if kind == 'anniversary' %}checked{% endif %}> Show {{ 'their age' if kind == 'birthday' else 'how many years' }} ({{ years }})</label>{% endif %}
+    <label class="half">Picture <select name="picture">{{ forms.options(pictures, pun.picture) }}</select></label>
+    <label class="half">Color <select name="color">{% for h in hues %}<option value="{{ h }}" {% if h == pun.color %}selected{% endif %}>{{ h|capitalize }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="plain"> White front, to save ink</label>
+    <label class="half">Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
+    <label class="half">Fold <select name="fold">{{ forms.options(folds, picked.fold) }}</select></label>
+    <p class="note" style="margin:0">What you write here stays in this tab and isn't saved, so print it before you leave.</p>
+  </form>
+  <div id="desk"><div id="card">
+    <h2>Outside</h2>
+    <section class="spread outside" aria-label="Outside of the card">
+      <div class="side back"><p><b>{{ motto }}</b><br>Made with Carpe Inkem</p></div>
+      <div class="side front"><div class="cover">
+        <svg viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">{% for x, y, r, o in [(8, 9, 2.2, 0.5), (24, 5, 1.3, 0.35), (41, 10, 1.8, 0.25), (60, 5, 2.3, 0.4), (78, 11, 1.4, 0.5), (92, 6, 2, 0.3), (5, 28, 1.3, 0.3), (94, 25, 1.7, 0.5), (11, 47, 1.9, 0.4), (95, 48, 1.3, 0.35), (4, 72, 2.1, 0.25), (96, 76, 2.2, 0.4), (7, 97, 1.4, 0.5), (93, 101, 1.6, 0.25), (10, 121, 2.2, 0.35), (28, 125, 1.4, 0.5), (47, 121, 1.9, 0.3), (66, 126, 1.5, 0.45), (83, 120, 2.3, 0.35), (95, 126, 1.2, 0.5)] %}<ellipse cx="{{ x }}" cy="{{ y }}" rx="{{ r }}" ry="{{ r }}" opacity="{{ '%.2f' % o }}"/>{% endfor %}</svg>
+        <img id="picture" src="{{ files[pun.picture] }}" alt=""><p data-say="front">{{ pun.front }}</p>
+      </div></div>
+    </section>
+    <h2 style="margin-top:22px">Inside</h2>
+    <section class="spread inside" aria-label="Inside of the card">
+      <div class="side"><div class="years" id="years"{% if kind != 'anniversary' or not years %} hidden{% endif %}><b>{{ years }}</b><span>{{ 'year' if years == 1 else 'years' }} {{ 'of being you' if kind == 'birthday' else 'and counting' }}</span></div></div>
+      <div class="side"><div class="words fits"><p class="punchline" data-say="inside">{{ pun.inside }}</p><p class="greeting" data-say="greeting">{{ greeting }}</p><p class="message" data-say="message"></p><p class="from" data-say="from"></p></div></div>
+    </section>
+  </div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id), f = $('picks').elements, card = $('card'), desk = $('desk');
+const puns = {{ puns|tojson }}, files = {{ files|tojson }}, hues = {{ hues|tojson }}, sizes = {{ sizes|tojson }};
+const how = {
+  four: 'Print it at 100% on one side. Fold the top half behind the bottom half, then the left half behind the right.',
+  half: 'Print it at 100% on both sides, flipped on the short edge. Then fold it in the middle, with the picture on the front.',
+};
+// Long words get smaller until they fit their side.
+function fit(words, side) {
+  for (let size = 1; size >= .3; size -= .05) {
+    words.style.setProperty('--fit', size);
+    if (side.scrollHeight <= side.clientHeight + 1 && side.scrollWidth <= side.clientWidth + 1) return;
+  }
+}
+// On the screen, both halves show at whatever size there's room for.
+const scale = () => { const wide = card.querySelector('.spread').offsetWidth; card.style.zoom = Math.min(1, desk.clientWidth / wide); };
+function show() {
+  card.style.zoom = 1;
+  for (const p of card.querySelectorAll('[data-say]')) p.textContent = f[p.dataset.say].value.trim();
+  const [long, short] = sizes[f.paper.value], four = f.fold.value === 'four', [w, h] = four ? [short / 2, long / 2] : [long / 2, short];
+  card.className = `${four ? 'four' : 'half-fold'}${f.plain.checked ? ' plain' : ''}`;
+  // A hair less than the paper, so rounding never adds an empty page.
+  for (const [name, value] of Object.entries({ w: `${w}in`, h: `${h - .01}in`, ...hues[f.color.value] })) card.style.setProperty(`--${name}`, value);
+  $('paper').textContent = `@page { size: ${w * 2}in ${four ? h * 2 : h}in; margin: 0; }`;
+  $('how').textContent = how[f.fold.value];
+  if ($('picture').getAttribute('src') !== files[f.picture.value]) $('picture').src = files[f.picture.value];
+  if (f.years) $('years').hidden = !f.years.checked;
+  const cover = card.querySelector('.cover'), words = card.querySelector('.words');
+  fit(cover.querySelector('p'), cover); fit(words, words.parentNode);
+  scale();
+}
+function take(n) {
+  const pun = puns[n];
+  $('pun').value = n;
+  for (const name of ['front', 'inside', 'picture', 'color']) f[name].value = pun[name];
+  show();
+}
+$('picks').onsubmit = e => e.preventDefault();
+$('picks').oninput = e => { if (e.target.id !== 'pun') show(); };
+$('pun').onchange = () => take($('pun').value);
+$('another').onclick = () => take((+$('pun').value + 1) % puns.length);
+// The paper and fold are remembered for next time. What's written on the card isn't sent.
+f.paper.onchange = f.fold.onchange = () => fetch(`?paper=${f.paper.value}&fold=${f.fold.value}`).catch(() => {});
+$('print').onclick = () => print();
+$('picture').onload = show;
+addEventListener('resize', scale);
+Promise.allSettled([400, 700].map(w => document.fonts.load(`${w} 11pt {{ font.family }}`))).then(show);
+</script>
+{% endblock %}
