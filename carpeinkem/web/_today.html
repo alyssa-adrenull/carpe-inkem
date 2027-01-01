@@ -1,0 +1,108 @@
+{# Writing in the journal from the Calendar page: a row for today, the window to pick a mood, and the line in a day's own
+   window. `j` is what server.journal_row gives. The script saves without loading the page again. Without it, the forms still work. #}
+{% macro style(j) %}
+.today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; }
+.today .button, .today button, .today input:not([type=hidden]) { min-height: 38px; padding: 4px 10px; margin: 0; } .today .button { border-color: var(--line); gap: 8px; }
+.today i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed var(--quiet); } .today i.has { border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); background: var(--m); }
+.today .jot { flex: 1 1 160px; display: flex; gap: 6px; min-width: 0; } .today .jot.line { flex-grow: 2; } .today .jot input { flex: 1; width: 0; }
+.jot:not(.typed) button { display: none; } .today .hide { width: 38px; padding: 0; justify-content: center; } .today .hide svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#said:empty { display: none; } #day-line { margin-bottom: 16px; } #day-line small { display: block; font-weight: 400; color: var(--quiet); } #day-line .main { justify-self: end; } #day-line textarea { min-height: 72px; font-weight: 400; font-size: 16px; }
+#mood .actions { margin-top: 16px; } #mood .actions form { display: block; }
+@media (max-width: 720px) { .today { padding: 4px 0 10px; } .today .button, .today button, .today input:not([type=hidden]) { min-height: 44px; } .today .jot.line { order: 1; flex-basis: 100%; } .today .hide { width: 44px; } }
+@media (min-width: 721px) { .today, .today input { font-size: 15px; } }
+{% endmacro %}
+{% macro hidden(month) %}<input type="hidden" name="back" value="calendar"><input type="hidden" name="month" value="{{ month }}">{% endmacro %}
+{% macro row(j, today, month, burst) %}
+{% set mine = j.lines.get(today|string, {}) %}
+<section class="today" id="today" aria-label="Your day">
+  <a class="button" id="pick-mood" href="{{ url_for('moods_page') }}"><i{% if j.mood %} class="has" style="--m:var(--m-{{ j.mood }})"{% endif %}></i>{{ j.called(j.mood, j.names) if j.mood else 'Mood' }}</a>
+  <form class="jot line" method="post" action="{{ url_for('save_line', day=today) }}">{{ hidden(month) }}<input type="hidden" name="seen" value="{{ mine.line }}"><input type="hidden" name="ask" value="{{ mine.ask }}">
+    <input name="line" value="{{ mine.line }}" required maxlength="{{ j.longest }}" aria-label="Today's line in your journal" placeholder="What do you want to remember about today?" autocomplete="off" enterkeyhint="done"><button class="main">Save</button></form>
+  <form class="jot" method="post" action="{{ url_for('add_small_win') }}"{% if burst.startswith('win/') %} data-box="{{ burst }}"{% endif %}>{{ hidden(month) }}<input type="hidden" name="day" value="{{ today }}">
+    <input name="title" required maxlength="{{ j.longest_win }}" aria-label="Add a small win" placeholder="{% if j.wins %}{{ j.wins }} small win{{ '' if j.wins == 1 else 's' }}. Another?{% else %}Add a small win{% endif %}" autocomplete="off" enterkeyhint="done"><button class="main">Add</button></form>
+  <span class="note" id="said" role="status"></span>
+  <form method="post" action="{{ url_for('show_journal_row') }}"><button class="plain hide" name="on" value="0" aria-label="Hide this row" title="Hide this row"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></form>
+</section>
+{% endmacro %}
+{% macro windows(j, moods, today) %}
+<script type="application/json" id="lines">{{ j.lines|tojson }}</script>
+{% if j.here %}<dialog id="mood" aria-labelledby="mood-title">
+  <h2 id="mood-title">How is today?</h2>
+  {{ moods.picker(today, j.names, j.called, j.mood, 'calendar') }}
+  <div class="actions">{% if j.mood %}<form method="post" action="{{ url_for('pick_mood') }}"><input type="hidden" name="day" value="{{ today }}"><input type="hidden" name="back" value="calendar"><button class="plain" name="color" value="">Take the color off</button></form>{% endif %}<button type="button" class="main" id="mood-close">Close</button></div>
+</dialog>{% endif %}
+{% endmacro %}
+{% macro day_line(j, month) %}
+<form class="jot" id="day-line" method="post" hidden>{{ hidden(month) }}<input type="hidden" name="seen"><input type="hidden" name="ask">
+  <label><span></span><small></small><textarea name="line" required maxlength="{{ j.longest }}" rows="2" autocomplete="off" enterkeyhint="done"></textarea></label>
+  <button class="main">Save</button>
+  <p class="note" style="margin:0">Only you see this. <a href="{{ url_for('journal_page') }}">Open it in your journal</a></p>
+</form>
+{% endmacro %}
+{% macro script(today) %}
+// The journal: see _today.html.
+let lines = JSON.parse($('lines').textContent), leaving = false;
+const drafts = {}, dayLine = $('day-line'), lineOf = form => form.elements.line || form.elements.title;
+const typedIn = form => form.classList.toggle('typed', lineOf(form).value !== lineOf(form).defaultValue);
+function say(words) { const said = $('said'); if (!said) return; said.textContent = words; setTimeout(() => { if (said.textContent === words) said.textContent = ''; }, 4000); }
+function fillLine(date) {  // the form in a day's window
+  const e = dayLine.elements, kept = lines[date] || {}, draft = drafts[date];
+  dayLine.hidden = date > '{{ today }}';
+  if (dayLine.hidden) return;
+  dayLine.dataset.day = date;
+  dayLine.action = `{{ url_for('journal_page') }}/${date}`;
+  e.seen.value = draft ? draft.seen : kept.line || ''; e.ask.value = kept.ask || '';
+  e.line.defaultValue = kept.line || ''; e.line.value = draft ? draft.line : kept.line || '';
+  dayLine.querySelector('span').textContent = date === '{{ today }}' ? 'What do you want to remember about today?' : 'What do you want to remember about this day?';
+  dayLine.querySelector('small').textContent = kept.ask || '';
+  dayLine.querySelector('a').href = `{{ url_for('journal_page') }}?day=${date}`;
+  typedIn(dayLine);
+}
+$('day').addEventListener('close', () => {  // closing it by accident keeps what was typed
+  if (dayLine.hidden) return;
+  if (dayLine.classList.contains('typed')) drafts[dayLine.dataset.day] = { line: dayLine.elements.line.value, seen: dayLine.elements.seen.value };
+  else delete drafts[dayLine.dataset.day];
+});
+dayLine.elements.line.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); dayLine.requestSubmit(); } };  // it's one line
+document.addEventListener('input', e => { const form = e.target.closest('.jot'); if (form) typedIn(form); });
+document.addEventListener('click', e => {
+  if (e.target.closest('#pick-mood') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('mood').showModal(); }
+  if (e.target.id === 'mood-close') $('mood').close();
+});
+document.addEventListener('submit', async e => {
+  const form = e.target;
+  if (!form.matches('.jot, #mood form')) return;
+  e.preventDefault();
+  if (form.dataset.busy) return;
+  form.dataset.busy = 1;
+  const body = new URLSearchParams(new FormData(form)), name = form.matches('.jot') && lineOf(form).name;
+  if (e.submitter?.name) body.set(e.submitter.name, e.submitter.value);
+  try {
+    const answer = await fetch(form.action, { method: 'POST', body }), page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+    // Another device wrote a line in the meantime, or someone signed out. Sending it the usual way shows that page.
+    if (!answer.ok || !page.getElementById('lines')) { leaving = true; return form.submit(); }
+    lines = JSON.parse(page.getElementById('lines').textContent);
+    const row = $('today'), fresh = page.getElementById('today');
+    if (row && fresh) {
+      const before = row.querySelectorAll('.jot');  // what's half typed in the other box stays
+      fresh.querySelectorAll('.jot').forEach((x, i) => { if (before[i] !== form && before[i].classList.contains('typed')) x.replaceWith(before[i]); });
+      row.replaceWith(fresh);
+      if (page.getElementById('mood')) { $('mood').close(); $('mood').replaceWith(page.getElementById('mood')); }
+      const same = name ? form !== dayLine && fresh.querySelector(`[name=${name}]`) : $('pick-mood');
+      if (same && matchMedia('(pointer: fine)').matches) same.focus({ preventScroll: true });
+    }
+    if (form === dayLine) { form.classList.remove('typed'); $('day').close(); }
+    say('Saved');
+    celebrate(page.getElementById('won').dataset);
+  } catch {
+    if (form === dayLine) form.querySelector('small').textContent = "That didn't save. Check your connection and try again.";
+    else { if ($('mood')?.open) $('mood').close(); say("That didn't save. Try again."); }
+  } finally { delete form.dataset.busy; }
+});
+addEventListener('beforeunload', e => { if (!leaving && (document.querySelector('.jot.typed') || Object.keys(drafts).length)) e.preventDefault(); });
+// On a phone, where the month is a list, the row goes under today.
+const narrow = matchMedia('(max-width: 720px)'), todayCell = document.querySelector('.day.now:not(.out)');
+const settleRow = () => { const row = $('today'); if (row && todayCell) narrow.matches ? todayCell.after(row) : document.querySelector('.grid').before(row); };
+narrow.addEventListener('change', settleRow);
+settleRow();
+{% endmacro %}

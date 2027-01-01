@@ -784,7 +784,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             earlier=earlier, later=later, time=show_time(),
             up_for=UP_FOR, longest_note=LONGEST_NOTE,
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
-            needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
+            journal_row=journal_row(shown, days), needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
@@ -794,6 +794,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             **decoration(days[0], days[-1]), tapes=decor.TAPES, hues=shown_colors(palettes.HUES), most_stickers=decor.MOST,
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
         )
+
+    def journal_row(shown: date, days: list[date]) -> dict | None:
+        """What the Calendar page needs to write in the journal there, or None for someone who hid that."""
+        now, s = today(), g.store.settings()
+        if not s["today_row"]:
+            return None
+        return {"lines": {str(x["day"]): {"line": x["line"], "ask": x["ask"]} for x in g.store.journal.between(days[0], days[-1])},
+                "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "longest_win": small_wins.LONGEST,
+                "names": moods.words(s), "called": moods.called, "colors": mood_colors(), "mood": g.store.moods.between(now, now).get(now),
+                "wins": len(g.store.small_wins.between(now, now + timedelta(1)))}
+
+    @app.post("/journal/row")
+    def show_journal_row():
+        on = request.form.get("on") == "1"
+        g.store.save_settings(today_row=on)
+        flash("Your calendar has the row for today again." if on else "The row for today is hidden. You can bring it back at the bottom of your Journal page.")
+        return redirect(url_for("journal_page" if on else "index"))
 
     @app.post("/tour/seen")
     def tour_seen():
@@ -1343,6 +1360,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.moods.pick(day, color)
         if request.form.get("back") == "widgets":
             return redirect(url_for("widgets_page", _anchor="mood"))
+        if request.form.get("back") == "calendar":
+            return redirect(url_for("index"))
+        if request.form.get("back") == "journal":
+            return redirect(url_for("journal_page", _anchor="mood"))
         return redirect(url_for("moods_page", day=None if day == today() else day))
 
     @app.post("/moods/look")
@@ -1381,11 +1402,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """`typed` is what someone wrote for a day when it wasn't saved, and `ask` the question it was for."""
         now, mine = today(), g.store.journal
         day = day or (written_day(request.args["day"]) if "day" in request.args else now)
-        line = mine.line(day)
+        line, s = mine.line(day), g.store.settings()
+        home = day == now and {  # the newest from the pages around this one
+            "mood": g.store.moods.between(now, now).get(now), "names": moods.words(s), "called": moods.called, "colors": mood_colors(),
+            "wins": g.store.small_wins.between(now - timedelta(30), now + timedelta(1))[:3], "longest_win": small_wins.LONGEST,
+            "goals": g.store.goals.for_year(now.year, unfinished=True), "shelf": g.store.shelf.year(now.year)[:-4:-1],
+        }
         return render_template(
-            "journal.html", page="journal", today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
+            "journal.html", page="journal", home=home, row=s["today_row"], today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
             typed=line if typed is None else typed, longest=journal.LONGEST, before=mine.before(day), lines=mine.year(day.year), years=mine.years(),
-            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.QUESTIONS, offer=g.store.settings()["questions"],
+            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.QUESTIONS, offer=s["questions"],
         )
 
     def back_to_journal(day: date, anchor: str | None = None):
@@ -1405,6 +1431,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not g.store.journal.save(day, line, request.form.get("seen", ""), ask):
             flash("There's already another line for this day, maybe from another device. It's in the list below. Save again to replace it with this one.")
             return journal_page(line, day, ask)
+        if request.form.get("back") == "calendar":
+            return redirect(url_for("index", month=request.form.get("month")))
         flash("Saved.")
         return back_to_journal(day)
 

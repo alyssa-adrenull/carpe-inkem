@@ -2,6 +2,8 @@
 {% from "_widgets.html" import widget %}
 {% import "_forms.html" as forms %}
 {% import "_decor.html" as decor with context %}
+{% import "_moods.html" as moods %}
+{% import "_today.html" as jot %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
 {% block style %}
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
@@ -144,6 +146,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   .day.decked:not(.out) { display: grid !important; } .taped { padding-top: 6px; } .day:has(> .tape) { padding-top: 16px; }
   .stuck { position: static; grid-column: 2; --s: 34px !important; } .stuck img { display: block !important; }
 }
+{% if journal_row %}{{ moods.style(journal_row.colors) }}{{ jot.style(journal_row) }}{% endif %}
 {{ forms.repeating_style() }}{% endblock %}
 {% block body %}
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
@@ -177,11 +180,12 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 </div>
 {% endif %}
 {% if focus %}<p class="focus"><a href="{{ url_for('reset_page') }}"><b>Focus:</b> {{ focus }}</a></p>{% endif %}
+{% if journal_row and journal_row.here %}{{ jot.row(journal_row, today, shown.strftime('%Y-%m'), burst) }}{% endif %}
 <div class="grid">
   {% for d in days[:7] %}<div class="name">{{ d.strftime('%a') }}</div>{% endfor %}
   {% for d in days %}
   <div class="day{{ ' out' if d.month != shown.month }}{{ ' now' if d == today }}{{ ' empty' if not by_day[d] }}" data-stickers="{{ decorated[d].stickers|join(' ') if d in decorated }}" data-tape="{{ decorated[d].tape if d in decorated }}">
-    <button class="num" data-day="{{ d }}" aria-label="Add an event on {{ d.strftime('%B') }} {{ d.day }}"><span class="long">{{ d.strftime('%a') }}</span> {{ d.day }}</button>
+    <button class="num" data-day="{{ d }}" aria-label="{{ 'Open' if journal_row and d <= today else 'Add an event on' }} {{ d.strftime('%B') }} {{ d.day }}"><span class="long">{{ d.strftime('%a') }}</span> {{ d.day }}</button>
     {% for e in by_day[d] %}
     {% set row = rows[key(e)] %}
     {% if row and row.big_day %}
@@ -203,7 +207,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <ul class="key">
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
-  <li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>
+  {% if not (journal_row and journal_row.here) %}<li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>{% endif %}
   {% set notes_on = around and 'notes' in (around.column + around.row)|map(attribute=0) %}
   {% if not notes_on %}<li class="to"><a class="write" href="{{ url_for('widgets_page', _anchor='notes') }}">Add a note</a></li>{% endif %}
   <li class="to"><a id="decorate" href="#decorate">Decorate</a></li>
@@ -286,8 +290,10 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <dialog id="day" aria-labelledby="day-title">
   <h2 id="day-title"></h2>
   <div id="day-events"></div>
+  {% if journal_row %}{{ jot.day_line(journal_row, shown.strftime('%Y-%m')) }}{% endif %}
   <div class="actions"><button type="button" id="day-add">Add event</button><button type="button" class="main" id="day-close">Close</button></div>
 </dialog>
+{% if journal_row %}{{ jot.windows(journal_row, moods, today) }}{% endif %}
 {% include "_won.html" %}
 {% if needs_timezone %}
 <form method="post" action="{{ url_for('save_settings') }}" id="zone" hidden><input name="timezone"><input name="back" value="index"></form>
@@ -492,9 +498,12 @@ quick.onsubmit = e => { if (sent) e.preventDefault(); sent = true; };  // pressi
 addEventListener('pageshow', () => { sent = false; });
 if (words.value) { look(); words.focus(); }
 const now = document.querySelector('.day.now:not(.out)');
+{% if journal_row %}{{ jot.script(today) }}{% endif %}
 if (now && !document.querySelector('.setup') && !$('added') && !words.value && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
 document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick = e => {
-  if (!e.target.closest('button.event, a.event')) open(null, b.dataset.day);
+  if (e.target.closest('button.event, a.event')) return;
+  // A day that's here or past opens with its events and its line in the journal. There's nothing to write about a later one yet.
+  if ({{ 'true' if journal_row else 'false' }} && b.dataset.day <= '{{ today }}') showDay(b.closest('.day')); else open(null, b.dataset.day);
 });
 document.querySelectorAll('[data-event]').forEach(b => b.onclick = () => open(JSON.parse(b.dataset.event)));
 
@@ -574,8 +583,11 @@ function showDay(day) {
     if (e.dataset.event) copy.onclick = () => { $('day').close(); open(JSON.parse(e.dataset.event)); };
     return copy;
   }));
+  if (!$('day-events').children.length) $('day-events').textContent = 'Nothing on the calendar.';
+  {% if journal_row %}fillLine(date);{% endif %}
   $('day-add').onclick = () => { $('day').close(); open(null, date); };
   $('day').showModal();
+  if (matchMedia('(pointer: coarse)').matches) $('day-close').focus();  // so a phone's keyboard doesn't cover it
 }
 $('day-close').onclick = () => $('day').close();
 function fit() {

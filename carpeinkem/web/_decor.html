@@ -102,7 +102,7 @@ function startDecorating(on) {
   document.querySelector('.around').classList.toggle('decorating', on);
   tray.querySelectorAll('img[data-src]').forEach(i => { if (on && !i.src) i.src = decorFile(i.dataset.src); });
   tray.querySelectorAll('.patterns .tape').forEach(t => t.style.setProperty('--p', `url(${decorFile(t.parentNode.dataset.pattern)})`));
-  cells.forEach(d => { const n = d.querySelector('[data-day]'); n.dataset.label ||= n.getAttribute('aria-label'); n.setAttribute('aria-label', on ? n.dataset.label.replace('Add an event on', 'Decorate') : n.dataset.label); });
+  cells.forEach(d => { const n = d.querySelector('[data-day]'); n.dataset.label ||= n.getAttribute('aria-label'); n.setAttribute('aria-label', on ? n.dataset.label.replace(/^(Add an event on|Open)/, 'Decorate') : n.dataset.label); });
   document.querySelectorAll('.bar a[href*="month="]').forEach(a => a.hash = on ? 'decorate' : '');  // so it's still on in the next month
   showTool(); fit();
 }
