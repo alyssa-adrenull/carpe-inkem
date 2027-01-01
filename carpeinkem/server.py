@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backdrops, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backdrops, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, focus, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1691,6 +1691,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     routines.register(app, zone)
+    focus.register(app, accounts, today, week_start)
     for_look_page = saved_looks.register(app, accounts, today, css_colors)
     shelf.register(app, today, YEARS[0])
     backdrops.register(app)

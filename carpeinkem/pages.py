@@ -66,6 +66,7 @@ GROUPS = {
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),
         Page("Monthly reset", "Go through what's unfinished and pick a focus.", "reset_page", "x"),
         Page("Routines", "Morning and evening steps that start fresh each day.", "routines_page"),
+        Page("Focus timer", "Time one thing, and see where your week went.", "focus_page", short="Focus"),
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
         Page("Last time I…", "How long it's been since you did something.", "last_times_page", "u"),
         Page("Month in review", "One month, day by day.", "month_page"),
@@ -95,7 +96,7 @@ USUAL = ("journal_page", "widgets_page", "groceries_page", "shared_page", "scree
 ALWAYS = ("index", "search_page")  # in every menu
 KEPT = (*ALWAYS, "settings_page", "menu_page")  # can't be hidden, so there's always a way back
 # Pages that count as another one in the menu while they aren't in it themselves, by what they give base.html as `page`.
-JOURNAL = ("small_wins", "routines", "moods", "photos", "goals", "reset", "shelf", "last_times", "savings", "checkin", "year", "month")
+JOURNAL = ("small_wins", "routines", "focus", "moods", "photos", "goals", "reset", "shelf", "last_times", "savings", "checkin", "year", "month")
 SETTINGS = ("look", "menu", "account", "people")
 INSIDE = {"calendar": "index"} | dict.fromkeys(JOURNAL, "journal_page") | dict.fromkeys(SETTINGS, "settings_page")
 

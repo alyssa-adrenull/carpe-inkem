@@ -126,6 +126,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def back(part: str):
         if request.form.get("back") == "calendar":
             return redirect(url_for("index", month=request.form.get("month") or None, _anchor=f"w-{part}"))
+        if request.form.get("back") == "focus":
+            return redirect(url_for("focus_page"))
         if part == "groceries":
             return redirect(url_for("groceries_page", cal=request.args.get("cal")))
         if part == "routines":

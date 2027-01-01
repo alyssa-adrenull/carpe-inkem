@@ -115,6 +115,9 @@ SHEETS = (
     Sheet("habit_days", "Habit days", "A line for each day you ticked a habit.", {"habit": ("Habit", called("habits")), "day": "Day"}, order="habit, day"),
     Sheet("routine_steps", "Routines", "The steps of your morning and evening routines.", {
         "id": "", "part": ("Routine", lambda v, _: v.capitalize()), "spot": "", "title": "Step", "done": "Last done"}, order="part DESC, spot, id"),
+    Sheet("focus_times", "Focus timer", "How long you worked on what.", {
+        "id": "", "day": "Day", "title": "What", "secs": ("Minutes", lambda v, _: round(v / 60)), "planned": ("Minutes planned", lambda v, _: v or ""), "todo": "", "over": ""},
+        {"since": UPKEEP}, order="day, id"),
     Sheet("photos", "", "", {"id": "", "name": ""}, picture="jpeg"),
     Sheet("journal", "Journal", "Your journal, one line a day.", {
         "day": "Day", "line": "Line", "star": ("Starred", yes), "ask": "The question it answers"}, order="day"),
