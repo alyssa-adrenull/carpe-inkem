@@ -413,10 +413,9 @@ class Google:
         found = []
         for i, c in enumerate(self._rows("SELECT id, events, writable FROM google_calendars WHERE shown ORDER BY id"), index):
             for e in json.loads(c["events"] or "[]"):
-                for event in to_events([e["row"]], start, end, tz, i):
+                for event in to_events([e["row"]], start, end, tz, i, lambda *_: trips.in_google(c["id"], e["id"], e["series"])):
                     row = as_form(event) | {"google": c["id"], "id": e["id"], "updated": e["updated"], "series": e["series"],
                                             "guests": e["guests"], "repeat": "none"}
-                    event = replace(event, trip=trips.in_google(c["id"], e["id"], e["series"]))
                     found.append((event, row if c["writable"] and e["change"] else None))
         return found
 

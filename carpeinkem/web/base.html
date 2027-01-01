@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <style>
 {% for one in (font, usual_font)|unique %}{% for weight, file in one.files %}
-@font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); }
+@font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); font-display: swap; }
 {% endfor %}{% endfor %}
 :root { --font: {{ font.family }}, {{ usual_font.family }}, system-ui, sans-serif; {{ colors(look) }} }
 {% if look_dark %}@media (prefers-color-scheme: dark) { :root { {{ colors(look_dark) }} } }
