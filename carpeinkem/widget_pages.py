@@ -14,7 +14,7 @@ from flask import Response, abort, flash, g, redirect, render_template, request,
 from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from . import daily, lists, memories, moods, puns, sky, weather, widgets, zodiac
+from . import daily, habits, lists, memories, moods, puns, sky, weather, widgets, zodiac
 from .cli import WEEKDAYS
 from .forms import telling
 from .lists import Lists
@@ -187,7 +187,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         if not column and not row:
             return None
         return {"column": column, "row": row, "side": placed["side"], "icon": weather_icon, "moon": moon, "one_day": timedelta(1), "live": is_live(),
-                "names": {k: name for k, (name, _) in widgets.WIDGETS.items()}, "folded": g.store.settings()["folded"]}
+                "app_name": habits.app_name, "names": {k: name for k, (name, _) in widgets.WIDGETS.items()}, "folded": g.store.settings()["folded"]}
 
     # Using them
 
@@ -218,6 +218,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         return render_template(
             "widgets.html", unfolded=s["widgets_open"], past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
             todos=g.together.todos(now), plan=plan, people=[c | {'people': [p['name'] for p in accounts.shared.people(c) if p['joined']]} for c in g.shared], notes=mine.notes(now), taken_down=[n for n in mine.notes(now, down=True) if n["down"]], habits=mine.habits(now, week()[0].weekday()), week=week(),
+            apps=habits.APPS, app_name=habits.app_name, evening=habits.EVENING, alerts_on=bool(accounts.phones(g.user["id"])), clock=int(s["clock"]),
             ideas={m["title"].casefold(): m for m in plan["lists"].meals()}, dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             suggest=s["dinner_ideas"], suggested={d: i for d, i in plan["lists"].ideas(now).items() if d not in taken} if s["dinner_ideas"] else {},
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
@@ -443,8 +444,19 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     @app.post("/widgets/habits")
     def add_habit():
         with telling():
-            g.store.lists.add_habit(text("name", 60, "Give the habit a name."))
+            g.store.lists.add_habit(*read_habit())
         return back("habits")
+
+    @app.post("/widgets/habits/<int:habit_id>/change")
+    def change_habit(habit_id):
+        with telling():
+            g.store.lists.change_habit(habit_id, *read_habit())
+            flash("Habit saved.")
+        return back("habits")
+
+    def read_habit() -> tuple[str, str, str]:
+        f = request.form
+        return text("name", 60, "Give the habit a name."), habits.read_app(f.get("opens", "")), habits.read_nudge(f)
 
     @app.post("/widgets/habits/<int:habit_id>")
     def mark_habit(habit_id):

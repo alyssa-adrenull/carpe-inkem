@@ -38,6 +38,9 @@ textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-
 .first { position: absolute; width: 1px; height: 1px; min-height: 0 !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
 .habit { border-top: 1px solid var(--line); padding: 10px 0; } .habit .row { display: flex; align-items: center; gap: 8px; }
 .habit b { margin-right: auto; overflow-wrap: anywhere; min-width: 0; }
+.habit .row { min-height: 44px; margin-bottom: 8px; } .habit .name { margin-right: auto; min-width: 0; } .habit .name .note { display: block; } .habit .open-app { min-height: 44px; flex: none; max-width: 60%; overflow-wrap: anywhere; } .habit details > summary { font-size: 14px; font-weight: 400; color: var(--quiet); } .habit details { margin: 0; }
+.more-habit { display: grid; gap: 10px; flex: 1 0 100%; } .more-habit .note { margin: 0; } .nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .nudge label { display: flex; align-items: center; gap: 8px; min-height: 44px; } .nudge input { margin: 0; } .nudge [type=time] { width: auto; }
+.nudge:not(:has(:checked)) .at, .nudge:not(:has(:checked)) + .note { display: none; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 48px)); gap: 6px; }
 .days button { width: 100%; min-height: 48px; padding: 2px; flex-direction: column; justify-content: center; font-size: 13px; line-height: 1.25; }
 .days button:disabled { opacity: .35; cursor: default; background: none; }
@@ -51,6 +54,14 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 <form class="off" method="post" action="{{ url_for('show_widget', name=name) }}">This doesn't show beside your calendar yet. <button>Show it</button></form>
 {% endif %}{% endmacro %}
 {% macro remove(table, id, name, cal=None) %}<form method="post" action="{{ url_for('remove_from_widget', table=table, row_id=id, cal=cal) }}"><button class="plain" aria-label="Remove {{ name }}">Remove</button></form>{% endmacro %}
+{% macro nudge_time(at) %}{% set hour = at[:2]|int %}{{ at if clock == 24 else '%d%s %s' % (hour % 12 or 12, '' if at[3:] == '00' else at[2:], 'am' if hour < 12 else 'pm') }}{% endmacro %}
+{% macro habit_more(h=None) %}<div class="more-habit">
+  <label>App or website to open <input name="opens" list="apps" maxlength="1000" autocomplete="off" autocapitalize="off" placeholder="Duolingo, or a link" value="{{ app_name(h.opens) if h and h.opens and apps.get(app_name(h.opens)) == h.opens else h.opens if h else '' }}"></label>
+  <p class="note">Adds an Open button. On a phone, it opens the app if you have it and the app allows that, and otherwise the website. Tick the habit yourself when you're done: the site can't see what you do there.</p>
+  <div class="nudge"><label><input type="checkbox" name="nudge" value="1"{% if h and h.nudge %} checked{% endif %}> Nudge me if it isn't ticked yet</label>
+    <label class="at">at <input type="time" name="nudge_at" value="{{ h.nudge if h and h.nudge else evening }}"></label></div>
+  {% if not alerts_on %}<p class="note">A nudge is an alert on your phone. You don't have those on anywhere yet, so <a href="{{ url_for('alerts_page') }}">turn on alerts</a> too.</p>{% endif %}
+</div>{% endmacro %}
 {% block body %}
 <div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
 <nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a><a href="#mood">Mood</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#past">On this day</a><a href="#photo">Photos</a></nav>
@@ -132,17 +143,27 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 {{ off('habits') }}
 {% for h in habits %}
 <div class="habit">
-  <div class="row"><b>{{ h.name }}</b>{% if h.streak %}<span class="note">{{ h.streak }} day{{ '' if h.streak == 1 else 's' }} in a row</span>{% endif %}{{ remove('habits', h.id, h.name) }}</div>
+  <div class="row"><div class="name"><b>{{ h.name }}</b>{% if h.streak %}<span class="note">{{ h.streak }} day{{ '' if h.streak == 1 else 's' }} in a row</span>{% endif %}</div>{% if h.opens %}<a class="button open-app" href="{{ h.opens }}" target="_blank" rel="noopener noreferrer">Open {{ app_name(h.opens) }}</a>{% endif %}</div>
   <form class="days" method="post" action="{{ url_for('mark_habit', habit_id=h.id) }}">
     {% for d in week %}{% set did = h.week[loop.index0] %}
     <button name="day" value="{{ d }}" data-box="{{ h.id }}/{{ d }}" {% if did %}class="done"{% endif %} formaction="{{ url_for('mark_habit', habit_id=h.id, done=0 if did else 1) }}" aria-pressed="{{ 'true' if did else 'false' }}" {% if d > today %}disabled {% endif %}aria-label="{{ h.name }}, {{ 'today' if d == today else d.strftime('%A') }}">{{ d.strftime('%a') }}<b style="margin:0">{{ d.day }}</b></button>
     {% endfor %}
   </form>
+  <details><summary aria-label="Change {{ h.name }}">Change{% if h.nudge %} · nudge at {{ nudge_time(h.nudge) }}{% endif %}</summary>
+    <form class="add" method="post" action="{{ url_for('change_habit', habit_id=h.id) }}">
+      <label class="grow">Habit <input name="name" required maxlength="60" autocomplete="off" value="{{ h.name }}"></label>
+      {{ habit_more(h) }}
+      <button>Save</button>
+    </form>
+    {{ remove('habits', h.id, h.name) }}
+  </details>
 </div>
 {% endfor %}
+<datalist id="apps">{% for name in apps %}<option value="{{ name }}">{% endfor %}</datalist>
 <form class="add" method="post" action="{{ url_for('add_habit') }}"{% if habits %} style="margin-top:14px"{% endif %}>
   <label class="grow">A habit to keep up <input name="name" required maxlength="60" autocomplete="off" placeholder="Read for ten minutes"></label>
   <button class="main">Add</button>
+  <details style="flex:1 0 100%;margin:0"><summary>Open an app, or get a nudge</summary>{{ habit_more() }}</details>
 </form>
 </details>
 
