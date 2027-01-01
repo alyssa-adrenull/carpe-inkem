@@ -61,7 +61,7 @@ def render(c, v):
 
     row = lay_out_row([e for e in v.events if e.is_bar], days, 3)
     line_h, top = u(17), u(57) if beside or not v.weather else u(74)
-    shift, _ = row_shift(c, v, days)
+    shift, *_ = row_shift(c, v, days)
     tapes(c, v, days, xs, top - u(2), shift)
     top += shift
     for e, s, a, b in row.bars:

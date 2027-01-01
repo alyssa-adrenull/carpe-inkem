@@ -102,7 +102,7 @@ def render(c, v):
     left += stickers_after(c, v, v.today, left + u(8), u(29), room - corner_width(c, v, room), 28)
     shown = corner(c, v, left + u(20), c.w - m, u(9), u(34))
     c.line(m, u(50), c.w - m, u(50), width=u(2))
-    tape_line(c, v, v.today, m, c.w - m, u(50), 7)
+    tape_line(c, v, v.today, m, c.w - m, u(50), 9)
     top, bottom, gap = u(62), c.h - m, u(14)
     if not shown:
         bottom -= strip(c, v, m, c.w - m, bottom)
