@@ -89,6 +89,8 @@ class Habit:
     streak: int
     id: int = 0
     today: int = 6  # which of them is today
+    opens: str = ""  # an app's address, and when to nudge, as in habits.py. Neither is drawn.
+    nudge: str = ""
 
 
 @dataclass(frozen=True)
