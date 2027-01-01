@@ -17,7 +17,7 @@ from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
 from .questions import question_for
 from .repeats import days_of
-from .savings import full, long_day, share
+from .savings import ball_worth, full, long_day, pile, share, stacked
 
 MARGIN = .45  # inches
 HOLES = {"no": "Normal", "yes": "Room for holes"}
@@ -26,6 +26,7 @@ MOST = {"day": 31, "week": 26, "month": 12, "quarter": 4, "year": 5, "": 20}  # 
 COMING = {"yes": "Yes", "maybe": "Maybe", "no": "No"}
 COLUMNS = 7  # habits on one page
 STEPS = 20  # lines on a savings jar
+JARS = {"": "Lines"} | {str(n): f"{n} balls" for n in (20, 50, 100)}  # what an empty one can have
 TIMES = 4  # days for each thing on the last time page, and at most half of them filled in
 SPINES = 48  # on one bookshelf
 GOALS = 3  # on one page
@@ -305,10 +306,13 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         jars, only = g.store.savings.all() if fill else [], request.args.get("only", type=int)
         # One that's picked can be full too, to hang up.
         picked = [j for j in jars if j["id"] == only] or [j for j in jars if not full(j)]
-        return [{"kind": "jar", "title": "Savings jar", "share": share(j), "above": [("Saving for", j["title"]), ("Goal", written(j["cents"], j["money"])), ("By", long_day(j["until"]) if j["until"] else "")],
+        balls = int(request.args["balls"]) if request.args.get("balls") and request.args["balls"] in JARS else 0
+        return [{"kind": "jar", "title": "Savings jar", "share": share(j), "color": j["color"], "pile": pile(j) if j["fill"] == "balls" else None, "above": [("Saving for", j["title"]), ("Goal", written(j["cents"], j["money"])), ("By", long_day(j["until"]) if j["until"] else "")] + ([("Each ball is", written(ball_worth(j), j["money"]))] if j["fill"] == "balls" else []),
+                 "totals": [written(min(n * ball_worth(j), j["cents"]), j["money"]) for n in range(1, pile(j)["count"] + 1)],
                  # Whole amounts, unless the goal is a small one.
                  "steps": [written(j["cents"] if i == STEPS else int(round(j["cents"] * i / STEPS, 0 if j["cents"] < 10_000 else -2)), j["money"]) for i in range(1, STEPS + 1)]}
-                for j in picked] or [{"kind": "jar", "title": "Savings jar", "share": 0, "above": [("Saving for", ""), ("Goal", ""), ("By", "")], "steps": [""] * STEPS}]
+                for j in picked] or [{"kind": "jar", "title": "Savings jar", "share": 0, "above": [("Saving for", ""), ("Goal", ""), ("By", "")] + ([("Each ball is", "")] if balls else []),
+                                    "pile": {"count": balls, "in": 0, "part": 0} if balls else None, "steps": [""] * STEPS}]
 
     make = {"day": a_day, "week": a_week, "journal": a_journal, "reset": a_reset, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits,
             "periods": periods, "todos": todos, "someday": someday, "last": last, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "collection": collection}
@@ -341,10 +345,11 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
             if start.year in years:
                 sheets += make[name](start, fill)
         _, tall, wide = papers[picked["paper"]]
-        rest = {k: request.args[k] for k in ("fill", "of", "count", "paper", "colors", "holes") if k in request.args}
+        rest = {k: request.args[k] for k in ("fill", "of", "balls", "count", "paper", "colors", "holes") if k in request.args}
         of = {k: c["name"] for k, (c, _) in collections().items()} if name == "collection" and fill else {}
         return render_template(
             "paper_sheet.html", of=of and {"": "All of them"} | of, chosen=request.args.get("of", ""), page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
             fill=fill, count=count, most=most, picked=picked, themes=themes, papers={k: p[0] for k, p in papers.items()}, holes=HOLES, now=now, time=show_time(),
             size=(wide, tall), margin=MARGIN, left=HOLES_MARGIN if picked["holes"] == "yes" else MARGIN, sheet_colors=all_colors(theme), strong=to_hex(theme.strong),
+            jars=JARS, stacked=stacked, jar_color=lambda color: to_hex(fitted("full", theme, color)) if color else "var(--c0)",
             mood_colors=moods.shown(g.store.settings(), {h: to_hex(fitted("full", theme, h)) for h in HUES}))

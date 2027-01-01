@@ -1546,7 +1546,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
     someday.register(app, today, zone, read_event_form, put_event)
-    savings.register(app, today)
+    savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     shelf.register(app, today, YEARS[0])
     goals.register(app, today, YEARS[0])
@@ -1558,14 +1558,19 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/look")
     def look_page():
-        dark = dark_too(g.store.settings())
+        hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
-            hues=hue_colors(saved_theme("site_theme")), hues_dark=dark and hue_colors(dark),
+            hues=hues, hues_dark=hues_dark,
         )
 
-    def hue_colors(theme: palettes.Theme) -> dict[str, str]:
-        return {hue: palettes.to_hex(palettes.fitted("full", theme, hue)) for hue in palettes.HUES}
+    def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
+        return {color: palettes.to_hex(palettes.fitted("full", theme, color)) for color in picked}
+
+    def shown_colors(picked) -> tuple[dict[str, str], dict[str, str] | None]:
+        """How the site shows colors someone picked, and how it does in the dark if their device decides that."""
+        dark = dark_too(g.store.settings())
+        return hue_colors(saved_theme("site_theme"), picked), dark and hue_colors(dark, picked)
 
     def calendar_choices() -> list[dict]:
         """Each calendar with its color, for the Look page."""

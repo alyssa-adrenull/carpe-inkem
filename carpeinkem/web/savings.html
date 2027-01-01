@@ -11,14 +11,35 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 65ch; } h
 .shelf details { grid-column: 1 / -1; } summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 10px 0; min-height: 44px; } details details summary { font-weight: 400; color: var(--quiet); }
 .moves { list-style: none; margin: 0 0 16px; padding: 0; max-height: 300px; overflow: auto; } .moves li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); } .moves b { min-width: 84px; font-variant-numeric: tabular-nums; } .moves form { margin-left: auto; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 14px; align-items: end; max-width: 760px; } .fields .wide { grid-column: 1 / -1; } .fields input { font-weight: 400; } .fields button { justify-self: start; }
+{% macro vars(all) %}{% for c, shown in all.items() %}--{{ c|replace('#', 'x') }}: {{ shown }}; {% endfor %}{% endmacro %}
+main { {{ vars(light) }}} {% if dark %}@media (prefers-color-scheme: dark) { main { {{ vars(dark) }}} }{% endif %}
+
+.look { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .look legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
+.look label { display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 16px; cursor: pointer; } .look .auto { margin-right: 8px; }
+.look [type=radio] { appearance: none; flex: none; width: 34px; height: 34px; margin: 0; border-radius: 50%; background: var(--c); border: 3px solid var(--paper); box-shadow: 0 0 0 1px var(--line); cursor: pointer; } .look [type=radio]:checked { box-shadow: 0 0 0 2.5px var(--ink); }
+.look [type=color] { width: 52px; min-height: 36px; margin: 0; padding: 3px; cursor: pointer; }
+.fills label { position: relative; } .fills .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .fills .pick span { display: flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--line); border-radius: 6px; font-weight: 600; } .fills .pick :checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); } .fills .pick :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fills .ball { flex-basis: 100%; display: none; } .fills:has([value=balls]:checked) .ball { display: block; font-weight: 600; font-size: 14px; } .fills .ball input { max-width: 200px; } .fills .ball .note { display: block; font-weight: 400; margin-top: 4px; }
+.drops { animation: drop .8s cubic-bezier(.3, 0, .6, 1.25) backwards; } @keyframes drop { from { transform: translateY(-120px); } }
 .rises { animation: rise 1.2s cubic-bezier(.2, .8, .3, 1); } @keyframes rise { from { transform: translateY(var(--from)); } }
-@media (prefers-reduced-motion: reduce) { .rises { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rises, .drops { animation: none; } }
 @media (max-width: 480px) { .move input:not([type=checkbox]) { flex-basis: 100%; } .shelf > li { grid-template-columns: 88px minmax(0, 1fr); gap: 0 16px; } }
 {% endblock %}
-{% macro fields(title='', goal='', until='', first=None) %}
+{% macro fields(title='', goal='', until='', first=None, color='', fill='', ball='', own='') %}
 <label class="wide">What for? <input name="title" value="{{ title }}" required maxlength="{{ longest }}" autocomplete="off"{% if first %} placeholder="A week at the beach"{% endif %}></label>
 <label>How much? <input name="goal" value="{{ goal }}" required maxlength="40" inputmode="decimal" autocomplete="off"{% if first %} placeholder="500"{% endif %}></label>
 <label>By when? (optional) <input type="date" name="until" value="{{ until or '' }}" max="{{ last }}"></label>
+{% set mixed = color == 'own' or color.startswith('#') %}{% set now = own or (color if color.startswith('#') else light.blue) %}
+<fieldset class="look wide"><legend>Color</legend>
+  <label class="auto"><input type="radio" name="color" value="" {% if not color %}checked{% endif %} style="--c:var(--c0)">Automatic</label>
+  {% for hue in hues %}<input type="radio" name="color" value="{{ hue }}" {% if color == hue %}checked{% endif %} style="--c:var(--{{ hue }})" aria-label="{{ hue|capitalize }}" title="{{ hue|capitalize }}">
+  {% endfor %}
+  <label><input type="radio" name="color" value="own" {% if mixed %}checked{% endif %} style="--c:{{ now }}">Your own<input type="color" name="own" value="{{ now }}" aria-label="Your own color"></label>
+</fieldset>
+<fieldset class="look fills wide"><legend>Fill it with</legend>
+  {% for k, name in fills.items() %}<label class="pick"><input type="radio" name="fill" value="{{ k }}" {% if k == (fill or 'liquid') %}checked{% endif %}><span>{{ name }}</span></label>{% endfor %}
+  <label class="ball">Each ball is worth (optional) <input name="ball" value="{{ ball }}" maxlength="40" inputmode="decimal" autocomplete="off" placeholder="25"><span class="note">Leave it empty for a round amount that takes 50 balls or fewer.</span></label>
+</fieldset>
 {% endmacro %}
 {% block body %}
 {% include "_personal.html" %}
@@ -28,11 +49,11 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 65ch; } h
 <ul class="shelf">
 {% for j in jars %}
 <li id="jar{{ j.id }}">
-  <div data-box="jar/{{ j.id }}">{{ jars_.jar(j.id, j.share, j.before if burst == 'jar/%d' % j.id else None) }}</div>
+  <div data-box="jar/{{ j.id }}" style="--jar:var(--{{ j.color|replace('#', 'x') or 'c0' }})">{{ jars_.jar(j.id, j.share, j.before if burst == 'jar/%d' % j.id else None, j.pile if j.fill == 'balls' else None, stacked) }}</div>
   <div>
     <h2>{{ j.title }}</h2>
     <p class="much"><b>{{ j.in_it }}</b> of {{ j.goal }}</p>
-    <p class="note">{% if j.full %}Full! You did it.{% else %}{{ j.percent }}% full, {{ j.left }} to go. {{ j.pace }}{% endif %}</p>
+    <p class="note">{% if j.full %}Full! You did it.{% else %}{{ j.percent }}% full, {{ j.left }} to go. {{ j.pace }}{% endif %}{% if j.fill == 'balls' %} Each ball is {{ j.ball_worth }}.{% endif %}</p>
     <form class="move" method="post" action="{{ url_for('move_savings', jar_id=j.id) }}">
       <input name="amount" required maxlength="40" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="20" aria-label="Amount for {{ j.title }}">
       <button class="main">Put in</button><button name="way" value="out">Take out</button>
@@ -41,7 +62,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 65ch; } h
   <details><summary>History and changes</summary>
     {% if j.listed %}<ul class="moves" tabindex="0" aria-label="What went in and out">{% for m in j.listed %}<li><b>{{ m.amount }}</b> <span class="note">{{ m.on }}</span>
       <form method="post" action="{{ url_for('undo_savings', jar_id=j.id, move_id=m.id) }}"><button class="plain" aria-label="Remove {{ m.amount }} from {{ m.on }}">Remove</button></form></li>{% endfor %}</ul>{% endif %}
-    <form class="fields" method="post" action="{{ url_for('change_jar', jar_id=j.id) }}">{{ fields(j.title, j.goal, j.until) }}<button class="main">Save</button></form>
+    <form class="fields" method="post" action="{{ url_for('change_jar', jar_id=j.id) }}">{{ fields(j.title, j.goal, j.until, None, j.color, j.fill, j.ball) }}<button class="main">Save</button></form>
     <p><a class="button" href="{{ url_for('paper_sheet', name='savings', fill=1, only=j.id) }}">Print this jar</a></p>
     <details><summary>Delete this jar</summary>
       <form method="post" action="{{ url_for('delete_jar', jar_id=j.id) }}"><p class="note" style="margin-bottom:8px">This deletes the goal and its history. It can't be undone.</p><button>Yes, delete it</button></form></details>
@@ -51,10 +72,17 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 65ch; } h
 </ul>
 {% endif %}
 <h2 id="new">{{ 'Start another jar' if jars else 'Start a jar' }}</h2>
-<form class="fields" method="post">{{ fields(form.title, form.goal, form.until, True) }}
+<form class="fields" method="post">{{ fields(form.title, form.goal, form.until, True, form.color or '', form.fill, form.ball or '', form.own) }}
   <label>Saved so far (optional) <input name="start" value="{{ form.start or '' }}" maxlength="40" inputmode="decimal" autocomplete="off" placeholder="0"></label>
   <button class="main wide">Add the jar</button>
 </form>
 <p class="note" style="margin-top:28px">This page is only shown to you, and it isn't connected to any bank. Your goals and amounts never go on your screens, shared calendars, alerts, printed months or year in review. They only go on paper if you print them yourself. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+<script>
+for (const mix of document.querySelectorAll('.look [type=color]')) mix.oninput = () => {
+  const own = mix.parentElement.querySelector('[type=radio]');
+  own.checked = true;
+  own.style.setProperty('--c', mix.value);
+};
+</script>
 {% include "_won.html" %}
 {% endblock %}
