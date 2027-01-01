@@ -3,13 +3,13 @@
 #won { position: fixed; z-index: 10; left: 0; right: 0; bottom: 24px; text-align: center; pointer-events: none; padding: 0 16px; }
 #won span { display: inline-block; padding: 12px 20px; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 600; overflow-wrap: anywhere; }
 </style>
-<div id="won" role="status" data-words="{{ won }}" data-burst="{{ burst }}" {% for what, value in cheer().items() %} data-{{ what }}="{{ value|tojson|forceescape }}"{% endfor %}></div>
+<div id="won" role="status" data-words="{{ [won, new_badge()]|select|join(' ') }}" data-burst="{{ burst }}" {% if not g.store.settings().confetti %}data-plain="1" {% endif %}{% for what, value in cheer().items() %} data-{{ what }}="{{ value|tojson|forceescape }}"{% endfor %}></div>
 <script>
 {% include "_confetti.html" %}
 let wonTimer;
 // What the server put on #won: words for the big shower, or the box for a small burst. from is where that box was when it was
 // pressed, since a to-do moves down the list once it's done.
-function celebrate({ words, burst, showers, small, share }, from) {
+function celebrate({ words, burst, showers, small, share, plain }, from) {
   if (!words) {
     const all = document.querySelector('dialog[open]') || document;
     let box = burst && all.querySelector(`[data-box="${burst}"]`);
@@ -24,7 +24,7 @@ function celebrate({ words, burst, showers, small, share }, from) {
   box.replaceChildren(text);
   clearTimeout(wonTimer);
   wonTimer = setTimeout(() => box.replaceChildren(), 6000);
-  confetti(null, shown, null, JSON.parse(showers), +share);
+  if (!plain) confetti(null, shown, null, JSON.parse(showers), +share);  // a new badge is still worth words without confetti
 }
 addEventListener('load', () => celebrate(document.getElementById('won').dataset));  // once everything is in its place
 </script>
