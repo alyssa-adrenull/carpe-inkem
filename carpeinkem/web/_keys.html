@@ -42,7 +42,7 @@
 <script>
 {
   const keys = document.getElementById('keys'), on = document.getElementById('keys-on'), calendar = {{ url_for('index')|tojson }};
-  const places = { {% for p in places %}{{ p.key }}: {{ p.url|tojson }}, {% endfor %}};
+  const places = { {% for p in places %}{{ p.key|tojson }}: {{ p.url|tojson }}, {% endfor %}};
   let went = 0;  // when g was pressed
   try { on.checked = localStorage.getItem('shortcuts') !== 'off'; } catch { on.checked = true; }
   on.onchange = () => { try { on.checked ? localStorage.removeItem('shortcuts') : localStorage.setItem('shortcuts', 'off'); } catch {} };

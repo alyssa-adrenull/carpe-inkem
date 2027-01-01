@@ -20,7 +20,7 @@ summary b { min-width: 0; margin-right: auto; font-weight: 400; overflow-wrap: a
 </form>
 {% if items %}
 <ul class="list">{% for i in items %}
-  <li><details name="someday"><summary><b>{{ i.title }}</b> <span>Plan or change</span></summary>
+  <li id="someday-{{ i.id }}"><details name="someday"><summary><b>{{ i.title }}</b> <span>Plan or change</span></summary>
     <div class="panel">
       <form method="post" action="{{ url_for('plan_someday', item_id=i.id, day=day) }}">
         <label>Day <input type="date" name="day" value="{{ day or '' }}" min="{{ today }}" required></label>
