@@ -16,8 +16,8 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, bills, daily, holidays, lists, looks, mail, memories, morning, pages, puns, push, quick, repeats, showers, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
-from carpeinkem.canvas import Canvas, _font, default_scale
+from carpeinkem import alerts, bills, daily, holidays, lettering, lists, looks, mail, memories, morning, pages, puns, push, quick, repeats, showers, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem.canvas import Canvas, default_scale
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
 from carpeinkem.palettes import FULL, HUES, PALETTES, SHADES, contrast, fitted, other_shade, own_theme, pick_theme, text_on, themes, to_hex
@@ -979,7 +979,7 @@ def test_eink_moves_to_a_new_forecast_twice_a_day(app, client, monkeypatch):
 
 def pick(*on, side="right"):
     """The form on the page where widgets are picked."""
-    return {"side": side, "order": [k for k, _ in on]} | {f"spot_{k}": spot for k, spot in on}
+    return {"order": [k for k, _ in on]} | {f"spot_{k}": side if spot == "beside" else spot for k, spot in on}
 
 
 def test_countdowns(app, client):
@@ -1023,25 +1023,27 @@ def test_extras_fit_every_screen(name, palette, tmp_path):
 
 @pytest.mark.parametrize("text", [1, 1.25, 1.5])
 @pytest.mark.parametrize("size", [(390, 844), (390, 664), (360, 560), (390, 365), (844, 390), (750, 342), (667, 331), (640, 190), (1872, 1404)])
-def test_today_never_draws_words_over_each_other(size, text, tmp_path, monkeypatch):
+@pytest.mark.parametrize("font", lettering.FONTS)
+def test_today_never_draws_words_over_each_other(size, text, font, tmp_path, monkeypatch):
     """On a phone, the date used to cover the small month and the weather."""
     boxes, draw = [], Canvas.text
+    near = 0 if font == "inter" else round(default_scale(*size) * text * 2)  # the tail of a letter may reach a little further
 
     def noted(c, x, y, words, size, weight="regular", fill=None, anchor="la", max_px=None):
         shown = c.fit(str(words), size, weight, max_px) if max_px is not None else str(words)
         if shown:
-            boxes.append((shown, c.draw.textbbox((round(x), round(y)), shown, font=_font(weight, c.u(size)), anchor=anchor)))
+            boxes.append((shown, c.draw.textbbox((round(x), round(y)), shown, font=lettering.load(font, weight, c.u(size)), anchor=anchor)))
         draw(c, x, y, words, size, weight, fill, anchor, max_px)
 
     monkeypatch.setattr(Canvas, "text", noted)
     for day in (date(2026, 9, 30), date(2026, 8, 26)):  # a long name, and a month of six weeks
         boxes.clear()
         extras = {"weather": {day: weather.Weather("rain", "Light rain", 48, 39, 70)}, "countdowns": [("Trip", 9)], "pun": puns.PUNS[0]}
-        screen = {"width": size[0], "height": size[1], "palette": "full", "scale": default_scale(*size) * text}
+        screen = {"width": size[0], "height": size[1], "palette": "full", "scale": default_scale(*size) * text, "font": font}
         make_image({"template": "today", "screen": screen, "extras": extras}, tmp_path, day)
         for i, (one, a) in enumerate(boxes):
             for other, b in boxes[i + 1:]:
-                assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], f"{one!r} covers {other!r}"
+                assert min(a[2], b[2]) - max(a[0], b[0]) <= near or min(a[3], b[3]) - max(a[1], b[1]) <= near, f"{one!r} covers {other!r}"
 
 
 def test_busy_days_keep_their_events(tmp_path):
@@ -1085,8 +1087,9 @@ def one_of_each(day, long=False):
 def test_widgets_fit_every_screen(palette, long, tmp_path):
     day = date(2026, 12, 30)
     items = list(one_of_each(day, long).items())
+    sizes = {k: ("small", "large", "medium")[i % 3] for i, (k, _) in enumerate(items)}
     for size in ((1872, 1404), (480, 800), (800, 480), (360, 240), (240, 240), (2560, 600)):
-        for placed in ({"beside": items}, {"bottom": items}, {"side": "left", "beside": items[:5], "bottom": items[5:]}):
+        for placed in ({"right": items}, {"bottom": items, "sizes": sizes}, {"left": items[:5], "bottom": items[5:]}, {"left": items[:4], "right": items[4:9], "bottom": items[9:], "sizes": sizes}):
             screen = {"width": size[0], "height": size[1], "palette": palette, "theme": "night"}
             image, layout = draw({"template": "desk", "screen": screen, "widgets": placed}, tmp_path, day)
             left_out = layout.left_out
@@ -1100,8 +1103,9 @@ def test_widgets_stay_in_their_own_space():
     day = date(2026, 12, 30)
     for long in (False, True):
         items = list(one_of_each(day, long).items())
+        sizes = {k: ("small", "large", "medium")[i % 3] for i, (k, _) in enumerate(items)}
         for size in ((1872, 1404), (1404, 1872), (800, 480), (480, 800), (1920, 1080)):
-            for placed in ({"beside": items}, {"bottom": items}, {"side": "left", "beside": items[:5], "bottom": items[5:]}):
+            for placed in ({"right": items}, {"bottom": items, "sizes": sizes}, {"left": items[:5], "bottom": items[5:]}, {"left": items[:4], "right": items[4:9], "bottom": items[9:], "sizes": sizes}):
                 c = Canvas(*size, "gray16")
                 found = widgets.arrange(c, templates.View(day, []), placed)
                 assert len(found.cells) + len(found.left_out) == len(items)
@@ -1109,7 +1113,7 @@ def test_widgets_stay_in_their_own_space():
                 for i, (x, y, w, h) in enumerate(boxes):
                     assert x >= 0 and y >= 0 and x + w <= c.w and y + h <= c.h
                     assert not any(x < x2 + w2 and x2 < x + w and y < y2 + h2 and y2 < y + h for x2, y2, w2, h2 in boxes[:i])
-                assert found.calendar[2] * found.calendar[3] > c.w * c.h * .4
+                assert found.calendar[2] * found.calendar[3] > c.w * c.h * (.3 if "left" in placed and "right" in placed else .4)
 
 
 def test_widgets_with_nothing_to_show_leave_the_calendar_alone(app, client):
@@ -1128,12 +1132,12 @@ def test_picking_widgets(app, client):
     app.store.save_settings(puns=False)
     assert ["pun", "in"] not in widgets.picks(app.store.settings(), False)["on"]
     client.post("/widgets/pick", data=pick(("quote", "bottom"), ("todos", "beside"), ("notes", "in"), ("nope", "beside"), ("word", ""), side="left"))
-    assert app.store.settings()["widgets"] == {"side": "left", "on": [["quote", "bottom"], ["todos", "beside"]]}
+    assert app.store.settings()["widgets"] == {"tucked": "right", "on": [["quote", "bottom"], ["todos", "left"]], "sizes": {}}
     assert app.store.settings()["live_widgets"] is None  # the other type keeps its own
     client.post("/settings", data={"display": "live", "back": "widgets"})
     client.post("/widgets/show/habits")
     client.post("/widgets/show/habits")
-    assert app.store.settings()["live_widgets"]["on"].count(["habits", "beside"]) == 1
+    assert app.store.settings()["live_widgets"]["on"].count(["habits", "right"]) == 1
     client.post("/settings", data={"display": "eink"})
     # The preview shows picks before they're saved, and says what doesn't fit.
     client.post("/widgets/notes", data={"body": "Hello"})
@@ -1391,6 +1395,46 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     assert mine.habits(now)[0].streak == 1
 
 
+def test_arranging_on_the_calendar_page(app, client):
+    """Dragging a widget saves its place, and the screen follows."""
+    def on():
+        return widgets.picks(app.store.settings(), False)["on"]
+
+    def places():
+        page = client.get("/").text
+        return {zone: re.findall(r'id="w-(\w+)"', part) for zone, part in re.findall(r'data-zone="(\w+)"(.*?)(?=data-zone=|<dialog)', page, re.S)}
+
+    def drag(name, spot, before=""):
+        return client.post("/widgets/arrange", data={"name": name, "spot": spot, "before": before}).status_code
+
+    client.post("/widgets/pick", data=pick(("pun", "in"), ("todos", "right"), ("photo", "right"), ("word", "bottom"), ("quote", "bottom")))
+    assert places() == {"left": [], "right": ["pun", "todos"], "bottom": ["word", "quote"]}  # there's no photo yet
+    assert drag("quote", "left") == drag("todos", "right", "pun") == drag("word", "left", "quote") == 204
+    assert places() == {"left": ["word", "quote"], "right": ["todos", "pun"], "bottom": []}
+    assert ["photo", "right"] in on() and ["pun", "in"] in on()  # what isn't shown stays, and so does what the screen tucks in
+    assert drag("pun", "right", "todos") == 204 and ["pun", "in"] in on() and places()["right"] == ["pun", "todos"]
+    assert drag("pun", "bottom") == 204 and ["pun", "bottom"] in on()
+    assert drag("zodiac", "left") == drag("nope", "left") == 404 and drag("pun", "in") == drag("pun", "") == 400
+    assert app.test_client().post("/widgets/arrange", data={"name": "pun", "spot": "left"}).location == "/login" and ["pun", "bottom"] in on()
+    # A small one shows less, and the screen draws it smaller too.
+    for n in range(5):
+        app.store.lists.add_todo(f"Job {n}", 0)
+    screen = "/screen.png?key=" + app.accounts.all()[0]["screen_key"]
+    before = client.get(screen).data
+    done = client.post("/widgets/arrange", data={"name": "todos", "size": "small", "back": "calendar", "month": "2027-02"})
+    assert done.location == "/?month=2027-02#w-todos" and 'class="widget size-small" id="w-todos"' in client.get("/").text
+    assert "+2 more" in client.get("/").text and client.get(screen).data != before
+    client.post("/widgets/arrange", data={"name": "todos", "size": "medium"})
+    assert widgets.picks(app.store.settings(), False)["sizes"] == {} and client.get(screen).data == before
+
+
+def test_widgets_from_before_there_were_two_sides():
+    old = {"side": "left", "on": [["pun", "in"], ["todos", "beside"], ["weather", "in"], ["word", "bottom"]]}
+    new = widgets.picks({"widgets": old}, False)
+    assert new == {"tucked": "left", "sizes": {}, "on": [["weather", "in"], ["todos", "left"], ["word", "bottom"], ["pun", "in"]]}  # as the Calendar page had them
+    assert widgets.a_side(new) == "left" and widgets.a_side(widgets.move(new, "todos", "right")) == "right"
+
+
 def test_checking_off_on_the_display(app, client):
     mine, now = app.store.lists, today()
     for title in ("Milk", "Bread"):
@@ -1407,7 +1451,7 @@ def test_checking_off_on_the_display(app, client):
         return [(t[0], *map(int, t[1:])) for t in (t.split(",") for t in found.split(";") if t)]
 
     # Only with the key, and only what's on the display.
-    assert taps() == [] and device.get("/display/lists", headers=key).json == {"won": {}, "bursts": True}
+    assert taps() == [] and device.get("/display/lists", headers=key).json.keys() == {"won", "bursts", "showers", "small", "share"}
     assert check(kind="todo", id=1, done=1).status_code == 404
     client.post("/settings", data={"display": "live"})
     client.post("/widgets/pick", data=pick(("todos", "beside")))
@@ -2884,7 +2928,7 @@ def test_what_falls_on_a_special_day(country, day, big_days, falls):
 
 def test_every_special_day_has_a_shower_with_all_its_pictures(app):
     used = {shower for _, _, shower, *_ in looks.OCCASIONS} | {shower for _, shower, _ in looks.BIG_DAYS.values()}
-    assert used == set(showers.SHOWERS)
+    assert used <= set(showers.SHOWERS)
     anyone = app.test_client()  # a display isn't signed in
     for picture in showers.PICTURES:
         answer = anyone.get(f"/shower/{picture}.png")
@@ -2906,13 +2950,42 @@ def test_a_special_day_changes_the_shower(app, client):
     app.store.add_big_days([("birthday", "Robin", 0, now.month, now.day, 0)])
     assert falls() == (["rise"], True) and falls("/widgets") == (["rise"], False)
     key = {"X-Screen-Key": next(a["screen_key"] for a in app.accounts.all())}
-    assert "showers" not in client.get("/display/lists", headers=key).json
+    assert client.get("/display/lists", headers=key).json["showers"][0]["move"] == "rise"
     client.post("/widgets/todos/1", data={"done": "1"})
     assert client.get("/display/lists", headers=key).json["showers"][0]["pictures"][0].startswith("/shower/balloon-red.png?v=")
     client.post("/settings", data={"confetti": "0"})
     assert falls() == (["rise"], False)  # nothing starts by itself
     client.post("/settings", data={"confetti": "1", "dress_up": "0"})
     assert falls() == ([], False)
+
+
+def test_people_pick_what_falls_and_how_much(app, client):
+    now, key = today(), {"X-Screen-Key": next(a["screen_key"] for a in app.accounts.all())}
+    app.store.save_settings(holidays="", live_widgets={"side": "right", "on": [["todos", "beside"]]})
+
+    def cheer():
+        """What falls, what's in a small burst, and how much: on the page, which has to match a display."""
+        text = client.get("/").text
+        assert "localStorage.getItem('shower')" not in text or app.store.dress(now)  # a pick alone doesn't start anything
+        big, small, share = (json.loads(html.unescape(re.search(rf'id="won"[^>]*data-{what}="([^"]*)"', text)[1])) for what in ("showers", "small", "share"))
+        shown = client.get("/display/lists", headers=key).json
+        assert not shown["bursts"] or (shown["showers"], shown["small"], shown["share"]) == (big, small, share)
+        return [[s["pictures"][0].split("/")[-1].split("-")[0] if s["pictures"] else s["move"] for s in part] for part in (big, small)], share
+
+    assert cheer() == ([[], []], 1)  # confetti
+    client.post("/settings", data={"shower": "cats", "shower_amount": "little"})
+    assert cheer() == ([["cat"], ["cat"]], .35)
+    app.store.add_big_days([("birthday", "Robin", 0, now.month, now.day, 0)])
+    assert cheer() == ([["balloon"], ["cat"]], .35)  # the day's own, and a small burst stays as it was
+    client.post("/settings", data={"dress_up": "0"})
+    assert cheer() == ([["cat"], ["cat"]], .35)
+    client.post("/settings", data={"shower": "anvils", "shower_amount": "off"})
+    s = app.store.settings()
+    assert not s["confetti"] and (s["shower"], s["shower_amount"]) == ("cats", "little") and "showers" not in client.get("/display/lists", headers=key).json
+    client.post("/settings", data={"shower": "fireworks", "shower_amount": "full"})
+    assert app.store.settings()["confetti"] and cheer() == ([["burst"], ["burst"]], 1)
+    page = client.get("/look").text
+    assert page.count('name="shower"') == len(showers.NAMES) and re.search(r'value="fireworks"[^>]*checked', page)
 
 
 def test_dressing_up_can_be_turned_off_and_moves_what_can_be_tapped(app, client):
@@ -3503,7 +3576,7 @@ def test_picked_colors_are_printed(app, client):
     client.post("/look/calendars", data={"own": "own", "own-own": "#7b2ff7", "holidays": "teal"})
     sheet = client.get("/print").text.split(".sheet {", 1)[1]
     assert "--cal0: #7b2ff7;" in sheet.split("}")[0] and f"--cal1: {to_hex(FULL['light']['classic'].hues[HUES.index('teal')])};" in sheet.split("}")[0]
-    assert re.search(r'class="event" style="--c:var\(--cal0\)"><b>[^<]*</b> Rehearsal', sheet) and '--c:var(--cal1)">Holidays<' in sheet
+    assert re.search(r'class="event" style="--c:var\(--cal0\);--t:var\(--on-cal0\)"><b>[^<]*</b> Rehearsal', sheet) and '--c:var(--cal1)">Holidays<' in sheet
 
 
 # Find a time

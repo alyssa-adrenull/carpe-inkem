@@ -122,6 +122,7 @@ SHEETS = (
     Sheet("day_photos", "Photo a day", "The words with each day's photo. The photos themselves are in the Photos folder.", {"day": "Day", "caption": "Words"},
           {"name": UPKEEP, "width": UPKEEP, "height": UPKEEP}, order="day",
           picture=lambda store, row: store.photos.picture(date.fromisoformat(row["day"])), picture_name=lambda row: row["day"]),
+    Sheet("backdrops", "", "", {"id": "", "name": ""}, picture=lambda store, row: store.backdrops.picture(row["name"]), picture_name=lambda row: f"Background {row['id']}"),
     Sheet("decor", "Stickers and washi tape", "How you decorated each day.", {
         "day": "Day", "stickers": ("Stickers", lambda v, _: ", ".join(decor.STICKERS.get(s, s) for s in v.split())), "tape": "Tape"}, order="day", private=True),
     Sheet("small_wins", "Small wins", "Your small wins.", {"id": "", "day": "Day", "title": "Win"}, order="day, id"),
@@ -155,6 +156,7 @@ SHEETS = (
     Sheet("trip_packing", "Trip packing", "What to pack for each trip.", {
         "id": "", "trip": ("Trip", called("trip_plans")), "title": "Thing", "done": ("Packed", yes)}, order="trip, id"),
     Sheet("last_things", "", "", {"id": "", "title": ""}),
+    Sheet("saved_looks", "", "", {"id": "", "name": "", "look": ""}),
     Sheet("last_times", "Last time I", "The days you did each thing.", {"thing": ("What", called("last_things")), "day": "Day"}, order="thing, day"),
     Sheet("links", "", "", {"id": "", "name": ""}, {
         "url": "is private, and anyone who has it can read that calendar", "events": "are in a calendar file of their own",
@@ -177,6 +179,7 @@ SITE = (
     Sheet("phones", "", "", {"name": "", "added": ""}, {
         "id": NUMBER, "account": NUMBER, "token": SECRET, "endpoint": SECRET, "p256dh": SECRET, "auth": SECRET, "site": UPKEEP, "checked": UPKEEP}, whose="account"),
     Sheet("members", "", "", {"calendar": "", "joined": "", "shows": ""}, {"account": NUMBER}, whose="account"),
+    Sheet("sent_looks", "", "", {"name": "", "look": "", "sent": ""}, {"id": NUMBER, "sender": NUMBER, "receiver": NUMBER}, whose="receiver"),
 )
 SITE_LEFT_OUT = {
     "invites": "has links that open an account", "party_links": "has the links of invites", "two_step": SECRET, "backup_codes": SECRET,

@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from . import backdrops, bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -24,19 +24,27 @@ DEFAULTS = {
     # The "live" settings are for tablets, monitors and TVs, and the rest of the screen ones for e-ink.
     "display": "eink", "live_template": "desk", "live_picked": 0, "live_text": "normal", "live_dim": "bright",
     "live_night_from": "22:00", "live_night_until": "07:00",  # when live_dim counts, on the person's clock
+    "title": "", "title_icon": "",  # the calendar's own name, and one of decor.STICKERS or empty, see naming.py
     "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
     "width": 1872, "height": 1404, "palette": "gray16",
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
     "theme": "classic", "theme_colors": {}, "live_theme": "classic", "live_colors": {},
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
+    "font": "inter",  # one of lettering.FONTS, for the site, every screen and paper
+    # What's behind the calendar on each of those: a pattern, "photo:" and a name, or nothing. See backdrops.py.
+    "backdrop": "", "backdrop_strength": "soft", "live_backdrop": "", "live_backdrop_strength": "soft",
+    "site_backdrop": "", "site_backdrop_strength": "soft",
     # Light or dark, auto for the site, or sun for live displays. Empty until someone picks, for what palettes.settle makes of it.
     "theme_shade": "", "live_shade": "", "site_shade": "",
     # By calendar, as in place_calendars: the colors picked, from palettes.HUES or "#rrggbb", and which of a theme's own the others get.
     "calendar_colors": {}, "calendar_slots": {},
+    "calendar_emoji": {},  # by calendar too: what goes in front of its events, from emoji.EMOJI
+    "calendar_boxes": "square", "calendar_lines": "medium", "calendar_spacing": "medium", "event_style": "stripe",  # from style.SETTINGS, for the site, screens and the printed month
     "alert_text": "private",  # or full, for what a phone alert says
     "morning": "off", "morning_at": "07:00",  # the morning summary: one of morning.SAYS, and when, on the person's clock
     "holidays": "US",  # a two-letter country code, or empty for none
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
+    "shower": "confetti", "shower_amount": "full",  # what falls for those, one of showers.NAMES, and how much, one of showers.AMOUNTS
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
@@ -55,6 +63,9 @@ DEFAULTS = {
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
     "questions": True,  # offer a small question a day on the Journal page
     "today_row": True,  # write in the journal from the Calendar page: the row for today, and a line in the window of each day
+    "look_before": {},  # what the last switch to a saved look replaced
+    # Which saved look each season switches to, by its number, whether the seasons are the southern ones, or None to go by the weather's place, and the last season that was dealt with.
+    "season_looks": {}, "seasons_south": None, "season_seen": "",
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
@@ -98,6 +109,7 @@ class Store:
         self.periods = periods.Periods(self.db)  # only for its own page
         self.moods = moods.Moods(self.db)  # only for its owner's own pages
         self.photos = photos.Photos(self.db, folder / "photos", key)  # only for its owner's own pages
+        self.backdrops = backdrops.Backdrops(self.db, folder / "backdrops", key)  # for behind the calendar, and on displays if they're picked for those
         self.books = book.Books(self.db)  # what's written at the front of a printed year, and what stays out of it
         self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
         self.someday = someday.Someday(self.db)  # only for its own page
@@ -107,6 +119,7 @@ class Store:
         self.savings = savings.Savings(self.db)  # only for their own page
         self.checkins = checkins.Checkins(self.db)  # only for its own page
         self.routines = routines.Routines(self.db)
+        self.saved_looks = saved_looks.SavedLooks(self.db)
         self.last_times = last_times.LastTimes(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
@@ -139,7 +152,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES + backdrops.TABLES + saved_looks.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
@@ -213,9 +226,10 @@ class Store:
             for key in others:
                 if key not in slots:
                     slots[key] = next(n for n in range(1, len(others) + 1) if n not in slots.values())
-            # The number of a removed link can be used again, and shouldn't bring its color back.
+            # The number of a removed link can be used again, and shouldn't bring its color or emoji back.
             picked = {k: c for k, c in picked.items() if k in keys or not k.startswith("link")}
-            self.save_settings(calendar_slots=slots, calendar_colors=picked)
+            emoji = {k: e for k, e in s["calendar_emoji"].items() if k in keys or not k.startswith("link")}
+            self.save_settings(calendar_slots=slots, calendar_colors=picked, calendar_emoji=emoji)
         return [(slot, picked.get(k, "")) for k, slot in zip(keys, (0, *(slots[k] for k in others), holidays.CALENDAR))]
 
     # Our own events

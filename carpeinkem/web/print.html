@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
 {% import "_decor.html" as decor %}
+{% import "_style.html" as drawn %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
 {% block style %}
 /* The sheet is in real inches, so nothing else may scale it. */
@@ -14,6 +15,8 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
   width: {{ size[0] }}in; height: {{ size[1] - 0.02 }}in; padding: .45in; overflow: hidden; background: #fff; color: var(--ink); font-size: 11pt; line-height: 1.25;
   display: flex; flex-direction: column; box-shadow: inset 0 0 0 1px var(--line); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .sheet h2 { margin: 0 0 .1in; font-size: 30pt; line-height: 1; letter-spacing: -.02em; color: var(--strong); } .sheet h2 span { font-weight: 400; color: var(--ink); }
+.sheet h2 { display: flex; align-items: center; column-gap: .25em; } .sheet .titled { margin-left: auto; padding-left: .3in; display: flex; align-items: center; gap: 5pt; font-size: 15pt; line-height: 1.1; letter-spacing: 0; font-weight: 700; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.titled i { font-style: normal; min-width: 0; } .titled img { flex: none; width: 25pt; height: 25pt; margin: -5pt 0; }
 .names, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .names { background: var(--highlight); color: var(--on-highlight); font-weight: 600; font-size: 10pt; } .names div { padding: 3pt 5pt; }
 /* A week with more in it gets a taller row. */
@@ -26,6 +29,12 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
 .event { border-left: 2.5pt solid var(--c); padding-left: 3pt; margin-top: 2pt; overflow-wrap: anywhere; } .event b { font-weight: 600; }
 .more { font-weight: 600; margin-top: 1pt; }
 .key { display: flex; flex-wrap: wrap; gap: 2pt 14pt; list-style: none; margin: 0; padding: 6pt 0 0; font-size: 9pt; } .key li { border-left: 2.5pt solid var(--c); padding-left: 4pt; }
+{{ drawn.events() }}
+.event-block .event, .event-outline .event { padding: 1pt 3pt; border-radius: 3pt; } .event-outline .event { border-width: 1pt; }
+.lines-thin { --wide: .5pt; --edge: var(--line); } .lines-medium { --wide: 1pt; --edge: var(--ink); } .lines-bold { --wide: 2pt; --edge: var(--ink); }
+.day { border-bottom: var(--wide) solid var(--edge); } .lines-bold .day { border-right: 1pt solid var(--ink); } .lines-bold .day:nth-child(7n+1) { border-left: 1pt solid var(--ink); }
+.boxes-rounded .grid { gap: 3pt; padding-top: 3pt; } .boxes-rounded .day.day { border: var(--wide) solid var(--edge); border-radius: 7pt; overflow: hidden; }
+.spacing-compact .event { margin-top: .5pt; line-height: 1.15; } .spacing-roomy .event { margin-top: 4pt; }
 {{ decor.colors(hues) }}{{ decor.style() }}
 .day { position: relative; } .taped { --tape: 9pt; padding-top: 11pt; }
 @media (max-width: 480px) { .top h1 { flex-basis: 100%; } .top .button, .top > .main { flex: 1; justify-content: center; } }
@@ -47,16 +56,16 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
     <label>Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
     <label>Shape <select name="shape">{{ forms.options(shapes, picked.shape) }}</select></label>
     <label>Colors <select name="colors">{{ forms.options(themes, picked.colors) }}</select></label>
-    <fieldset><legend>Show</legend>{% for k, (name, _) in groups.items() %}<label class="check"><input type="checkbox" name="show" value="{{ k }}" {% if k in on %}checked{% endif %}> {{ name }}</label>{% endfor %}{% if has_decor %}<label class="check"><input type="checkbox" name="show" value="decor" {% if decor_on %}checked{% endif %}> Stickers and tape</label>{% endif %}</fieldset>
+    <fieldset><legend>Show</legend>{% for k, (name, _) in groups.items() %}<label class="check"><input type="checkbox" name="show" value="{{ k }}" {% if k in on %}checked{% endif %}> {{ name }}</label>{% endfor %}{% if has_decor %}<label class="check"><input type="checkbox" name="show" value="decor" {% if decor_on %}checked{% endif %}> Stickers and tape</label>{% endif %}{% if titled %}<label class="check"><input type="checkbox" name="show" value="name" {% if name_on %}checked{% endif %}> Your calendar's name</label>{% endif %}</fieldset>
   </form>
 </div>
-<div class="desk" id="desk"><section class="sheet" id="sheet" aria-label="The page to print">
-  <h2>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h2>
+<div class="desk" id="desk"><section class="sheet {{ style_classes }}" id="sheet" aria-label="The page to print">
+  <h2>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span>{% if titled and name_on %}<b class="titled">{% if titled.icon %}<img src="{{ url_for('decor_file', name=titled.icon, v=decor_version) }}" alt="">{% endif %}<i>{{ titled.name }}</i></b>{% endif %}</h2>
   <div class="names">{% for d in days[:7] %}<div>{{ d.strftime('%A') }}</div>{% endfor %}</div>
   <div class="grid" id="grid">
     {% for d in days %}
     <div class="day{{ ' out' if d.month != shown.month }}" data-stickers="{{ decorated[d].stickers|join(' ') if d in decorated }}" data-tape="{{ decorated[d].tape if d in decorated }}"><b>{{ d.strftime('%b') ~ ' ' if d.day == 1 and d.month != shown.month }}{{ d.day }}</b>
-      {% for e in by_day[d] %}<div class="event" style="--c:var(--cal{{ e.calendar % calendars }})">{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
+      {% for e in by_day[d] %}<div class="event" style="--c:var(--cal{{ e.calendar % calendars }});--t:var(--on-cal{{ e.calendar % calendars }})">{{ drawn.emoji(e, emoji) }}{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
     </div>
     {% endfor %}
   </div>
@@ -96,6 +105,6 @@ function stick() {
 }
 // On the screen, the whole page shows at whatever size there's room for.
 const show = () => { sheet.style.zoom = Math.min(1, desk.clientWidth / {{ size[0] * 96 }}); };
-Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`))).then(() => { fill(); stick(); show(); addEventListener('resize', show); });
+Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt {{ font.family }}`))).then(() => { fill(); stick(); show(); addEventListener('resize', show); });
 </script>
 {% endblock %}

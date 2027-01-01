@@ -89,7 +89,7 @@ def test_journal_is_in_the_menu_on_every_page_around_it(client):
 def test_journal_from_the_calendar(app, client):
     now = today()
     page = client.get("/").text
-    assert 'id="today"' in page and "Pick today's mood" not in page and f'aria-label="Open {now:%B} {now.day}"' in page
+    assert 'id="today"' in page and ">Today's mood<" not in page and f'aria-label="Open {now:%B} {now.day}"' in page
     here = {"back": "calendar", "month": f"{now:%Y-%m}"}
     assert client.post(f"/journal/{now}", data=here | {"line": "A <b>good</b> one", "seen": ""}).location == f"/?month={now:%Y-%m}"
     assert client.post("/wins", data=here | {"title": "Zanzibar", "day": str(now)}).location == "/"
@@ -101,7 +101,7 @@ def test_journal_from_the_calendar(app, client):
     assert "already another line" in answer.text and app.store.journal.line(now) == "A <b>good</b> one"
     # Other months have no row, but their days still open with their line.
     page = client.get("/?month=2020-05").text
-    assert 'id="today"' not in page and 'id="day-line"' in page and "Pick today's mood" in page
+    assert 'id="today"' not in page and 'id="day-line"' in page and ">Today's mood<" in page
     # Hidden, a click on a day adds an event, as before.
     assert client.post("/journal/row", data={"on": "0"}).location == "/"
     page = client.get("/").text

@@ -21,9 +21,9 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, showers, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backdrops, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
-from .canvas import FONTS, default_scale
+from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
 from .lists import LONGEST_NOTE, UP_FOR, Together
@@ -60,7 +60,8 @@ PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27), "half": ("Ha
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
-    "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
+    "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
+    "shower": showers.NAMES, "shower_amount": showers.AMOUNTS,
 }
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
@@ -76,7 +77,7 @@ def css_colors(theme: palettes.Theme) -> dict[str, str]:
         "faint": theme.mix(.03), "soft": theme.mix(.055), "softer": theme.mix(.1), "line": theme.mix(.2),
         "quiet": theme.mix(.72), "pressed": theme.mix(.85),
         "focus": theme.accents[0] if palettes.contrast(theme.accents[0], theme.paper) >= 3 else theme.ink,
-    } | {f"c{i}": c for i, c in enumerate(theme.accents)}
+    } | {f"c{i}": c for i, c in enumerate(theme.accents)} | {f"on-c{i}": palettes.text_on(c) for i, c in enumerate(theme.accents)}
     return {k: palettes.to_hex(v) for k, v in colors.items()} | {
         "scheme": "light" if palettes.text_on(theme.paper) == palettes.BLACK else "dark"}
 
@@ -128,6 +129,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.shared = accounts.shared.of(account["id"])
         g.google = g.store.google.shown() if client else []
         g.together = Together(g.store.lists, g.shared, lambda c: accounts.shared.store(c).lists)
+        saved_looks.turn(g.store, today())
 
     def stamp(account: dict) -> str:
         """Changes with the password, which signs out every other device."""
@@ -169,6 +171,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def color_places() -> list[tuple[int, str]]:
         return g.store.place_calendars(list(calendars()))
+
+    def calendar_emoji() -> list[str]:
+        """What goes in front of each calendar's events, or empty, in the same order."""
+        color_places()  # drops what was picked for a link that's gone
+        picked = g.store.settings()["calendar_emoji"]
+        return [picked.get(key, "") for key in calendars()]
 
     def past() -> memories.Past:
         """What "On this day" picks from: everything that's kept, and years back for events that were added here."""
@@ -268,7 +276,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
                     "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": shade,
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
-        look["calendars"] = color_places()
+        look |= {"calendars": color_places(), "font": s["font"], "style": style.saved(s, calendar_emoji())}
+        behind = backdrops.for_screen(g.store, s, "live_theme" if live else "theme", look["palette"])
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, away, lambda: caring(), keep, picks)
@@ -278,7 +287,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
             "template": name, "template_dir": extra and str(extra.resolve()),
-            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day),
+            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day), "titled": naming.of(s), "backdrop": behind,
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -301,7 +310,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def all_colors(theme: palettes.Theme) -> dict[str, str]:
         """css_colors, with one for each calendar."""
         each = palettes.for_calendars("full", theme, color_places())
-        return css_colors(theme) | {f"cal{i}": palettes.to_hex(c) for i, c in enumerate(each)}
+        return css_colors(theme) | {f"cal{i}": palettes.to_hex(c) for i, c in enumerate(each)} | {f"on-cal{i}": palettes.to_hex(palettes.text_on(c)) for i, c in enumerate(each)}
 
     @app.context_processor
     def look() -> dict:
@@ -312,9 +321,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
-            "zoom": SITE_TEXT[s["site_text"]], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
-            "showers": showers_on, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
+            "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
+            "zoom": SITE_TEXT[s["site_text"]], "font": lettering.get(s["font"]), "usual_font": lettering.FONTS[lettering.USUAL], "looks_waiting": lambda: accounts.sent_looks.waiting(g.user["id"]), "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
+            "cheer": cheer, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
+
+    def backdrop_choices(kind: str) -> dict:
+        s = g.store.settings()
+        return backdrops.choices(g.store, s, kind, s["palette"] if kind == "theme" else "full", saved_theme(kind), dark_too(s) if kind == "site_theme" else None)
 
     def theme_choices(kind: str) -> dict:
         """What the color picker for one kind of page or screen needs."""
@@ -562,7 +576,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/font/<name>")
     def font(name):
-        return send_from_directory(FONTS, name, max_age=86400 * 30)
+        if name not in {file for one in lettering.FONTS.values() for _, file in one.files}:
+            abort(404)
+        return send_from_directory(lettering.FILES, name, max_age=86400 * 30)
 
     # What lets a phone keep the site on its Home Screen and get alerts. Nothing here is private.
 
@@ -693,6 +709,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         left = night_left(datetime.now(zone()), *(time.fromisoformat(s[k]) for k in ("live_night_from", "live_night_until")))
         brightness = NIGHT_MODES[night_mode(s)][1] if left else 100
         response.headers["X-Paper"] = palettes.to_hex(palettes.pick_theme("full", look["theme"], look["own_colors"], look["shade"]).paper)
+        response.headers["X-Font"] = lettering.get(s["font"]).file("semibold")
         response.headers["X-Brightness"] = str(brightness)
         response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
         response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
@@ -732,10 +749,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def shower_parts(names) -> list[dict]:
         return showers.for_page(names, lambda picture: url_for("shower_file", picture=picture, v=started))
 
-    def showers_on(day: date | None = None) -> list[dict]:
-        """What falls in place of confetti today. Empty on most days, and for someone who keeps holidays plain."""
-        dress = g.store.dress(day or today())
-        return shower_parts(dress.showers) if dress else []
+    def cheer() -> dict:
+        """What _confetti.html shows when something is finished: what falls, what's in a small burst, and how much of it.
+
+        What falls is the day's own on a special day, unless holidays are kept plain. Nothing in a list stands for confetti."""
+        s, dress = g.store.settings(), g.store.dress(today())
+        mine = shower_parts([s["shower"]])
+        return {"showers": shower_parts(dress.showers) if dress and dress.showers else mine, "small": mine, "share": showers.AMOUNTS[s["shower_amount"]]}
 
     @app.get("/shower/<picture>.png")
     def shower_file(picture):
@@ -814,9 +834,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             up_for=UP_FOR, longest_note=LONGEST_NOTE,
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
             journal_row=journal_row(shown, days), needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
-            calendars=list(calendars().values()), typed=typed,
+            calendars=list(calendars().values()), typed=typed, behind=backdrops.for_page(g.store, s, saved_theme("site_theme"), dark_too(s)),
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
+            titled=naming.of(s),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), cheers=s["confetti"], won=session.pop("won", ""), burst=session.pop("burst", ""), review=worth_a_look(shown, found), focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
@@ -881,9 +902,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         events = [e for e, _ in all_events(start, end)
                   if not e.quiet and ("holidays" if e in holiday else str(e.calendar)) in on]
         decor_on = "some" not in request.args or "decor" in request.args.getlist("show")
+        titled = naming.of(g.store.settings())
+        name_on = "some" not in request.args or "name" in request.args.getlist("show")
         _, long, short = PAPERS[picked["paper"]]
         return render_template(
-            "print.html", **decoration(days[0], days[-1]) | ({} if decor_on else {"decorated": {}}), has_decor=g.store.decor.any(), decor_on=decor_on, hues=hue_colors(theme), page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
+            "print.html", **decoration(days[0], days[-1]) | ({} if decor_on else {"decorated": {}}), has_decor=g.store.decor.any(), decor_on=decor_on, titled=titled, name_on=name_on, hues=hue_colors(theme), page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
             earlier=earlier, later=later, time=show_time(), groups=groups, on=on, picked=picked, themes=themes, shapes=SHAPES,
             papers={k: p[0] for k, p in PAPERS.items()}, size=(long, short) if picked["shape"] == "wide" else (short, long),
             sheet_colors=all_colors(theme), calendars=len(names), strong=palettes.to_hex(theme.strong), rest={k: request.args.getlist(k) for k in ("paper", "shape", "colors", "some", "show")},
@@ -1654,7 +1677,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors(), showers_on)
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors(), cheer)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
@@ -1667,7 +1690,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     routines.register(app, zone)
+    for_look_page = saved_looks.register(app, accounts, today, css_colors)
     shelf.register(app, today, YEARS[0])
+    backdrops.register(app)
     photos.register(app, today, written_day, YEARS[0])
     goals.register(app, today, YEARS[0])
     resets.register(app, store_for, today, YEARS[-1])
@@ -1684,8 +1709,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def look_page():
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
-            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
-            hues=hues, hues_dark=hues_dark, tries=[(label, shower_parts([name])) for name, (label, *_) in showers.SHOWERS.items()],
+            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, fonts=lettering.FONTS, picker=theme_choices("site_theme"), backdrop=backdrop_choices("site_theme"), calendars=calendar_choices(),
+            icons=decor.STICKERS, decor_version=started, longest_name=naming.LONGEST,
+            hues=hues, hues_dark=hues_dark, styles=style.SETTINGS, emojis=emoji.EMOJI, show_time=show_time(), six=time(18, 30), amounts=showers.AMOUNTS,
+            falls=[{"name": n, "label": showers.SHOWERS[n][0] if n in showers.SHOWERS else "Confetti", "parts": shower_parts([n]),
+                    "icon": url_for("shower_file", picture=showers.ICONS[n], v=started)} for n in showers.NAMES], **for_look_page(),
         )
 
     def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
@@ -1698,18 +1726,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def calendar_choices() -> list[dict]:
         """Each calendar with its color, for the Look page."""
-        theme, found = saved_theme("site_theme"), []
+        theme, found, front = saved_theme("site_theme"), [], calendar_emoji()
         for i, ((key, name), (slot, color)) in enumerate(zip(calendars().items(), places := color_places())):
             if name:
                 now = color if color.startswith("#") else palettes.to_hex(palettes.for_calendars("full", theme, places)[i])
                 usual = palettes.to_hex(theme.accents[slot % len(theme.accents)])
-                found.append({"key": key, "name": name, "place": i, "color": color, "now": now, "usual": usual})
+                found.append({"key": key, "name": name, "place": i, "color": color, "now": now, "usual": usual, "emoji": front[i]})
         return found
 
     @app.post("/look/calendars")
     def save_calendar_colors():
-        picked = dict(g.store.settings()["calendar_colors"])
+        picked, front = (dict(g.store.settings()[k]) for k in ("calendar_colors", "calendar_emoji"))
         for key in calendars():
+            mark = request.form.get(f"{key}-emoji")
+            if mark == "":
+                front.pop(key, None)
+            elif mark in emoji.EMOJI:
+                front[key] = mark
             color = request.form.get(key)
             if color == "own":
                 color = request.form.get(f"{key}-own", "").lower()
@@ -1717,7 +1750,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 picked.pop(key, None)
             elif color in palettes.HUES or re.fullmatch("#[0-9a-f]{6}", color or ""):
                 picked[key] = color
-        g.store.save_settings(calendar_colors=picked)
+        g.store.save_settings(calendar_colors=picked, calendar_emoji=front)
         return redirect(url_for("look_page", _anchor="calendars"))
 
     # Settings, linked calendars and what screens show
@@ -1745,7 +1778,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             night_modes={k: name for k, (name, _) in NIGHT_MODES.items()}, night_mode=night_mode(s),
             sun=sky.for_day(today(), zone(), s["weather_place"]), no_place=(sky.DARK_FROM, sky.DARK_UNTIL), show_time=show_time(),
-            picker=theme_choices("live_theme" if s["display"] == "live" else "theme"), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+            picker=theme_choices("live_theme" if s["display"] == "live" else "theme"), backdrop=backdrop_choices("live_theme" if s["display"] == "live" else "theme"), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             own_screens=accounts.screens.of(g.user["id"]), new=new, shared_key=not g.user["screen_key"].startswith(screens.OFF),
         )
 
@@ -1757,6 +1790,19 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
+        values |= backdrops.read(f, g.store)
+        if "title" in f:
+            typed, name = " ".join(f["title"].split()), naming.read(f["title"])
+            if typed and not name:
+                flash("That name only has emoji in it, and screens can't show those, so it wasn't saved. Type a word or two, and pick an icon to go with it.")
+            else:
+                values["title"] = name
+                if f.get("title_icon", "") in ("", *decor.STICKERS):
+                    values["title_icon"] = f.get("title_icon", "")
+                if clean(typed) != typed:
+                    flash("Screens can't show emoji, so the name was saved without them. You can pick an icon instead.")
+        if "shower_amount" in f:
+            values["confetti"] = f["shower_amount"] != "off"  # which leaves how much there was, for when it's back on
         if "morning_at" in f:
             try:
                 values["morning_at"] = time.fromisoformat(f["morning_at"]).strftime("%H:%M")
@@ -1801,8 +1847,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if f.get("back") == "start" and "timezone" in values:
             finish_step("dates")
         return redirect({
-            "index": url_for("index"), "look": url_for("look_page"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
-            "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "screens": url_for("screen_page", _anchor="screens"),
+            "index": url_for("index"), "look": url_for("look_page", _anchor="background" if any(k in f for k in backdrops.SETTINGS.values()) else None), "font": url_for("look_page", _anchor="font"), "style": url_for("look_page", _anchor="style"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
+            "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "wall": url_for("screen_page", _anchor="background"), "screens": url_for("screen_page", _anchor="screens"),
         }.get(f.get("back"), url_for("screen_page")))
 
     @app.post("/links")

@@ -91,8 +91,8 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, d
         "pun": lambda: puns.for_day(day),
     }
     tucked = {k: get[k]() for k, spot in picks["on"] if spot == "in"}
-    placed = {spot: [(k, get[k]()) for k, at in picks["on"] if at == spot] for spot in ("beside", "bottom")}
-    return tucked, placed | {"side": picks["side"]}
+    placed = {spot: [(k, get[k]()) for k, at in picks["on"] if at == spot] for spot in ("left", "right", "bottom")}
+    return tucked, placed | {"sizes": picks["sizes"]}
 
 
 def wins(store, together, now: datetime) -> dict[str, str]:
@@ -107,7 +107,7 @@ def wins(store, together, now: datetime) -> dict[str, str]:
 PARTS = {"todos", "notes", "dinner", "habits", "mood", "stars", "past", "photo"}  # of the Widgets page, which can each be folded
 
 
-def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, caring, mood_colors, showers_on):
+def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, caring, mood_colors, cheer):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
     To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
@@ -207,13 +207,14 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                 elif data and (name != "weather" or now in data):
                     yield name, data
 
-        # What's tucked into the calendar on the screen goes in the column: the weather on top, and the rest at the end.
-        top = [(k, v) for k, v in tucked.items() if k == "weather"]
-        end = [(k, v) for k, v in tucked.items() if k != "weather"]
-        column, row = list(ready([*top, *placed["beside"], *end])), list(ready(placed["bottom"]))
-        if not column and not row:
+        # What's tucked into the calendar on the screen goes in a column here.
+        picks = widgets.picks(g.store.settings(), is_live())
+        data = tucked | {k: v for spot in ("left", "right", "bottom") for k, v in placed[spot]}
+        at = {spot: list(ready([(k, data[k]) for k, where in picks["on"] if (picks["tucked"] if where == "in" else where) == spot]))
+              for spot in ("left", "right", "bottom")}
+        if not any(at.values()):
             return None
-        return {"column": column, "row": row, "side": placed["side"], "icon": weather_icon, "moon": moon, "one_day": timedelta(1), "live": is_live(),
+        return at | {"shown": {k for items in at.values() for k, _ in items}, "sizes": picks["sizes"], "few": widgets.FEW, "icon": weather_icon, "moon": moon, "one_day": timedelta(1), "live": is_live(),
                 "app_name": habits.app_name, "names": {k: name for k, (name, _) in widgets.WIDGETS.items()}, "folded": g.store.settings()["folded"]}
 
     # Using them
@@ -531,9 +532,9 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         """The to-dos, groceries, habits, notes, current routine, and care for pets and plants, if they're on the display."""
         now, mine = today(), g.store.lists
         on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, datetime.now(zone()))}
-        if found["won"]:
-            found["showers"] = showers_on()
         found["bursts"] = g.store.settings()["confetti"]  # whether each to-do and habit gets a little one
+        if found["bursts"]:
+            found |= cheer()
         if "todos" in on:
             found["todos"] = [{"id": t["key"], "name": named(t), "done": not t["open"]} for t in g.together.todos_today(now)]
         if "groceries" in on:
@@ -595,7 +596,9 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         g.store.save_settings(**{"live_widgets" if is_live() else "widgets": picks})
 
     def read_picks(f) -> dict:
-        return widgets.clean_picks(f.get("side", ""), [(k, f.get(f"spot_{k}", "")) for k in f.getlist("order")])
+        order = f.getlist("order")
+        return widgets.clean_picks([(k, f.get(f"spot_{k}", "")) for k in order], {k: f.get(f"size_{k}", "") for k in order},
+                                   widgets.picks(g.store.settings(), is_live())["tucked"])
 
     def read_birthday(f) -> str:
         return zodiac.clean_birthday(f.get("birth_month", ""), f.get("birth_day", ""))
@@ -603,13 +606,28 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def turn_on(name: str) -> None:
         picks = widgets.picks(g.store.settings(), is_live())
         if name in widgets.WIDGETS and name not in dict(picks["on"]):
-            save(picks | {"on": [*picks["on"], [name, "beside"]]})
+            save(picks | {"on": [*picks["on"], [name, widgets.a_side(picks)]]})
 
     @app.post("/widgets/show/<name>")
     def show_widget(name):
         """Turn one on from the page where it's filled in."""
         turn_on(name)
         return back(name)
+
+    @app.post("/widgets/arrange")
+    def arrange_widget():
+        """One widget that someone dragged to another place on the Calendar page, or gave another size there."""
+        f, picks = request.form, widgets.picks(g.store.settings(), is_live())
+        name, spot, size = f.get("name"), f.get("spot"), f.get("size")
+        if name not in dict(picks["on"]):  # turned off since the page was opened
+            abort(404)
+        if size in widgets.SIZES:
+            save(picks | {"sizes": {k: v for k, v in picks["sizes"].items() if k != name} | ({name: size} if size != "medium" else {})})
+            return back(name)  # with more or less of it
+        if spot not in ("left", "right", "bottom"):
+            abort(400)
+        save(widgets.move(picks, name, spot, f.get("before", "")))
+        return "", 204
 
     @app.route("/widgets/pick", methods=["GET", "POST"])
     def pick_widgets():
@@ -630,18 +648,18 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         picks = widgets.picks(s, live)
         on = dict(picks["on"])
         return render_template(
-            "widgets_pick.html", page="widgets", s=s, live=live, on=on, side=picks["side"], sides=widgets.SIDES, spots=widgets.SPOTS,
+            "widgets_pick.html", page="widgets", s=s, live=live, on=on, size=picks["sizes"], sizes=widgets.SIZES, spots=widgets.SPOTS,
             tucked=widgets.TUCKED, widgets=widgets.WIDGETS, order=[*on, *(k for k in widgets.WIDGETS if k not in on)],
             months=list(calendar.month_name), born=[int(n) for n in s["birthday"].split("-")] if s["birthday"] else [0, 0],
-            sign=zodiac.SIGNS[zodiac.sign_for(s["birthday"])][0] if s["birthday"] else "", units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
+            sign=zodiac.SIGNS[zodiac.sign_for(s["birthday"])][0] if s["birthday"] else "", units=weather.UNITS, places=places, arrangeable=bool(on), has_weather=bool(g.store.weather(datetime.now(zone()))),
             filled=("todos", "groceries", "notes", "dinner", "habits", "routines", "photo"),
         )
 
     @app.get("/widgets/preview.png")
     def preview_widgets():
-        """The picture with picks that aren't saved yet, and which of them don't fit."""
+        """The picture with picks that aren't saved yet, or with `saved` the ones that are, and which of them don't fit."""
         live = (1920, 1080, 2 / 3) if is_live() else None
-        image, layout = draw(*scene(None, live, False, read_picks(request.args) | {"birthday": read_birthday(request.args)}))
+        image, layout = draw(*scene(None, live, False, None if request.args.get("saved") else read_picks(request.args) | {"birthday": read_birthday(request.args)}))
         response = png(image)
         response.headers["X-Left-Out"] = ", ".join(widgets.WIDGETS[k][0] for k in layout.left_out)
         return response
