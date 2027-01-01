@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -60,7 +60,7 @@ PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27), "half": ("Ha
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
-    "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
+    "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
 }
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
@@ -76,7 +76,7 @@ def css_colors(theme: palettes.Theme) -> dict[str, str]:
         "faint": theme.mix(.03), "soft": theme.mix(.055), "softer": theme.mix(.1), "line": theme.mix(.2),
         "quiet": theme.mix(.72), "pressed": theme.mix(.85),
         "focus": theme.accents[0] if palettes.contrast(theme.accents[0], theme.paper) >= 3 else theme.ink,
-    } | {f"c{i}": c for i, c in enumerate(theme.accents)}
+    } | {f"c{i}": c for i, c in enumerate(theme.accents)} | {f"on-c{i}": palettes.text_on(c) for i, c in enumerate(theme.accents)}
     return {k: palettes.to_hex(v) for k, v in colors.items()} | {
         "scheme": "light" if palettes.text_on(theme.paper) == palettes.BLACK else "dark"}
 
@@ -169,6 +169,12 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def color_places() -> list[tuple[int, str]]:
         return g.store.place_calendars(list(calendars()))
+
+    def calendar_emoji() -> list[str]:
+        """What goes in front of each calendar's events, or empty, in the same order."""
+        color_places()  # drops what was picked for a link that's gone
+        picked = g.store.settings()["calendar_emoji"]
+        return [picked.get(key, "") for key in calendars()]
 
     def past() -> memories.Past:
         """What "On this day" picks from: everything that's kept, and years back for events that were added here."""
@@ -268,7 +274,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
                     "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": shade,
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
-        look["calendars"] = color_places()
+        look |= {"calendars": color_places(), "style": style.saved(s, calendar_emoji())}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, away, lambda: caring(), keep, picks)
@@ -301,7 +307,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def all_colors(theme: palettes.Theme) -> dict[str, str]:
         """css_colors, with one for each calendar."""
         each = palettes.for_calendars("full", theme, color_places())
-        return css_colors(theme) | {f"cal{i}": palettes.to_hex(c) for i, c in enumerate(each)}
+        return css_colors(theme) | {f"cal{i}": palettes.to_hex(c) for i, c in enumerate(each)} | {f"on-cal{i}": palettes.to_hex(palettes.text_on(c)) for i, c in enumerate(each)}
 
     @app.context_processor
     def look() -> dict:
@@ -312,6 +318,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
+            "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
             "zoom": SITE_TEXT[s["site_text"]], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
             "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
@@ -1631,7 +1638,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
-            hues=hues, hues_dark=hues_dark,
+            hues=hues, hues_dark=hues_dark, styles=style.SETTINGS, emojis=emoji.EMOJI,
         )
 
     def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
@@ -1644,18 +1651,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def calendar_choices() -> list[dict]:
         """Each calendar with its color, for the Look page."""
-        theme, found = saved_theme("site_theme"), []
+        theme, found, front = saved_theme("site_theme"), [], calendar_emoji()
         for i, ((key, name), (slot, color)) in enumerate(zip(calendars().items(), places := color_places())):
             if name:
                 now = color if color.startswith("#") else palettes.to_hex(palettes.for_calendars("full", theme, places)[i])
                 usual = palettes.to_hex(theme.accents[slot % len(theme.accents)])
-                found.append({"key": key, "name": name, "place": i, "color": color, "now": now, "usual": usual})
+                found.append({"key": key, "name": name, "place": i, "color": color, "now": now, "usual": usual, "emoji": front[i]})
         return found
 
     @app.post("/look/calendars")
     def save_calendar_colors():
-        picked = dict(g.store.settings()["calendar_colors"])
+        picked, front = (dict(g.store.settings()[k]) for k in ("calendar_colors", "calendar_emoji"))
         for key in calendars():
+            mark = request.form.get(f"{key}-emoji")
+            if mark == "":
+                front.pop(key, None)
+            elif mark in emoji.EMOJI:
+                front[key] = mark
             color = request.form.get(key)
             if color == "own":
                 color = request.form.get(f"{key}-own", "").lower()
@@ -1663,7 +1675,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 picked.pop(key, None)
             elif color in palettes.HUES or re.fullmatch("#[0-9a-f]{6}", color or ""):
                 picked[key] = color
-        g.store.save_settings(calendar_colors=picked)
+        g.store.save_settings(calendar_colors=picked, calendar_emoji=front)
         return redirect(url_for("look_page", _anchor="calendars"))
 
     # Settings, linked calendars and what screens show
@@ -1747,7 +1759,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if f.get("back") == "start" and "timezone" in values:
             finish_step("dates")
         return redirect({
-            "index": url_for("index"), "look": url_for("look_page"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
+            "index": url_for("index"), "look": url_for("look_page"), "style": url_for("look_page", _anchor="style"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
             "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "screens": url_for("screen_page", _anchor="screens"),
         }.get(f.get("back"), url_for("screen_page")))
 

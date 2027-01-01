@@ -60,12 +60,12 @@ def render(c, v):
     c.text(u(6), u(37), f"{v.today:%b}", 12, "semibold", anchor="lm")
 
     row = lay_out_row([e for e in v.events if e.is_bar], days, 3)
-    line_h, top = u(17), u(57) if beside or not v.weather else u(74)
+    line_h, top = c.space(17), u(57) if beside or not v.weather else u(74)
     shift, _ = row_shift(c, v, days)
     tapes(c, v, days, xs, top - u(2), shift)
     top += shift
     for e, s, a, b in row.bars:
-        c.bar(xs[a] + u(2), top + s * line_h, xs[b + 1] - u(2), top + (s + 1) * line_h - u(2), e.title, e.calendar)
+        c.bar(xs[a] + u(2), top + s * line_h, xs[b + 1] - u(2), top + (s + 1) * line_h - u(2), e.title, e.calendar, long=b > a)
     for i, n in enumerate(row.hidden):
         if n:
             c.text(xs[i] + u(4), top + 2.5 * line_h, f"+{n} more", 10, "semibold", anchor="lm")
@@ -86,14 +86,18 @@ def render(c, v):
     for h in range(lo, hi + 1):
         y = round(top + (h - lo) * hour_h)
         if h in (lo, hi):
-            c.line(xs[0], y, xs[7], y, width=u(1))
+            if not c.rounded:
+                c.ruled(xs[0], y, xs[7], y)
         else:
             for x in range(xs[0], xs[7], u(5)):
                 c.line(x, y, x + 1, y)
         if h < hi and (h - lo) % every == 0:
             c.text(gutter - u(5), y, v.time(datetime.combine(v.today, time(h)), short=True), 10, anchor="ra")
-    for x in xs:
-        c.line(x, top, x, bottom)
+    for i, x in enumerate(xs):
+        if not c.rounded:
+            c.ruled(x, top, x, bottom, 0)
+        elif i < 7:
+            c.day_box(x, round(top), xs[i + 1], round(bottom))
 
     for i, day in enumerate(days):
         for e, k, n in columns([e for e in timed if e.first_day == day]):
@@ -103,9 +107,17 @@ def render(c, v):
             y1 = y_at(e.end) - 1 if e.last_day == day and e.end.date() == day else bottom - 1
             y1 = max(y1, min(y0 + u(16), bottom - 1))
             y0 = min(y0, y1 - u(16))
-            c.rect(x0, y0, x1, y1, fill=c.paper, outline=c.accent(e.calendar), width=u(1), radius=u(2))
-            c.rect(x0, y0, x0 + u(3), y1, fill=c.accent(e.calendar))
-            tx, room = x0 + u(6), x1 - x0 - u(8)
+            # It keeps its edge in every style, since its height says how long it takes.
+            kind, color = c.style.events, c.accent(e.calendar)
+            c.rect(x0, y0, x1, y1, fill=color if kind == "block" else c.paper, outline=color, width=u(1), radius=u(5 if c.rounded else 2))
+            tx, fill = x0 + u(6), text_on(color) if kind == "block" else c.ink
+            if kind == "stripe":
+                c.rect(x0, y0, x0 + u(3), y1, fill=color)
+            elif kind == "dot":
+                c.dot(x0 + u(4), y0 + u(9), u(6), color)
+                tx += u(7)
+            tx += c.emoji(e.calendar, tx, y0 + u(9), 11, fill)
+            room = x1 - tx - u(2)
             lines = max(1, (y1 - y0 - u(2)) // u(13))
             wrapped = c.wrap(e.title, 11, "semibold", room, lines)
             if len(wrapped) < lines:
@@ -113,6 +125,6 @@ def render(c, v):
             for j, text in enumerate(wrapped):
                 yy = y0 + u(2) + j * u(13)
                 if text is None:
-                    c.text(tx, yy, v.time(e.start, short=True), 10, max_px=room)
+                    c.text(tx, yy, v.time(e.start, short=True), 10, fill=fill, max_px=room)
                 else:
-                    c.text(tx, yy, text, 11, "semibold")
+                    c.text(tx, yy, text, 11, "semibold", fill)

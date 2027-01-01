@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
 {% import "_decor.html" as decor %}
+{% import "_style.html" as drawn %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
 {% block style %}
 /* The sheet is in real inches, so nothing else may scale it. */
@@ -26,6 +27,12 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
 .event { border-left: 2.5pt solid var(--c); padding-left: 3pt; margin-top: 2pt; overflow-wrap: anywhere; } .event b { font-weight: 600; }
 .more { font-weight: 600; margin-top: 1pt; }
 .key { display: flex; flex-wrap: wrap; gap: 2pt 14pt; list-style: none; margin: 0; padding: 6pt 0 0; font-size: 9pt; } .key li { border-left: 2.5pt solid var(--c); padding-left: 4pt; }
+{{ drawn.events() }}
+.event-block .event, .event-outline .event { padding: 1pt 3pt; border-radius: 3pt; } .event-outline .event { border-width: 1pt; }
+.lines-thin { --wide: .5pt; --edge: var(--line); } .lines-medium { --wide: 1pt; --edge: var(--ink); } .lines-bold { --wide: 2pt; --edge: var(--ink); }
+.day { border-bottom: var(--wide) solid var(--edge); } .lines-bold .day { border-right: 1pt solid var(--ink); } .lines-bold .day:nth-child(7n+1) { border-left: 1pt solid var(--ink); }
+.boxes-rounded .grid { gap: 3pt; padding-top: 3pt; } .boxes-rounded .day.day { border: var(--wide) solid var(--edge); border-radius: 7pt; overflow: hidden; }
+.spacing-compact .event { margin-top: .5pt; line-height: 1.15; } .spacing-roomy .event { margin-top: 4pt; }
 {{ decor.colors(hues) }}{{ decor.style() }}
 .day { position: relative; } .taped { --tape: 9pt; padding-top: 11pt; }
 @media (max-width: 480px) { .top h1 { flex-basis: 100%; } .top .button, .top > .main { flex: 1; justify-content: center; } }
@@ -50,13 +57,13 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
     <fieldset><legend>Show</legend>{% for k, (name, _) in groups.items() %}<label class="check"><input type="checkbox" name="show" value="{{ k }}" {% if k in on %}checked{% endif %}> {{ name }}</label>{% endfor %}{% if has_decor %}<label class="check"><input type="checkbox" name="show" value="decor" {% if decor_on %}checked{% endif %}> Stickers and tape</label>{% endif %}</fieldset>
   </form>
 </div>
-<div class="desk" id="desk"><section class="sheet" id="sheet" aria-label="The page to print">
+<div class="desk" id="desk"><section class="sheet {{ style_classes }}" id="sheet" aria-label="The page to print">
   <h2>{{ shown.strftime('%B') }} <span>{{ shown.year }}</span></h2>
   <div class="names">{% for d in days[:7] %}<div>{{ d.strftime('%A') }}</div>{% endfor %}</div>
   <div class="grid" id="grid">
     {% for d in days %}
     <div class="day{{ ' out' if d.month != shown.month }}" data-stickers="{{ decorated[d].stickers|join(' ') if d in decorated }}" data-tape="{{ decorated[d].tape if d in decorated }}"><b>{{ d.strftime('%b') ~ ' ' if d.day == 1 and d.month != shown.month }}{{ d.day }}</b>
-      {% for e in by_day[d] %}<div class="event" style="--c:var(--cal{{ e.calendar % calendars }})">{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
+      {% for e in by_day[d] %}<div class="event" style="--c:var(--cal{{ e.calendar % calendars }});--t:var(--on-cal{{ e.calendar % calendars }})">{{ drawn.emoji(e, emoji) }}{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
     </div>
     {% endfor %}
   </div>

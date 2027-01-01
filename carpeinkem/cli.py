@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from . import looks, puns, sources, templates, widgets
 from .canvas import Canvas
 from .palettes import PALETTES, SHADES, for_calendars, pick_theme
+from .style import Style
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
@@ -44,7 +45,7 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
         theme = replace(theme, calendars=for_calendars(palette, theme, screen["calendars"]))
     canvas = Canvas(
         int(screen.get("width", 1872)), int(screen.get("height", 1404)),
-        palette, screen.get("scale"), theme,
+        palette, screen.get("scale"), theme, Style(**screen.get("style", {})),
     )
     extra = base / config["template_dir"] if config.get("template_dir") else None
     template = templates.load(config.get("template", "desk"), extra)

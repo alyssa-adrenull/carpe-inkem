@@ -1,14 +1,18 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
+{% import "_style.html" as drawn %}
 {% block title %}Family{% endblock %}
 {% block style %}
 {{ forms.which_style() }}
 .days { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; } .days h1 { margin-right: auto; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 24px 18px; }
-.person { min-width: 0; --c: var(--ink); } .person h2 { font-size: 17px; margin: 0 0 8px; border-top: 6px solid var(--c); padding-top: 6px; overflow-wrap: anywhere; }
+.person { min-width: 0; --c: var(--ink); --t: var(--paper); } .person h2 { font-size: 17px; margin: 0 0 8px; border-top: 6px solid var(--c); padding-top: 6px; overflow-wrap: anywhere; }
 .person p { margin: 0 0 6px; }
 .item { display: block; border-left: 4px solid var(--c); padding: 3px 6px 3px 9px; margin-bottom: 8px; color: inherit; text-decoration: none; line-height: 1.35; overflow-wrap: anywhere; }
 a.item:hover { background: var(--soft); } .item small { display: block; font-size: 13px; color: var(--quiet); } .item b { font-weight: 600; }
+{{ drawn.events() }}
+.event-dot .item { position: relative; text-indent: 0; } .event-dot .item::before { position: absolute; left: 3px; top: 8px; }
+.columns.spacing-compact .item { margin-bottom: 3px; padding-top: 1px; padding-bottom: 1px; line-height: 1.25; } .columns.spacing-roomy .item { margin-bottom: 14px; padding-top: 7px; padding-bottom: 7px; }
 .person .add { font-size: 14px; color: var(--quiet); display: inline-block; padding: 6px 0; }
 .list { list-style: none; padding: 0; margin: 8px 0; max-width: 460px; } .list li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); min-height: 46px; overflow-wrap: anywhere; } .list form { margin-left: auto; flex: none; }
 .line { display: flex; gap: 10px; align-items: end; max-width: 460px; margin: 14px 0; } .line label { flex: 1; min-width: 0; } .line button { flex: none; }
@@ -31,12 +35,12 @@ main { padding-bottom: 60px; }
   <a class="button" href="{{ url_for('find_page', calendar_id=calendar.id) }}">Find a time</a>
   <button type="button" onclick="print()">Print</button>
 </div>
-<div class="columns">
+<div class="columns {{ style_classes }}">
   {% for c in columns %}
-  <section class="person"{% if c.key %} style="--c:var(--c{{ loop.index0 % 4 }})"{% endif %}>
+  <section class="person"{% if c.key %} style="--c:var(--c{{ loop.index0 % 4 }});--t:var(--on-c{{ loop.index0 % 4 }})"{% endif %}>
     <h2>{{ c.name }}</h2>
     {% for e, row in c['items'] %}
-    {% if row and row.trip_plan %}<a class="item" href="{{ url_for('trip_page', trip_id=row.trip_plan, cal=row.cal) }}">{% elif row %}<a class="item" href="{{ url_for('index', month=day.strftime('%Y-%m'), edit=row.id, cal=calendar.id) }}">{% else %}<div class="item">{% endif %}
+    {% if row and row.trip_plan %}<a class="item event" href="{{ url_for('trip_page', trip_id=row.trip_plan, cal=row.cal) }}">{% elif row %}<a class="item event" href="{{ url_for('index', month=day.strftime('%Y-%m'), edit=row.id, cal=calendar.id) }}">{% else %}<div class="item event">{% endif %}
       <small>{% if e.all_day or (e.first_day < day and e.last_day > day) %}All day{% elif e.first_day < day %}until {{ time(e.end) }}{% else %}{{ time(e.start) }}{% if e.end > e.start and e.last_day == day %} to {{ time(e.end) }}{% endif %}{% endif %}</small><b>{{ e.title }}</b>{% if e.location %}<small>{{ e.location }}</small>{% endif %}
     {% if row %}</a>{% else %}</div>{% endif %}
     {% else %}<p class="note">Nothing planned</p>{% endfor %}

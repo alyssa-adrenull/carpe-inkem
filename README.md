@@ -254,6 +254,10 @@ Each calendar gets one of the theme's colors by itself. To pick instead, go to C
 ready-made colors that every theme has its own version of, or any color you mix. A pick shows on the site and on the
 wall, and gets a bit lighter or darker where it would be hard to see.
 
+The same page has the calendar's style: square or rounded boxes, thin to bold lines, compact to roomy spacing, and events as
+a stripe, a filled block, a dot or an outline. Each calendar can also have an emoji in front of its events. Those show on the
+site, on the wall and on a printed month. The choices are in `carpeinkem/style.py`, and the emoji in `carpeinkem/emoji.py`.
+
 ## Your own template
 
 Put a file such as `data/templates/big_day.py` in place and it appears on the owner's Screen page
@@ -269,6 +273,7 @@ Put a file such as `data/templates/big_day.py` in place and it appears on the ow
 `c` is the canvas (`carpeinkem/canvas.py`) and `v` is the day and events (`carpeinkem/templates/__init__.py`).
 To follow the color theme, use `c.ink`, `c.paper`, `c.highlight` (a fill for today), `c.strong` (the same for words) and
 `c.accent(event.calendar)`. `v.weather`, `v.countdowns` and `v.pun` are filled in when those widgets are tucked into the calendar. Sizes given to `c.u()` and `c.text()` scale with the screen.
+`c.mark`, `c.bar`, `c.emoji`, `c.rule`, `c.space` and `c.day_box` draw events, lines and days in the style someone picked.
 
 ## Pictures without the site
 
@@ -299,6 +304,7 @@ belongs in this repository, and `.gitignore` leaves it out. Anyone with a calend
 The Credits page on the site lists the services and open source projects this uses, with their licenses.
 
 Inter, by The Inter Project Authors, under the [SIL Open Font License](carpeinkem/fonts/LICENSE-Inter.txt).
+Noto Emoji, by Google, under the [same license](carpeinkem/fonts/LICENSE-Emoji.txt).
 
 ## License
 
