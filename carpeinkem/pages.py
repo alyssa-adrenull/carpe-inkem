@@ -24,6 +24,7 @@ class Page(NamedTuple):
 
 GROUPS = {
     "Plan": [
+        Page("Search", "Find anything you've saved, on any page.", "search_page", "/"),
         Page("Calendar", "The month, and everything on it.", "index", "c"),
         Page("Stickers and washi tape", "Decorate the days on your calendar.", "index", anchor="decorate"),
         Page("Big days", "Birthdays, anniversaries and weddings, several at a time.", "big_days", "b"),
