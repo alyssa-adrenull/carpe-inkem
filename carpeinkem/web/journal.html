@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% import "_moods.html" as moods %}
+{% import "_shelf.html" as shelf_ %}
 {% block title %}Journal{% endblock %}
 {% block style %}
 main { padding-bottom: 60px; }
@@ -17,10 +19,18 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 4px 0 0; } .ask p { margin: 6px 0; flex: 1 1 260px; } .ask b { font-weight: 600; } .ask[hidden], .ask [hidden] { display: none; }
 .list small, .words small { display: block; font-size: 14px; color: var(--quiet); }
 .list .on { font-weight: 700; color: var(--ink); }
+{% if home %}{{ moods.style(home.colors) }}
+.home { display: grid; gap: 30px; margin: 30px 0 0; align-content: start; } .home h2 { font-size: 18px; margin: 0 0 8px; } .home h2 a { color: inherit; } .home p { margin: 0 0 8px; } .home section { min-width: 0; scroll-margin-top: 20px; }
+.home ul { list-style: none; margin: 0; padding: 0; } .home li { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .home li a { color: inherit; text-decoration: none; } .home li a:hover { text-decoration: underline; } .home li span { color: var(--quiet); font-size: 14px; } .home li .stars { color: inherit; }
+.home .add { display: flex; gap: 8px; margin-bottom: 8px; } .home .add input { flex: 1; margin: 0; } .home .moods { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } .home .moods button { min-height: 44px; padding: 4px; font-size: 15px; }
+.home .felt { display: inline-block; padding: 8px 14px; border-radius: 6px; background: var(--m); color: var(--on); font-weight: 600; } .home summary { cursor: pointer; padding: 10px 0; color: var(--quiet); font-weight: 600; }
+@media (min-width: 900px) { .both { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; column-gap: 48px; } .both > .home { grid-area: 1 / 2 / 3 / 3; margin-top: 4px; } }
+{% endif %}
 {% endblock %}
 {% block body %}
 {% include "_personal.html" %}
-<div class="top"><h1>One line a day</h1>
+<div class="both"><div>
+<div class="top"><h1>{{ 'Journal' if home else 'One line a day' }}</h1>
   <a class="button" href="{{ url_for('paper_sheet', name='journal', day=day) }}">Paper version</a>
   {% if day.year > first or day.month > 1 or day.day > 1 %}<a class="button" href="{{ url_for('journal_page', day=day - one_day) }}" aria-label="The day before" data-press="ArrowLeft">←</a>{% endif %}
   <a class="button" href="{{ url_for('journal_page') }}" data-press="t">Today</a>
@@ -44,7 +54,25 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
   </div>
 </form>
 <p class="note">This page is only shown to you. Your lines never go on your screens, shared calendars, alerts or printed months. They only go on paper if you <a href="{{ url_for('paper_sheet', name='journal', day=day, fill=1) }}">print them yourself</a>. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
-
+</div>
+{% if home %}
+<div class="home">
+  <section id="mood"><h2><a href="{{ url_for('moods_page') }}">Mood</a></h2>
+    {% if home.mood %}<span class="felt" style="--m:var(--m-{{ home.mood }});--on:var(--on-{{ home.mood }})">{{ home.called(home.mood, home.names) }}</span>
+    <details><summary>Change</summary>{{ moods.picker(today, home.names, home.called, home.mood, 'journal') }}</details>
+    {% else %}{{ moods.picker(today, home.names, home.called, None, 'journal') }}{% endif %}</section>
+  <section id="wins"><h2><a href="{{ url_for('small_wins_page') }}">Small wins</a></h2>
+    <form class="add" method="post" action="{{ url_for('add_small_win') }}"><input type="hidden" name="back" value="journal"><input type="hidden" name="day" value="{{ today }}"><input name="title" required maxlength="{{ home.longest_win }}" aria-label="What went well?" placeholder="What went well?" autocomplete="off" enterkeyhint="done"><button>Add</button></form>
+    {% if home.wins %}<ul>{% for w in home.wins %}<li>{{ w.title }} <span>{{ 'Today' if w.day == today else w.day.strftime('%b ') ~ w.day.day }}</span></li>{% endfor %}</ul>{% endif %}</section>
+  <section><h2><a href="{{ url_for('goals_page') }}">Goals</a></h2>
+    {% if home.goals %}<ul>{% for goal in home.goals[:4] %}<li><a href="{{ url_for('goals_page', year=today.year, _anchor='goal-%d' % goal.id) }}">{{ goal.title }}</a>{% if goal.steps %} <span>{{ goal.steps|selectattr('done')|list|length }} of {{ goal.steps|length }} steps</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="note">What would you love to do this year? <a href="{{ url_for('goals_page') }}">Set a goal</a></p>{% endif %}</section>
+  <section><h2><a href="{{ url_for('shelf_page') }}">Shelf</a></h2>
+    {% if home.shelf %}<ul>{% for t in home.shelf %}<li><a href="{{ url_for('shelf_page', _anchor='t%d' % t.id) }}">{{ t.title }}</a> {{ shelf_.stars(t.stars) }}</li>{% endfor %}</ul>
+    {% else %}<p class="note">Finished a book, a show or a movie? <a href="{{ url_for('shelf_page') }}">Put it on your shelf</a></p>{% endif %}</section>
+</div>
+{% endif %}
+<div>
 {% if before %}
 <h2>This day in earlier years</h2>
 <ul class="list">{% for b in before %}<li><span class="when">{{ b.day.year }}</span><p>{% if b.ask %}<small>{{ b.ask }}</small>{% endif %}{{ b.line }}</p></li>{% endfor %}</ul>
@@ -70,6 +98,8 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 {% endfor %}
 {% endif %}
 <form method="post" action="{{ url_for('offer_questions') }}" class="actions" style="margin-top:28px"><button class="plain" name="on" value="{{ 0 if offer else 1 }}">{{ 'Hide the daily questions' if offer else 'Show a small question each day' }}</button>{% if offer %}<a href="{{ url_for('paper_sheet', name='questions', day=day) }}">Print a week of questions</a>{% endif %}</form>
+<form method="post" action="{{ url_for('show_journal_row') }}" class="actions"><button class="plain" name="on" value="{{ 0 if row else 1 }}">{{ 'Hide the journal on my calendar' if row else 'Write in my journal from the calendar' }}</button></form>
+</div></div>
 <script>
 {
   const write = document.getElementById('write'), line = document.getElementById('line'), other = document.getElementById('other'), remove = document.getElementById('remove');

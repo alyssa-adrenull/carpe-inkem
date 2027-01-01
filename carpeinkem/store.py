@@ -53,6 +53,7 @@ DEFAULTS = {
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
     "questions": True,  # offer a small question a day on the Journal page
+    "today_row": True,  # write in the journal from the Calendar page: the row for today, and a line in the window of each day
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000

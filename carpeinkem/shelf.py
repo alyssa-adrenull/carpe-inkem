@@ -1,6 +1,6 @@
 """The shelf: books, shows and movies someone finished, with stars.
 
-It belongs to one person. Only its own page, their own searches and year in review, and the pages they print for themselves (paper.py) show it:
+It belongs to one person. Only its own page, their Journal page, their own searches and year in review, and the pages they print for themselves (paper.py) show it:
 no screen, shared calendar, alert or printed month does, and the privacy page promises that.
 """
 from __future__ import annotations
