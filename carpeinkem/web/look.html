@@ -4,6 +4,7 @@
 {% block title %}Look{% endblock %}
 {% block style %}
 main { padding-bottom: 60px; }
+.tries { display: flex; flex-wrap: wrap; gap: 8px; max-width: 760px; }
 .sizes { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .sizes button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 {{ themes.style() }}
 {% macro vars(all) %}{% for hue, c in all.items() %}--{{ hue }}: {{ c }}; {% endfor %}{% endmacro %}
@@ -109,4 +110,14 @@ document.querySelector('.cals').oninput = e => {
   <label>Celebrate finished to-dos and habits <select name="confetti"><option value="1">Yes, throw confetti</option><option value="0" {% if not s.confetti %}selected{% endif %}>No confetti</option></select></label>
   <button class="main">Save</button>
 </form>
+<p class="note">Special days get their own shower in place of confetti: the first time you open the calendar that day, and whenever you finish everything. Try one:</p>
+<p class="tries"><button type="button" data-showers="[]">Confetti</button>{% for label, parts in tries %} <button type="button" data-showers="{{ parts|tojson|forceescape }}">{{ label }}</button>{% endfor %}</p>
+<p class="note" id="still" role="status"></p>
+<script>
+{% include "_confetti.html" %}
+document.querySelector('.tries').onclick = e => {
+  const showers = e.target.dataset.showers;
+  if (showers) document.getElementById('still').textContent = confetti(null, null, null, JSON.parse(showers)) ? '' : 'This device is set to show less motion, so showers stay off on it.';
+};
+</script>
 {% endblock %}
