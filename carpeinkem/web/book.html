@@ -69,7 +69,7 @@ h3, .sheet h3 { font-size: 10pt; margin: 0; } .inside ol { list-style: none; mar
 <div id="galley">
   <section class="part" data-plain><div class="cover"><p class="big">{{ year }}</p><p class="title">{{ front.title or 'My year' }}</p>{{ squares() }}<p class="by">{{ front.name }}</p></div></section>
   {% if picked.sides == 'both' %}<section class="part" data-plain><div></div></section>{% endif %}
-  <section class="part" data-plain><div class="full"><p class="opening">{{ front.opening }}</p><div class="inside"><h3>Inside</h3><ol id="inside"></ol></div></div></section>
+  <section class="part" data-plain><div class="full"><p class="opening">{{ front.opening }}</p><div class="inside"><h3 aria-level="2">Inside</h3><ol id="inside"></ol></div></div></section>
   {% for m in months %}<section class="part" data-name="{{ m.name }}">
     <div class="head"><h2>{{ m.name }}</h2>{% if moods %}<div class="grid" aria-hidden="true"><div>{% for d in color.months[m.number - 1].days %}{{ square(d.color) }}{% endfor %}</div></div>{% endif %}</div>
     {% for day, things in m.days %}{% for t in things %}<div class="entry{{ ' new' if loop.first }}{{ ' last' if loop.last }}">

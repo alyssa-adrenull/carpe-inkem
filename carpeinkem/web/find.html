@@ -35,7 +35,7 @@ main { padding-bottom: 60px; }
 <p class="note">Included: {% for p in picked %}{{ 'you' if p.me else p.name }}{{ ', ' if not loop.last }}{% endfor %}.{% if left_out %} <b>Not included:</b> {% for p in left_out %}{{ 'you' if p.me else p.name }}{{ ', ' if not loop.last }}{% endfor %}, who might be busy at these times.{% endif %}</p>
 {% for day, times in by_day.items() %}
 <h3 class="date">{{ day.strftime('%A') }}, {{ day.strftime('%B') }} {{ day.day }}</h3>
-<ul class="free">{% for t in times %}<li><div><b>{{ t.when }}</b>{% for when, names in t.others.items() %}<small>{{ when }} for {{ names|join(', ') }}</small>{% endfor %}</div> <a class="button" href="{{ t.add }}" aria-label="Add an event on {{ day.strftime('%A') }}, {{ t.when }}">Add event</a></li>{% endfor %}</ul>
+<ul class="free">{% for t in times %}<li><div><b>{{ t.when }}</b>{% for when, names in t.others.items() %}<small>{{ when }} for {{ names|join(', ') }}</small>{% endfor %}</div> <a class="button" href="{{ t.add }}" aria-label="Add event on {{ day.strftime('%A') }}, {{ t.when }}">Add event</a></li>{% endfor %}</ul>
 {% else %}<p>There's no time that long when everyone is free. Try a shorter time, more days, or other hours.</p>{% endfor %}
 {% endif %}
 

@@ -45,7 +45,7 @@ main { padding-bottom: 60px; }
     {% if row %}</a>{% else %}</div>{% endif %}
     {% else %}<p class="note">Nothing planned</p>{% endfor %}
     {% if c.chores and day == today %}<p><b>To do:</b> {{ c.chores|join(', ') }}</p>{% endif %}
-    <a class="add" href="{{ url_for('index', month=day.strftime('%Y-%m'), add=day, cal=calendar.id, who=c.key) }}" aria-label="Add an event for {{ c.name }}">+ Add event</a>
+    <a class="add" href="{{ url_for('index', month=day.strftime('%Y-%m'), add=day, cal=calendar.id, who=c.key) }}" aria-label="Add event for {{ c.name }}">+ Add event</a>
   </section>
   {% endfor %}
 </div>

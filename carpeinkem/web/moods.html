@@ -9,13 +9,13 @@ main { padding-bottom: 60px; }
 .month { display: flex; align-items: center; gap: 8px; max-width: 480px; margin: 32px 0 10px; } .month h2 { margin: 0 auto 0 0; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; max-width: 480px; }
 .days b { font-size: 13px; text-align: center; font-weight: 600; } .days a, .days span { display: grid; place-items: center; min-height: 48px; border-radius: 6px; font-weight: 600; text-decoration: none; color: var(--quiet); background: var(--softer); }
-.days a:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } .days span { opacity: .4; } .days a.has { background: var(--m); color: var(--on); }
+.days a:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } .days span { font-weight: 400; background: none; } .days a.has { background: var(--m); color: var(--on); }
 .days a[aria-current] { outline: 3px solid var(--ink); outline-offset: 1px; } .days a:focus-visible { outline: 3px solid var(--focus); }
 details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
 .words { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 20px; max-width: 720px; margin-bottom: 14px; }
 .words div { display: flex; align-items: center; gap: 8px; } .words input { margin: 0 !important; flex: 1; } .words [type=color] { flex: none; width: 48px; padding: 4px; cursor: pointer; }
 .sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 20px; max-width: 720px; border: 0; margin: 0 0 20px; padding: 0; } .sets legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 8px; }
-.sets label { padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 6px; cursor: pointer; } .sets label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } .sets label:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sets label { padding: 10px 12px; border: 1.5px solid var(--edge); border-radius: 6px; cursor: pointer; } .sets label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } .sets label:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .sets label span { display: flex; align-items: center; gap: 8px; } .sets input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); } .strip { display: flex; margin-top: 8px; border-radius: 4px; overflow: hidden; } .strip i { flex: 1; height: 20px; }
 {% endblock %}
 {% block body %}

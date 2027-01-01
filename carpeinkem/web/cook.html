@@ -8,7 +8,6 @@ main { padding-bottom: 60px; } main > * { max-width: 720px; }
 .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 0 18px; margin: 6px 0 10px; }
 .items label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; font-size: 16px; overflow-wrap: anywhere; min-width: 0; }
 .items input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #found { list-style: none; padding: 0; margin: 0; } #found li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; } #found li:last-child { border-bottom: 1px solid var(--line); }
 #found div { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } #found b { display: block; font-size: 18px; } #found .button { flex: none; } #found .note { display: block; }
 {% endblock %}

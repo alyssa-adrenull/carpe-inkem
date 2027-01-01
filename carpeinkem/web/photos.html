@@ -63,7 +63,7 @@ h3 { font-size: 15px; margin: 20px 0 8px; }
   other.onchange = () => { if (!typing) go(); };
   other.onblur = go;
   if (remove) {  // asks for a second press instead of a pop-up
-    remove.onclick = e => { if (!remove.dataset.sure) { e.preventDefault(); remove.dataset.sure = 1; remove.textContent = 'Press again to remove'; } };
+    remove.onclick = e => { if (!remove.dataset.sure) { e.preventDefault(); remove.dataset.sure = 1; remove.textContent = 'Press again to remove'; announce(remove.textContent); } };
     remove.onblur = () => { delete remove.dataset.sure; remove.textContent = 'Remove'; };
   }
 }
