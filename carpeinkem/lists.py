@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import re
+import threading
 from dataclasses import replace
 from datetime import date, timedelta
 
@@ -42,10 +43,12 @@ LONGEST_NAME, MOST_TURNS = 30, 12
 MOST_ITEMS = 50  # in one meal
 REST = 7  # days before a meal is suggested again
 PHOTO_SIDE, PHOTO_PIXELS, PHOTO_BYTES = 1400, 25_000_000, 20 * 2**20
+SHRINKING = threading.BoundedSemaphore(1)  # hold this around `shrink`: photos take a lot of memory for a moment
 
 
-def shrink(data: bytes) -> bytes:
-    """A photo as a smaller JPEG with only the picture in it: no place, camera or anything else phones add."""
+def shrink(data: bytes, most: int = 0) -> bytes:
+    """A photo as a smaller JPEG with only the picture in it: no place, camera or anything else phones add.
+    One that's still over `most` bytes is saved a little less sharp."""
     try:
         with Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")) as image:
             image.draft("RGB", (PHOTO_SIDE, PHOTO_SIDE))  # reads a big JPEG at a smaller size, which saves memory
@@ -60,8 +63,11 @@ def shrink(data: bytes) -> bytes:
         raise
     except Exception:  # a broken file can fail in many ways
         raise ValueError("That file can't be read as a photo. Use a JPEG, PNG or WebP.") from None
-    buffer = io.BytesIO()
-    clean.save(buffer, "JPEG", quality=82, optimize=True)
+    for quality in (82, 70, 55) if most else (82,):
+        buffer = io.BytesIO()
+        clean.save(buffer, "JPEG", quality=quality, optimize=True)
+        if buffer.tell() <= most:
+            break
     return buffer.getvalue()
 
 

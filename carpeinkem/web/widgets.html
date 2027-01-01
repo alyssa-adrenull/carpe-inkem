@@ -198,6 +198,7 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 <p class="note">Up to {{ most.photos }}, and a different one shows each day. They're saved smaller, without the place or anything else your phone adds. Your screens show the day's photo to anyone who can see them.</p>
 </details>
 {% include "_won.html" %}
+{% include "_shrink.html" %}
 <script>
 // Each part folds up, and stays the way it was left. A link to one, or a change made in it, opens it just for then.
 const parts = [...document.querySelectorAll('details.part')], all = document.getElementById('all');
@@ -225,31 +226,6 @@ document.querySelector('.jump').onclick = e => { if (e.target.hash && e.target.h
 const every = document.querySelector('[name=every]'), turns = document.getElementById('turns');
 (every.onchange = () => { turns.hidden = every.value === '0'; if (turns.hidden) turns.querySelector('input').value = ''; })();
 addEventListener('pageshow', () => every.onchange());
-// Makes photos smaller before they're sent, which is quicker on a phone. The server does it too, so this can fail.
-const add = document.getElementById('add-photos');
-if (add) add.onsubmit = async e => {
-  const input = add.elements.photo, button = add.querySelector('button');
-  if (!window.DataTransfer || !window.createImageBitmap) return;
-  e.preventDefault();
-  button.disabled = true; button.textContent = 'Adding…';
-  const files = new DataTransfer();
-  for (const file of input.files) {
-    let small = file;
-    try {
-      const picture = await createImageBitmap(file), part = Math.min(1, 1600 / Math.max(picture.width, picture.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(picture.width * part); canvas.height = Math.round(picture.height * part);
-      const pen = canvas.getContext('2d');
-      pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
-      pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .88));
-      if (blob) small = new File([blob], 'photo.jpg', { type: 'image/jpeg' });
-    } catch {}
-    files.items.add(small);
-  }
-  input.files = files.files;
-  add.submit();
-};
-addEventListener('pageshow', () => { if (add) { const b = add.querySelector('button'); b.disabled = false; b.textContent = 'Add'; } });
+shrinkFirst(document.getElementById('add-photos'), 'Adding…');
 </script>
 {% endblock %}

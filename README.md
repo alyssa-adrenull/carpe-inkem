@@ -34,6 +34,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **One line a day:** a tiny journal, with what you wrote on the same day in earlier years. If you don't know what to write, answer the day's small question, such as “Who made your day a little easier?” Star a line to put it in your year in review. It never shows on screens, shared calendars, alerts or printed months.
+- **A photo a day:** one picture for any day, with a few words if you like, and the whole year as a grid in your year in review. They're private: the place and anything else your phone adds is removed, and only a photo you pick also shows on your screens.
 - **Small wins:** jot down little things that went well, as many a day as you like, and get reminded of an old one when you need it. They stay on their own page, and the year in review only counts them.
 - **Monthly reset:** at the end of a month, go through the to-dos that are still open and move, schedule or drop each one, or put it on your someday list. Check in on your goals, then set a focus that shows above the new month on your own Calendar page.
 - **Someday:** a list of things to do that don't have a day yet. When you have one, pick something from the list, also right from a day on the calendar, and it becomes an event.

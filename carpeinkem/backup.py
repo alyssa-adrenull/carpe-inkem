@@ -136,6 +136,8 @@ def check_data(folder: Path) -> str:
     """Open every database in a copy. Says what's in it, or raises if something's wrong."""
     if not (folder / "accounts.db").is_file():
         raise ValueError("there are no accounts in it")
+    from . import vault
+
     events = 0
     for path in sorted(folder.rglob("*.db")):
         with connect(path) as db:
@@ -144,6 +146,9 @@ def check_data(folder: Path) -> str:
             if path.name == "carpeinkem.db":
                 has_events = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'events'").fetchone()
                 events += db.execute("SELECT COUNT(*) FROM events").fetchone()[0] if has_events else 0
+    for path in sorted(folder.rglob("*" + vault.PHOTO)):
+        key = os.environ.get(KEY_FILE)
+        vault.read_photo(path, Path(key).read_text().strip().lower() if key else "")  # raises if it's damaged
     with connect(folder / "accounts.db") as db:
         accounts = db.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]
     if not accounts:
