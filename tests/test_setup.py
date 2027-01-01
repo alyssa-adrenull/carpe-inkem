@@ -79,7 +79,7 @@ def test_journal_is_in_the_menu_on_every_page_around_it(client):
     assert '<a href="/journal">Journal</a>' in client.get("/").text
     row = re.search(r'<nav class="personal.*?</nav>', client.get("/journal").text, re.S)[0]
     links = re.findall(r'href="([^"]+)"', row)
-    assert len(links) == 11
+    assert len(links) == 12
     for link in links:
         page = client.get(link).text
         assert marked in page and 'class="personal' in page, link

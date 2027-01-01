@@ -65,7 +65,7 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 <body>
 {% if page %}
 {# The pages with _personal.html at the top, which all count as Journal in the menu. #}
-{% set journaling = page in ('journal', 'small_wins', 'moods', 'photos', 'goals', 'reset', 'shelf', 'last_times', 'savings', 'checkin', 'year') %}
+{% set journaling = page in ('journal', 'small_wins', 'routines', 'moods', 'photos', 'goals', 'reset', 'shelf', 'last_times', 'savings', 'checkin', 'year') %}
 {% set setting = page in ('settings', 'look', 'account', 'people') %}
 {% macro tab(name, to, here, small=False) %}<a href="{{ url_for(to) }}"{% if small %} class="roomy"{% endif %}{% if here %} aria-current="page"{% endif %}>{{ name }}</a>{% endmacro %}
 <header>

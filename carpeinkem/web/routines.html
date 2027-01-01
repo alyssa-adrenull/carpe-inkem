@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Routines{% endblock %}
+{% block style %}
+.sr, .first { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .first { min-height: 0; padding: 0; }
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 24px; max-width: 65ch; } main p a { color: inherit; }
+.both { display: grid; gap: 40px 56px; } .both > section { min-width: 0; scroll-margin-top: 12px; }
+@media (min-width: 760px) { .both { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.both h2 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; } .both h2 span { font-size: 14px; font-weight: 400; color: var(--quiet); }
+.steps { list-style: none; padding: 0; margin: 10px 0 14px; } .steps li { border-top: 1px solid var(--line); } .steps li:last-child { border-bottom: 1px solid var(--line); }
+.step { width: 100%; min-height: 52px; padding: 8px 4px; gap: 14px; border: 0; border-radius: 0; font-weight: 400; font-size: 18px; text-align: left; } .step .what { min-width: 0; overflow-wrap: anywhere; }
+.step .box { flex: none; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 18px; line-height: 1; color: transparent; }
+.step[aria-pressed=true] .box { background: var(--ink); color: var(--paper); } .step[aria-pressed=true] .what { color: var(--quiet); text-decoration: line-through; }
+.add { display: flex; gap: 10px; align-items: end; margin: 14px 0 0; } .add label { flex: 1; min-width: 0; } .add button { flex: none; }
+summary { display: inline-block; padding: 12px 0; font-size: 14px; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+.change div { display: flex; align-items: center; gap: 2px; margin-bottom: 6px; } .change input { margin: 0 6px 0 0 !important; flex: 1; } .change .plain { flex: none; min-width: 44px; justify-content: center; } .change .plain:disabled { opacity: .3; cursor: default; }
+.off { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 32px 0 0; font-size: 14px; color: var(--quiet); }
+.when { display: flex; gap: 10px; align-items: end; } .when label { width: 170px; }
+{% endblock %}
+{% block body %}
+{% include "_personal.html" %}
+<h1>Routines</h1>
+<p>Short lists for the start and end of your day. They start fresh at 3 in the morning, and nothing keeps score. To count days in a row, make it a <a href="{{ url_for('widgets_page', _anchor='habits') }}">habit</a>. To get an alert, make it a <a href="{{ url_for('reminders') }}">reminder</a>.</p>
+<div class="both" id="lists">
+{% for part, steps in routines %}{% set done = steps|selectattr('done')|list|length %}
+<section id="{{ part }}">
+  <h2>{{ names[part] }}{% if steps %}<span>{{ 'All done' if done == steps|length else '%d of %d done' % (done, steps|length) }}</span>{% endif %}</h2>
+  {% if steps %}<ul class="steps">{% for s in steps %}
+    <li><form class="tick" method="post" action="{{ url_for('mark_step', step=s.id) }}"><button class="step" name="done" value="{{ 0 if s.done else 1 }}" aria-pressed="{{ 'true' if s.done else 'false' }}" data-key="{{ s.id }}"><span class="box" aria-hidden="true">✓</span><span class="what">{{ s.title }}</span></button></form></li>{% endfor %}
+  </ul>{% endif %}
+  <form class="add" method="post" action="{{ url_for('add_steps', part=part) }}">
+    <label>{{ 'Add steps' if steps else 'What are the steps?' }} <input name="steps" {% if loop.first %}data-type {% endif %}required maxlength="1000" autocomplete="off" enterkeyhint="done" placeholder="{{ 'Meds, water, stretch' if part == 'morning' else 'Dishes, brush teeth, phone away' }}"></label>
+    <button class="main">Add</button>
+  </form>
+  {% if steps %}<details{% if changing == part %} open{% endif %}><summary>Change or reorder<span class="sr"> the {{ names[part]|lower }}</span></summary>
+    <form class="change" method="post" action="{{ url_for('change_steps', part=part) }}">
+      <button class="first" tabindex="-1" aria-hidden="true">Save</button>{# what Enter in a box presses, not the first arrow #}
+      {% for s in steps %}<div><input type="hidden" name="step" value="{{ s.id }}"><input name="title" value="{{ s.title }}" maxlength="{{ longest }}" autocomplete="off" aria-label="Step {{ loop.index }}">
+        <button class="plain" name="up" value="{{ s.id }}" aria-label="Move {{ s.title }} up"{% if loop.first %} disabled{% endif %}>↑</button><button class="plain" name="down" value="{{ s.id }}" aria-label="Move {{ s.title }} down"{% if loop.last %} disabled{% endif %}>↓</button><button class="plain" name="remove" value="{{ s.id }}" aria-label="Remove {{ s.title }}">Remove</button></div>{% endfor %}
+      <button>Save names</button>
+    </form>
+  </details>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% if not shown %}<form class="off" method="post" action="{{ url_for('show_widget', name='routines') }}">These don't show beside your calendar yet. <button>Show them</button></form>{% endif %}
+<details{% if not shown %} style="margin-top:8px"{% else %} style="margin-top:28px"{% endif %}><summary>When the evening routine takes over</summary>
+  <form class="when" method="post" action="{{ url_for('evening_starts') }}"><label>Evening starts at <input type="time" name="from" value="{{ evening_from }}" required></label><button>Save</button></form>
+  <p class="note">From then on, the evening routine is on top here and beside your calendar. You can check off either one at any time.</p></details>
+<p class="note">Rather use a pen? <a href="{{ url_for('paper_sheet', name='routines', fill=1 if routines|selectattr(1)|list else None) }}">Print a week</a></p>
+<p class="note">Only you see this page. If you show your routines beside your calendar, they're also on your {{ 'display' if live else 'screen' }}, so anyone who looks at it can read the steps. “Morning pills” works as well as the real name. <a href="{{ url_for('privacy') }}">More on privacy</a></p>
+{% include "_won.html" %}
+<script>
+// A tick is saved without loading the whole page again. Coming back to a page that was left open brings it up to date, since it may be a new day.
+const lists = document.getElementById('lists');
+let changes = 0, sending = Promise.resolve();
+async function renew(answer, mine) {
+  const page = new DOMParser().parseFromString(await answer.text(), 'text/html'), fresh = page.getElementById('lists');
+  if (!answer.ok || !fresh) return location.reload();
+  if (mine !== changes) return;  // another tick is on its way
+  const at = lists.contains(document.activeElement) && document.activeElement.dataset.key;
+  const typed = [...lists.querySelectorAll('.add input')].map(i => [i.form.action, i.value]), open = [...lists.querySelectorAll('details[open]')].map(d => d.closest('section').id);
+  lists.innerHTML = fresh.innerHTML;
+  for (const i of lists.querySelectorAll('.add input')) i.value = typed.find(([to]) => to === i.form.action)?.[1] ?? '';
+  for (const id of open) { const d = document.querySelector(`#${id} details`); if (d) d.open = true; }
+  if (at) lists.querySelector(`[data-key="${at}"]`)?.focus({ preventScroll: true });
+  celebrate(page.getElementById('won').dataset);
+}
+lists.addEventListener('submit', async e => {
+  if (!e.target.matches('.tick')) return;
+  e.preventDefault();
+  const form = e.target, b = form.querySelector('button'), done = b.value, mine = ++changes;
+  b.setAttribute('aria-pressed', done === '1');
+  b.value = done === '1' ? 0 : 1;
+  sending = sending.then(async () => {  // one at a time, so the last answer has them all
+    try { await renew(await fetch(form.action, { method: 'POST', body: new URLSearchParams({ done }) }), mine); }
+    catch { b.value = done; b.setAttribute('aria-pressed', done !== '1'); unsaved(); }
+  });
+});
+function unsaved() {
+  const p = document.createElement('p');
+  p.className = 'flash'; p.role = 'alert'; p.textContent = "Couldn't save that. Check your connection and try again.";
+  document.querySelector('main > .flash')?.remove();
+  document.querySelector('main').prepend(p);
+}
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || lists.contains(document.activeElement) && document.activeElement.matches('input')) return;
+  try { await renew(await fetch(location.pathname), changes); } catch {}
+});
+</script>
+{% endblock %}

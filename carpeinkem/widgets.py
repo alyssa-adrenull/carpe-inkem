@@ -31,10 +31,11 @@ WIDGETS = {  # in the order they start out in
     "dinner": ("Tonight's dinner", "From the meals you fill in for the week."),
     "care": ("Pets and plants", "Who's been fed and watered today, and by whom."),
     "habits": ("Habit streaks", "This week, and how long you've kept it up."),
+    "routines": ("Routines", "Your morning or evening steps, fresh each day."),
     "photo": ("Photo of the day", "A different one of your photos each day."),
     "weather": ("Weather", "Today and the days ahead."),
     "sky": ("Moon and sun", "The moon's phase, sunrise and sunset."),
-    "countdowns": ("Countdowns", "Days until your next big days."),
+    "countdowns": ("Countdowns", "Days until your next big days and trips."),
     "bills": ("Renewals and bills", "What's about to renew or come due, without the amounts."),
     "past": ("On this day", "Something you did a year ago, or a few months back."),
     "word": ("Word of the day", "A good word and what it means."),
@@ -95,6 +96,12 @@ class Habit:
 
 
 @dataclass(frozen=True)
+class Routine:
+    name: str
+    left: tuple[Todo, ...]  # the steps that aren't done yet
+
+
+@dataclass(frozen=True)
 class Photo:
     name: str  # changes with the picture, so a display can tell without comparing all of it
     jpeg: bytes = field(repr=False)
@@ -115,7 +122,7 @@ class Block:
     count: bool = True  # say how many rows are missing
     beyond: int = 0  # how many more there are, past the rows
     picture: Image.Image | None = None  # a photo, instead of rows
-    opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries), "cares" (pets and plants), "habits" or "notes". A row can add a spot of its own on top.
+    opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries), "steps" (a routine), "cares" (pets and plants), "habits" or "notes". A row can add a spot of its own on top.
 
     def steps(self, c, w: int) -> list[int]:
         """The heights it can use, smallest first: one for each number of rows that makes sense."""
@@ -196,6 +203,13 @@ def todos(c, v, items: list[Todo], w):
 
 def groceries(c, v, items: list[Todo], w):
     return Block("Groceries", **_checklist(c, items, w, "item")) if items else None
+
+
+def routines(c, v, now: Routine | None, w):
+    if not now:
+        return None
+    parts = _checklist(c, list(now.left), w, "step")
+    return Block(now.name, **parts | {"rows": parts["rows"] or words(c, w, "All done!", 13, "semibold")})
 
 
 def care(c, v, items: list[Task], w):
@@ -396,7 +410,7 @@ def pun(c, v, text: str, w):
     return Block("Pun of the day", words(c, w, text, 12.5)) if text else None
 
 
-BUILD = {"todos": todos, "groceries": groceries, "care": care, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
+BUILD = {"todos": todos, "groceries": groceries, "care": care, "notes": notes, "dinner": dinner, "habits": habits, "routines": routines, "photo": photo, "weather": weather, "sky": sky,
          "countdowns": countdowns, "bills": bills, "past": past, "word": word, "quote": quote, "zodiac": zodiac, "pun": pun}
 
 

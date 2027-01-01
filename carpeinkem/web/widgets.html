@@ -64,7 +64,7 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 </div>{% endmacro %}
 {% block body %}
 <div class="top"><h1>Widgets</h1><a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a></div>
-<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a><a href="#mood">Mood</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#past">On this day</a><a href="#photo">Photos</a></nav>
+<nav class="jump" aria-label="On this page"><a href="#todos">To-dos</a><a href="{{ url_for('groceries_page') }}">Groceries</a><a href="#notes">Sticky notes</a><a href="#dinner">Dinner</a><a href="#habits">Habits</a><a href="{{ url_for('routines_page') }}">Routines</a><a href="#mood">Mood</a>{% if stars %}<a href="#stars">Zodiac</a>{% endif %}<a href="#past">On this day</a><a href="#photo">Photos</a></nav>
 <p class="fold-all"><button type="button" class="plain" id="all" hidden></button></p>
 
 {% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
@@ -166,6 +166,8 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
   <details style="flex:1 0 100%;margin:0"><summary>Open an app, or get a nudge</summary>{{ habit_more() }}</details>
 </form>
 </details>
+
+<a class="part" href="{{ url_for('routines_page') }}"><h2>Routines</h2><span>On a page of its own</span></a>
 
 <details class="part" id="mood"{% if 'mood' in unfolded %} open{% endif %}>
 <summary><h2>Mood</h2><span>{{ 'Picked for today' if mood }}</span></summary>

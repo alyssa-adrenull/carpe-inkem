@@ -22,9 +22,11 @@ from . import bills, pages
 from .care import KINDS as CREATURES
 from .lists import EVERY
 from .repeats import days_of, words as repeat_words
+from .routines import PARTS
 from .shared import moved
 from .shelf import KINDS
 from .store import AHEAD, BACK, Store
+from .trip_plans import dates
 
 LONGEST = 100  # letters to search for
 FIRST, MOST = 5, 100  # shown under each heading before "more", and altogether
@@ -263,6 +265,18 @@ def collections(look: Look):
                 yield Thing(t["title"], "collection_page", at | {"_anchor": f"thing-{t['id']}"}, _and(t["note"], t["site"]), _and(f"On {c['name']}", name))
 
 
+@finds("Trips", "trip_plans", "trip_days", "trip_bookings", "trip_packing")
+def trips(look: Look):
+    for store, name, cal in look.stores:
+        for t in store.trip_plans.all():
+            at, on = {"trip_id": t["id"], "cal": cal}, f"On {t['title']}"
+            yield Thing(t["title"], "trip_page", at, t["note"], _and(dates(t), name), t["first_day"] if t["last_day"] < look.today else max(t["first_day"], look.today))
+            for part, says in (("plans", "Plan"), ("bookings", "Booking"), ("packing", "To pack")):
+                for x in store.trip_plans.things(t["id"], part):
+                    day = x.get("day")
+                    yield Thing(x["title"], "trip_page", at | {"_anchor": f"{part}-{x['id']}"}, _and(x.get("code", ""), x.get("note", "")), _and(says, look.on(day) if day else "", on, name), day)
+
+
 # Folded, like on its own page: whoever it's for may be looking along when someone types their name.
 @finds("Gift ideas", "gifts", folded=True)
 def gifts(look: Look):
@@ -332,6 +346,13 @@ def savings(look: Look):
 def habits(look: Look):
     for _, name, _ in g.store.lists.habit_days():
         yield Thing(name, "widgets_page", {"_anchor": "habits"})
+
+
+@finds("Routines", "routine_steps")
+def routines(look: Look):
+    for part, steps in g.store.routines.all(look.today).items():
+        for s in steps:
+            yield Thing(s["title"], "routines_page", {"_anchor": part}, says=PARTS[part])
 
 
 @finds("Last time I…", "last_things")

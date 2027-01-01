@@ -192,13 +192,15 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <a class="event" style="--c:var(--cal0)" href="{{ url_for('big_days') }}">
     {% elif row and row.bill %}
     <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" href="{{ url_for('bills_page') }}">
+    {% elif row and row.trip_plan %}
+    <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" href="{{ url_for('trip_page', trip_id=row.trip_plan, cal=row.cal) }}">
     {% elif row %}
     <button class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})" data-event="{{ row|tojson|forceescape }}">
     {% else %}
     <div class="event" style="--c:var(--cal{{ e.calendar % calendars|length }})">
     {% endif %}
       {% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
-    {% if row and (row.big_day or row.bill) %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
+    {% if row and (row.big_day or row.bill or row.trip_plan) %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
     {% endfor %}
   </div>
   {% endfor %}
@@ -256,7 +258,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <label class="check" id="tell"><input type="checkbox" name="tell" value="1"> Email the guests about it</label>
     <p class="note" id="in-google">This event is in Google Calendar, and changes there too.</p>
     {% endif %}
-    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>, a <a href="{{ url_for('reminders') }}">reminder</a>, or a <a href="{{ url_for('bills_page') }}">renewal or bill</a>.{% if has_someday %} Or pick something from your <a id="from-someday" href="{{ url_for('someday_page') }}">someday list</a>.{% endif %}</p>
+    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>, a <a href="{{ url_for('reminders') }}">reminder</a>, a <a href="{{ url_for('bills_page') }}">renewal or bill</a>, or a <a href="{{ url_for('trips_page') }}">trip</a>.{% if has_someday %} Or pick something from your <a id="from-someday" href="{{ url_for('someday_page') }}">someday list</a>.{% endif %}</p>
     <div class="actions">
       <button type="button" class="plain" id="delete" hidden>Delete</button>
       <button type="button" id="cancel" style="margin-left:auto">Cancel</button>

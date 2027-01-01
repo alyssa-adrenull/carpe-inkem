@@ -272,8 +272,8 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   }
 
   // Each list's heading, and what to call the spot that opens it. Then one thing on each.
-  var ALL = { todos: ["To do", "All to-dos"], items: ["Groceries", "All groceries"], habits: ["Habits", "All habits"], cares: ["Pets and plants", "All pet and plant care"], notes: ["Notes", "All notes"] };
-  var WORDS = { todo: "to-do", item: "groceries", habit: "habit", care: "pet and plant care" };
+  var ALL = { todos: ["To do", "All to-dos"], items: ["Groceries", "All groceries"], habits: ["Habits", "All habits"], steps: ["Routine", "All steps of the routine"], cares: ["Pets and plants", "All pet and plant care"], notes: ["Notes", "All notes"] };
+  var WORDS = { todo: "to-do", item: "groceries", habit: "habit", step: "step", care: "pet and plant care" };
 
   function find(kind, id) {
     return (lists[kind + "s"] || []).filter(function (r) { return String(r.id) === String(id); })[0];
@@ -282,6 +282,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   function got(found) {  // gives back the words for anything that was just finished, after some confetti
     var keys = Object.keys(found.won).sort(), fresh = won ? keys.filter(function (k) { return won.indexOf(k) < 0; }) : [];
     lists = found;
+    if (found.routine) ALL.steps[0] = found.routine;  // the morning or the evening one
     won = keys;
     label();
     if (open) fill();
@@ -371,7 +372,6 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   function show(which, from) {
     open = which;
     opener = [].indexOf.call(tapsBox.children, from);
-    document.getElementById("heading").textContent = ALL[which][0];
     fill();
     list.hidden = false;
     toast.hidden = true;
@@ -405,6 +405,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   function fill() {
     var at = sheet.scrollTop, focused = document.activeElement && document.activeElement.getAttribute("data-row");
     rows.textContent = "";
+    document.getElementById("heading").textContent = ALL[open][0];
     (lists[open] || []).forEach(function (r) {
       function button(parent, kind, done, sent, text) {
         var b = add(parent, "button", kind + (done ? " done" : ""));

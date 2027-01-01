@@ -15,7 +15,7 @@ from flask import Response, abort, flash, g, redirect, render_template, request,
 from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from . import daily, habits, lists, memories, moods, puns, sky, weather, widgets, zodiac
+from . import daily, habits, lists, memories, moods, puns, routines, sky, weather, widgets, zodiac
 from .care import SCREEN
 from .cli import WEEKDAYS
 from .forms import telling
@@ -47,12 +47,12 @@ def named(todo: dict) -> str:
     return f"{todo['title']} ({todo['who']})" if todo["who"] and todo["open"] else todo["title"]
 
 
-def contents(store, together, now: datetime, zone, live: bool, readings, past, due, caring, keep: bool = False,
+def contents(store, together, now: datetime, zone, live: bool, readings, past, due, away, caring, keep: bool = False,
              picks: dict | None = None) -> tuple[dict, dict]:
     """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
 
     `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `birthday` beside them.
-    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, `past` the memories.Past for "On this day", `due` the renewals and bills that are close, and `caring` what there is to do for pets and plants."""
+    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, `past` the memories.Past for "On this day", `due` the renewals and bills that are close, `away` the countdowns to trips, and `caring` what there is to do for pets and plants."""
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
@@ -64,6 +64,11 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, d
         found = mine.photo_id_for(day)
         return mine.photo(found) if found else None
 
+    def routine():
+        part = routines.part_of(now, s["evening_from"])
+        steps = store.routines.all(routines.day_of(now))[part]
+        return widgets.Routine(routines.PARTS[part], tuple(widgets.Todo(t["id"], t["title"]) for t in steps if not t["done"])) if steps else None
+
     picks = picks or widgets.picks(s, live)
     birthday = picks.get("birthday", s["birthday"])
     get = {
@@ -73,10 +78,11 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, d
         "notes": lambda: [n["body"] for n in mine.notes(day)],
         "dinner": dinner,
         "habits": lambda: mine.habits(day, WEEKDAYS.index(s["week_starts"])),
+        "routines": routine,
         "photo": photo,
         "weather": lambda: store.weather(now, steady=not live, keep=keep),
         "sky": lambda: sky.for_day(day, zone, s["weather_place"]),
-        "countdowns": lambda: store.countdowns(day),
+        "countdowns": lambda: store.countdowns(day, away()),
         "bills": due,
         "past": lambda: past().on(day),
         "word": lambda: daily.word_for(day),
@@ -89,16 +95,19 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, d
     return tucked, placed | {"side": picks["side"]}
 
 
-def wins(store, together, day: date) -> dict[str, str]:
+def wins(store, together, now: datetime) -> dict[str, str]:
     """What a live display can celebrate: only what's in the widgets it shows."""
     s = store.settings()
-    return together.wins(day, dict(widgets.picks(s, True)["on"])) if s["confetti"] else {}
+    if not s["confetti"]:
+        return {}
+    on = dict(widgets.picks(s, True)["on"])
+    return together.wins(now.date(), on) | (store.routines.wins(routines.day_of(now)) if "routines" in on else {})
 
 
 PARTS = {"todos", "notes", "dinner", "habits", "mood", "stars", "past", "photo"}  # of the Widgets page, which can each be folded
 
 
-def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, caring, mood_colors):
+def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, caring, mood_colors):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
     To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
@@ -119,6 +128,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             return redirect(url_for("index", month=request.form.get("month") or None, _anchor=f"w-{part}"))
         if part == "groceries":
             return redirect(url_for("groceries_page", cal=request.args.get("cal")))
+        if part == "routines":
+            return redirect(url_for("routines_page"))
         if part == "care":
             return redirect(url_for("pets_page"))
         if part == "meals":
@@ -164,10 +175,16 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             raise ValueError(what)
         return typed
 
+    def routine_now() -> dict:
+        """The routine for this time of day, with the steps that are done too."""
+        at = datetime.now(zone())
+        part = routines.part_of(at, g.store.settings()["evening_from"])
+        return {"name": routines.PARTS[part], "steps": g.store.routines.all(routines.day_of(at))[part]}
+
     def on_calendar() -> dict | None:
         """The widgets on someone's screen, in the same places around the Calendar page. Nothing if none has anything to show."""
         now, mine, undo = today(), g.store.lists, session.pop("note_down", None)
-        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past, due, caring)
+        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past, due, away, caring)
 
         def ready(items):
             for name, data in items:
@@ -183,6 +200,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                     notes = mine.notes(now, down=True)
                     up, gone = [n for n in notes if not n["down"]], [n for n in notes if n["down"] and n["id"] == undo]
                     yield name, {"up": up, "gone": gone}  # also without any, since a new one is written there
+                elif name == "routines" and data:
+                    yield name, routine_now()
                 elif name == "photo" and data:
                     yield name, mine.photo_id_for(now)
                 elif data and (name != "weather" or now in data):
@@ -509,14 +528,17 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     # Checking things off on a display. The key in its address is enough, but only for the lists it shows.
 
     def on_display() -> dict:
-        """The to-dos, groceries, habits, notes, and care for pets and plants, if they're on the display."""
+        """The to-dos, groceries, habits, notes, current routine, and care for pets and plants, if they're on the display."""
         now, mine = today(), g.store.lists
-        on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, now)}
+        on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, datetime.now(zone()))}
         found["bursts"] = g.store.settings()["confetti"]  # whether each to-do and habit gets a little one
         if "todos" in on:
             found["todos"] = [{"id": t["key"], "name": named(t), "done": not t["open"]} for t in g.together.todos_today(now)]
         if "groceries" in on:
             found["items"] = [{"id": i["key"], "name": i["title"], "done": bool(i["got"])} for i in g.together.groceries(now)]
+        if "routines" in on:
+            routine = routine_now()
+            found |= {"routine": routine["name"], "steps": [{"id": t["id"], "name": t["title"], "done": t["done"]} for t in routine["steps"]]}
         if "care" in on:
             found["cares"] = [{"id": t["key"], "name": " · ".join(x for x in (t["title"], t["below"]) if x), "done": bool(t["done"])} for t in caring()]
         if "habits" in on:
@@ -541,7 +563,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         except (AttributeError, ValueError):
             abort(400)
         kind, done = f.get("kind"), f.get("done") == "1"
-        if kind not in ("todo", "item", "habit", "note", "care") or not timedelta(0) <= now - day < timedelta(8):
+        if kind not in ("todo", "item", "habit", "note", "care", "step") or not timedelta(0) <= now - day < timedelta(8):
             abort(400)
         if f["id"] not in [str(r["id"]) for r in shown.get(f"{kind}s", ())]:
             abort(404)
@@ -557,6 +579,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             mine.tick(row, done, now)
         elif kind == "item":
             mine.get(row, now if done else None)
+        elif kind == "step":
+            g.store.routines.mark(row, routines.day_of(datetime.now(zone())), done)
         elif kind == "note":
             mine.take_down(row, now if done else None)
         else:
@@ -608,7 +632,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             tucked=widgets.TUCKED, widgets=widgets.WIDGETS, order=[*on, *(k for k in widgets.WIDGETS if k not in on)],
             months=list(calendar.month_name), born=[int(n) for n in s["birthday"].split("-")] if s["birthday"] else [0, 0],
             sign=zodiac.SIGNS[zodiac.sign_for(s["birthday"])][0] if s["birthday"] else "", units=weather.UNITS, places=places, has_weather=bool(g.store.weather(datetime.now(zone()))),
-            filled=("todos", "groceries", "notes", "dinner", "habits", "photo"),
+            filled=("todos", "groceries", "notes", "dinner", "habits", "routines", "photo"),
         )
 
     @app.get("/widgets/preview.png")
