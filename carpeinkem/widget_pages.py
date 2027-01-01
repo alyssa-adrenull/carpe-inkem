@@ -6,6 +6,7 @@ import calendar
 import io
 import re
 import threading
+import time as clock
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -15,6 +16,7 @@ from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from . import daily, lists, memories, moods, puns, sky, weather, widgets, zodiac
+from .care import SCREEN
 from .cli import WEEKDAYS
 from .forms import telling
 from .lists import Lists
@@ -45,12 +47,12 @@ def named(todo: dict) -> str:
     return f"{todo['title']} ({todo['who']})" if todo["who"] and todo["open"] else todo["title"]
 
 
-def contents(store, together, now: datetime, zone, live: bool, readings, past, due, keep: bool = False,
+def contents(store, together, now: datetime, zone, live: bool, readings, past, due, caring, keep: bool = False,
              picks: dict | None = None) -> tuple[dict, dict]:
     """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
 
     `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `birthday` beside them.
-    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, `past` the memories.Past for "On this day", and `due` the renewals and bills that are close."""
+    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, `past` the memories.Past for "On this day", `due` the renewals and bills that are close, and `caring` what there is to do for pets and plants."""
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
@@ -67,6 +69,7 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, d
     get = {
         "todos": lambda: [widgets.Todo(t["key"], named(t)) for t in together.todos(day) if t["open"]],
         "groceries": lambda: [widgets.Todo(i["key"], i["title"]) for i in together.groceries(day) if not i["got"]],
+        "care": lambda: [widgets.Task(t["key"], t["title"], t["when"], t["done"]) for t in caring()],
         "notes": lambda: [n["body"] for n in mine.notes(day)],
         "dinner": dinner,
         "habits": lambda: mine.habits(day, WEEKDAYS.index(s["week_starts"])),
@@ -95,7 +98,7 @@ def wins(store, together, day: date) -> dict[str, str]:
 PARTS = {"todos", "notes", "dinner", "habits", "mood", "stars", "past", "photo"}  # of the Widgets page, which can each be folded
 
 
-def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, mood_colors):
+def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, caring, mood_colors):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
     To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
@@ -117,6 +120,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             return redirect(url_for("index", month=request.form.get("month") or None, _anchor=f"w-{part}"))
         if part == "groceries":
             return redirect(url_for("groceries_page", cal=request.args.get("cal")))
+        if part == "care":
+            return redirect(url_for("pets_page"))
         if part == "meals":
             return redirect(url_for("meals_page", cal=request.args.get("cal")))
         return redirect(url_for("widgets_page", dinners=request.args.get("cal") if part == "dinner" else None, _anchor=part))
@@ -163,7 +168,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def on_calendar() -> dict | None:
         """The widgets on someone's screen, in the same places around the Calendar page. Nothing if none has anything to show."""
         now, mine, undo = today(), g.store.lists, session.pop("note_down", None)
-        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past, due)
+        tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past, due, caring)
 
         def ready(items):
             for name, data in items:
@@ -171,6 +176,9 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                     yield name, sorted(g.together.todos_today(now), key=lambda t: not t["open"])
                 elif name == "groceries":
                     if items := g.together.groceries(now):
+                        yield name, items
+                elif name == "care":
+                    if items := caring():
                         yield name, items
                 elif name == "notes":
                     notes = mine.notes(now, down=True)
@@ -489,7 +497,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     # Checking things off on a display. The key in its address is enough, but only for the lists it shows.
 
     def on_display() -> dict:
-        """The to-dos, groceries, habits and notes, if they're on the display."""
+        """The to-dos, groceries, habits, notes, and care for pets and plants, if they're on the display."""
         now, mine = today(), g.store.lists
         on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, now)}
         found["bursts"] = g.store.settings()["confetti"]  # whether each habit gets a little one
@@ -497,6 +505,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             found["todos"] = [{"id": t["key"], "name": named(t), "done": not t["open"]} for t in g.together.todos_today(now)]
         if "groceries" in on:
             found["items"] = [{"id": i["key"], "name": i["title"], "done": bool(i["got"])} for i in g.together.groceries(now)]
+        if "care" in on:
+            found["cares"] = [{"id": t["key"], "name": " · ".join(x for x in (t["title"], t["below"]) if x), "done": bool(t["done"])} for t in caring()]
         if "habits" in on:
             found["habits"] = [{"id": h.id, "name": h.name, "week": h.week, "streak": h.streak} for h in mine.habits(now, week()[0].weekday())]
             found |= {"days": [d.isoformat() for d in week()], "today": week().index(now)}
@@ -519,10 +529,17 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         except (AttributeError, ValueError):
             abort(400)
         kind, done = f.get("kind"), f.get("done") == "1"
-        if kind not in ("todo", "item", "habit", "note") or not timedelta(0) <= now - day < timedelta(8):
+        if kind not in ("todo", "item", "habit", "note", "care") or not timedelta(0) <= now - day < timedelta(8):
             abort(400)
         if f["id"] not in [str(r["id"]) for r in shown.get(f"{kind}s", ())]:
             abort(404)
+        if kind == "care":
+            one, care = next(t for t in caring() if t["key"] == f["id"]), store_for(cal).care
+            if done:
+                care.mark(one["care"], one["day"], one["slot"], SCREEN, clock.time())
+            else:
+                care.unmark(one["care"], one["day"], one["slot"])
+            return on_display()
         mine, row = store_for(cal).lists, int(row)
         if kind == "todo":
             mine.tick(row, done, now)

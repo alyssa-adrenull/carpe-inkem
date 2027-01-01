@@ -39,6 +39,7 @@ GROUPS = {
         Page("Groceries", "Made for a phone at the store.", "groceries_page", "g"),
         Page("Dinners", "What's for dinner this week.", "widgets_page", anchor="dinner"),
         Page("Meal ideas", "Dinners you like, and what you can make now.", "meals_page", "m"),
+        Page("Pets and plants", "Feeding, watering, medicine and vet visits, and who did what.", "pets_page"),
         Page("Sticky notes", "A few words beside the calendar.", "widgets_page", anchor="notes"),
         Page("Family", "One column per person.", "family_page", "f", only="shared"),
         Page("Shared calendars", "Plan together with your household or friends.", "shared_page", "h"),

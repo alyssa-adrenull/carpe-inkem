@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, resets, shelf, savings, small_wins, someday, trips, vault, weather, widgets
+from . import bills, care, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, resets, shelf, savings, small_wins, someday, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -58,7 +58,7 @@ DEFAULTS = {
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
 ALERTS = {0: "At the time", 10: "10 minutes before", 30: "30 minutes before", 60: "1 hour before",
           120: "2 hours before", 1440: "1 day before", -1: "No alert"}  # minutes before
-REMINDERS = {"meeting": "Meeting", "medication": "Medication", "doctor": "Doctor visit", "other": "Other"}
+REMINDERS = {"meeting": "Meeting", "medication": "Medication", "doctor": "Doctor visit", "vet": "Vet visit", "other": "Other"}
 # Each kind of big day: what the calendar calls it, and whether it comes back every year.
 BIG_DAYS = {
     "birthday": ("{}'s birthday", True), "anniversary": ("{}'s anniversary", True), "wedding": ("{}'s wedding", False),
@@ -86,6 +86,7 @@ class Store:
         self.lists = Lists(self.db)  # what the widgets show
         self.google = google.Google(self.db)
         self.bills = bills.Bills(self.db)
+        self.care = care.Care(self.db)
         self.gifts = gifts.Gifts(self.db)
         self.collections = collections_page.Collections(self.db)  # only for their own pages and paper
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
@@ -130,7 +131,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

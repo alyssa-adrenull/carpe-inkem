@@ -78,7 +78,7 @@ dialog form { display: grid; gap: 14px; }
 .tick-box.full, .todo.done .tick-box { background: var(--ink); color: var(--paper); }
 .widget button { border: 0; background: none; font-weight: 400; } .widget button:hover { background: var(--soft); }
 .todo { width: 100%; padding: 6px 4px; gap: 10px; align-items: flex-start; text-align: left; font-size: 15px; } .todo .what { min-width: 0; }
-.todo.done .what { text-decoration: line-through; color: var(--quiet); }
+.todo.done .what { text-decoration: line-through; color: var(--quiet); } .todo.care .what { text-decoration: none; } .care small { display: block; font-size: 13px; color: var(--quiet); }
 .widget .habit { display: flex; gap: 10px; margin: 6px 0 0; } .habit b { margin-right: auto; min-width: 0; } .habit span { flex: none; font-size: 13px; color: var(--quiet); }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); } .week button { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 0; min-height: 50px; font-size: 12px; }
 .widget .week .is-today { font-weight: 700; } .week button:disabled { opacity: .35; cursor: default; background: none; }

@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, care, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -266,7 +266,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         look["calendars"] = color_places()
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
-        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, keep, picks)
+        tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, lambda: caring(), keep, picks)
         name = template or s["live_template" if live else "template"]
         if name == "family" and (calendar := accounts.family.chosen(g.shared, s)):
             holiday = g.store.holiday_events(day, day + timedelta(family.AHEAD + 1))
@@ -1538,12 +1538,14 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, lambda: mood_colors())
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, lambda: caring(), lambda: mood_colors())
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
     setup_left, finish_step = start.register(app, accounts, client, WEEKDAYS)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
+    caring = care.register(app, accounts, store_for, zone, show_time, read_event_form, ALERTS, YEARS,
+                           lambda: "care" in dict(widgets.picks(g.store.settings(), g.store.settings()["display"] == "live")["on"]))
     small_wins.register(app, today, YEARS[0])
     someday.register(app, today, zone, read_event_form, put_event)
     savings.register(app, today, lambda picked: shown_colors(picked))
