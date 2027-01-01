@@ -1,17 +1,19 @@
-{# A few seconds of confetti, a special day's own shower, or a small burst. Kept to older JavaScript, because displays use it too. #}
+{# A few seconds of confetti or what someone picked in place of it, or a small burst. Kept to older JavaScript, because displays use it too. #}
 // under is what to draw it below, if anything, inside is an open window, and from is where a small burst comes from.
-// showers is what falls on a special day in place of confetti, from showers.py. Gives back whether there's anything to see.
-function confetti(under, inside, from, showers) {
+// showers is what falls in place of confetti, from showers.py, and share is how much there is next to the usual.
+// Gives back whether there's anything to see.
+function confetti(under, inside, from, showers, share) {
   if (!window.requestAnimationFrame || document.hidden || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return false;
   var canvas = document.createElement("canvas"), pen = canvas.getContext("2d"), w = window.innerWidth, h = window.innerHeight;
   var sharp = w * h > 1e6 ? 1 : Math.min(2, window.devicePixelRatio || 1);  // large screens are often on slow devices
   canvas.width = w * sharp;
   canvas.height = h * sharp;
+  canvas.className = "shower";
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none" + (under ? "" : ";z-index:9");
   (inside || document.body).insertBefore(canvas, under || null);
   var colors = ["#e5484d", "#f5b83d", "#3fa66a", "#3b82d6", "#9a63cf", "#ee7fae"], size = Math.max(8, Math.min(w, h) / 70), pieces = [], start = null, last = from ? 1.6 : 4;
-  var waiting = 0, asked = Date.now();
+  var waiting = 0, asked = Date.now(), i, middle = from && from.left + from.width / 2, center = from && from.top + from.height / 2;
 
   function some(least, most) { return least + Math.random() * (most - least); }
 
@@ -53,8 +55,10 @@ function confetti(under, inside, from, showers) {
 
   function fireworks(share) {
     var n = Math.round(12 * share), i, j, x, y, at, reach, color, sparks;
-    last = Math.max(last, 6.5);
-    for (i = 0; i < n; i++) {
+    if (!from) last = Math.max(last, 6.5);
+    for (i = 0; from && i < 26 * share; i++) pieces.push({ draw: spark, born: 0, life: some(1, 1.5), x: middle, y: center, out: 0, fall: 0, drop: 0, sway: 0, turn: 0,
+      angle: Math.PI * 2 * i / (26 * share), speed: size * (i % 2 ? 42 : 24), size: size * .34, color: colors[i % colors.length] });
+    for (i = 0; !from && i < n; i++) {
       x = w * some(.1, .9);
       y = h * some(.12, .5);
       at = .7 + (i + Math.random() * .6) * 4 / n;
@@ -70,6 +74,7 @@ function confetti(under, inside, from, showers) {
   // How each kind moves: how many there are, how many seconds it takes, and the rest in parts of the screen or of a piece of confetti.
   var MOVES = {
     fall: { count: 60, last: 6, size: [2.6, 4.4], fall: [.3, .5], out: 0, sway: 3, tilt: .5 },
+    drift: { count: 80, last: 7.5, size: [1.6, 3], fall: [.18, .36], out: .03, sway: 6, tilt: 2.5 },
     snow: { count: 110, last: 8, size: [1.2, 3], fall: [.17, .36], out: 0, sway: 3, tilt: 1.5 },
     rise: { count: 34, last: 7, size: [5, 8], fall: [-.5, -.32], out: 0, sway: 2, tilt: .12 },
     fly: { count: 34, last: 5.5, size: [3, 6], fall: [-.5, -.25], out: .16, sway: 7, tilt: .25, flaps: true }
@@ -85,6 +90,8 @@ function confetti(under, inside, from, showers) {
       picture.src = address;
       return picture;
     });
+    for (i = 0; from && i < 18 * share; i++) toss({ draw: drawing, picture: pictures[i % pictures.length], flaps: move.flaps, tilt: move.tilt, size: size * some(1.8, 2.8) });
+    if (from) return;
     last = Math.max(last, move.last);
     for (i = 0; i < n; i++) {
       big = size * some(move.size[0], move.size[1]);
@@ -96,19 +103,29 @@ function confetti(under, inside, from, showers) {
     }
   }
 
-  var i, angle, speed;
-  for (i = 0; from && i < 26; i++) {  // up and outward, and then it drops
-    angle = Math.PI * some(1.1, 1.9);
-    speed = some(180, 440);
-    pieces.push({ draw: paper, born: 0, life: 99, x: from.left + from.width / 2, y: from.top + from.height / 2, out: Math.cos(angle) * speed, fall: Math.sin(angle) * speed, drop: 420, sway: 0,
-      turn: Math.random() * 6, spin: some(4, 10), size: size * some(.6, 1), color: colors[i % colors.length] });
+  function toss(p) {  // up and outward, and then it drops
+    var angle = Math.PI * some(1.1, 1.9), speed = some(180, 440);
+    p.born = p.sway = 0;
+    p.life = 99;
+    p.x = middle;
+    p.y = center;
+    p.out = Math.cos(angle) * speed;
+    p.fall = Math.sin(angle) * speed;
+    p.drop = 420;
+    p.turn = Math.random() * 6;
+    p.spin = some(4, 10);
+    pieces.push(p);
   }
-  if (!from && showers && showers.length) showers.forEach(function (kind) { shower(kind, 1 / showers.length); });
-  else for (i = 0; !from && i < 110; i++) pieces.push({
+
+  share = share || 1;
+  if (showers && showers.length) showers.forEach(function (kind) { shower(kind, share / showers.length); });
+  else if (from) for (i = 0; i < 26 * share; i++) toss({ draw: paper, size: size * some(.6, 1), color: colors[i % colors.length] });
+  else for (i = 0; i < 110 * share; i++) pieces.push({
     draw: paper, born: 0, life: 99, x: Math.random() * w, y: -size - Math.random() * h * .5, out: 0, fall: h * some(.35, .6), drop: 0, sway: size * some(1, 3),
     turn: Math.random() * 6, spin: some(2, 7), size: size * some(.7, 1.3), color: colors[i % colors.length]
   });
   function frame(now) {
+    if (!canvas.parentNode) return;  // another one took its place
     if (waiting && Date.now() - asked < 3000) return requestAnimationFrame(frame);
     if (start === null) start = now;
     var t = (now - start) / 1000;

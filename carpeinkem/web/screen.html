@@ -118,6 +118,7 @@ document.querySelector('.made').scrollIntoView({block: 'center'});
 <p class="note">For the {{ 'display' if live else 'screen' }}. To change how this site looks, go to <a href="{{ url_for('look_page') }}">Look</a>.
 {% if not picker.can_mix %}The screen you picked doesn't show color. Pick a color screen under “Which one is it?”, or a tablet, monitor or TV above, and more colors show up here. {% endif %}
 Each calendar can have <a href="{{ url_for('look_page') }}#calendars">a color of its own</a>.
+The <a href="{{ url_for('look_page') }}#font">font</a> is the one you pick for the site.
 It also dresses up for holidays and birthdays, which you can <a href="{{ url_for('look_page') }}#festive">turn off</a>.</p>
 {% if picker.shade == 'sun' %}
 <p class="note" id="sun">Light while the sun is up, dark once it sets, and the picture above shows how it looks right now.
