@@ -20,8 +20,11 @@ class Journal:
 
     def year(self, year: int) -> list[dict]:
         """A year's lines, oldest first."""
+        return self.between(date(year, 1, 1), date(year, 12, 31))
+
+    def between(self, first: date, last: date) -> list[dict]:
         with self.db() as db:
-            rows = db.execute("SELECT * FROM journal WHERE day BETWEEN ? AND ? ORDER BY day", (f"{year}-01-01", f"{year}-12-31"))
+            rows = db.execute("SELECT * FROM journal WHERE day BETWEEN ? AND ? ORDER BY day", (str(first), str(last)))
             return [{"day": date.fromisoformat(r["day"]), "line": r["line"], "star": bool(r["star"]), "ask": r["ask"]} for r in rows]
 
     def line(self, day: date) -> str:

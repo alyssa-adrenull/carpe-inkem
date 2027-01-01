@@ -4,14 +4,18 @@
 #take-photo img { width: 26px; height: 26px; object-fit: cover; border-radius: 4px; margin: -2px 0; } #take-photo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 #photo-window img { display: block; max-width: 100%; max-height: 46vh; max-height: 46dvh; margin: 0 auto 14px; border-radius: 6px; } #photo-window [role=alert]:empty { display: none; }
 #photo-window .actions { flex-wrap: wrap; margin-top: 14px; }
+@media (max-width: 720px) { #take-photo { min-width: 44px; justify-content: center; } #take-photo span { display: none; } #take-photo img { width: 30px; height: 30px; } }  /* so the row still fits */
+@media (max-width: 720px) { #photo-window img { max-height: 40vh; max-height: 40dvh; } #photo-window .actions { display: grid; grid-template-columns: 1fr 1fr; } #photo-window .actions button { justify-content: center; } }
+#photo-title:focus { outline: none; }
 .by-touch { display: none; } @media (pointer: coarse) { .by-touch { display: inline-flex; } .by-mouse { display: none; } }
 {% endmacro %}
 {% macro button(photo, today) %}
-<a class="button" id="take-photo" href="{{ url_for('photos_page') }}" data-name="{{ photo.name if photo }}" data-caption="{{ photo.caption if photo }}"{% if photo %} data-picture="{{ url_for('day_photo', day=today, v=photo.name) }}" aria-label="Today's photo"{% endif %}>{% if photo %}<img src="{{ url_for('day_photo', day=today, size='small', v=photo.name) }}" alt="">{% else %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5h3.2L7.2 4h5.6l1.5 2.5h3.2v10h-15z" stroke-linejoin="round"/><circle cx="10" cy="11" r="3.1"/></svg>{% endif %}Photo</a>
+<a class="button" id="take-photo" href="{{ url_for('photos_page') }}" data-name="{{ photo.name if photo }}" data-caption="{{ photo.caption if photo }}"{% if photo %} data-picture="{{ url_for('day_photo', day=today, v=photo.name) }}"{% endif %} aria-label="{{ "Today's photo" if photo else "Add today's photo" }}">{% if photo %}<img src="{{ url_for('day_photo', day=today, size='small', v=photo.name) }}" alt="">{% else %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5h3.2L7.2 4h5.6l1.5 2.5h3.2v10h-15z" stroke-linejoin="round"/><circle cx="10" cy="11" r="3.1"/></svg>{% endif %}<span>Photo</span></a>
 {% endmacro %}
 {% macro window(today, longest) %}
 <dialog id="photo-window" aria-labelledby="photo-title">
-  <h2 id="photo-title">Today's photo</h2>
+  {# It has the focus at first, so a phone's keyboard doesn't cover the picture. #}
+  <h2 id="photo-title" tabindex="-1" autofocus>Today's photo</h2>
   <form id="photo-form" method="post" action="{{ url_for('save_photo', day=today) }}">
     <img id="photo-preview" alt="Your photo" hidden>
     <label>A few words (optional) <input name="caption" maxlength="{{ longest }}" autocomplete="off" enterkeyhint="done"></label>

@@ -55,6 +55,27 @@ def test_adding_changing_and_removing(app, client):
     assert "there anymore" in client.get("/photos").text
 
 
+def test_todays_photo_from_the_calendar(app, client):
+    now, mine = today(), app.store.photos
+    page = client.get("/").text
+    assert 'id="take-photo"' in page and 'capture="environment"' in page and "data-picture" not in page
+    send = lambda data, caption, seen="": client.post(f"/photos/{now}", content_type="multipart/form-data", data={
+        "back": "calendar", "seen": seen, "caption": caption} | ({"photo": (io.BytesIO(data), "a.jpg")} if data else {})).json
+    answer = send(jpeg(), "Pancakes <3")
+    name = mine.on(now)["name"]
+    assert answer["saved"] and f'data-name="{name}"' in answer["button"] and "Pancakes &lt;3" in answer["button"]
+    assert f"/photos/{now}.jpg?size=small" in client.get("/").text
+    # Someone else's device was first: it says so, and sending it again with the button it got replaces it.
+    answer = send(jpeg(), "Later")
+    assert not answer["saved"] and "Save again" in answer["says"] and name in answer["button"]
+    assert send(jpeg(), "Later", name)["saved"] and mine.on(now)["caption"] == "Later"
+    assert not send(b"not a photo", "", mine.on(now)["name"])["saved"] and mine.on(now)["caption"] == "Later"
+    assert "flash" not in client.get("/photos").text.split("<main>")[1].split("<form")[0]
+    client.post("/journal/row", data={"on": "0"})
+    client.get("/journal")
+    assert 'id="take-photo"' not in client.get("/").text
+
+
 def test_days_and_mistakes(app, client):
     now, old = today(), date(today().year - 2, 3, 5)
     for wrong in now + timedelta(1), "soon", "1969-12-31":
@@ -89,7 +110,9 @@ def test_private(app, client):
     assert app.store.lists.photo_ids() == []  # so nothing for a screen
     for page in "/", "/widgets", "/print", "/family", "/more":
         text = client.get(page).text
-        assert "Just mine" not in text and f"/photos/{now}.jpg" not in text
+        assert page == "/" or "Just mine" not in text and f"/photos/{now}.jpg" not in text
+    for calendar in sam.get("/"), client.get("/?month=2020-01"):
+        assert "Just mine" not in calendar.text and f"/photos/{now}.jpg" not in calendar.text
     client.post(f"/photos/{now}/screen")
     assert "A copy is in" in client.get("/photos").text and len(app.store.lists.photo_ids()) == 1
     client.post(f"/photos/{now - timedelta(1)}/screen")
