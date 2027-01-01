@@ -17,7 +17,7 @@ from contextlib import suppress
 from datetime import date
 from pathlib import Path
 
-from flask import Response, abort, flash, g, redirect, render_template, request, url_for
+from flask import Response, abort, flash, g, get_template_attribute, jsonify, redirect, render_template, request, url_for
 from PIL import Image, ImageOps
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -31,6 +31,8 @@ LONGEST = 140
 SMALL = 320  # pixels each way, for the grid
 MOST_BYTES = 400_000  # for one picture
 ROOM = 3 * 2**30  # bytes to leave free on the server, which backups, updates and other sites need too
+ANOTHER = "There's already another photo for this day, maybe from another device. It's shown here. To replace it, pick yours again."
+ANOTHER_THERE = "There's already another photo for today, maybe from another device. Save again to replace it with this one."
 GONE = "That photo isn't there anymore, so nothing was changed."
 
 
@@ -141,21 +143,29 @@ def register(app, today, written_day, first_year: int):
     def save_photo(day):
         day, mine = written_day(day), g.store.photos
         request.max_content_length = lists.PHOTO_BYTES
+        saved, says = False, "Saved."
         try:
             caption = " ".join(request.form.get("caption", "").split())[:LONGEST]
             file = request.files.get("photo")
             if file and file.filename:
                 with lists.SHRINKING:
                     saved = mine.save(day, file.read(), caption, request.form.get("seen", ""))
-                flash("Saved." if saved else "There's already another photo for this day, maybe from another device. It's shown here. To replace it, pick yours again.")
+                if not saved:
+                    says = ANOTHER
             elif request.form.get("seen"):
-                flash("Saved." if mine.describe(day, caption) else GONE)
+                saved = mine.describe(day, caption)
+                says = says if saved else GONE
             else:
-                flash("Pick a photo first.")
+                says = "Pick a photo first."
         except RequestEntityTooLarge:
             flash("That photo is too big. Try a smaller copy.")
+            return back(day)  # the form can't be read, so neither can where it came from
         except ValueError as error:
-            flash(str(error))
+            says = str(error)
+        if request.form.get("back") == "calendar":  # its script shows this, with the button as it is now
+            button = get_template_attribute("_camera.html", "button")
+            return jsonify(saved=saved, says=ANOTHER_THERE if says == ANOTHER else says, button=button(mine.on(day), day))
+        flash(says)
         return back(day)
 
     @app.post("/photos/<day>/remove")
