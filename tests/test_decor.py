@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from carpeinkem import decor, sources, templates
-from carpeinkem.canvas import Canvas, _font, clean, default_scale
+from carpeinkem import decor, lettering, sources, templates
+from carpeinkem.canvas import Canvas, clean, default_scale
 from carpeinkem.cli import make_image
 from carpeinkem.palettes import HUES, PALETTES, SHADES, WHITE, contrast, pick_theme, themes
 from carpeinkem.server import create_app
@@ -53,7 +53,7 @@ def test_decorations_never_cover_or_push_out_an_event(template, screen, monkeypa
     def note(c, x, y, said, size, weight="regular", fill=None, anchor="la", max_px=None):
         said = clean(str(said))
         said = c.fit(said, size, weight, max_px) if max_px is not None else said
-        words.append((said, c, _font(weight, c.u(size)).getbbox(said, anchor=anchor), round(x), round(y)))
+        words.append((said, c, lettering.load("inter", weight, c.u(size)).getbbox(said, anchor=anchor), round(x), round(y)))
         text(c, x, y, said, size, weight, fill, anchor)
 
     paste = Image.Image.paste

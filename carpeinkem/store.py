@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from . import bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -29,6 +29,7 @@ DEFAULTS = {
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
     "theme": "classic", "theme_colors": {}, "live_theme": "classic", "live_colors": {},
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
+    "font": "inter",  # one of lettering.FONTS, for the site, every screen and paper
     # Light or dark, auto for the site, or sun for live displays. Empty until someone picks, for what palettes.settle makes of it.
     "theme_shade": "", "live_shade": "", "site_shade": "",
     # By calendar, as in place_calendars: the colors picked, from palettes.HUES or "#rrggbb", and which of a theme's own the others get.
@@ -37,6 +38,7 @@ DEFAULTS = {
     "morning": "off", "morning_at": "07:00",  # the morning summary: one of morning.SAYS, and when, on the person's clock
     "holidays": "US",  # a two-letter country code, or empty for none
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
+    "shower": "confetti", "shower_amount": "full",  # what falls for those, one of showers.NAMES, and how much, one of showers.AMOUNTS
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one
@@ -55,6 +57,9 @@ DEFAULTS = {
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
     "questions": True,  # offer a small question a day on the Journal page
     "today_row": True,  # write in the journal from the Calendar page: the row for today, and a line in the window of each day
+    "look_before": {},  # what the last switch to a saved look replaced
+    # Which saved look each season switches to, by its number, whether the seasons are the southern ones, or None to go by the weather's place, and the last season that was dealt with.
+    "season_looks": {}, "seasons_south": None, "season_seen": "",
     "weather_units": "f", "weather_place": None,  # a name, "lat" and "lon"
 }
 MAX_EVENTS, MAX_LINKS, MAX_BIG_DAYS = 2000, 10, 1000
@@ -107,6 +112,7 @@ class Store:
         self.savings = savings.Savings(self.db)  # only for their own page
         self.checkins = checkins.Checkins(self.db)  # only for its own page
         self.routines = routines.Routines(self.db)
+        self.saved_looks = saved_looks.SavedLooks(self.db)
         self.last_times = last_times.LastTimes(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
@@ -139,7 +145,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES + saved_looks.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
