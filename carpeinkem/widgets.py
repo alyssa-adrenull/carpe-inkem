@@ -1,6 +1,6 @@
 """The widgets: what they are, where each one goes, and how they're drawn.
 
-A widget is either in a column beside the calendar, in a row along the bottom, or, for the ones that were
+A widget is either in a column left or right of the calendar, in a row along the bottom, or, for the ones that were
 here first, tucked into the calendar where the events leave room. Beside and along the bottom, the calendar gets
 a little smaller, so widgets always have a place. One with nothing to show takes up no room.
 """
@@ -43,22 +43,48 @@ WIDGETS = {  # in the order they start out in
     "zodiac": ("Daily zodiac", "A reading for your sign, from your birthday."),
     "pun": ("Pun of the day", "Sorry in advance."),
 }
-SPOTS = {"beside": "In a column", "bottom": "Along the bottom", "in": "Tucked into the calendar"}
+SPOTS = {"left": "On the left", "right": "On the right", "bottom": "Along the bottom", "in": "Tucked into the calendar"}
 TUCKED = {"weather": "weather", "countdowns": "countdowns", "pun": "puns"}  # and the older on and off setting for each
-SIDES = {"right": "On the right", "left": "On the left"}
+SIZES = {"small": "Small", "medium": "Medium", "large": "Large"}
+SCALE = {"small": .85, "large": 1.3}  # of its words and pictures
+SHARE = {"small": .85, "large": 1.5}  # of the row along the bottom, next to ones of medium size
+FEW = 3  # how many rows a small one shows
 
 
 def picks(settings: dict, live: bool) -> dict:
-    """Which widgets someone wants on one type of display: a side for the column, and [widget, spot] in order."""
+    """Which widgets someone wants on one type of display.
+
+    `on` has [widget, spot] in order, and `sizes` the ones that aren't medium. `tucked` is the side where the Calendar
+    page shows the ones tucked into the calendar, since it has no room for them there."""
     saved = settings["live_widgets" if live else "widgets"]
     # Until someone picks, it's what they had before there was a picker.
-    return saved or {"side": "right", "on": [[k, "in"] for k, old in TUCKED.items() if settings[old]]}
+    saved = saved or {"tucked": "right", "on": [[k, "in"] for k, old in TUCKED.items() if settings[old]]}
+    if "side" in saved:  # from when there was one column, with the tucked weather on top of it and the others at its end
+        side = saved["side"]
+        on = sorted(saved["on"], key=lambda p: (p[1] == "in") * (-1 if p[0] == "weather" else 1))
+        saved = {"tucked": side, "on": [[k, side if spot == "beside" else spot] for k, spot in on]}
+    return {"sizes": {}} | saved
 
 
-def clean_picks(side: str, on: list[tuple[str, str]]) -> dict:
-    """Someone's picks, without anything that isn't a widget or a spot it can go in."""
+def clean_picks(on: list[tuple[str, str]], sizes: dict[str, str], tucked: str = "right") -> dict:
+    """Someone's picks, without anything that isn't a widget, a spot it can go in, or a size."""
     kept = {k: spot for k, spot in on if k in WIDGETS and spot in SPOTS and (spot != "in" or k in TUCKED)}
-    return {"side": side if side in SIDES else "right", "on": [list(p) for p in kept.items()]}
+    return {"tucked": tucked, "on": [list(p) for p in kept.items()], "sizes": {k: sizes[k] for k in kept if sizes.get(k) in SCALE}}
+
+
+def a_side(picks: dict) -> str:
+    """The side a new widget goes on: where the others are."""
+    used = {spot for _, spot in picks["on"]}
+    return "left" if "right" not in used and ("left" in used or picks["tucked"] == "left") else "right"
+
+
+def move(picks: dict, name: str, spot: str, before: str = "") -> dict:
+    """The picks with one widget in another place: ahead of another one, or last."""
+    if dict(picks["on"])[name] == "in" and spot == picks["tucked"]:
+        spot = "in"  # it only changed places in its column on the Calendar page, so the screen still tucks it in
+    on = [p for p in picks["on"] if p[0] != name]
+    at = next((i for i, (k, _) in enumerate(on) if k == before), len(on))
+    return picks | {"on": [*on[:at], [name, spot], *on[at:]]}
 
 
 @dataclass(frozen=True)
@@ -124,10 +150,21 @@ class Block:
     picture: Image.Image | None = None  # a photo, instead of rows
     opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries), "steps" (a routine), "cares" (pets and plants), "habits" or "notes". A row can add a spot of its own on top.
 
+    size: str = "medium"
+    scale: float = 1
+
     def steps(self, c, w: int) -> list[int]:
         """The heights it can use, smallest first: one for each number of rows that makes sense."""
+        with c.zoomed(self.scale):
+            return self._steps(c, w)
+
+    def draw(self, c, x: int, y: int, w: int, h: int) -> None:
+        with c.zoomed(self.scale):
+            self._draw(c, x, y, w, h)
+
+    def _steps(self, c, w: int) -> list[int]:
         if self.picture:
-            most = min(round(w * self.picture.height / self.picture.width), round(w * 1.4))
+            most = min(round(w * self.picture.height / self.picture.width), round(w * (.6 if self.size == "small" else 1.4)))
             return [*range(min(c.u(70), most), most, c.u(15)), most]
         heights, tall = [], c.u(HEAD)
         for i, (h, _) in enumerate(self.rows, 1):
@@ -136,7 +173,7 @@ class Block:
                 heights.append(tall + (c.u(MORE) if self.count and i < len(self.rows) + self.beyond else 0))
         return heights
 
-    def draw(self, c, x: int, y: int, w: int, h: int) -> None:
+    def _draw(self, c, x: int, y: int, w: int, h: int) -> None:
         if self.picture:
             size = self.picture.size
             shrink = min(w / size[0], h / size[1])
@@ -431,45 +468,65 @@ class Layout:
 
 
 def arrange(c, v: View, chosen: dict | None) -> Layout:
-    """Decide what goes where. `chosen` has a side, and what "beside" and "bottom" show, each as (widget, data) in order."""
+    """Decide what goes where. `chosen` has what "left", "right" and "bottom" show, each as (widget, data) in order, and
+    the "sizes" of the ones that aren't medium."""
     whole = Layout((0, 0, c.w, c.h))
     if not chosen:
         return whole
-    beside, bottom = list(chosen.get("beside", ())), list(chosen.get("bottom", ()))
-    x = y = 0
-    w, h = c.w, c.h
+    sizes = chosen.get("sizes", {})
+    columns, bottom = {side: list(chosen.get(side, ())) for side in ("left", "right")}, list(chosen.get("bottom", ()))
+    x, w, h = 0, c.w, c.h
     side = round(min(max(c.w * .24, c.u(160)), c.u(230)))
-    if c.w <= c.h or c.w - side < c.u(400):  # too narrow for a column, so that goes along the bottom too
-        beside, bottom = [], beside + bottom
+    wide = {k: round(side * (1.25 if any(sizes.get(name) == "large" and data for name, data in items) else 1)) for k, items in columns.items() if items}
+    room = c.w - c.u(400)
+    if sum(wide.values()) > room:
+        wide = dict.fromkeys(wide, side)
+    if len(wide) > 1 and 2 * side > room:  # only one column fits
+        columns, wide = {"right": columns["left"] + columns["right"]}, {"right": side}
+    if c.w <= c.h or side > room:  # too narrow for a column, so that goes along the bottom too
+        bottom, wide = [i for k in columns for i in columns[k]] + bottom, {}
     cells, lines, left_out = [], [], []
     if bottom:
-        found, high, left_out = _bottom(c, v, bottom)
+        found, high, left_out = _bottom(c, v, bottom, sizes)
         if found:
             h -= high
             cells += [(b, bx, by + h, bw, bh) for b, bx, by, bw, bh in found]
             lines.append((c.u(14), h, c.w - c.u(14), h))
-    if beside:
-        found, missing = _column(c, v, beside, side - c.u(26), h - c.u(28))
+    for k, side in wide.items():
+        found, missing = _column(c, v, columns[k], side - c.u(26), h - c.u(28), sizes)
         left_out = missing + left_out
         if found:
             w -= side
-            left = chosen.get("side") == "left"
-            x, at = (side, c.u(14)) if left else (0, w + c.u(12))
+            at, edge = (c.u(14), side) if k == "left" else (c.w - side + c.u(12), c.w - side)
+            x += side if k == "left" else 0
             cells += [(b, at, by + c.u(14), bw, bh) for b, by, bw, bh in found]
-            edge = side if left else w
             lines.append((edge, c.u(14), edge, h - c.u(14)))
-    return Layout((x, y, w, h), cells, lines, left_out)
+    return Layout((x, 0, w, h), cells, lines, left_out)
 
 
-def _build(c, v, items, w):
-    built = ((name, BUILD[name](c, v, data, w)) for name, data in items)
-    return [(name, block) for name, block in built if block]
+def _block(c, v, name: str, data, w: int, sizes: dict) -> Block | None:
+    """One widget for a space this wide, at its size. One that's too narrow for bigger words keeps the usual ones."""
+    size = sizes.get(name, "medium")
+    scale = SCALE.get(size, 1)
+    if scale > 1:
+        scale = min(scale, max(1, w / c.u(134)))
+    with c.zoomed(scale):
+        block = BUILD[name](c, v, data, w)
+    if block:
+        block.size, block.scale = size, scale
+        if size == "small" and block.keep and len(block.rows) > FEW:
+            block.beyond += len(block.rows) - FEW
+            block.rows = block.rows[:FEW]
+    return block
 
 
-def _column(c, v, items, w: int, room: int):
+def _column(c, v, items, w: int, room: int, sizes: dict):
     """Widgets under each other. Each gets the least it needs, then shares what's left."""
     gap, spare, chosen, left_out = c.u(GAP), room, [], []
-    for name, block in _build(c, v, items, w):
+    for name, data in items:
+        block = _block(c, v, name, data, w, sizes)
+        if not block:
+            continue
         steps = block.steps(c, w)
         need = steps[0] + (gap if chosen else 0)
         if need > spare:
@@ -492,41 +549,50 @@ def _column(c, v, items, w: int, room: int):
     return found, left_out
 
 
-def _bottom(c, v, items):
+def _bottom(c, v, items, sizes: dict):
     """Widgets next to each other, on one row, or up to three on a tall screen."""
     gap, m = c.u(20), c.u(14)
     room = round(c.h * (.45 if c.w <= c.h else .29)) - 2 * m
     across = max(1, min(6, (c.w - 2 * m + gap) // (c.u(140) + gap)))
-    most, left_out = across * (3 if c.w <= c.h else 1), []
+    most, left_out = 3 if c.w <= c.h else 1, []
+
+    def share(item) -> float:
+        return SHARE.get(sizes.get(item[0]), 1)
+
     # Only ones with something to show count towards the width of the others.
-    showing = {name for name, _ in _build(c, v, items, c.u(140))}
-    items = [i for i in items if i[0] in showing]
+    items = [i for i in items if _block(c, v, *i, c.u(140), sizes)]
     while True:
-        left_out += [name for name, _ in items[most:]]
-        items = items[:most]
+        rows = []
+        for item in items:
+            if not rows or sum(map(share, rows[-1])) + share(item) > across:
+                rows.append([])
+            rows[-1].append(item)
+        left_out += [name for row in rows[most:] for name, _ in row]
+        rows = rows[:most]
+        items = [i for row in rows for i in row]
         if not items:
             return [], 0, left_out
-        rows = [items[i:i + across] for i in range(0, len(items), across)]
         built, needs = [], []
         for row in rows:
-            w = (c.w - 2 * m - gap * (len(row) - 1)) // len(row)
-            blocks = _build(c, v, row, w)
-            built.append((w, blocks))
-            needs.append(max(b.steps(c, w)[0] for _, b in blocks))
+            each = (c.w - 2 * m - gap * (len(row) - 1)) / sum(map(share, row))
+            blocks = [(i[0], _block(c, v, *i, int(each * share(i)), sizes), int(each * share(i))) for i in row]
+            built.append(blocks)
+            needs.append(max(b.steps(c, w)[0] for _, b, w in blocks))
         tight = c.u(GAP) * (len(rows) - 1)
         if sum(needs) + tight <= room:
             break
         # Drop the tallest one of the row that needs the most, and try again.
-        w, blocks = built[needs.index(max(needs))]
-        gone = max(reversed(blocks), key=lambda b: b[1].steps(c, w)[0])[0]
+        gone = max(reversed(built[needs.index(max(needs))]), key=lambda b: b[1].steps(c, b[2])[0])[0]
         left_out.append(gone)
         items = [i for i in items if i[0] != gone]
     spare, cells, y = room - sum(needs) - tight, [], m
-    for (w, blocks), need in zip(built, needs):
-        want = max(min(b.steps(c, w)[-1], c.u(130)) if b.picture else b.steps(c, w)[-1] for _, b in blocks)
+    for blocks, need in zip(built, needs):
+        want = max(min(b.steps(c, w)[-1], c.u(130 * b.scale)) if b.picture else b.steps(c, w)[-1] for _, b, w in blocks)
         more = max(0, min(want - need, spare))
         spare -= more
-        for i, (_, b) in enumerate(blocks):
-            cells.append((b, m + i * (w + gap), y, w, need + more))
+        x = m
+        for _, b, w in blocks:
+            cells.append((b, x, y, w, need + more))
+            x += w + gap
         y += need + more + c.u(GAP)
     return cells, y - c.u(GAP) + m, left_out

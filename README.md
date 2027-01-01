@@ -35,7 +35,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
 - **Pets and plants:** feeding, watering, medicine and vet visits. Check off breakfast and the whole household sees who fed the cat and when, on their phones and on the wall. Plants come back a number of days after they were last watered, and an alert only comes if something isn't done yet.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, routines, a photo, weather,
-  the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
+  the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own, drags them where they like and chooses how big each one is.
 - **Routines:** short morning and evening checklists, like meds, water, stretch, that start fresh every night. Check them off on your phone or on the wall, where the evening one takes over in the afternoon. Nothing keeps score: habits count days in a row, and this doesn't.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
@@ -128,10 +128,14 @@ that day in place of confetti is in `carpeinkem/showers.py`, with everything els
 ![To-dos, a note, dinner, the moon and habits beside the calendar](docs/widgets.png)
 
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
-turned on, put in a column or along the bottom, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
+turned on, put on the left, on the right or along the bottom, made small, medium or large, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
 check off to-dos, groceries, habits and your routine there too, write a note with "Add a note", or take one down with its ×. "Undo" puts it back up, and so does the Widgets page until the end of the day.
 The arrow next to a widget's heading folds it away until you unfold it, and the button beside that opens it bigger in a window.
+
+"Arrange widgets" under the calendar lets you drag each widget where you want it and pick its size right there. By keyboard, the arrow
+keys on "Move" do the same. A small widget shows three things at most, and a large one has bigger words and pictures. Your screen follows,
+as far as it has room, and the page says what doesn't fit.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
 takes up no space. They change when you change something, or with the date, so they're easy on an e-ink battery.
@@ -260,6 +264,10 @@ Each calendar gets one of the theme's colors by itself. To pick instead, go to C
 ready-made colors that every theme has its own version of, or any color you mix. A pick shows on the site and on the
 wall, and gets a bit lighter or darker where it would be hard to see.
 
+The same page has the calendar's style: square or rounded boxes, thin to bold lines, compact to roomy spacing, and events as
+a stripe, a filled block, a dot or an outline. Each calendar can also have an emoji in front of its events. Those show on the
+site, on the wall and on a printed month. The choices are in `carpeinkem/style.py`, and the emoji in `carpeinkem/emoji.py`.
+
 Saved looks keep all of that under a name. A new setting joins them with its name in `PARTS` in `carpeinkem/saved_looks.py`,
 which also says whether it goes along when someone sends their look. Anything private shouldn't, unless they tick it.
 
@@ -291,6 +299,7 @@ Put a file such as `data/templates/big_day.py` in place and it appears on the ow
 `c` is the canvas (`carpeinkem/canvas.py`) and `v` is the day and events (`carpeinkem/templates/__init__.py`).
 To follow the color theme, use `c.ink`, `c.paper`, `c.highlight` (a fill for today), `c.strong` (the same for words) and
 `c.accent(event.calendar)`. `v.weather`, `v.countdowns` and `v.pun` are filled in when those widgets are tucked into the calendar. Sizes given to `c.u()` and `c.text()` scale with the screen.
+`c.mark`, `c.bar`, `c.emoji`, `c.rule`, `c.space` and `c.day_box` draw events, lines and days in the style someone picked.
 
 ## Pictures without the site
 
@@ -323,6 +332,7 @@ The Credits page on the site lists the services and open source projects this us
 The fonts are Inter, Nunito, Atkinson Hyperlegible Next, Literata, Fraunces, Playpen Sans, Caveat and Courier Prime, each by
 its project authors, under the SIL Open Font License. [Each one's license](carpeinkem/fonts) is beside its files. All but
 Inter were changed by [build.py](carpeinkem/fonts/build.py): cut down to fewer letters, and resized to match Inter.
+The emoji are Noto Emoji, by Google, under the [same license](carpeinkem/fonts/LICENSE-Emoji.txt).
 
 ## License
 
