@@ -3,7 +3,8 @@ from datetime import timedelta
 
 from carpeinkem.family import AHEAD, Column
 from carpeinkem.palettes import text_on
-from carpeinkem.templates._extras import corner, strip
+from carpeinkem.templates._decor import stickers_after, tape_line
+from carpeinkem.templates._extras import corner, corner_width, strip
 from carpeinkem.templates._parts import day_name, when
 
 
@@ -96,8 +97,12 @@ def render(c, v):
     title = f"{v.today:%A}, {v.today:%B} {v.today.day}"
     size = c.size_for(title, 26, c.w - 2 * m, 12)
     c.text(m, u(29), title, size, "bold", anchor="lm")
-    shown = corner(c, v, m + c.width(title, size, "bold") + u(20), c.w - m, u(9), u(34))
+    left = m + c.width(title, size, "bold")
+    room = c.w - m - left - u(20)  # the stickers take what the weather and the rest leave
+    left += stickers_after(c, v, v.today, left + u(8), u(29), room - corner_width(c, v, room), 28)
+    shown = corner(c, v, left + u(20), c.w - m, u(9), u(34))
     c.line(m, u(50), c.w - m, u(50), width=u(2))
+    tape_line(c, v, v.today, m, c.w - m, u(50), 7)
     top, bottom, gap = u(62), c.h - m, u(14)
     if not shown:
         bottom -= strip(c, v, m, c.w - m, bottom)

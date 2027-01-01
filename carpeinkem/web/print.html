@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
+{% import "_decor.html" as decor %}
 {% block title %}{{ shown.strftime('%B %Y') }}{% endblock %}
 {% block style %}
 /* The sheet is in real inches, so nothing else may scale it. */
@@ -25,6 +26,8 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
 .event { border-left: 2.5pt solid var(--c); padding-left: 3pt; margin-top: 2pt; overflow-wrap: anywhere; } .event b { font-weight: 600; }
 .more { font-weight: 600; margin-top: 1pt; }
 .key { display: flex; flex-wrap: wrap; gap: 2pt 14pt; list-style: none; margin: 0; padding: 6pt 0 0; font-size: 9pt; } .key li { border-left: 2.5pt solid var(--c); padding-left: 4pt; }
+{{ decor.colors(hues) }}{{ decor.style() }}
+.day { position: relative; } .taped { --tape: 9pt; padding-top: 11pt; }
 @media (max-width: 480px) { .top h1 { flex-basis: 100%; } .top .button, .top > .main { flex: 1; justify-content: center; } }
 @page { size: {{ size[0] }}in {{ size[1] }}in; margin: 0; }
 @media print {
@@ -44,7 +47,7 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
     <label>Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
     <label>Shape <select name="shape">{{ forms.options(shapes, picked.shape) }}</select></label>
     <label>Colors <select name="colors">{{ forms.options(themes, picked.colors) }}</select></label>
-    <fieldset><legend>Show</legend>{% for k, (name, _) in groups.items() %}<label class="check"><input type="checkbox" name="show" value="{{ k }}" {% if k in on %}checked{% endif %}> {{ name }}</label>{% endfor %}</fieldset>
+    <fieldset><legend>Show</legend>{% for k, (name, _) in groups.items() %}<label class="check"><input type="checkbox" name="show" value="{{ k }}" {% if k in on %}checked{% endif %}> {{ name }}</label>{% endfor %}{% if has_decor %}<label class="check"><input type="checkbox" name="show" value="decor" {% if decor_on %}checked{% endif %}> Stickers and tape</label>{% endif %}</fieldset>
   </form>
 </div>
 <div class="desk" id="desk"><section class="sheet" id="sheet" aria-label="The page to print">
@@ -52,7 +55,7 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
   <div class="names">{% for d in days[:7] %}<div>{{ d.strftime('%A') }}</div>{% endfor %}</div>
   <div class="grid" id="grid">
     {% for d in days %}
-    <div class="day{{ ' out' if d.month != shown.month }}"><b>{{ d.strftime('%b') ~ ' ' if d.day == 1 and d.month != shown.month }}{{ d.day }}</b>
+    <div class="day{{ ' out' if d.month != shown.month }}" data-stickers="{{ decorated[d].stickers|join(' ') if d in decorated }}" data-tape="{{ decorated[d].tape if d in decorated }}"><b>{{ d.strftime('%b') ~ ' ' if d.day == 1 and d.month != shown.month }}{{ d.day }}</b>
       {% for e in by_day[d] %}<div class="event" style="--c:var(--cal{{ e.calendar % calendars }})">{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</div>{% endfor %}
     </div>
     {% endfor %}
@@ -63,6 +66,7 @@ fieldset { border: 0; padding: 0; margin: 0; flex-basis: 100%; min-width: 0; dis
 const $ = id => document.getElementById(id), sheet = $('sheet'), grid = $('grid'), desk = $('desk');
 $('picks').onchange = () => $('picks').submit();
 $('print').onclick = () => print();
+{{ decor.script(stickers, decor_version) }}decorate(grid);
 // The biggest words that fit the page. If even small ones don't, a crowded day ends with "+2 more".
 function fill() {
   const full = x => x.scrollHeight > x.clientHeight + 1;
@@ -82,8 +86,16 @@ function fill() {
     }
   }
 }
+function stick() {
+  for (const day of grid.children) {
+    const number = day.querySelector('b'), text = document.createRange();
+    text.selectNodeContents(number);
+    number.dataset.wide = Math.ceil(text.getBoundingClientRect().width);
+    placeStickers(day, number, 52);
+  }
+}
 // On the screen, the whole page shows at whatever size there's room for.
 const show = () => { sheet.style.zoom = Math.min(1, desk.clientWidth / {{ size[0] * 96 }}); };
-Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`))).then(() => { fill(); show(); addEventListener('resize', show); });
+Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`))).then(() => { fill(); stick(); show(); addEventListener('resize', show); });
 </script>
 {% endblock %}

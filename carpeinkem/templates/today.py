@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from carpeinkem.model import month_grid
+from carpeinkem.templates._decor import stickers, stickers_after, tape_line
 from carpeinkem.templates._extras import Footer, day_weather, strip, today_weather
 from carpeinkem.templates._parts import day_name, mini_month, when
 
@@ -51,6 +52,13 @@ def beside_events(c, v, x, room):
         mini = bottom - u(day_h) * rows
         mini_month(c, v, x, mini, room, day_h)
         bottom = mini - u(12)
+    # Today's stickers come before the countdowns and the pun.
+    names = v.decor[v.today].stickers if v.today in v.decor else ()
+    size = min(44, room / max(1, len(names)) / c.scale, (bottom - y) / c.scale - 4)
+    if names and size >= 20:
+        wide = u(size) * len(names)
+        stickers(c, v, v.today, middle + wide / 2, y + u(size) / 2, wide, size)
+        y += u(size) + u(6)
     footer = Footer(c, v, room).fit(bottom - y)
     footer.draw(x, y + footer.height())
 
@@ -68,6 +76,8 @@ def render(c, v):
         c.text(m, u(160), f"{v.today:%A}", 24, "semibold")
         mini_month(c, v, c.w * .5, m, c.w * .5 - m, 21)
         c.text(c.w * .75, u(176), f"{v.today:%B %Y}", 14, anchor="mm")
+        named = m + c.width(f"{v.today:%A}", 24, "semibold") + u(10)
+        stickers_after(c, v, v.today, named, u(176), c.w * .75 - c.width(f"{v.today:%B %Y}", 14) / 2 - u(6) - named, 28)
         c.line(m, u(202), c.w - m, u(202), width=u(1))
         x, y = m, u(218)
         used = today_weather(c, v, x, y - u(6), c.w - 2 * m)
@@ -76,6 +86,7 @@ def render(c, v):
     if c.w < c.h:
         bottom -= strip(c, v, m, right, bottom)
 
+    tape_line(c, v, v.today, x, right, m / 2, 8)
     todays = v.on(v.today)
     # Today gets most of the space; the days ahead get at least a few lines.
     limit = bottom - (u(110) if any(v.on(v.today + timedelta(i)) for i in range(1, 8)) else 0)
@@ -99,7 +110,9 @@ def render(c, v):
             continue
         c.line(x, y, right, y)
         c.text(x, y + u(8), day_name(day, v.today), 14, "bold")
-        day_weather(c, v, day, right, y + u(17), (right - x) // 2, 12)
+        sky, named = day_weather(c, v, day, right, y + u(17), (right - x) // 2, 12), x + c.width(day_name(day, v.today), 14, "bold") + u(8)
+        stickers_after(c, v, day, named, y + u(17), right - sky - u(8) - named, 18)
+        tape_line(c, v, day, x, right, y)
         y += u(28)
         for i, e in enumerate(events):
             left = len(events) - i
