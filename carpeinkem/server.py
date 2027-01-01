@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, quick, repeats, resets, screens, sky, small_wins, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -343,6 +343,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response.headers["Cache-Control"] = "private, no-cache"
         return response.make_conditional(request)
 
+    def signed_in() -> dict | None:
+        account = accounts.get(session.get("user"))
+        return account if account and hmac.compare_digest(session.get("ok", ""), stamp(account)) else None
+
     @app.before_request
     def check_request():
         # A form on some other website can't act as someone who's signed in here.
@@ -350,8 +354,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             abort(403)
         if request.endpoint in OPEN:
             return None
-        account = accounts.get(session.get("user"))
-        if not account or not hmac.compare_digest(session.get("ok", ""), stamp(account)):
+        account = signed_in()
+        if not account:
             if request.endpoint in ABOUT:
                 return None
             if session:  # or a visitor who never had a cookie gets one that clears it
@@ -367,7 +371,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.after_request
     def headers(response):
         response.headers["Referrer-Policy"] = "same-origin"
-        response.headers["X-Frame-Options"] = "DENY"
+        # The Calendar page's full screen button shows the display page inside it. No other site can.
+        response.headers["X-Frame-Options"] = "SAMEORIGIN" if request.endpoint == "live_page" else "DENY"
         if "screen_cookie" in g:
             keep_key(response, g.screen_cookie)
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -601,7 +606,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     # The screen
 
     def use_key(eink: bool = False) -> None:
-        """Lets in a screen, by the key that its kind has: in a cookie, a header, or an e-ink screen's address."""
+        """Lets in a screen, by the key that its kind has: in a cookie, a header, or an e-ink screen's address.
+        Full screen on the Calendar page asks for whoever is signed in, so it ends when they sign out and isn't one of their screens."""
+        if not eink and "X-Screen-Mine" in request.headers:
+            return use(signed_in() or abort(403))
         given = request.headers.get("X-Screen-Key") or (request.args.get("key", "") if eink else "")
         if given:
             screen = accounts.screens.find(given, screens.EINK if eink else screens.PI)
@@ -753,7 +761,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
-            beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
+            has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
         )
@@ -1257,7 +1265,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         kept = date.today() - BACK
         return render_template(
             "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)]), cut=kept if (g.store.links() or g.google) and start < kept else None,
+            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year)), cut=kept if (g.store.links() or g.google) and start < kept else None,
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
             moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
@@ -1339,14 +1347,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return day if date(YEARS[0], 1, 1) <= day <= today() else abort(404)
 
     @app.get("/journal")
-    def journal_page(typed: str | None = None, day: date | None = None):
-        """`typed` is what someone wrote for a day when it wasn't saved."""
+    def journal_page(typed: str | None = None, day: date | None = None, ask: str = ""):
+        """`typed` is what someone wrote for a day when it wasn't saved, and `ask` the question it was for."""
         now, mine = today(), g.store.journal
         day = day or (written_day(request.args["day"]) if "day" in request.args else now)
         line = mine.line(day)
         return render_template(
             "journal.html", page="journal", today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
             typed=line if typed is None else typed, longest=journal.LONGEST, before=mine.before(day), lines=mine.year(day.year), years=mine.years(),
+            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.QUESTIONS, offer=g.store.settings()["questions"],
         )
 
     def back_to_journal(day: date, anchor: str | None = None):
@@ -1357,14 +1366,24 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.post("/journal/<day>")
     def save_line(day):
         day, line = written_day(day), " ".join(request.form.get("line", "").split())[:journal.LONGEST]
+        ask = request.form.get("ask", "")
+        if ask not in questions.QUESTIONS and ask != g.store.journal.ask(day):  # one that was since reworded can stay
+            ask = ""
         if not line:
             flash("Write something first. To take a line away, use Remove.")
             return back_to_journal(day)
-        if not g.store.journal.save(day, line, request.form.get("seen", "")):
+        if not g.store.journal.save(day, line, request.form.get("seen", ""), ask):
             flash("There's already another line for this day, maybe from another device. It's in the list below. Save again to replace it with this one.")
-            return journal_page(line, day)
+            return journal_page(line, day, ask)
         flash("Saved.")
         return back_to_journal(day)
+
+    @app.post("/journal/questions")
+    def offer_questions():
+        on = request.form.get("on") == "1"
+        g.store.save_settings(questions=on)
+        flash("There's a small question for each day now." if on else "The questions are hidden. You can bring them back at the bottom of this page.")
+        return redirect(url_for("journal_page"))
 
     @app.post("/journal/<day>/star")
     def star_line(day):
@@ -1525,6 +1544,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     setup_left, finish_step = start.register(app, accounts, client, WEEKDAYS)
     bills.register(app, accounts, store_for, today, zone, week_start, read_event_form)
     small_wins.register(app, today, YEARS[0])
+    someday.register(app, today, zone, read_event_form, put_event)
+    savings.register(app, today)
+    last_times.register(app, today, YEARS[0])
+    shelf.register(app, today, YEARS[0])
     goals.register(app, today, YEARS[0])
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)

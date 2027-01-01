@@ -20,6 +20,10 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .sheet .date { color: var(--quiet); font-size: .9em; white-space: nowrap; } .sheet .mid, .sheet .tick { text-align: center; padding-left: 5pt; } .sheet td.mid, .sheet td.tick { border-left: .5pt solid var(--line); }
 .sheet .named th.tick { height: .5in; vertical-align: bottom; } .sheet .named th.tick:empty { border-left: .5pt solid var(--line); }
 .tick i, .box i, .words i { display: inline-block; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; vertical-align: middle; } .tick i.yes, .box i.yes { background: var(--ink); }
+.sheet .stars { white-space: nowrap; padding-right: 0; } .stars svg { width: {{ 0.122 if small else 0.145 }}in; height: {{ 0.122 if small else 0.145 }}in; vertical-align: middle; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; } .stars svg.yes { fill: var(--ink); } .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.spines { display: flex; align-items: end; gap: 2pt; padding: .12in .1in 0; border-bottom: 4pt solid var(--ink); break-inside: avoid; } .spines div { flex: 1 1 0; min-width: 0; border: .8pt solid var(--ink); border-bottom: 0; border-radius: 3pt 3pt 0 0; padding: 9pt 0; display: flex; justify-content: center; }
+.spines .b1 { border-radius: 0; } .spines .b2 { background: linear-gradient(var(--ink) 0 .8pt, transparent 0) 0 .1in / 100% 100% no-repeat; padding-top: .17in; } .spines .b3 { border-radius: 8pt 8pt 0 0; }
+.spines span { writing-mode: vertical-rl; min-height: 0; max-width: 100%; overflow: hidden; font-size: {{ 7.5 if small else 9 }}pt; line-height: 1.15; }
 .above { display: flex; align-items: end; height: .34in; } .above span { flex: 1; border-bottom: .5pt solid var(--quiet); margin-left: 6pt; }
 .above.big { font-weight: 600; } .above.big span { font-size: 1.15em; } .above.big b { font-size: 9pt; margin-left: 6pt; white-space: nowrap; } .one-goal .above { height: auto; min-height: .34in; } .one-goal h3 { margin-top: .1in; } .one-goal { break-inside: avoid; } .todo i.yes { background: var(--ink); }
 .legend { margin: 6pt 0 0; font-size: 8.5pt; line-height: 1.35; color: var(--quiet); }
@@ -27,8 +31,9 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 .dots { display: block; width: 100%; height: {{ high }}in; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .3in; } .two > * { min-width: 0; }
 .todo { display: flex; align-items: center; gap: 7pt; min-height: .3in; border-bottom: .5pt solid var(--quiet); padding: 1.5pt 0; } .todo i { flex: none; width: 11pt; height: 11pt; border: 1pt solid var(--ink); border-radius: 2pt; } .todo span { min-width: 0; }
-.gap { height: .18in; }
+.gap { height: .18in; } .jar { display: block; width: 100%; margin-top: .15in; }
 .of-week { display: grid; grid-template-columns: .95in minmax(0, 1fr); border-top: 1pt solid var(--ink); padding-top: 4pt; break-inside: avoid; } .of-week b { display: block; font-size: 11pt; } .of-week small { color: var(--quiet); font-size: 9pt; }
+.asked { break-inside: avoid; } .asked p { margin: 0; } .asked p + p { margin-top: 4pt; } .asked small { display: block; color: var(--quiet); font-size: 8.5pt; } .asked b { font-weight: 600; }
 .of-week p, .plans p { margin: 0 0 2pt; } .of-week p b, .plans p b { display: inline; font-size: inherit; font-weight: 600; }
 .sheet .year th { text-align: center; padding: 0 0 3pt; border: 0; } .sheet .year { border-collapse: separate; border-spacing: 1.5pt; margin-left: -1.5pt; width: calc(100% + 3pt); }
 .sheet .year td { padding: 0; border: .6pt solid var(--quiet); border-radius: 2pt; } .sheet .year td.none, .sheet .year th.n { border: 0; } .sheet .year th.n { width: .24in; height: auto; vertical-align: middle; color: var(--quiet); font-size: 8pt; font-weight: 400; padding: 0; }
@@ -47,6 +52,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
 {% macro plan(e, d) %}<p>{% if not e.is_bar and e.first_day == d %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}</p>{% endmacro %}
 {% macro rules(n) %}{% for _ in range([n|int, 0]|max) %}<div class="rule"></div>{% endfor %}{% endmacro %}
 {% macro todo(what='') %}<div class="todo"><i></i><span>{{ what }}</span></div>{% endmacro %}
+{% macro stars(n=0) %}{% for i in range(5) %}<svg viewBox="0 0 24 24"{% if i < n %} class="yes"{% endif %} aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg>{% endfor %}{% if n %}<span class="said">{{ n }}</span>{% endif %}{% endmacro %}
 {% macro sheet(s) %}
 {% set head = 0.45 if small else 0.58 %}
 {% if s.kind == 'table' %}
@@ -62,9 +68,9 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
     <colgroup>{% for c in s.columns %}<col{% if c.wide %} style="width:{{ c.wide * (0.8 if small and c.wide > 0.7 else 1) }}in"{% endif %}>{% endfor %}</colgroup>
     <thead><tr>{% for c in s.columns %}<th class="{{ c.look }}">{{ c.name }}</th>{% endfor %}</tr></thead>
     <tbody>
-    {% for r in s.rows %}<tr>{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i{% if r[loop.index0] %} class="yes"{% endif %}></i>{% else %}{{ r[loop.index0] }}{% endif %}</td>{% endfor %}</tr>
+    {% for r in s.rows %}<tr>{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i{% if r[loop.index0] %} class="yes"{% endif %}></i>{% elif c.look == 'stars' %}{{ stars(r[loop.index0]) }}{% else %}{{ r[loop.index0] }}{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
-    {% for _ in range(empty) %}<tr class="spare">{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i></i>{% endif %}</td>{% endfor %}</tr>
+    {% for _ in range(empty) %}<tr class="spare">{% for c in s.columns %}<td class="{{ c.look }}">{% if c.look in ('box', 'tick') %}<i></i>{% elif c.look == 'stars' %}{{ stars() }}{% endif %}</td>{% endfor %}</tr>
     {% endfor %}
     </tbody>
   </table>
@@ -80,6 +86,12 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   </table>
   {% if s.words %}<ul class="words">{% for c, word in s.words %}<li><i style="background:var(--m-{{ c }});border-color:var(--m-{{ c }})"></i>{{ word }}</li>{% endfor %}</ul>{% endif %}
   {% if s.key %}<p class="legend">{{ s.key[0] }}</p>{% endif %}
+{% elif s.kind == 'shelf' %}
+  {# Every shelf has the same twelve places, some wider and some shorter, so it works at any size of paper. #}
+  {{ heading(s) }}
+  {% set tall = (high - head - 0.1) / s.rows|length %}
+  {% for some in s.rows %}{% set turn = loop.index0 * 5 %}<div class="spines" style="height:{{ tall|round(3, 'floor') }}in">{% for name in some %}{% set i = (loop.index0 + turn) % 12 %}<div class="b{{ i % 4 }}" style="flex-grow:{{ [10, 13, 9, 12, 10, 14, 11, 9, 13, 10, 12, 9][i] }};height:{{ [88, 80, 92, 74, 85, 90, 70, 86, 78, 93, 82, 76][i] }}%"><span>{{ name }}</span></div>{% endfor %}</div>
+  {% endfor %}
 {% elif s.kind == 'lines' %}{{ rules((high - 0.05) / (0.28 if small else 0.3)) }}
 {% elif s.kind == 'dots' %}
   {% set across, down = ((size[0] - left - margin) / 0.1969)|int, (high / 0.1969)|int %}{# five millimeters apart #}
@@ -95,7 +107,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <div class="gap"></div>
   <h3>Dinner</h3><div class="rule lots">{{ s.dinner }}</div>
   <div class="gap"></div>
-  <h3>One line to remember</h3><div class="rule lots">{{ s.line }}</div>
+  <h3>{{ s.ask or 'One line to remember' }}</h3><div class="rule lots">{{ s.line }}</div>
   <div class="gap"></div>
   <h3>Notes</h3><div class="spares">{{ rules((high - head - 0.24 * 4 - 0.3 * lists - 0.18 * 3 - 0.6 - 0.1) / r) }}</div>
 {% elif s.kind == 'week' %}
@@ -104,6 +116,12 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   {% for d, plans in s.days %}<section class="of-week" style="min-height:{{ tall|round(4, 'floor') }}in"><div><b>{{ d.strftime('%A') }}</b><small>{{ d.strftime('%b') }} {{ d.day }}</small></div><div>{% for e in plans %}{{ plan(e, d) }}{% endfor %}</div></section>
   {% endfor %}
   <h3 style="border-top:1pt solid var(--ink);padding-top:4pt">Notes</h3><div class="spares">{{ rules(notes) }}</div>
+{% elif s.kind == 'questions' %}
+  {{ heading(s) }}
+  {# Each day's part is as tall as fits, with lines to write on below its question. #}
+  {% set tall = (high - head - 0.1) / 7 %}{% set r = 0.27 if small else 0.3 %}
+  {% for d, ask, line in s.days %}<section class="asked" style="min-height:{{ tall|round(4, 'floor') }}in"><p><small>{{ d.strftime('%A') }} {{ d.day }}</small><b>{{ ask }}</b></p>{% if line %}<p>{{ line }}</p>{% else %}{{ rules((tall - 0.5) / r) }}{% endif %}</section>
+  {% endfor %}
 {% elif s.kind == 'dinners' %}
   {{ heading(s) }}
   <table style="--row:.32in"><colgroup><col style="width:1.1in"><col></colgroup><tbody>{% for d, meal in s.days %}<tr><td>{{ d.strftime('%A') }}</td><td>{{ meal }}</td></tr>{% endfor %}</tbody></table>
@@ -120,6 +138,24 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
     <h3>Steps</h3>
     <div class="two">{% for t in steps %}<div class="todo"><i{% if t.done %} class="yes"{% endif %}></i><span>{{ t.title }}</span></div>{% endfor %}{% for _ in range([boxes - steps|length, steps|length % 2]|max) %}{{ todo() }}{% endfor %}</div>
   </section>{% endfor %}
+{% elif s.kind == 'jar' %}
+  {{ heading(s) }}
+  {% for a in s.above %}<div class="above">{{ a[0] }}<span>{{ a[1] }}</span></div>{% endfor %}
+  {# In hundredths of an inch. Each line is one step, with its amount beside the jar so coloring doesn't cover it. #}
+  {% set wide, tall = (size[0] - left - margin) * 100, (high - head - 0.34 * 3 - 0.2) * 100 %}
+  {% set side = 95 if small else 130 %}{% set right = wide - side %}{% set top, floor = 62, tall - 2 %}{% set step = (floor - top) / s.steps|length %}
+  {% set body = 'M%.1f %.1fV%.1fq0 22 22 22H%.1fq22 0 22-22V%.1f' % (1, top, floor - 22, right - 23, top) %}
+  <svg class="jar" viewBox="0 0 {{ wide|round(1) }} {{ tall|round(1) }}" style="height:{{ (tall / 100)|round(3) }}in" aria-hidden="true">
+    <clipPath id="jar{{ s.number }}"><path d="{{ body }}z"/></clipPath>
+    {% if s.share %}<rect clip-path="url(#jar{{ s.number }})" x="0" y="{{ (floor - (floor - top) * s.share)|round(2) }}" width="{{ right|round(1) }}" height="{{ tall|round(1) }}" fill="var(--c0)" opacity=".45"/>{% endif %}
+    {% for words in s.steps %}{% set y = (floor - step * loop.index)|round(2) %}
+    {% if not loop.last %}<path d="M1 {{ y }}H{{ right|round(1) }}" stroke="var(--quiet)" stroke-width=".7" stroke-dasharray="4 3"/>{% endif %}
+    {% if words %}<text x="{{ (right + 10)|round(1) }}" y="{{ y + 4.5 }}" font-size="{{ 12.5 if small else 14 }}" fill="var(--ink)"{% if loop.last %} font-weight="700"{% endif %}>{{ words }}</text>
+    {% else %}<path d="M{{ (right + 10)|round(1) }} {{ y }}H{{ wide|round(1) }}" stroke="var(--quiet)" stroke-width=".7"/>{% endif %}{% endfor %}
+    <g fill="none" stroke="var(--ink)" stroke-width="2.2"><path d="{{ body }}"/>
+      <path d="M1 {{ top }}C1 48 {{ (right * 0.12)|round(1) }} 50 {{ (right * 0.12)|round(1) }} 34H{{ (right * 0.88)|round(1) }}C{{ (right * 0.88)|round(1) }} 50 {{ right - 1 }} 48 {{ right - 1 }} {{ top }}"/>
+      <rect x="{{ (right * 0.09)|round(1) }}" y="6" width="{{ (right * 0.82)|round(1) }}" height="28" rx="7"/></g>
+  </svg>
 {% elif s.kind == 'months' %}
   {{ heading(s) }}
   <div class="months">{% for name, days in s.months %}<section><h3>{{ name }}</h3>{% for n, what in days %}<p><b>{{ n }}</b><span>{{ what }}</span></p>{% endfor %}{{ rules(3 - 2 * days|length if small else 7 - (days|length * 1.4)|round(0, 'ceil')) }}</section>{% endfor %}</div>
@@ -135,6 +171,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <button class="main" id="print">Print</button>
   <form id="picks" autocomplete="off">
     {% if span %}<input type="hidden" name="day" value="{{ day }}">{% endif %}
+    {% if fill and key == 'savings' and request.args.only %}<input type="hidden" name="only" value="{{ request.args.only }}">{% endif %}
     {% if one.saved %}<label>On the page <select name="fill">{{ forms.options({'': 'Empty, to write on', '1': "What I've saved"}, '1' if fill else '') }}</select></label>{% endif %}
     {% if of %}<label>Which one <select name="of">{{ forms.options(of, chosen) }}</select></label>{% endif %}
     {% if most > 1 %}<label class="few">{{ {'quarter': 'Pages', '': 'Pages'}.get(span) or span.capitalize() ~ 's' }} <input type="number" name="count" min="1" max="{{ most }}" value="{{ count }}" inputmode="numeric"></label>{% endif %}
@@ -144,7 +181,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   </form>
   <p class="note">{% if key == 'periods' %}This one is always empty. The dates in period tracking are locked so that only you can read them, and this site never prints them. {% endif %}<a href="{{ url_for('paper_page') }}">More paper pages</a></p>
 </div>
-<div class="desk" id="desk">{% for s in sheets %}<section class="sheet" aria-label="A page to print">{{ sheet(s) }}</section>{% endfor %}</div>
+<div class="desk" id="desk">{% for s in sheets %}<section class="sheet" aria-label="A page to print">{{ sheet(dict(s, number=loop.index)) }}</section>{% endfor %}</div>
 <script>
 {
   const desk = document.getElementById('desk'), sheets = [...desk.children], picks = document.getElementById('picks');

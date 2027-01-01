@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Someday{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 760px; } h1 + p a { color: inherit; }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; max-width: 760px; }
+.picking { max-width: 760px; }
+.list { list-style: none; padding: 0; margin: 28px 0 0; max-width: 760px; } .list li { border-top: 1px solid var(--line); }
+summary { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 8px 6px; border-radius: 6px; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; } summary:hover { background: var(--soft); }
+summary b { min-width: 0; margin-right: auto; font-weight: 400; overflow-wrap: anywhere; } details[open] summary b { font-weight: 700; } summary span { flex: none; font-size: 14px; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; }
+.panel { display: grid; gap: 14px; padding: 4px 6px 18px; } .panel form { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: end; } .panel label { flex: 1 1 140px; min-width: 0; } .panel .wide { flex-basis: 240px; } .panel select { width: 100%; }
+.panel .change { border-top: 1px dashed var(--line); padding-top: 12px; }
+{% endblock %}
+{% block body %}
+<h1>Someday</h1>
+<p>Things you want to do that don't have a day yet. When you have one, put it on your calendar from here. Rather use a pen? <a href="{{ url_for('paper_sheet', name='someday') }}">Print a page</a></p>
+{% if day %}<p class="flash picking">Picking something for {{ day.strftime('%A, %B') }} {{ day.day }}. <a href="{{ url_for('index', month=day.strftime('%Y-%m')) }}">Back to the calendar</a></p>{% endif %}
+<form class="add" method="post" action="{{ url_for('add_someday', day=day) }}">
+  <label>What would you like to do? <input name="title" data-type required maxlength="{{ longest }}" autocomplete="off" enterkeyhint="done" placeholder="See the northern lights"></label>
+  <button class="main">Add</button>
+</form>
+{% if items %}
+<ul class="list">{% for i in items %}
+  <li><details name="someday"><summary><b>{{ i.title }}</b> <span>Plan or change</span></summary>
+    <div class="panel">
+      <form method="post" action="{{ url_for('plan_someday', item_id=i.id, day=day) }}">
+        <label>Day <input type="date" name="day" value="{{ day or '' }}" min="{{ today }}" required></label>
+        <label>Time (optional) <input type="time" name="time"></label>
+        {% if g.shared or g.google %}<label>Calendar <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}">{{ c.name }}{% if c.timezone != zone %} (times in {{ c.timezone }}){% endif %}</option>{% endfor %}{% for c in g.google if c.writable %}<option value="g{{ c.id }}">{{ c.name }} (Google)</option>{% endfor %}</select></label>{% endif %}
+        <button class="main">Put it on the calendar</button>
+      </form>
+      <form class="change" method="post" action="{{ url_for('change_someday', item_id=i.id, day=day) }}">
+        <label class="wide">Change the words <input name="title" value="{{ i.title }}" required maxlength="{{ longest }}" autocomplete="off"></label>
+        <button>Save</button>
+        <button formaction="{{ url_for('someday_to_do', item_id=i.id, day=day) }}" formnovalidate>Move to to-dos</button>
+        <button class="plain" formaction="{{ url_for('delete_someday', item_id=i.id, day=day) }}" formnovalidate>Delete</button>
+      </form>
+    </div></details></li>
+{% endfor %}</ul>
+<p class="note" style="margin-top:20px"><a href="{{ url_for('paper_sheet', name='someday', fill=1) }}">Print this list</a></p>
+{% else %}<p style="margin-top:28px">Nothing here yet. Big or small both count: a trip, a class, or finally sorting the photos.</p>{% endif %}
+<p class="note">Only you can see this list. It never shows on your screens or shared calendars until you put something on a day.</p>
+{% endblock %}

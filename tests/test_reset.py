@@ -166,3 +166,14 @@ def test_goals_check_in(app, client, now):
     assert [s["done"] for s in goal["steps"]] == [now, None, None, None] and "1 goal step done" in client.get("/reset").text
     assert ": Run a mile" in client.get("/paper/reset?fill=1").text and "Run a mile" not in client.get("/paper/reset").text
     assert 'href="/reset"' in client.get(f"/goals?year={year}").text
+
+
+def test_someday(app, client, now):
+    client.post("/shared", data={"name": "Home"})
+    app.store.lists.add_todo("Learn the ukulele", 0)
+    client.post("/widgets/todos", data={"title": "Fix the gate", "every": "0", "calendar": "1"})
+    assert client.get("/reset").text.count('value="someday"') == 1  # not for the shared one
+    client.post("/reset", data=picks(client, **{"do-1": "someday", "do-1-1": "someday"}))
+    assert [i["title"] for i in app.store.someday.all()] == ["Learn the ukulele"]
+    left = app.store.lists.todos(now) + app.accounts.shared.store({"id": 1}).lists.todos(now)
+    assert [t["title"] for t in left] == ["Fix the gate"] and "1 on your someday list" in client.get("/reset").text

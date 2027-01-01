@@ -30,7 +30,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
 <form class="steps" method="post" action="{{ url_for('save_reset') }}" autocomplete="off">
 <h2>Unfinished to-dos</h2>
 {% if left %}
-<p class="note">Move each one to {{ name }}, put it on a day, or drop it. Dropping is fine: if it kept waiting, maybe it doesn't matter. You can also leave some for later.</p>
+<p class="note">Move each one to {{ name }}, put it on a day, save it on your <a href="{{ url_for('someday_page') }}">someday list</a>, or drop it. Dropping is fine: if it kept waiting, maybe it doesn't matter. You can also leave some for later.</p>
 {% if left|length > 2 %}<p class="all"><button type="button" class="plain" id="move-all">Move the rest to {{ name }}</button></p>{% endif %}
 <ul class="left">
 {% for t in left %}{% set k = t.key %}{% set pick = typed['do-%s' % k] %}
@@ -38,7 +38,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
   <div><b id="t{{ k }}">{{ t.title }}</b>{% if t.moves or t.on %}<small>{% if t.on %}{{ t.on }}, for everyone on it{% endif %}{% if t.moves %}{{ ' · ' if t.on }}Moved {{ 'once' if t.moves == 1 else 'twice' if t.moves == 2 else '%d times' % t.moves }} before{% endif %}</small>{% endif %}</div>
   <input type="hidden" name="was-{{ k }}" value="{{ mark(t) }}">
   <fieldset aria-labelledby="t{{ k }}">
-    {% for value, words in [('move', 'Move'), ('day', 'Pick a day'), ('drop', 'Drop')] %}<label><input type="radio" name="do-{{ k }}" value="{{ value }}"{% if pick == value %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}
+    {% for value, words in [('move', 'Move'), ('day', 'Pick a day'), ('someday', 'Someday'), ('drop', 'Drop')] if value != 'someday' or not t.cal %}<label><input type="radio" name="do-{{ k }}" value="{{ value }}"{% if pick == value %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}
   </fieldset>
   <label class="on">Day <input type="date" name="day-{{ k }}" value="{{ typed['day-%s' % k] or start }}" min="{{ today }}" max="{{ last }}"></label>
 </li>

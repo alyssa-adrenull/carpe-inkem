@@ -26,6 +26,7 @@ GROUPS = {
     "Plan": [
         Page("Calendar", "The month, and everything on it.", "index", "c"),
         Page("Big days", "Birthdays, anniversaries and weddings, several at a time.", "big_days", "b"),
+        Page("Someday", "Things to do that don't have a day yet.", "someday_page", "z"),
         Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t"),
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),
         Page("Renewals and bills", "Subscriptions, free trials and bills, before they're due.", "bills_page", "n"),
@@ -43,13 +44,16 @@ GROUPS = {
         Page("Shared calendars", "Plan together with your household or friends.", "shared_page", "h"),
     ],
     "Just for you": [
-        Page("Journal", "One line a day.", "journal_page", "j"),
+        Page("Journal", "One line a day, with a small question if you're stuck.", "journal_page", "j"),
         Page("Small wins", "The good things, however small.", "small_wins_page", "i"),
         Page("Goals", "A few for the year, in small steps.", "goals_page", "v"),
         Page("Moods", "A color for each day.", "moods_page", "o"),
+        Page("Books, shows and movies", "What you've finished, with stars.", "shelf_page", "q"),
+        Page("Savings goals", "Jars that fill up as you save.", "savings_page"),
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),
         Page("Monthly reset", "Go through what's unfinished and pick a focus.", "reset_page", "x"),
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
+        Page("Last time I…", "How long it's been since you did something.", "last_times_page", "u"),
         Page("Year in review", "The days you seized.", "year_page", "y"),
     ],
     "Set up": [

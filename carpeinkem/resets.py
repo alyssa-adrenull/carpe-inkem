@@ -17,7 +17,7 @@ TABLES = """
 """
 LONGEST = 200
 STEPS = 3  # of each goal
-CHOICES = ("move", "day", "drop")
+CHOICES = ("move", "day", "someday", "drop")
 HALF = 15  # from this day on, a reset is for the next month
 EARLY, LATE = 3, 5  # the Calendar page brings it up in the last days of a month and the first ones of the next
 
@@ -101,7 +101,7 @@ def register(app, store_for, today, last_year: int):
         month, picked = month_for(now), []
         for t in waiting(g.together, now):
             choice = form.get(f"do-{t['key']}")
-            if choice not in CHOICES or form.get(f"was-{t['key']}") != mark(t):
+            if choice not in CHOICES or choice == "someday" and t["cal"] or form.get(f"was-{t['key']}") != mark(t):
                 continue  # not decided yet, or changed since by someone else
             day = None
             if choice == "day":
@@ -125,6 +125,8 @@ def register(app, store_for, today, last_year: int):
                 else:
                     if day:
                         store.save_event({"title": t["title"], "location": "", "first_day": str(day), "last_day": str(day), "repeat": "none"})
+                    elif choice == "someday":  # it's one person's list, so a shared to-do can't go there
+                        g.store.someday.add(t["title"])
                     store.lists.remove("todos", t["id"])
                 count[choice] += 1
         except ValueError as error:  # a full calendar. What came before it is done, and the rest is still on the page.
@@ -132,7 +134,8 @@ def register(app, store_for, today, last_year: int):
             return page(form)
         g.store.resets.save(month, " ".join(form.get("focus", "").split())[:LONGEST])
         said = ", ".join(words for words in (
-            count["move"] and f"{count['move']} moved to {month:%B}", count["day"] and f"{count['day']} on the calendar", count["drop"] and f"{count['drop']} dropped",
+            count["move"] and f"{count['move']} moved to {month:%B}", count["day"] and f"{count['day']} on the calendar", count["someday"] and f"{count['someday']} on your someday list",
+            count["drop"] and f"{count['drop']} dropped",
             steps and f"{len(steps)} goal step{'' if len(steps) == 1 else 's'} done") if words)
         left = len(waiting(g.together, now))
         if left:
