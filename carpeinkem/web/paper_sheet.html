@@ -129,16 +129,24 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   {{ heading(s) }}
   {% for a in s.above %}<div class="above">{{ a[0] }}<span>{{ a[1] }}</span></div>{% endfor %}
   {# In hundredths of an inch. Each line is one step, with its amount beside the jar so coloring doesn't cover it. #}
-  {% set wide, tall = (size[0] - left - margin) * 100, (high - head - 0.34 * 3 - 0.2) * 100 %}
-  {% set side = 95 if small else 130 %}{% set right = wide - side %}{% set top, floor = 62, tall - 2 %}{% set step = (floor - top) / s.steps|length %}
+  {% set wide, tall = (size[0] - left - margin) * 100, (high - head - 0.34 * s.above|length - 0.2) * 100 %}
+  {% set side = 0 if s.pile else 95 if small else 130 %}{% set right = wide - side %}{% set top, floor = 62, tall - 2 %}{% set step = (floor - top) / s.steps|length %}
   {% set body = 'M%.1f %.1fV%.1fq0 22 22 22H%.1fq22 0 22-22V%.1f' % (1, top, floor - 22, right - 23, top) %}
   <svg class="jar" viewBox="0 0 {{ wide|round(1) }} {{ tall|round(1) }}" style="height:{{ (tall / 100)|round(3) }}in" aria-hidden="true">
     <clipPath id="jar{{ s.number }}"><path d="{{ body }}z"/></clipPath>
-    {% if s.share %}<rect clip-path="url(#jar{{ s.number }})" x="0" y="{{ (floor - (floor - top) * s.share)|round(2) }}" width="{{ right|round(1) }}" height="{{ tall|round(1) }}" fill="var(--c0)" opacity=".45"/>{% endif %}
+    {% if s.pile %}
+    {# Each ball has the total once it's colored in, so it's easy to see how far to go. #}
+    {% set r, places = stacked(s.pile.count, right - 14, floor - top - 2) %}{% set ink = jar_color(s.color) %}{% set size = [14, 2.9 * r / (s.totals or ['.'])|map('length')|max]|min %}
+    {% if s.pile.part %}<linearGradient id="part{{ s.number }}" x1="0" y1="1" x2="0" y2="0"><stop offset="{{ s.pile.part|round(3) }}" stop-color="{{ ink }}" stop-opacity=".45"/><stop offset="{{ s.pile.part|round(3) }}" stop-color="#fff"/></linearGradient>{% endif %}
+    {% for x, y in places %}<circle cx="{{ (7 + x)|round(1) }}" cy="{{ (floor - 3 - y)|round(1) }}" r="{{ (r - 1)|round(1) }}" stroke="var(--ink)" stroke-width="1" {% if loop.index0 < s.pile.in %}fill="{{ ink }}" fill-opacity=".45"{% elif loop.index0 == s.pile.in and s.pile.part %}fill="url(#part{{ s.number }})"{% else %}fill="none"{% endif %}/>
+    {% if s.totals %}{% set words = s.totals[loop.index0] %}{% if size >= 7 %}<text x="{{ (7 + x)|round(1) }}" y="{{ (floor - 3 - y + size * 0.36)|round(1) }}" text-anchor="middle" font-size="{{ size|round(1) }}" fill="var(--quiet)">{{ words }}</text>{% endif %}{% endif %}{% endfor %}
+    {% else %}
+    {% if s.share %}<rect clip-path="url(#jar{{ s.number }})" x="0" y="{{ (floor - (floor - top) * s.share)|round(2) }}" width="{{ right|round(1) }}" height="{{ tall|round(1) }}" fill="{{ jar_color(s.color) }}" opacity=".45"/>{% endif %}
     {% for words in s.steps %}{% set y = (floor - step * loop.index)|round(2) %}
     {% if not loop.last %}<path d="M1 {{ y }}H{{ right|round(1) }}" stroke="var(--quiet)" stroke-width=".7" stroke-dasharray="4 3"/>{% endif %}
     {% if words %}<text x="{{ (right + 10)|round(1) }}" y="{{ y + 4.5 }}" font-size="{{ 12.5 if small else 14 }}" fill="var(--ink)"{% if loop.last %} font-weight="700"{% endif %}>{{ words }}</text>
     {% else %}<path d="M{{ (right + 10)|round(1) }} {{ y }}H{{ wide|round(1) }}" stroke="var(--quiet)" stroke-width=".7"/>{% endif %}{% endfor %}
+    {% endif %}
     <g fill="none" stroke="var(--ink)" stroke-width="2.2"><path d="{{ body }}"/>
       <path d="M1 {{ top }}C1 48 {{ (right * 0.12)|round(1) }} 50 {{ (right * 0.12)|round(1) }} 34H{{ (right * 0.88)|round(1) }}C{{ (right * 0.88)|round(1) }} 50 {{ right - 1 }} 48 {{ right - 1 }} {{ top }}"/>
       <rect x="{{ (right * 0.09)|round(1) }}" y="6" width="{{ (right * 0.82)|round(1) }}" height="28" rx="7"/></g>
@@ -159,6 +167,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   <form id="picks" autocomplete="off">
     {% if span %}<input type="hidden" name="day" value="{{ day }}">{% endif %}
     {% if fill and key == 'savings' and request.args.only %}<input type="hidden" name="only" value="{{ request.args.only }}">{% endif %}
+    {% if key == 'savings' and not fill %}<label>In the jar <select name="balls">{{ forms.options(jars, request.args.balls or '') }}</select></label>{% endif %}
     {% if one.saved %}<label>On the page <select name="fill">{{ forms.options({'': 'Empty, to write on', '1': "What I've saved"}, '1' if fill else '') }}</select></label>{% endif %}
     {% if of %}<label>Which one <select name="of">{{ forms.options(of, chosen) }}</select></label>{% endif %}
     {% if most > 1 %}<label class="few">{{ {'quarter': 'Pages', '': 'Pages'}.get(span) or span.capitalize() ~ 's' }} <input type="number" name="count" min="1" max="{{ most }}" value="{{ count }}" inputmode="numeric"></label>{% endif %}

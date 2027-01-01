@@ -139,7 +139,10 @@ class Store:
                                     ("big_days", "since", "INTEGER NOT NULL DEFAULT 0"),
                                     ("todos", "turns", "TEXT NOT NULL DEFAULT ''"),
                                     ("meals", "had", "TEXT NOT NULL DEFAULT ''"),
-                                    ("journal", "ask", "TEXT NOT NULL DEFAULT ''")):
+                                    ("journal", "ask", "TEXT NOT NULL DEFAULT ''"),
+                                    ("savings", "color", "TEXT NOT NULL DEFAULT ''"),
+                                    ("savings", "fill", "TEXT NOT NULL DEFAULT 'liquid'"),
+                                    ("savings", "ball", "INTEGER NOT NULL DEFAULT 0")):
             with self.db() as db:
                 def missing():
                     return column not in {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}

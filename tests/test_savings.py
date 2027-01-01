@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from carpeinkem.savings import pace
+from carpeinkem.savings import MOST_BALLS, pace, pile, stacked
 from carpeinkem.server import create_app
 
 
@@ -106,3 +106,40 @@ def test_on_paper(app, client):
     text = client.get("/paper/savings?fill=1&only=2").text
     assert "Mug" in text and "Boat" not in text and ">$0.50<" in text and 'name="only" value="2"' in text
     assert "Boat" not in client.get("/paper/savings").text
+
+
+def test_colors_and_balls(app, client):
+    mine = app.store.savings
+    client.post("/savings", data={"title": "Boat", "goal": "$1,000", "start": "90", "color": "green", "fill": "balls", "ball": "40"})
+    jar = mine.one(1)
+    assert (jar["color"], jar["fill"], jar["ball"]) == ("green", "balls", 4000)
+    assert pile(jar) == {"count": 25, "in": 2, "part": .25, "each": 4000}
+    page = client.get("/savings").text
+    assert page.count("<circle") == 25 and page.count('fill="var(--jar)"') == 2 and "--jar:var(--green)" in page and "Each ball is $40." in page
+    change = {"title": "Boat", "goal": "1000"}
+    client.post("/savings/1", data=change | {"color": "own", "own": "#AB12cd", "fill": "balls", "ball": ""})
+    assert mine.one(1)["color"] == "#ab12cd" and "--jar:var(--xab12cd)" in client.get("/savings").text
+    for wrong in {"color": "nope"}, {"color": "own", "own": "red;}"}, {"fill": "sand"}, {"fill": "balls", "ball": "4"}, {"fill": "balls", "ball": "2000"}, {"fill": "balls", "ball": "x"}:
+        client.post("/savings/1", data=change | wrong)
+        assert 'class="flash"' in client.get("/savings").text and mine.one(1)["fill"] == "balls" and mine.one(1)["color"] == "#ab12cd"
+    paper = client.get("/paper/savings?fill=1").text
+    assert paper.count("<circle") == 50 and "Each ball is<span>$20</span>" in paper and ">$1,000</text>" in paper
+    assert client.get("/paper/savings?balls=100").text.count("<circle") == 100 and "<circle" not in client.get("/paper/savings?balls=7").text
+
+
+def test_balls_add_up():
+    jar = {"cents": 100_000, "saved": 0, "ball": 30_000}
+    assert pile(jar)["count"] == 4 and pile(jar | {"saved": 95_000})["part"] == .5  # the last one is only worth what's left
+    assert pile(jar | {"saved": 100_000})["in"] == 4
+    for cents in 1, 50, 51, 999, 120_000, 99_999_999_999:
+        assert 1 <= pile({"cents": cents, "saved": 0, "ball": 0})["count"] <= 50
+
+
+@pytest.mark.parametrize("wide, tall", [(90, 98), (750, 750), (380, 480)])
+def test_balls_fit(wide, tall):
+    for count in range(1, MOST_BALLS + 1):
+        r, places = stacked(count, wide, tall)
+        assert len(places) == count
+        assert all(r - .01 <= x <= wide - r + .01 and r - .01 <= y <= tall - r + .01 for x, y in places)
+        nearest = min(((a - x) ** 2 + (b - y) ** 2 for i, (x, y) in enumerate(places) for a, b in places[i + 1:i + 40]), default=(2 * r) ** 2)
+        assert nearest >= (2 * r - .01) ** 2

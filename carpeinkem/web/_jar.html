@@ -1,11 +1,16 @@
-{# A jar that's `share` full, from 0 to 1. `before` is how full it was a moment ago, to watch it rise from there. #}
-{% macro jar(id, share, before=None) %}
+{# A jar that's `share` full, from 0 to 1. `before` is how full it was a moment ago, to watch it rise from there.
+   With a `pile`, from savings.pile, it has balls instead, placed by savings.stacked. Its color is --jar. #}
+{% macro jar(id, share, before=None, pile=None, stacked=None) %}
+{% set corner = 9 if pile else 16 %}
 {% set level = 146 - 114 * share %}
 <svg class="jar" viewBox="0 0 120 156" aria-hidden="true">
-  <defs><clipPath id="glass{{ id }}"><path d="M34 22h52c0 9 22 11 22 30v80a16 16 0 0 1-16 16H28a16 16 0 0 1-16-16V52c0-19 22-21 22-30z"/></clipPath></defs>
+  <defs><clipPath id="glass{{ id }}"><path d="M34 22h52c0 9 22 11 22 30V{{ 148 - corner }}a{{ corner }} {{ corner }} 0 0 1-{{ corner }} {{ corner }}H{{ 12 + corner }}a{{ corner }} {{ corner }} 0 0 1-{{ corner }}-{{ corner }}V52c0-19 22-21 22-30z"/></clipPath></defs>
   <g clip-path="url(#glass{{ id }})"><path fill="var(--softer)" d="M0 0h120v156H0z"/>
-    {% if share %}<path class="in{{ ' rises' if before is not none }}"{% if before is not none %} style="--from:{{ (114 * (share - before))|round(1) }}px"{% endif %} fill="var(--c0)" d="M0 {{ level|round(1) }}{% if share < 1 %}q15-5 30 0t30 0 30 0 30 0{% else %}h120{% endif %}V270H0z"/>{% endif %}</g>
-  <path fill="none" stroke="var(--ink)" stroke-width="2.5" d="M34 22c0 9-22 11-22 30v80a16 16 0 0 0 16 16h64a16 16 0 0 0 16-16V52c0-19-22-21-22-30"/>
+    {% if pile %}{% set r, places = stacked(pile.count, 90, 98) %}
+    {% if pile.part %}<linearGradient id="part{{ id }}" x1="0" y1="1" x2="0" y2="0"><stop offset="{{ pile.part|round(3) }}" stop-color="var(--jar)"/><stop offset="{{ pile.part|round(3) }}" stop-color="var(--paper)"/></linearGradient>{% endif %}
+    <g stroke="var(--ink)" stroke-opacity=".35" stroke-width=".8">{% for x, y in places %}<circle cx="{{ (15 + x)|round(2) }}" cy="{{ (145.5 - y)|round(2) }}" r="{{ (r - 0.5)|round(2) }}"{% if loop.index0 < pile.in %} fill="var(--jar)"{% if before is not none and loop.index0 >= (before * pile.count)|int %} class="drops"{% endif %}{% elif loop.index0 == pile.in and pile.part %} fill="url(#part{{ id }})"{% else %} fill="var(--paper)"{% endif %}/>{% endfor %}</g>
+    {% elif share %}<path class="in{{ ' rises' if before is not none }}"{% if before is not none %} style="--from:{{ (114 * (share - before))|round(1) }}px"{% endif %} fill="var(--jar)" d="M0 {{ level|round(1) }}{% if share < 1 %}q15-5 30 0t30 0 30 0 30 0{% else %}h120{% endif %}V270H0z"/>{% endif %}</g>
+  <path fill="none" stroke="var(--ink)" stroke-width="2.5" d="M34 22c0 9-22 11-22 30V{{ 148 - corner }}a{{ corner }} {{ corner }} 0 0 0 {{ corner }} {{ corner }}H{{ 108 - corner }}a{{ corner }} {{ corner }} 0 0 0 {{ corner }}-{{ corner }}V52c0-19-22-21-22-30"/>
   <rect x="29" y="7" width="62" height="15" rx="4" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>
 </svg>
 {% endmacro %}
