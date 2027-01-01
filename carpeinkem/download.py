@@ -117,6 +117,9 @@ SHEETS = (
     Sheet("journal", "Journal", "Your journal, one line a day.", {
         "day": "Day", "line": "Line", "star": ("Starred", yes), "ask": "The question it answers"}, order="day"),
     Sheet("moods", "Moods", "The color you gave each day.", {"day": "Day", "color": ("Mood", called("moods"))}, order="day"),
+    Sheet("day_photos", "Photo a day", "The words with each day's photo. The photos themselves are in the Photos folder.", {"day": "Day", "caption": "Words"},
+          {"name": UPKEEP, "width": UPKEEP, "height": UPKEEP}, order="day",
+          picture=lambda store, row: store.photos.picture(date.fromisoformat(row["day"])), picture_name=lambda row: row["day"]),
     Sheet("decor", "Stickers and washi tape", "How you decorated each day.", {
         "day": "Day", "stickers": ("Stickers", lambda v, _: ", ".join(decor.STICKERS.get(s, s) for s in v.split())), "tape": "Tape"}, order="day", private=True),
     Sheet("small_wins", "Small wins", "Your small wins.", {"id": "", "day": "Day", "title": "Win"}, order="day, id"),

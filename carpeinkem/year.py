@@ -1,4 +1,4 @@
-"""One person's year in review: what they did, counted from what's already on their calendar, habits, journal, small wins and shelf. Nothing new is saved."""
+"""One person's year in review: what they did, counted from what's already on their calendar, habits, journal, small wins, shelf and photos. Nothing new is saved."""
 from __future__ import annotations
 
 import calendar
@@ -28,8 +28,8 @@ def words(count: int, one: str) -> str:
 
 
 def review(year: int, today: date, events: list[Event], big_days: list[Event], holidays: list[Event],
-           habits: list[tuple[str, set[date]]], lines: list[dict] = (), wins: list[date] = (), finished: list[dict] = ()) -> dict:
-    """The year up to today. `wins` has the day of each small win, and `finished` is what's on the shelf for the year. An event counts in the year it starts, and once if it's on two calendars."""
+           habits: list[tuple[str, set[date]]], lines: list[dict] = (), wins: list[date] = (), finished: list[dict] = (), photos: list[dict] = ()) -> dict:
+    """The year up to today. `wins` has the day of each small win, and `finished` is what's on the shelf for the year, and `photos` that year's. An event counts in the year it starts, and once if it's on two calendars."""
     first, last = date(year, 1, 1), min(today, date(year, 12, 31))
     seen, mine = {(e.title, e.start) for e in holidays}, []  # a linked calendar can have the holidays too
     for e in events:
@@ -49,6 +49,7 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
     done = {}  # what was finished each day
     for t in finished:
         done.setdefault(t["day"], []).append(t)
+    pictured = {p["day"] for p in photos}
     months, by_month = [], Counter(e.first_day.month for e in started)
     for m in range(1, 13):
         days = []
@@ -56,7 +57,8 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
             day = date(year, m, n)
             parts = [words(c[day], what) for c, what in ((on, "event"), (ticks, "habit"), (big, "big day"), (wrote, "line"), (won, "small win")) if c[day]]
             parts += [f"finished {shelf.counted(done[day])}"] if day in done else []
-            total = on[day] + ticks[day] + big[day] + wrote[day] + won[day] + len(done.get(day, ()))
+            parts += ["a photo"] if day in pictured else []
+            total = on[day] + ticks[day] + big[day] + wrote[day] + won[day] + len(done.get(day, ())) + (day in pictured)
             days.append({"shade": sum(total >= s for s in SHADES), "ahead": day > today,
                          "says": f"{day:%B} {n}: {', '.join(parts) or 'nothing'}"})
         months.append({"name": calendar.month_name[m], "days": days, "events": by_month[m]})
@@ -69,7 +71,7 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
 
     return {
         "year": year, "over": last.month == 12 and last.day == 31, "months": months, "events": len(started),
-        "seized": len(on.keys() | ticks.keys() | big.keys() | wrote.keys() | won.keys() | done.keys()),
+        "seized": len(on.keys() | ticks.keys() | big.keys() | wrote.keys() | won.keys() | done.keys() | pictured),
         "month": top(by_month, 2), "weekday": top(weekdays, 3), "often": top(titles, 3),
         "day": max(((d, n) for d, n in on.items() if n > 1), key=lambda x: (x[1], -x[0].toordinal()), default=None),
         "habits": sorted(({"name": name, "days": len(days), "run": longest_run(days)} for name, days in kept if days),

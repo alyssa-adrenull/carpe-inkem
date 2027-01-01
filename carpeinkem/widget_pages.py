@@ -102,7 +102,6 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
     To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
-    shrinking = threading.BoundedSemaphore(1)  # photos take a lot of memory for a moment
 
     def is_live() -> bool:
         return g.store.settings()["display"] == "live"
@@ -487,7 +486,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             if not files:
                 raise ValueError("Pick a photo first.")
             for file in files:
-                with shrinking:
+                with lists.SHRINKING:
                     g.store.lists.add_photo(file.read())
         except RequestEntityTooLarge:
             flash("That's too much at once. Add fewer photos at a time.")

@@ -296,6 +296,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <div class="actions"><button type="button" id="day-add">Add event</button><button type="button" class="main" id="day-close">Close</button></div>
 </dialog>
 {% if journal_row %}{{ jot.windows(journal_row, moods, today) }}{% endif %}
+{% if journal_row and journal_row.here %}{% include "_shrink.html" %}{% endif %}
 {% include "_won.html" %}
 {% if needs_timezone %}
 <form method="post" action="{{ url_for('save_settings') }}" id="zone" hidden><input name="timezone"><input name="back" value="index"></form>
@@ -500,7 +501,7 @@ quick.onsubmit = e => { if (sent) e.preventDefault(); sent = true; };  // pressi
 addEventListener('pageshow', () => { sent = false; });
 if (words.value) { look(); words.focus(); }
 const now = document.querySelector('.day.now:not(.out)');
-{% if journal_row %}{{ jot.script(today) }}{% endif %}
+{% if journal_row %}{{ jot.script(today, journal_row.here) }}{% endif %}
 if (now && !document.querySelector('.setup') && !$('added') && !words.value && innerWidth <= 720) now.scrollIntoView({ block: 'center' });
 document.querySelectorAll('[data-day]').forEach(b => b.closest('.day').onclick = e => {
   if (e.target.closest('button.event, a.event')) return;

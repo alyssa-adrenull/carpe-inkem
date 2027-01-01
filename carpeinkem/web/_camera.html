@@ -1,0 +1,78 @@
+{# Taking today's photo from the Calendar page: a button that opens the phone's camera, and a window to save the picture or
+   take it again. A computer picks a file instead. `photo` is today's, if there is one. Without the script, it opens the Photos page. #}
+{% macro style() %}
+#take-photo img { width: 26px; height: 26px; object-fit: cover; border-radius: 4px; margin: -2px 0; } #take-photo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+#photo-window img { display: block; max-width: 100%; max-height: 46vh; max-height: 46dvh; margin: 0 auto 14px; border-radius: 6px; } #photo-window [role=alert]:empty { display: none; }
+#photo-window .actions { flex-wrap: wrap; margin-top: 14px; }
+@media (max-width: 720px) { #take-photo { min-width: 44px; justify-content: center; } #take-photo span { display: none; } #take-photo img { width: 30px; height: 30px; } }  /* so the row still fits */
+@media (max-width: 720px) { #photo-window img { max-height: 40vh; max-height: 40dvh; } #photo-window .actions { display: grid; grid-template-columns: 1fr 1fr; } #photo-window .actions button { justify-content: center; margin: 0; } }
+#photo-title:focus { outline: none; }
+.by-touch { display: none; } @media (pointer: coarse) { .by-touch { display: inline-flex; } .by-mouse { display: none; } }
+{% endmacro %}
+{% macro button(photo, today) %}
+<a class="button" id="take-photo" href="{{ url_for('photos_page') }}" data-name="{{ photo.name if photo }}" data-caption="{{ photo.caption if photo }}"{% if photo %} data-picture="{{ url_for('day_photo', day=today, v=photo.name) }}"{% endif %} aria-label="{{ "Today's photo" if photo else "Add today's photo" }}">{% if photo %}<img src="{{ url_for('day_photo', day=today, size='small', v=photo.name) }}" alt="">{% else %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5h3.2L7.2 4h5.6l1.5 2.5h3.2v10h-15z" stroke-linejoin="round"/><circle cx="10" cy="11" r="3.1"/></svg>{% endif %}<span>Photo</span></a>
+{% endmacro %}
+{% macro window(today, longest) %}
+<dialog id="photo-window" aria-labelledby="photo-title">
+  {# It has the focus at first, so a phone's keyboard doesn't cover the picture. #}
+  <h2 id="photo-title" tabindex="-1" autofocus>Today's photo</h2>
+  <form id="photo-form" method="post" action="{{ url_for('save_photo', day=today) }}">
+    <img id="photo-preview" alt="Your photo" hidden>
+    <label>A few words (optional) <input name="caption" maxlength="{{ longest }}" autocomplete="off" enterkeyhint="done"></label>
+    <p class="note" role="alert" id="photo-says"></p>
+    <div class="actions"><button class="main" id="photo-save">Save</button><button type="button" class="by-touch" id="photo-again">Take a photo</button><button type="button" id="photo-pick"><span class="by-touch">My photos</span><span class="by-mouse">Choose a photo</span></button><button type="button" class="plain" id="photo-close">Cancel</button></div>
+    <p class="note" style="margin-bottom:0">Only you see this. <a href="{{ url_for('photos_page') }}">All your photos</a></p>
+  </form>
+  <input type="file" id="photo-camera" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><input type="file" id="photo-files" accept="image/jpeg,image/png,image/webp" hidden>
+</dialog>
+{% endmacro %}
+{% macro script() %}
+{  // Today's photo: see _camera.html.
+  const box = $('photo-window'), form = $('photo-form'), preview = $('photo-preview'), says = $('photo-says'), save = $('photo-save'), again = $('photo-again');
+  const camera = $('photo-camera'), files = $('photo-files'), phone = matchMedia('(pointer: coarse)');
+  let taken = null, shown = '';  // the new picture, and its address on this page
+  const put = (file) => {
+    if (shown) URL.revokeObjectURL(shown);
+    taken = file; shown = file ? URL.createObjectURL(file) : '';
+    preview.src = shown || $('take-photo').dataset.picture || '';
+    preview.hidden = !preview.getAttribute('src');
+    save.hidden = preview.hidden;
+    again.textContent = file ? 'Retake' : preview.hidden ? 'Take a photo' : 'Take a new one';
+    says.textContent = '';
+  };
+  const show = () => { if (!box.open) { form.elements.caption.value = $('take-photo').dataset.caption || ''; box.showModal(); } };
+  const ask = input => { input.value = ''; input.click(); };  // emptied, so the same file counts as a new pick
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#take-photo') || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    put(null);
+    if ($('take-photo').dataset.name) show(); else ask(phone.matches ? camera : files);  // straight to the camera
+  });
+  for (const input of [camera, files]) {
+    input.onchange = () => { if (input.files[0]) { put(input.files[0]); show(); } };
+    input.oncancel = e => { e.stopPropagation(); if (phone.matches) show(); };  // they may want one they took earlier
+  }
+  again.onclick = () => ask(camera);
+  $('photo-pick').onclick = () => ask(files);
+  $('photo-close').onclick = () => box.close();
+  box.addEventListener('close', () => { if (!save.disabled) put(null); });
+  preview.onerror = () => { if (taken) { put(null); says.textContent = "That file can't be read as a photo. Use a JPEG, PNG or WebP."; } };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (save.disabled || save.hidden) return;
+    save.disabled = true; save.textContent = 'Saving…'; says.textContent = '';
+    try {
+      const body = new FormData(form), now = $('take-photo');
+      body.set('seen', now.dataset.name); body.set('back', 'calendar');
+      if (taken) body.set('photo', await shrunk(taken));
+      const answer = await (await fetch(form.action, { method: 'POST', body })).json();
+      if (answer.button) now.outerHTML = answer.button;  // also when another device saved one in the meantime
+      if (!answer.saved) { says.textContent = answer.says; return; }
+      save.disabled = false;
+      box.close();
+      say('Saved');
+    } catch { says.textContent = "That didn't save. Check your connection and try again."; }
+    finally { save.disabled = false; save.textContent = 'Save'; }
+  };
+}
+{% endmacro %}

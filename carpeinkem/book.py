@@ -1,4 +1,4 @@
-"""A person's year as a book to print and keep: their journal, moods, small wins and shelf, month by month.
+"""A person's year as a book to print and keep: their journal, photos, moods, small wins and shelf, month by month.
 
 Someone else may read the finished book, so they pick which of these go in, and can leave out single ones. Only the person
 who's signed in gets to see their own book. Like paper.py, it never has period dates or gift ideas.
@@ -20,6 +20,7 @@ TABLES = """
 LONGEST = {"title": 60, "name": 60, "opening": 600}
 CHOICES = {  # what goes in, each with its choices and the usual one
     "lines": ("Journal", {"all": "Every line", "star": "Only starred lines", "no": "Leave out"}, "all"),
+    "photos": ("Photos", {"all": "With my words", "pictures": "Only the photos", "no": "Leave out"}, "all"),
     "moods": ("Moods", {"words": "Colors and words", "colors": "Only colors", "no": "Leave out"}, "words"),
     "wins": ("Small wins", {"all": "Put in", "no": "Leave out"}, "all"),
     "shelf": ("Shelf", {"notes": "With my notes", "titles": "Titles and stars", "no": "Leave out"}, "notes"),
@@ -56,19 +57,19 @@ class Books:
 
 
 def key(kind: str, thing: dict) -> str:
-    """What a single thing goes by. A journal has one line a day, and the others keep their number for good."""
-    return f"{kind}/{thing['day'] if kind == 'journal' else thing['id']}"
+    """What a single thing goes by. A journal has one line a day and there's one photo a day, and the others keep their number for good."""
+    return f"{kind}/{thing['day'] if kind in ('journal', 'photo') else thing['id']}"
 
 
 def everything(store, year: int) -> dict[str, list[dict]]:
     """All that could go in, by kind, the earliest first."""
-    found = {"journal": store.journal.year(year), "win": sorted(store.small_wins.between(date(year, 1, 1), date(year + 1, 1, 1)), key=lambda w: (w["day"], w["id"])),
+    found = {"journal": store.journal.year(year), "photo": store.photos.year(year), "win": sorted(store.small_wins.between(date(year, 1, 1), date(year + 1, 1, 1)), key=lambda w: (w["day"], w["id"])),
              "shelf": store.shelf.year(year)}
     return {kind: [t | {"key": key(kind, t)} for t in some] for kind, some in found.items()}
 
 
 def by_month(found: dict[str, list[dict]]) -> list[dict]:
-    """The months that have something, each with its days and what's on them: a journal line first, then the wins."""
+    """The months that have something, each with its days and what's on them: a journal line first, then the photo and the wins."""
     months = {}
     for kind, some in found.items():
         for t in some:
@@ -93,6 +94,8 @@ def register(app, today, pick_paper, all_colors, papers, first_year: int):
         found = {kind: [t for t in some if t["key"] not in out] for kind, some in every.items()}
         if picked["lines"] != "all":
             found["journal"] = [l for l in found["journal"] if l["star"] and picked["lines"] == "star"]
+        if picked["photos"] == "no":
+            found["photo"] = []
         if picked["wins"] == "no":
             found["win"] = []
         if picked["shelf"] == "no":
