@@ -107,7 +107,7 @@ def wins(store, together, now: datetime) -> dict[str, str]:
 PARTS = {"todos", "notes", "dinner", "habits", "mood", "stars", "past", "photo"}  # of the Widgets page, which can each be folded
 
 
-def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, caring, mood_colors):
+def register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, caring, mood_colors, showers_on):
     """The last few are what server.create_app uses for its own pages. Returns `on_calendar`, for the Calendar page.
 
     To-dos, groceries, dinners and meal ideas can be on a shared calendar. As with events, ?cal= in the address says which."""
@@ -532,6 +532,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         """The to-dos, groceries, habits, notes, current routine, and care for pets and plants, if they're on the display."""
         now, mine = today(), g.store.lists
         on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, datetime.now(zone()))}
+        if found["won"]:
+            found["showers"] = showers_on()
         found["bursts"] = g.store.settings()["confetti"]  # whether each to-do and habit gets a little one
         if "todos" in on:
             found["todos"] = [{"id": t["key"], "name": named(t), "done": not t["open"]} for t in g.together.todos_today(now)]

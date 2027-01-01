@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, showers, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -65,7 +65,7 @@ CHOICES = {  # settings that are one of a few words
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "login_code", "sample_picture", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -313,7 +313,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "zoom": SITE_TEXT[s["site_text"]], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
-            "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
+            "showers": showers_on, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
     def theme_choices(kind: str) -> dict:
@@ -729,6 +729,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response.headers["Cache-Control"] = "private, max-age=2592000"
         return response
 
+    def shower_parts(names) -> list[dict]:
+        return showers.for_page(names, lambda picture: url_for("shower_file", picture=picture, v=started))
+
+    def showers_on(day: date | None = None) -> list[dict]:
+        """What falls in place of confetti today. Empty on most days, and for someone who keeps holidays plain."""
+        dress = g.store.dress(day or today())
+        return shower_parts(dress.showers) if dress else []
+
+    @app.get("/shower/<picture>.png")
+    def shower_file(picture):
+        """A balloon or a snowflake, say. Displays need them too, and they're the same for everyone."""
+        if picture not in showers.PICTURES:
+            abort(404)
+        response = Response(showers.file(picture), mimetype="image/png")
+        response.headers["Cache-Control"] = "public, max-age=2592000"
+        return response
+
     @app.post("/decorate")
     def decorate_day():
         """Everything on one day, in place of what was there."""
@@ -785,7 +802,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         new = session.pop("added", None)
         added = next((r for r in g.store.own_rows() if r["id"] == new), None) if new else None
         return render_template(
-            "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
+            "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, month_names=calendar.month_name[1:], today=now,
             earlier=earlier, later=later, time=show_time(),
             up_for=UP_FOR, longest_note=LONGEST_NOTE,
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
@@ -793,7 +810,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             calendars=list(calendars().values()), typed=typed,
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
-            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
+            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), cheers=s["confetti"], won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             **decoration(days[0], days[-1]), tapes=decor.TAPES, hues=shown_colors(palettes.HUES), most_stickers=decor.MOST,
@@ -1600,7 +1617,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors())
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors(), showers_on)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
@@ -1631,7 +1648,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
-            hues=hues, hues_dark=hues_dark,
+            hues=hues, hues_dark=hues_dark, tries=[(label, shower_parts([name])) for name, (label, *_) in showers.SHOWERS.items()],
         )
 
     def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
