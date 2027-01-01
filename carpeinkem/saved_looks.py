@@ -37,6 +37,7 @@ PARTS = {
     "text": Part("Text size", ("site_text", "live_text"), "ask"),  # some people need theirs
     "festive": Part("Garland and celebrations", ("dress_up", "confetti", "shower", "shower_amount"), "yes"),
 }
+BY_CALENDAR = ("calendar_colors",)  # settings with something for each calendar, by the names in Store.place_calendars
 STAYS = ("photo:",)  # a setting whose value starts with one of these never goes to someone else, whatever its part says
 MIXED = {"site_colors": "site_theme", "theme_colors": "theme", "live_colors": "live_theme"}  # only count when that theme is "own"
 SEASONS = {"winter": "Winter", "spring": "Spring", "summer": "Summer", "fall": "Fall"}
@@ -60,8 +61,8 @@ def season(day: date, south: bool) -> str:
 def capture(s: dict, parts=tuple(PARTS)) -> dict:
     """How everything in these parts looks now."""
     look = {k: s[k] for p in parts for k in PARTS[p].settings if k not in MIXED or s[MIXED[k]] == "own"}
-    if "calendar_colors" in look:  # the automatic ones too, so switching back makes them automatic again
-        look["calendar_colors"] = dict.fromkeys(("own", *s["calendar_slots"], "holidays"), "") | s["calendar_colors"]
+    for k in look.keys() & set(BY_CALENDAR):  # the automatic ones too, so switching back makes them automatic again
+        look[k] = dict.fromkeys(("own", *s["calendar_slots"], "holidays"), "") | s[k]
     return look
 
 
@@ -69,9 +70,9 @@ def settings_for(look: dict, s: dict) -> dict:
     """The settings to save to switch to a look."""
     known = {k for p in PARTS.values() for k in p.settings}
     values = {k: v for k, v in look.items() if k in known}
-    if "calendar_colors" in values:  # calendars added since keep theirs, and removed ones stay away
-        here = {"own", *s["calendar_slots"], "holidays"}
-        values["calendar_colors"] = {k: c for k, c in (s["calendar_colors"] | values["calendar_colors"]).items() if c and (k in here or k in s["calendar_colors"])}
+    for k in values.keys() & set(BY_CALENDAR):  # calendars added since keep theirs, and removed ones stay away
+        here = {"own", *s["calendar_slots"], "holidays", *s[k]}
+        values[k] = {name: picked for name, picked in (s[k] | values[k]).items() if picked and name in here}
     return values
 
 
