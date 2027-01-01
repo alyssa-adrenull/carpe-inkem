@@ -1,7 +1,7 @@
 """A photo a day: one picture for any day, with a few words if someone likes, and the year as a grid.
 
-Photos belong to one person. Only the Photos page and their own year in review show them, unless they put a copy
-of one in the photo of the day (lists.py), which goes on screens. The privacy page promises that.
+Photos belong to one person. Only the Photos page and their own year in review show them, and their own
+searches find the captions (search.py), unless they put a copy of one in the photo of the day (lists.py), which goes on screens. The privacy page promises that.
 
 The pictures aren't in the database, because a backup sends that again every night. Each is an encrypted file that
 never changes (see vault.py), so a backup sends it once. A new picture for a day gets a new name.

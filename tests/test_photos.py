@@ -96,6 +96,16 @@ def test_private(app, client):
     assert len(app.store.lists.photo_ids()) == 1
 
 
+def test_search_finds_the_words(app, client):
+    now = today()
+    add(client, now, jpeg(), "Pancakes")
+    add(client, now - timedelta(1), jpeg())
+    page = client.post("/search", data={"words": "pancake"}).text
+    assert f'href="/photos?day={now}"' in page and "<h2>Photos" in page
+    sam = join(app, client, "sam")[0]
+    assert f"/photos?day={now}" not in sam.post("/search", data={"words": "pancake"}).text
+
+
 def test_year_in_review(app, client):
     r = review(2026, date(2026, 12, 31), [], [], [], [], photos=[{"day": date(2026, 3, 2)}])
     assert r["seized"] == 1 and r["months"][2]["days"][1] == {"shade": 1, "ahead": False, "says": "March 2: a photo"}
