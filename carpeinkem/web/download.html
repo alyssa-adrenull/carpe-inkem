@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Download my data{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } .check { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; } .check input { width: 20px; height: 20px; flex: none; margin: 2px 0 0; accent-color: var(--ink); } .check span { font-weight: 400; } .check small { display: block; font-size: 14px; color: var(--quiet); }
+.plain-list { max-width: 65ch; padding-left: 22px; } .plain-list li { margin: 6px 0; }
+{% endblock %}
+{% block body %}
+<h1>Download my data</h1>
+<p style="max-width:65ch">Get one zip file with everything you've added. Your events come as a calendar file for Google, Apple or Outlook, your photos as pictures, and the rest as spreadsheets. “Start here” inside says what each file is.</p>
+<form method="post" class="stack" id="get">
+  {% if shared %}<label class="check"><input type="checkbox" name="shared" value="1"><span>Add the calendars I share<small>That's {{ shared|map(attribute='name')|join(', ') }}, including what other people put there.</small></span></label>{% endif %}
+  <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+  {% if two_step %}<label>Code from your authenticator app, or a backup code <input name="code" autocomplete="one-time-code" autocapitalize="none" maxlength="20" required></label>{% endif %}
+  <button class="main">Download</button>
+</form>
+<p class="note" id="going" role="status" hidden>Your download is starting. With a lot of photos it can take a minute.</p>
+<h2>Good to know</h2>
+<ul class="plain-list">
+  <li><b>The file isn't locked.</b> Anyone who opens it can read all of it, so keep it somewhere only you can get to, and don't save it on a shared computer.</li>
+  <li><b>Passwords and keys stay out,</b> and so do the addresses of your screens, invites and linked calendars, because those open things.</li>
+  <li><b>Period tracking has its own button.</b> If you use it, we can't read those dates, so they can't be in this file. <a href="{{ url_for('periods_page') }}" style="color:inherit">Open that page</a>, unlock it, and choose “Save a copy of my dates”.</li>
+  <li><b>It's only a copy.</b> Nothing here changes or gets deleted.</li>
+</ul>
+<p class="note"><a href="{{ url_for('account_page') }}#download">Back to Account</a></p>
+<script>
+// The page stays after a download starts, so the password shouldn't.
+document.getElementById('get').onsubmit = e => setTimeout(() => {
+  for (const input of e.target.querySelectorAll('input:not([type=checkbox])')) input.value = '';
+  document.getElementById('going').hidden = false;
+});
+</script>
+{% endblock %}

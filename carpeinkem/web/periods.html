@@ -71,6 +71,8 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
 <div id="past"><h2>Your periods</h2><p class="note" id="usual"></p><ul class="list" id="list"></ul></div>
 <p class="note" style="margin-top:32px">The expected days are a guess from the dates you add. Don't use them to prevent or plan a pregnancy, and ask a doctor about anything that worries you.</p>
 <p class="note"><a href="{{ url_for('paper_sheet', name='periods') }}">Print an empty calendar</a> to mark by hand. Your dates are never on it.</p>
+<div id="take"><p class="note" style="margin-top:20px">You can save your dates as a spreadsheet. Your browser makes it, and it isn't locked, so keep it somewhere only you can open.</p>
+<p><button type="button" id="save-copy">Save a copy of my dates</button></p></div>
 <details><summary>Change passphrase</summary>
 <form id="change" class="stack">{{ user() }}{{ words('New passphrase, at least 12 characters', 'change-words', 'new') }}{{ words('New passphrase again', 'change-again', 'new') }}<button>Change passphrase</button></form></details>
 <details><summary>Get a new recovery code</summary>
@@ -172,6 +174,11 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
     const found = { key, dates }, made = await Periods.withNewCode(box, key);
     showCode(made.code, 'Use this code', async () => { await send(made.box); opened(found); });
   });
+  $('save-copy').onclick = () => {
+    const link = el('a', { href: URL.createObjectURL(new Blob([Periods.copy(dates)], { type: 'text/csv' })), download: `periods-${today()}.csv` });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  };
   $('lock').onclick = lock;
   onSubmit('add', async () => {
     await keepDates(Periods.put(dates, $('add-first').value, $('add-last').value, today()));
@@ -210,7 +217,7 @@ summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; 
       })))))));
     $('maybe-key').hidden = !o.expected;
 
-    $('past').hidden = !dates.length;
+    $('past').hidden = $('take').hidden = !dates.length;
     $('usual').textContent = o.cycle ? `Usually ${count(o.cycle)} from one start to the next${o.low === o.high ? '' : `, and between ${o.low} and ${o.high} lately`}.` : '';
     $('list').replaceChildren(...dates.map(([a, b], i) => {
       const from = el('input', { type: 'date', value: a, max: now, required: true }), to = el('input', { type: 'date', value: b, max: now });

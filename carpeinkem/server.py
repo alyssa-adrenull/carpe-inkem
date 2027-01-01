@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, book, checkins, collections_page, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1581,6 +1581,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
     book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
+    download.register(app, accounts, check_password, check_code, zone, today)
     search.register(app, accounts, today, zone, show_time, calendars)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)
 
@@ -2020,7 +2021,9 @@ def main() -> int:
         "trusted_proxy": "127.0.0.1", "trusted_proxy_count": 1, "clear_untrusted_proxy_headers": True,
         "trusted_proxy_headers": {"x-forwarded-for", "x-forwarded-proto", "x-forwarded-host"},
     } if https else {}
-    serve(app, host=host, port=port, ident="", threads=8, **proxy)
+    # A download that's waiting for a slow connection would go in a file, where nothing is encrypted, so this keeps it in memory.
+    # It never gets this big, because an answer stops at 16 MB until some of it has gone out.
+    serve(app, host=host, port=port, ident="", threads=8, outbuf_overflow=64 * 2**20, **proxy)
     return 0
 
 
