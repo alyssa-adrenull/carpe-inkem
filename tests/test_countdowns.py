@@ -112,3 +112,10 @@ def test_there_is_a_limit(client, monkeypatch):
     monkeypatch.setattr(countdowns, "MOST", 1)
     make(client)
     assert "room for 1" in client.post("/countdowns", data=typed()).text
+
+
+@pytest.mark.simple
+def test_newcomers_see_no_link_to_it_until_its_on(client):
+    for path in ("/big-days", "/trips"):
+        page = client.get(path)
+        assert page.status_code == 200 and 'href="/countdowns"' not in page.text

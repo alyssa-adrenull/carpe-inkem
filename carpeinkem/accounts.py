@@ -39,6 +39,7 @@ INVITE_DAYS, RESET_DAYS = 7, 1
 EMAILED_HOURS = 1  # how long a link or code sent by email works
 MAX_CODE_TRIES = 5
 MAX_PHONES = 10  # per account
+NEW = {"tour": True, "setup": True, "simple": True}  # settings that new people start with, and nobody from before
 USED = "That link has been used or has expired."
 # Checked when there's no such user, so a wrong name takes as long as a wrong password.
 _NOBODY = generate_password_hash(secrets.token_urlsafe())
@@ -110,7 +111,7 @@ class Accounts:
         if earlier.exists():
             earlier.rename(self.folder / "before-accounts.db")
         else:
-            self.store(self.get(owner)).save_settings(tour=True, setup=True)
+            self.store(self.get(owner)).save_settings(**NEW)
 
     def _insert(self, db, name: str, password_hash: str, owner: bool = False, key: str | None = None) -> int:
         return db.execute(
@@ -384,7 +385,7 @@ class Accounts:
             raise ValueError("That user name is taken.") from None
         account = self.get(account_id)
         if found["account"] is None:
-            self.store(account).save_settings(tour=True, setup=True)
+            self.store(account).save_settings(**NEW)
         return account
 
 

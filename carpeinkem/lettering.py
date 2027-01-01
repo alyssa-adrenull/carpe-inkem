@@ -24,8 +24,8 @@ class Font:
 
     @property
     def files(self) -> list[tuple[int, str]]:
-        """Each weight as CSS counts it, with its file."""
-        return [(number, self.file(weight)) for weight, (number, _) in WEIGHTS.items()]
+        """Each weight as CSS counts it, with its file for web pages: the same one, packed to about a third of the size."""
+        return [(number, Path(self.file(weight)).stem + ".woff2") for weight, (number, _) in WEIGHTS.items()]
 
 
 # fonts/build.py makes the files, all as big as Inter's. What a font has no letter for is written in Inter.
@@ -40,6 +40,7 @@ FONTS = {
     "courier": Font("Courier Prime", "A typewriter", "Courier"),
 }
 USUAL = "inter"
+SERVED = {file for one in FONTS.values() for weight, (_, packed) in zip(WEIGHTS, one.files) for file in (one.file(weight), packed)}  # displays use the first kind
 
 
 def get(key: str) -> Font:

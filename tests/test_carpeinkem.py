@@ -1882,6 +1882,7 @@ def test_reminders_saved_before_alerts_get_them(tmp_path):
     home = tmp_path / "users" / "1" / "carpeinkem.db"
     with store_module.Connection(home, first.key) as db:
         db.execute("ALTER TABLE events DROP COLUMN alert")
+        db.execute("PRAGMA user_version = 0")  # not checked since the update, see store.RUN
         db.execute("INSERT INTO events (title, first_day, last_day, start_time, end_time, reminder) "
                    "VALUES ('Kept', '2027-01-05', '2027-01-05', '08:00', '08:00', 'doctor')")
     with first.db() as db:
@@ -2479,6 +2480,7 @@ def test_todos_saved_before_turns_are_kept(tmp_path, app, client):
         db.execute("DROP TABLE todos")
         db.execute("CREATE TABLE todos (id INTEGER PRIMARY KEY, title TEXT NOT NULL, every INTEGER NOT NULL DEFAULT 0, done TEXT NOT NULL DEFAULT '')")
         db.execute("INSERT INTO todos (title, every) VALUES ('Plants', 7)")
+        db.execute("PRAGMA user_version = 0")  # not checked since the update, see store.RUN
     client.post("/widgets/todos/1", data={"done": "1"})
     row, = app.store.lists.todos(today())
     assert row["title"] == "Plants" and not row["open"] and row["who"] == ""
@@ -3032,7 +3034,7 @@ def test_finishing_things_is_celebrated_once(app, client):
     client.post("/widgets/habits/1?done=1", data={"day": now.isoformat()})
     assert won() == ""
     client.post("/widgets/habits/1?done=1", data={"day": (now - timedelta(3)).isoformat()})
-    assert won() == "Read: 8 days in a row!" and list(lists.Together(mine, [], None).wins(now)) == ["habit1-7"]
+    assert won() == "Read: 8 days in a row! New badge: Going strong" and list(lists.Together(mine, [], None).wins(now)) == ["habit1-7"]
     assert live(app).headers["X-Won"] == ""  # that habit isn't on the display, so its address doesn't tell
     client.post("/settings", data={"confetti": "0"})
     tick(2)
@@ -3041,6 +3043,7 @@ def test_finishing_things_is_celebrated_once(app, client):
 
 def test_each_habit_gets_a_small_burst_and_every_week_a_big_one(app, client):
     mine, now = app.store.lists, today()
+    app.store.save_settings(badges=False)  # those add words of their own, see test_badges.py
     mine.add_habit("Read")
 
     def mark(days_ago, done=1, page="/"):
@@ -3494,6 +3497,7 @@ def test_shared_calendars_from_before_the_family_view(app, client, household, tm
         db.executescript("ALTER TABLE members DROP COLUMN shows; DROP TABLE relatives;")
     with app.accounts.shared.store({"id": 1}).db() as db:
         db.execute("ALTER TABLE events DROP COLUMN who")
+        db.execute("PRAGMA user_version = 0")  # not checked since the update, see store.RUN
     again = create_app(tmp_path, "pw").test_client()
     again.post("/login", data={"name": "owner", "password": "pw"})
     page = again.get("/family").text

@@ -14,7 +14,7 @@ summary { cursor: pointer; font-weight: 600; padding: 10px 0; } .check { display
 {% endfor %}</ul>{% endmacro %}
 {% block body %}
 <h1>Trips</h1>
-<p>The dates, what you're doing each day, your bookings and what to pack, all in one place. Rather use a pen? Print an empty <a href="{{ url_for('paper_sheet', name='trip') }}">trip plan</a> or <a href="{{ url_for('paper_sheet', name='packing') }}">packing list</a>. Going together? <a href="{{ url_for('countdowns_page') }}">Send a countdown</a></p>
+<p>The dates, what you're doing each day, your bookings and what to pack, all in one place. Rather use a pen? Print an empty <a href="{{ url_for('paper_sheet', name='trip') }}">trip plan</a> or <a href="{{ url_for('paper_sheet', name='packing') }}">packing list</a>.{% if 'countdowns_page' not in waiting_pages() %} Going together? <a href="{{ url_for('countdowns_page') }}">Send a countdown</a>{% endif %}</p>
 {% if coming %}{{ cards(coming) }}{% endif %}
 {% if past %}<details><summary>Trips you've been on ({{ past|length }})</summary>{{ cards(past) }}</details>{% endif %}
 <h2>{{ 'Plan another' if coming or past else 'Plan your first one' }}</h2>
