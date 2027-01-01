@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import lettering, looks, naming, puns, sources, templates, widgets
+from . import backdrops, lettering, looks, naming, puns, sources, templates, widgets
 from .canvas import Canvas
 from .palettes import PALETTES, SHADES, for_calendars, pick_theme
 
@@ -59,16 +59,18 @@ def draw(config: dict, base: Path, today: date | None = None, events=None):
     inner = canvas if (w, h) == (canvas.w, canvas.h) else canvas.part(w, h)
     template.render(inner, view)
     if inner is not canvas:
-        canvas.image.paste(inner.image, (x, y))
+        canvas.place(inner, x, y)
         layout.draw(canvas)
     if dress or titled:
         if dress:
             looks.draw(whole, dress)
         if titled:
             naming.draw(whole, titled, hung)
-        whole.image.paste(canvas.image, (0, top))
+        whole.place(canvas, 0, top)
         layout.taps = [(kind, row, x, y + top, *rest) for kind, row, x, y, *rest in layout.taps]
         canvas = whole
+    if config.get("backdrop"):
+        backdrops.lay(canvas, config["backdrop"])
     return canvas.finish(), layout
 
 

@@ -38,6 +38,8 @@ class Canvas:
         self.image = Image.new("RGB", (width, height), self.paper)
         self.draw = ImageDraw.Draw(self.image)
         self.taps: list[tuple] = []  # what can be tapped, for displays that are a web page: see Block.draw in widgets.py
+        self.solid: list[tuple[int, int, int, int]] = []  # where photos are, which nothing goes behind: see backdrops.py
+        self.lines: list[tuple[int, int, int, int]] = []  # straight ones, which a backdrop may come right up to
         self.draw.fontmode = "L" if self.palette.smooth else "1"
 
     def u(self, units: float) -> int:
@@ -124,9 +126,18 @@ class Canvas:
         if x1 <= x0 or y1 <= y0:
             return
         self.draw.rounded_rectangle((x0, y0, x1, y1), radius, fill=fill, outline=outline, width=width)
+        if outline is not None and fill is None:
+            for side in ((x0, y0, x1, y0), (x0, y1, x1, y1), (x0, y0, x0, y1), (x1, y0, x1, y1)):
+                self._ruled(*side, 2 * width)
 
     def line(self, x0, y0, x1, y1, width=1, fill=None) -> None:
         self.draw.line((x0, y0, x1, y1), fill=self.ink if fill is None else fill, width=width)
+        if x0 == x1 or y0 == y1:
+            self._ruled(x0, y0, x1, y1, width)
+
+    def _ruled(self, x0, y0, x1, y1, width) -> None:
+        half = width // 2 + 1
+        self.lines.append((round(x0) - half, round(y0) - half, round(x1) + half + 1, round(y1) + half + 1))
 
     def shade(self, x0, y0, x1, y1) -> None:
         """A pale background: light gray, or sparse dots on panels without gray."""
@@ -149,11 +160,18 @@ class Canvas:
         """An empty canvas for a piece of this one, with the same colors, font and size of text."""
         return Canvas(width, height, self.palette_name, self.scale, self.theme, self.font)
 
+    def place(self, part: Canvas, x: int, y: int) -> None:
+        """Put a piece from `part` where it goes."""
+        self.image.paste(part.image, (x, y))
+        for mine, its in ((self.solid, part.solid), (self.lines, part.lines)):
+            mine += [(x0 + x, y0 + y, x1 + x, y1 + y) for x0, y0, x1, y1 in its]
+
     def photo(self, image: Image.Image, x: int, y: int) -> None:
         """Paste a photo. On screens with few colors it's made of fine dots, which look like the ones in between."""
         if self.palette.exact:
             image = self._snap(image, Image.Dither.FLOYDSTEINBERG).convert("RGB")
         self.image.paste(image, (x, y))
+        self.solid.append((x, y, x + image.width, y + image.height))
 
     def _snap(self, image: Image.Image, dither: Image.Dither) -> Image.Image:
         pal = Image.new("P", (1, 1))

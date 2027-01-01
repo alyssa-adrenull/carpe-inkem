@@ -70,7 +70,7 @@ GROUPS = {
         Page("Widgets", "Choose what shows beside your calendar.", "widgets_page", "w"),
         Page("Phone alerts", "Reminders, time to leave and a morning summary.", "alerts_page"),
         Page("Name your calendar", "Your own title at the top, with a little icon.", "look_page", anchor="name"),
-        Page("Look", "Colors, font and text size.", "look_page", "l"),
+        Page("Look", "Colors, background, font and text size.", "look_page", "l"),
         Page("Saved looks", "Switch in one click or by season, and send one to someone.", "looks_page"),
         Page("Account", "Password, two-step sign-in and signing out.", "account_page", "a"),
         Page("Download my data", "Save a copy of everything you've added.", "download_page"),
