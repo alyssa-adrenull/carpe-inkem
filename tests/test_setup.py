@@ -1,4 +1,5 @@
 """Finding things: the menu, the More page, Settings, the setup list and the parts of the Widgets page."""
+import calendar
 import re
 
 import pytest
@@ -178,3 +179,9 @@ def test_the_menu_marks_where_someone_is(client):
         assert here(path) == [path]
     client.post("/menu", data={"put": "more journal_page"})
     assert here("/journal") == []
+
+
+def test_the_month_buttons_stay_in_place(client):
+    """The title makes room for every month, so the arrows after it don't move with the name's length."""
+    page = client.get("/?month=2027-05").text
+    assert all(f"{name} 2027" in page.split(".bar h1::after", 1)[1].split("}", 1)[0] for name in calendar.month_name[1:])
