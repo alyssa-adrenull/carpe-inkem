@@ -1,6 +1,6 @@
 """Small wins: little things that went well, as many a day as someone likes, to look back on.
 
-They belong to one person. Only their own pages show them: no screen, shared calendar, alert or printed month does.
+They belong to one person. Only their own pages show them, and the book of their year (book.py): no screen, shared calendar, alert or printed month does.
 ("Wins" elsewhere, as in lists.py, are finished to-dos and habit streaks that get confetti.)
 """
 from __future__ import annotations

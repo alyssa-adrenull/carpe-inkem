@@ -73,6 +73,7 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household):  # noqa
     store.shelf.add({"kind": "book", "title": "Paradise", "who": "", "day": str(now), "stars": 4, "note": "Set near Zanzibar"})
     store.savings.add("Zanzibar", 100000, "$#", None, 0, now)
     store.last_times.add("Swam in Zanzibar", now)
+    store.books.save(now.year, {"title": "Off to Zanzibar", "name": "", "opening": ""}, [], set())
     client.post("/bills", data={"kind": "subscription", "title": "Zanzibar news", "first_day": str(now + timedelta(3)), "repeat": "monthly", "ahead": "7"})
 
     hits = found(client, "zanzibar")
