@@ -26,6 +26,7 @@ GROUPS = {
     "Plan": [
         Page("Search", "Find anything you've saved, on any page.", "search_page", "/"),
         Page("Calendar", "The month, and everything on it.", "index", "c"),
+        Page("Stickers and washi tape", "Decorate the days on your calendar.", "index", anchor="decorate"),
         Page("Big days", "Birthdays, anniversaries and weddings, several at a time.", "big_days", "b"),
         Page("Someday", "Things to do that don't have a day yet.", "someday_page", "z"),
         Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t"),
@@ -57,6 +58,7 @@ GROUPS = {
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
         Page("Last time I…", "How long it's been since you did something.", "last_times_page", "u"),
         Page("Year in review", "The days you seized.", "year_page", "y"),
+        Page("Your year as a book", "Journal, moods, wins and shelf, to print and keep.", "book_page"),
     ],
     "Set up": [
         Page("Setup list", "What's done, and what you could still do.", "start_page"),
@@ -66,6 +68,7 @@ GROUPS = {
         Page("Phone alerts", "Reminders, time to leave and a morning summary.", "alerts_page"),
         Page("Look", "This site's colors and text size.", "look_page", "l"),
         Page("Account", "Password, two-step sign-in and signing out.", "account_page", "a"),
+        Page("Download my data", "Save a copy of everything you've added.", "download_page"),
         Page("Get the app", "Its own icon on your phone or computer.", "app_page"),
         Page("People", "Invite people, and see how backups are doing.", "people_page", "p", only="owner"),
     ],

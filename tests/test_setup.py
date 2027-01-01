@@ -4,7 +4,7 @@ import re
 import pytest
 
 from carpeinkem import pages
-from tests.test_carpeinkem import app, client, household, join  # noqa: F401
+from tests.test_carpeinkem import app, client, household, join, today  # noqa: F401
 
 
 def test_more_lists_every_page_that_opens(client, household):
@@ -72,3 +72,49 @@ def test_parts_of_the_widgets_page_stay_open(client):
     assert "1 to do" in page and "0 of 1 today" in page
     client.post("/widgets/open")
     assert opened() == []
+
+
+def test_journal_is_in_the_menu_on_every_page_around_it(client):
+    marked = '<a href="/journal" aria-current="page">Journal</a>'
+    assert '<a href="/journal">Journal</a>' in client.get("/").text
+    row = re.search(r'<nav class="personal.*?</nav>', client.get("/journal").text, re.S)[0]
+    links = re.findall(r'href="([^"]+)"', row)
+    assert len(links) == 10
+    for link in links:
+        page = client.get(link).text
+        assert marked in page and 'class="personal' in page, link
+
+
+def test_journal_from_the_calendar(app, client):
+    now = today()
+    page = client.get("/").text
+    assert 'id="today"' in page and "Pick today's mood" not in page and f'aria-label="Open {now:%B} {now.day}"' in page
+    here = {"back": "calendar", "month": f"{now:%Y-%m}"}
+    assert client.post(f"/journal/{now}", data=here | {"line": "A <b>good</b> one", "seen": ""}).location == f"/?month={now:%Y-%m}"
+    assert client.post("/wins", data=here | {"title": "Zanzibar", "day": str(now)}).location == "/"
+    assert client.post("/moods", data=here | {"color": "yellow", "day": str(now)}).location == "/"
+    page = client.get("/").text
+    assert 'value="A &lt;b&gt;good&lt;/b&gt; one"' in page and "<b>good" not in page and "1 small win. Another?" in page and "</i>Happy</a>" in page
+    # A line that another device saved isn't lost: the Journal page asks.
+    answer = client.post(f"/journal/{now}", data=here | {"line": "Something else", "seen": ""})
+    assert "already another line" in answer.text and app.store.journal.line(now) == "A <b>good</b> one"
+    # Other months have no row, but their days still open with their line.
+    page = client.get("/?month=2020-05").text
+    assert 'id="today"' not in page and 'id="day-line"' in page and "Pick today's mood" in page
+    # Hidden, a click on a day adds an event, as before.
+    assert client.post("/journal/row", data={"on": "0"}).location == "/"
+    page = client.get("/").text
+    assert 'id="today"' not in page and 'id="day-line"' not in page and "good" not in page and f'aria-label="Add an event on {now:%B} {now.day}"' in page
+    assert client.post("/journal/row", data={"on": "1"}).location == "/journal" and 'id="today"' in client.get("/").text
+
+
+def test_journal_home(app, client):
+    now = today()
+    assert "Set a goal" in client.get("/journal").text
+    client.post("/wins", data={"title": "Zanzibar win", "day": str(now), "back": "journal"})
+    client.post("/goals", data={"title": "Zanzibar trip", "year": now.year, "steps": "Save\nPack"})
+    client.post("/shelf", data={"kind": "book", "title": "Zanzibar book", "day": str(now), "stars": "4"})
+    assert client.post("/moods", data={"color": "green", "day": str(now), "back": "journal"}).location == "/journal#mood"
+    page = client.get("/journal").text
+    assert all(words in page for words in ("Zanzibar win", "Zanzibar trip", "0 of 2 steps", "Zanzibar book", "Calm"))
+    assert "Zanzibar" not in client.get(f"/journal?day={now.replace(year=now.year - 1, day=1)}").text

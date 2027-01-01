@@ -1,6 +1,6 @@
 """One person's journal: a line a day at most.
 
-It's personal, so only the Journal page, their own searches and year in review, and the pages they print for themselves (paper.py) read it.
+It's personal, so only the Journal page, their own searches and year in review, and the pages they print for themselves (paper.py and book.py) read it.
 Nothing that draws a screen, sends an alert, prints a month or shares a calendar may use it, and the privacy page promises that.
 """
 from __future__ import annotations
@@ -20,8 +20,11 @@ class Journal:
 
     def year(self, year: int) -> list[dict]:
         """A year's lines, oldest first."""
+        return self.between(date(year, 1, 1), date(year, 12, 31))
+
+    def between(self, first: date, last: date) -> list[dict]:
         with self.db() as db:
-            rows = db.execute("SELECT * FROM journal WHERE day BETWEEN ? AND ? ORDER BY day", (f"{year}-01-01", f"{year}-12-31"))
+            rows = db.execute("SELECT * FROM journal WHERE day BETWEEN ? AND ? ORDER BY day", (str(first), str(last)))
             return [{"day": date.fromisoformat(r["day"]), "line": r["line"], "star": bool(r["star"]), "ask": r["ask"]} for r in rows]
 
     def line(self, day: date) -> str:

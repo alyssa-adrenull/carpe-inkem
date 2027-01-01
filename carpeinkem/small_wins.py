@@ -1,6 +1,6 @@
 """Small wins: little things that went well, as many a day as someone likes, to look back on.
 
-They belong to one person. Only their own pages show them: no screen, shared calendar, alert or printed month does.
+They belong to one person. Only their own pages show them, and the book of their year (book.py): no screen, shared calendar, alert or printed month does.
 ("Wins" elsewhere, as in lists.py, are finished to-dos and habit streaks that get confetti.)
 """
 from __future__ import annotations
@@ -85,7 +85,11 @@ def register(app, today, first_year: int):
         return day, title
 
     def back(day: date | None):
-        """To the month that day is in."""
+        """To the page it was sent from, or the month that day is in."""
+        if request.form.get("back") == "calendar":
+            return redirect(url_for("index"))
+        if request.form.get("back") == "journal":
+            return redirect(url_for("journal_page", _anchor="wins"))
         now = today()
         month = None if not day or day.replace(day=1) == now.replace(day=1) else f"{day:%Y-%m}"
         return redirect(url_for("small_wins_page", month=month))

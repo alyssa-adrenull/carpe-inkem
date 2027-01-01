@@ -3050,13 +3050,15 @@ def test_journal_shows_nowhere_else(app, client, household):
     picture = client.get("/screen.png").data
     client.post(f"/journal/{day}", data={"line": "Zanzibar", "seen": ""})
     client.post(f"/journal/{day}/star", data={"on": "1"})
-    own = ["/journal", f"/year/{day.year}"]
-    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/journal", "/year"}  # /year is last year's in January
-    assert "/" in others and "/print" in others and "/family" in others
-    assert [b"Zanzibar" in client.get(path).data for path in own] == [True, True]
+    own = ["/", "/journal", f"/year/{day.year}"]
+    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/", "/journal", "/year", "/book"}  # /year is last year's in January
+    assert "/print" in others and "/family" in others
+    assert [b"Zanzibar" in client.get(path).data for path in own] == [True, True, True]
     assert not [path for path in others if b"Zanzibar" in client.get(path).data]
     assert not [path for path in own if b"Zanzibar" in kim.get(path).data]
     assert client.get("/screen.png").data == picture
+    client.post("/journal/row", data={"on": "0"})
+    assert b"Zanzibar" not in client.get("/").data
 
 
 def test_every_theme_has_its_own_calendar_colors():

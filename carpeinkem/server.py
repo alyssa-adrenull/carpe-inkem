@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, book, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -273,7 +273,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
             "template": name, "template_dir": extra and str(extra.resolve()),
-            "screen": look, "extras": tucked, "widgets": placed, "dress": g.store.dress(day),
+            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day),
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -711,6 +711,33 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     # The calendar
 
+    def decoration(first: date, last: date) -> dict:
+        """What web/_decor.html needs to show the stickers and tape on these days."""
+        return {"decorated": g.store.decor.between(first, last), "stickers": decor.STICKERS, "decor_version": started}
+
+    @app.get("/decor/<name>.png")
+    def decor_file(name):
+        """A sticker or a pattern of tape. They're the same for everyone, and the address changes when they might."""
+        if name not in decor.STICKERS and name not in decor.TAPES:
+            abort(404)
+        response = Response(decor.file(name), mimetype="image/png")
+        response.headers["Cache-Control"] = "private, max-age=2592000"
+        return response
+
+    @app.post("/decorate")
+    def decorate_day():
+        """Everything on one day, in place of what was there."""
+        try:
+            day = date.fromisoformat(request.form.get("day", ""))
+            what = decor.read(request.form.get("stickers", ""), request.form.get("tape", ""))
+        except ValueError:
+            abort(400)
+        # A month's grid reaches into the years around it.
+        if not YEARS[0] - 1 <= day.year <= YEARS[-1] + 1:
+            abort(400)
+        g.store.decor.save(day, what)
+        return "", 204
+
     def garland(day: date) -> dict | None:
         """What dresses up the Calendar page, in colors that show up on this person's."""
         dress = g.store.dress(day)
@@ -757,15 +784,33 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             earlier=earlier, later=later, time=show_time(),
             up_for=UP_FOR, longest_note=LONGEST_NOTE,
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
-            needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
+            journal_row=journal_row(shown, days), needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
+            **decoration(days[0], days[-1]), tapes=decor.TAPES, hues=shown_colors(palettes.HUES), most_stickers=decor.MOST,
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
         )
+
+    def journal_row(shown: date, days: list[date]) -> dict | None:
+        """What the Calendar page needs to write in the journal there, or None for someone who hid that."""
+        now, s = today(), g.store.settings()
+        if not s["today_row"]:
+            return None
+        return {"lines": {str(x["day"]): {"line": x["line"], "ask": x["ask"]} for x in g.store.journal.between(days[0], days[-1])},
+                "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "longest_win": small_wins.LONGEST,
+                "names": moods.words(s), "called": moods.called, "colors": mood_colors(), "mood": g.store.moods.between(now, now).get(now),
+                "wins": len(g.store.small_wins.between(now, now + timedelta(1)))}
+
+    @app.post("/journal/row")
+    def show_journal_row():
+        on = request.form.get("on") == "1"
+        g.store.save_settings(today_row=on)
+        flash("Your calendar has the row for today again." if on else "The row for today is hidden. You can bring it back at the bottom of your Journal page.")
+        return redirect(url_for("journal_page" if on else "index"))
 
     @app.post("/tour/seen")
     def tour_seen():
@@ -806,9 +851,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         on = groups.keys() & request.args.getlist("show") if "some" in request.args else set(groups)
         events = [e for e, _ in all_events(start, end)
                   if not e.quiet and ("holidays" if e in holiday else str(e.calendar)) in on]
+        decor_on = "some" not in request.args or "decor" in request.args.getlist("show")
         _, long, short = PAPERS[picked["paper"]]
         return render_template(
-            "print.html", page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
+            "print.html", **decoration(days[0], days[-1]) | ({} if decor_on else {"decorated": {}}), has_decor=g.store.decor.any(), decor_on=decor_on, hues=hue_colors(theme), page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
             earlier=earlier, later=later, time=show_time(), groups=groups, on=on, picked=picked, themes=themes, shapes=SHAPES,
             papers={k: p[0] for k, p in PAPERS.items()}, size=(long, short) if picked["shape"] == "wide" else (short, long),
             sheet_colors=all_colors(theme), calendars=len(names), strong=palettes.to_hex(theme.strong), rest={k: request.args.getlist(k) for k in ("paper", "shape", "colors", "some", "show")},
@@ -1314,6 +1360,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         g.store.moods.pick(day, color)
         if request.form.get("back") == "widgets":
             return redirect(url_for("widgets_page", _anchor="mood"))
+        if request.form.get("back") == "calendar":
+            return redirect(url_for("index"))
+        if request.form.get("back") == "journal":
+            return redirect(url_for("journal_page", _anchor="mood"))
         return redirect(url_for("moods_page", day=None if day == today() else day))
 
     @app.post("/moods/look")
@@ -1352,11 +1402,16 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """`typed` is what someone wrote for a day when it wasn't saved, and `ask` the question it was for."""
         now, mine = today(), g.store.journal
         day = day or (written_day(request.args["day"]) if "day" in request.args else now)
-        line = mine.line(day)
+        line, s = mine.line(day), g.store.settings()
+        home = day == now and {  # the newest from the pages around this one
+            "mood": g.store.moods.between(now, now).get(now), "names": moods.words(s), "called": moods.called, "colors": mood_colors(),
+            "wins": g.store.small_wins.between(now - timedelta(30), now + timedelta(1))[:3], "longest_win": small_wins.LONGEST,
+            "goals": g.store.goals.for_year(now.year, unfinished=True), "shelf": g.store.shelf.year(now.year)[:-4:-1],
+        }
         return render_template(
-            "journal.html", page="journal", today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
+            "journal.html", page="journal", home=home, row=s["today_row"], today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
             typed=line if typed is None else typed, longest=journal.LONGEST, before=mine.before(day), lines=mine.year(day.year), years=mine.years(),
-            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.QUESTIONS, offer=g.store.settings()["questions"],
+            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.QUESTIONS, offer=s["questions"],
         )
 
     def back_to_journal(day: date, anchor: str | None = None):
@@ -1376,6 +1431,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not g.store.journal.save(day, line, request.form.get("seen", ""), ask):
             flash("There's already another line for this day, maybe from another device. It's in the list below. Save again to replace it with this one.")
             return journal_page(line, day, ask)
+        if request.form.get("back") == "calendar":
+            return redirect(url_for("index", month=request.form.get("month")))
         flash("Saved.")
         return back_to_journal(day)
 
@@ -1553,6 +1610,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     goals.register(app, today, YEARS[0])
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
+    book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
+    download.register(app, accounts, check_password, check_code, zone, today)
     search.register(app, accounts, today, zone, show_time, calendars)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)
 
@@ -1992,7 +2051,9 @@ def main() -> int:
         "trusted_proxy": "127.0.0.1", "trusted_proxy_count": 1, "clear_untrusted_proxy_headers": True,
         "trusted_proxy_headers": {"x-forwarded-for", "x-forwarded-proto", "x-forwarded-host"},
     } if https else {}
-    serve(app, host=host, port=port, ident="", threads=8, **proxy)
+    # A download that's waiting for a slow connection would go in a file, where nothing is encrypted, so this keeps it in memory.
+    # It never gets this big, because an answer stops at 16 MB until some of it has gone out.
+    serve(app, host=host, port=port, ident="", threads=8, outbuf_overflow=64 * 2**20, **proxy)
     return 0
 
 
