@@ -297,7 +297,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     won = keys;
     label();
     if (open) fill();
-    if (fresh.length) confetti(document.getElementById("night"));  // under the dimming at night
+    if (fresh.length) confetti(document.getElementById("night"), null, null, found.showers);  // under the dimming at night
     return fresh.map(function (k) { return found.won[k]; }).join(" ");
   }
 
@@ -352,8 +352,8 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   }
   picture.onload = place;
 
-  function check(sent, failed, from) {  // from is the button, for a small burst when a habit is checked off
-    var at = from && sent.kind === "habit" && sent.done ? from.getBoundingClientRect() : null;
+  function check(sent, failed, from) {  // from is the button, for a small burst when a to-do or habit is checked off
+    var at = from && (sent.kind === "todo" || sent.kind === "habit") && sent.done ? from.getBoundingClientRect() : null;
     var row = find(sent.kind, sent.id), name = row ? row.name : ALL[sent.kind + "s"][0];
     return ask("/display/check", sent).then(function (found) {
       var words = got(found);

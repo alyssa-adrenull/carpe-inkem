@@ -17,7 +17,7 @@
 {% if name == 'todos' %}
 {% call head(name, month, around) %}<a href="{{ url_for('widgets_page', _anchor='todos') }}">To do</a>{% endcall %}
 {% if not data|selectattr('open')|list %}<p><b>All done!</b></p>{% endif %}
-{% for t in data %}<form{% if loop.index > 12 %} class="extra"{% endif %} method="post" action="{{ url_for('tick_todo', todo_id=t.id, cal=t.cal) }}">{{ from_here(month) }}<button class="todo{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-pressed="{{ 'false' if t.open else 'true' }}" data-key="t{{ t.key }}"><span class="tick-box" aria-hidden="true">{{ '' if t.open else '✓' }}</span><span class="what">{{ t.title }}{% if t.who and t.open %} <b>({{ t.who }})</b>{% endif %}</span></button></form>
+{% for t in data %}<form{% if loop.index > 12 %} class="extra"{% endif %} method="post" action="{{ url_for('tick_todo', todo_id=t.id, cal=t.cal) }}">{{ from_here(month) }}<button class="todo{{ '' if t.open else ' done' }}" name="done" value="{{ 1 if t.open else 0 }}" aria-pressed="{{ 'false' if t.open else 'true' }}" data-key="t{{ t.key }}"><span class="tick-box" data-box="todo/{{ t.key }}" aria-hidden="true">{{ '' if t.open else '✓' }}</span><span class="what">{{ t.title }}{% if t.who and t.open %} <b>({{ t.who }})</b>{% endif %}</span></button></form>
 {% endfor %}
 {% if data|length > 12 %}<p class="short"><a href="{{ url_for('widgets_page', _anchor='todos') }}">+{{ data|length - 12 }} more</a></p>{% endif %}
 {% elif name == 'groceries' %}
