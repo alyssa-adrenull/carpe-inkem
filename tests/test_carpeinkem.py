@@ -410,6 +410,8 @@ def test_an_installed_calendar_updates(tmp_path):
             CREATE TABLE links (id INTEGER PRIMARY KEY, name TEXT NOT NULL, url TEXT NOT NULL, events TEXT,
                 fetched REAL NOT NULL DEFAULT 0, tried REAL NOT NULL DEFAULT 0, error TEXT);
             CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL, until TEXT NOT NULL DEFAULT '');
+            INSERT INTO notes (body) VALUES ('Still up');
             INSERT INTO events (title, first_day, last_day) VALUES ('Kept', '2026-12-05', '2026-12-05');
             INSERT INTO events (title, first_day, last_day, repeat) VALUES ('Weekly', '2027-01-04', '2027-01-04', 'weekly');
             INSERT INTO settings VALUES ('template', '"month"');
@@ -422,6 +424,7 @@ def test_an_installed_calendar_updates(tmp_path):
         assert len(store.own_events(date(2027, 1, 1), date(2027, 2, 1))) == 4  # still weekly
         assert store.settings()["template"] == "month" and store.settings()["holidays"] == "US"
         assert not store.big_days()
+        assert [n["body"] for n in store.lists.notes(date(2026, 12, 1))] == ["Still up"]
 
 
 def test_own_template_appears(app, client, tmp_path):
@@ -1175,6 +1178,66 @@ def test_notes_come_down_by_themselves(app, client):
     assert len(mine.notes(now)) == lists.MOST["notes"] and "room for 20" in client.get("/widgets").text
 
 
+def test_taking_down_a_note_on_the_calendar(app, client):
+    mine, now = app.store.lists, today()
+    client.post("/widgets/pick", data=pick(("notes", "beside")))
+    for body in ("Old", "New <i>"):
+        client.post("/widgets/notes", data={"body": body})
+
+    def change(note, down):
+        answer = client.post(f"/widgets/notes/{note}", data={"down": down, "back": "calendar", "month": "2027-02"})
+        assert answer.location == "/?month=2027-02#w-notes"
+        return client.get("/").text
+
+    page = change(2, 1)
+    assert [n["body"] for n in mine.notes(now)] == ["Old"] and "New &lt;i&gt;" not in page and "Note taken down." in page
+    assert "Note taken down." not in client.get("/").text  # only right after
+    page = change(2, 0)
+    assert [n["body"] for n in mine.notes(now)] == ["New <i>", "Old"] and "New &lt;i&gt;" in page and "Note taken down." not in page
+    change(2, 1)
+    assert "Note taken down." in change(1, 1)  # also when it was the last one
+    assert 'class="sticky' not in client.get("/").text
+    assert "Put back: Old" in client.get("/widgets").text
+    # It's gone for good the day after, and doesn't take up room until then.
+    for _ in range(lists.MOST["notes"]):
+        client.post("/widgets/notes", data={"body": "More"})
+    assert len(mine.notes(now)) == lists.MOST["notes"] and len(mine.notes(now, down=True)) == lists.MOST["notes"] + 2
+    mine.notes(now + timedelta(1))
+    assert len(mine._rows("SELECT * FROM notes")) == lists.MOST["notes"]
+
+
+def test_writing_a_note_on_the_calendar(app, client):
+    mine, now = app.store.lists, today()
+    client.post("/widgets/pick", data=pick(("todos", "beside")))
+    page = client.get("/").text
+    assert 'id="w-notes"' not in page and "Add a note" in page and 'name="show"' in page  # it says the widget is turned on
+    note = {"until": "0", "back": "calendar", "month": "2027-02", "show": "1"}
+    client.post("/widgets/notes", data=note | {"body": "  "})
+    assert 'id="w-notes"' not in client.get("/").text and not mine.notes(now)
+    assert client.post("/widgets/notes", data=note | {"body": "Hi"}).location == "/?month=2027-02#w-notes"
+    page = client.get("/").text
+    assert 'id="w-notes"' in page and "Hi" in page and 'name="show"' not in page and mine.notes(now)[0]["until"] == now
+
+
+def test_taking_down_a_note_on_the_display(app, client):
+    mine, now = app.store.lists, today()
+    mine.add_note("Back at 6", None)
+    device, key = app.test_client(), {"X-Screen-Key": app.accounts.all()[0]["screen_key"]}
+
+    def take(done, note=1):
+        return device.post("/display/check", data={"kind": "note", "id": note, "done": done}, headers=key)
+
+    client.post("/settings", data={"display": "live"})
+    client.post("/widgets/pick", data=pick(("todos", "beside")))
+    assert take(1).status_code == 404 and mine.notes(now)  # only when notes are on the display
+    client.post("/widgets/pick", data=pick(("notes", "beside")))
+    assert live(app).headers["X-Taps"].startswith("notes,0,")
+    assert take(1).json["notes"] == [{"id": 1, "name": "Back at 6", "done": True}]
+    assert not mine.notes(now) and live(app).headers["X-Taps"] == ""
+    assert take(0).json["notes"][0]["done"] is False and mine.notes(now)
+    assert take(1, 99).status_code == 404
+
+
 def test_dinners(app, client):
     now = today()
     days = [str(now + timedelta(i)) for i in range(-1, 3)]
@@ -1294,7 +1357,7 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     def shown():
         return re.findall(r'class="widget" id="w-(\w+)"', client.get("/").text)
 
-    assert shown() == ["todos", "pun", "word"]  # there's no note to show
+    assert shown() == ["todos", "notes", "pun", "word"] and "Add a note" in client.get("/").text  # there's no note yet, but a place to write one
     client.post("/widgets/notes", data={"body": "Hello <i>"})
     page = client.get("/").text
     assert shown() == ["todos", "notes", "pun", "word"] and "&lt;b&gt;Milk" in page and "Hello &lt;i&gt;" in page and "e-ink screen" in page

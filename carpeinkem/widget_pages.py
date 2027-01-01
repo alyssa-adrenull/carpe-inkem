@@ -162,7 +162,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
 
     def on_calendar() -> dict | None:
         """The widgets on someone's screen, in the same places around the Calendar page. Nothing if none has anything to show."""
-        now, mine = today(), g.store.lists
+        now, mine, undo = today(), g.store.lists, session.pop("note_down", None)
         tucked, placed = contents(g.store, g.together, datetime.now(zone()), zone(), is_live(), accounts.readings, past, due)
 
         def ready(items):
@@ -172,6 +172,10 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                 elif name == "groceries":
                     if items := g.together.groceries(now):
                         yield name, items
+                elif name == "notes":
+                    notes = mine.notes(now, down=True)
+                    up, gone = [n for n in notes if not n["down"]], [n for n in notes if n["down"] and n["id"] == undo]
+                    yield name, {"up": up, "gone": gone}  # also without any, since a new one is written there
                 elif name == "photo" and data:
                     yield name, mine.photo_id_for(now)
                 elif data and (name != "weather" or now in data):
@@ -214,7 +218,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                 coming.setdefault(m.title, (d, m.when))  # the first day it's up
         return render_template(
             "widgets.html", unfolded=s["widgets_open"], past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,
-            todos=g.together.todos(now), plan=plan, people=[c | {'people': [p['name'] for p in accounts.shared.people(c) if p['joined']]} for c in g.shared], notes=mine.notes(now), habits=mine.habits(now, week()[0].weekday()), week=week(),
+            todos=g.together.todos(now), plan=plan, people=[c | {'people': [p['name'] for p in accounts.shared.people(c) if p['joined']]} for c in g.shared], notes=mine.notes(now), taken_down=[n for n in mine.notes(now, down=True) if n["down"]], habits=mine.habits(now, week()[0].weekday()), week=week(),
             ideas={m["title"].casefold(): m for m in plan["lists"].meals()}, dinners=[(d, meals.get(d, "")) for d in (now + timedelta(i) for i in range(7))],
             suggest=s["dinner_ideas"], suggested={d: i for d, i in plan["lists"].ideas(now).items() if d not in taken} if s["dinner_ideas"] else {},
             stars=zodiac.reading_for(s["birthday"], now, accounts.readings()) if s["birthday"] else None,
@@ -259,6 +263,17 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                 raise ValueError("The note is empty.")
             days = request.form.get("until", "")
             g.store.lists.add_note(body, today() + timedelta(int(days)) if days and days in lists.UP_FOR else None)
+            if request.form.get("show") == "1":  # the Calendar page said it would
+                turn_on("notes")
+        return back("notes")
+
+    @app.post("/widgets/notes/<int:note_id>")
+    def take_down_note(note_id):
+        """From the Calendar page. The next page it shows has a way to undo it."""
+        down = request.form.get("down") == "1"
+        g.store.lists.take_down(note_id, today() if down else None)
+        if down and request.form.get("back") == "calendar":
+            session["note_down"] = note_id
         return back("notes")
 
     @app.post("/widgets/dinners")
@@ -474,7 +489,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     # Checking things off on a display. The key in its address is enough, but only for the lists it shows.
 
     def on_display() -> dict:
-        """The to-dos, groceries and habits, if they're on the display."""
+        """The to-dos, groceries, habits and notes, if they're on the display."""
         now, mine = today(), g.store.lists
         on, found = dict(widgets.picks(g.store.settings(), True)["on"]), {"won": wins(g.store, g.together, now)}
         found["bursts"] = g.store.settings()["confetti"]  # whether each habit gets a little one
@@ -485,6 +500,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         if "habits" in on:
             found["habits"] = [{"id": h.id, "name": h.name, "week": h.week, "streak": h.streak} for h in mine.habits(now, week()[0].weekday())]
             found |= {"days": [d.isoformat() for d in week()], "today": week().index(now)}
+        if "notes" in on:
+            found["notes"] = [{"id": n["id"], "name": n["body"], "done": bool(n["down"])} for n in mine.notes(now, down=True)]
         return found
 
     @app.get("/display/lists")
@@ -502,7 +519,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         except (AttributeError, ValueError):
             abort(400)
         kind, done = f.get("kind"), f.get("done") == "1"
-        if kind not in ("todo", "item", "habit") or not timedelta(0) <= now - day < timedelta(8):
+        if kind not in ("todo", "item", "habit", "note") or not timedelta(0) <= now - day < timedelta(8):
             abort(400)
         if f["id"] not in [str(r["id"]) for r in shown.get(f"{kind}s", ())]:
             abort(404)
@@ -511,6 +528,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             mine.tick(row, done, now)
         elif kind == "item":
             mine.get(row, now if done else None)
+        elif kind == "note":
+            mine.take_down(row, now if done else None)
         else:
             mine.mark(row, day, done)
         return on_display()
@@ -526,12 +545,15 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def read_birthday(f) -> str:
         return zodiac.clean_birthday(f.get("birth_month", ""), f.get("birth_day", ""))
 
-    @app.post("/widgets/show/<name>")
-    def show_widget(name):
-        """Turn one on from the page where it's filled in."""
+    def turn_on(name: str) -> None:
         picks = widgets.picks(g.store.settings(), is_live())
         if name in widgets.WIDGETS and name not in dict(picks["on"]):
             save(picks | {"on": [*picks["on"], [name, "beside"]]})
+
+    @app.post("/widgets/show/<name>")
+    def show_widget(name):
+        """Turn one on from the page where it's filled in."""
+        turn_on(name)
         return back(name)
 
     @app.route("/widgets/pick", methods=["GET", "POST"])

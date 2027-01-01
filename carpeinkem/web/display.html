@@ -28,6 +28,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; color:
 #sheet .todo { display: flex; align-items: flex-start; width: 100%; min-height: 52px; padding: 11px 0; border: 0; border-top: 1px solid rgba(128, 128, 128, .4); text-align: left; overflow-wrap: anywhere; }
 #sheet .box { flex: none; box-sizing: border-box; width: 28px; height: 28px; margin-right: 14px; border: 2px solid; border-radius: 6px; line-height: 24px; text-align: center; }
 #sheet .todo.done .name { text-decoration: line-through; opacity: .7; }
+#sheet .sticky { display: flex; align-items: center; padding: 11px 0; border-top: 1px solid rgba(128, 128, 128, .4); }
+#sheet .sticky .name { flex: 1; min-width: 0; margin-right: 14px; white-space: pre-line; overflow-wrap: anywhere; } #sheet .sticky.done .name { text-decoration: line-through; opacity: .7; }
+#sheet .sticky button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid; border-radius: 6px; font-size: 16px; }
 #sheet .habit { padding: 12px 0; border-top: 1px solid rgba(128, 128, 128, .4); overflow-wrap: anywhere; }
 #sheet .week { display: flex; margin-top: 6px; }
 #sheet .week button { flex: 1; min-height: 64px; padding: 0; border: 0; font-size: 14px; }
@@ -250,7 +253,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
       });
   }
 
-  // Checking off to-dos and habits. The picture comes with the spots that can be tapped, each with its kind, number,
+  // Checking off to-dos and habits, and taking down notes. The picture comes with the spots that can be tapped, each with its kind, number,
   // place and whether it's done. A button goes over each, so a mouse, a finger and a TV remote's arrows all work.
   var tapsBox = document.getElementById("taps"), list = document.getElementById("list"), sheet = document.getElementById("sheet");
   var rows = document.getElementById("rows"), toast = document.getElementById("toast"), undo = toast.querySelector("button");
@@ -269,7 +272,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   }
 
   // Each list's heading, and what to call the spot that opens it. Then one thing on each.
-  var ALL = { todos: ["To do", "All to-dos"], items: ["Groceries", "All groceries"], habits: ["Habits", "All habits"] };
+  var ALL = { todos: ["To do", "All to-dos"], items: ["Groceries", "All groceries"], habits: ["Habits", "All habits"], notes: ["Notes", "All notes"] };
   var WORDS = { todo: "to-do", item: "groceries", habit: "habit" };
 
   function find(kind, id) {
@@ -343,7 +346,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     return ask("/display/check", sent).then(function (found) {
       var words = got(found);
       if (at && !words && found.bursts) confetti(document.getElementById("night"), null, at);
-      tell(words || name + (sent.done ? ": done" : ": not done"), function () {
+      tell(words || (sent.kind === "note" ? "Note " + (sent.done ? "taken down" : "put back up") : name + (sent.done ? ": done" : ": not done")), function () {
         var back = { kind: sent.kind, id: sent.id, done: sent.done ? 0 : 1 };
         if (sent.day) back.day = sent.day;
         check(back);
@@ -413,6 +416,15 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
         add(b, "span", "name", text);
         b.onclick = function () { stay(); b.disabled = true; check(sent, function () { b.disabled = false; }, b); };
         return b;
+      }
+      if (open === "notes") {  // a button of its own, so nobody takes one down by touching it
+        var note = add(rows, "div", "sticky" + (r.done ? " done" : "")), take;
+        add(note, "span", "name", r.name);
+        take = add(note, "button", "", r.done ? "Put back" : "Take down");
+        take.setAttribute("aria-label", take.textContent + ": " + r.name);
+        take.setAttribute("data-row", r.id + "/");
+        take.onclick = function () { stay(); take.disabled = true; check({ kind: "note", id: r.id, done: r.done ? 0 : 1 }, function () { take.disabled = false; }); };
+        return;
       }
       if (open !== "habits") { button(rows, "todo", r.done, { kind: open.slice(0, -1) }, r.name); return; }
       var habit = add(rows, "div", "habit");

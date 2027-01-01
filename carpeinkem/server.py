@@ -26,7 +26,7 @@ from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
-from .lists import Together
+from .lists import LONGEST_NOTE, UP_FOR, Together
 from .model import month_grid, sort_events
 from .repeats import REPEATS, days_of
 from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS
@@ -755,6 +755,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "calendar.html", days=days, by_day=by_day, rows=rows, key=id, shown=shown, today=now,
             earlier=earlier, later=later, time=show_time(),
+            up_for=UP_FOR, longest_note=LONGEST_NOTE,
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
             needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
             calendars=list(calendars().values()), typed=typed,

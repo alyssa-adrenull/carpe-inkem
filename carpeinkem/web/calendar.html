@@ -27,6 +27,7 @@ button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--foc
 .key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .to { border: 0; padding: 0; } .to a { color: inherit; } .key .print { margin-left: auto; }
 dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
+dialog textarea { font: inherit; display: block; width: 100%; min-height: 96px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 dialog h2 { margin: 0 0 14px; }
 dialog form { display: grid; gap: 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px; } dialog form > *, .two > * { min-width: 0; }
@@ -69,7 +70,10 @@ dialog form { display: grid; gap: 14px; }
 .shape { display: inline-block; flex: none; background: var(--ink); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .moon { flex: none; width: 48px; height: 48px; border: 1px solid var(--ink); border-radius: 50%; background: #111; overflow: hidden; line-height: 0; } .moon .shape { background: #f6f6f2; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.sticky { background: var(--softer); padding: 10px 12px; margin-bottom: 8px !important; white-space: pre-line; }
+.sticky { background: var(--softer); padding: 10px 12px; margin-bottom: 8px !important; display: flex; align-items: flex-start; gap: 4px; } .sticky p { flex: 1; min-width: 0; margin: 0; white-space: pre-line; }
+.widget .sticky button { flex: none; width: 32px; min-height: 32px; margin: -6px -8px -6px 0; padding: 0; justify-content: center; color: var(--quiet); } .sticky svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.sticky-gone { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; margin-bottom: 6px; } .widget .sticky-gone button { min-height: 32px; padding: 4px 8px; text-decoration: underline; }
+@media (pointer: coarse) { .widget .sticky button { width: 40px; min-height: 40px; margin: -10px -12px -10px 0; } .widget .sticky-gone button { min-height: 40px; } }
 .tick-box { flex: none; width: 20px; height: 20px; border: 2px solid var(--ink); border-radius: 5px; display: grid; place-items: center; font-size: 14px; line-height: 1; }
 .tick-box.full, .todo.done .tick-box { background: var(--ink); color: var(--paper); }
 .widget button { border: 0; background: none; font-weight: 400; } .widget button:hover { background: var(--soft); }
@@ -190,6 +194,8 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Change colors</a></li>
   <li class="to"><a href="{{ url_for('moods_page') }}">Pick today's mood</a></li>
+  {% set notes_on = around and 'notes' in (around.column + around.row)|map(attribute=0) %}
+  {% if not notes_on %}<li class="to"><a class="write" href="{{ url_for('widgets_page', _anchor='notes') }}">Add a note</a></li>{% endif %}
   <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print this month</a></li>
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
@@ -256,6 +262,16 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   </form>
 </dialog>
 <dialog id="big" aria-label="Widget"><div class="widgets-in" id="big-widget"></div><div class="actions"><button type="button" class="main" id="big-close">Close</button></div></dialog>
+<dialog id="note" aria-labelledby="note-title">
+  <h2 id="note-title">Add a note</h2>
+  <form method="post" action="{{ url_for('add_note') }}">
+    <input type="hidden" name="back" value="calendar"><input type="hidden" name="month" value="{{ shown.strftime('%Y-%m') }}">
+    <label>Write a note <textarea name="body" required maxlength="{{ longest_note }}" placeholder="Back at 6. Soup's in the fridge."></textarea></label>
+    <label>Keep it up <select name="until">{{ forms.options(up_for) }}</select></label>
+    {% if not notes_on %}<input type="hidden" name="show" value="1"><p class="note" style="margin:0">This also turns on the Notes widget, here and on your screen.</p>{% endif %}
+    <div class="actions"><button type="button" id="note-close" style="margin-left:auto">Cancel</button><button class="main" style="margin-left:0">Stick it up</button></div>
+  </form>
+</dialog>
 <dialog id="day" aria-labelledby="day-title">
   <h2 id="day-title"></h2>
   <div id="day-events"></div>
@@ -290,6 +306,13 @@ function showLeave(fields) {
 }
 const trip = $('trip-form').elements;
 trip.travel.oninput = () => showLeave(trip);
+// A sticky note is written in a window of its own. The link goes to the Widgets page without this.
+document.addEventListener('click', e => {
+  if (!e.target.closest('.write') || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  $('note').showModal(); $('note').querySelector('textarea').focus();
+});
+$('note-close').onclick = () => $('note').close();
 $('trip-close').onclick = () => $('trip').close();
 function openTrip(e) {
   $('trip-title').textContent = e.title;

@@ -142,6 +142,7 @@ class Store:
                                     ("events", "who", "TEXT NOT NULL DEFAULT ''"),
                                     ("big_days", "since", "INTEGER NOT NULL DEFAULT 0"),
                                     ("todos", "turns", "TEXT NOT NULL DEFAULT ''"),
+                                    ("notes", "down", "TEXT NOT NULL DEFAULT ''"),
                                     ("todos", "moved", "TEXT NOT NULL DEFAULT ''"),
                                     ("todos", "moves", "INTEGER NOT NULL DEFAULT 0"),
                                     ("meals", "had", "TEXT NOT NULL DEFAULT ''"),

@@ -23,8 +23,8 @@ TABLES = """
         turns TEXT NOT NULL DEFAULT '',  -- a list of names for a chore people take turns with, whoever is next first
         moved TEXT NOT NULL DEFAULT '', moves INTEGER NOT NULL DEFAULT 0);  -- the month a reset moved it to, and how many did, see resets.py
     CREATE TABLE IF NOT EXISTS groceries (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, got TEXT NOT NULL DEFAULT '');  -- a day, or empty
-    CREATE TABLE IF NOT EXISTS notes (  -- until is the last day it's up, or empty
-        id INTEGER PRIMARY KEY, body TEXT NOT NULL, until TEXT NOT NULL DEFAULT '');
+    CREATE TABLE IF NOT EXISTS notes (  -- until is the last day it's up, or empty. down is the day someone took it down, or empty.
+        id INTEGER PRIMARY KEY, body TEXT NOT NULL, until TEXT NOT NULL DEFAULT '', down TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS dinners (day TEXT PRIMARY KEY, title TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS meals (  -- items is a list of what's in it. had is the last day it was for dinner, or empty.
         id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, items TEXT NOT NULL, had TEXT NOT NULL DEFAULT '');
@@ -220,17 +220,29 @@ class Lists:
 
     # Sticky notes
 
-    def notes(self, today: date) -> list[dict]:
-        """Newest first. One that has been up long enough is deleted."""
+    def notes(self, today: date, down: bool = False) -> list[dict]:
+        """Newest first. With `down`, the ones taken down today are there too, so a wrong tap is easy to undo.
+
+        One that has been up long enough is deleted, and so is one taken down before today."""
         rows = self._rows("SELECT * FROM notes ORDER BY id DESC")
-        kept = [r | {"until": r["until"] and date.fromisoformat(r["until"])} for r in rows if not r["until"] or r["until"] >= today.isoformat()]
+        kept = [r | {"until": r["until"] and date.fromisoformat(r["until"])} for r in rows
+                if (not r["until"] or r["until"] >= today.isoformat()) and (not r["down"] or r["down"] >= today.isoformat())]
         if len(kept) < len(rows):
             with self.db() as db:
-                db.execute("DELETE FROM notes WHERE until != '' AND until < ?", (today.isoformat(),))
-        return kept
+                db.execute("DELETE FROM notes WHERE (until != '' AND until < :day) OR (down != '' AND down < :day)", {"day": today.isoformat()})
+        return [n for n in kept if down or not n["down"]]
 
     def add_note(self, body: str, until: date | None) -> None:
-        self._add("notes", body=body, until=until.isoformat() if until else "")
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT COUNT(*) FROM notes WHERE down = ''").fetchone()[0] >= MOST["notes"]:
+                raise ValueError(f"There's room for {MOST['notes']}. Remove one first.")
+            db.execute("INSERT INTO notes (body, until) VALUES (?, ?)", (body, until.isoformat() if until else ""))
+
+    def take_down(self, note_id: int, day: date | None) -> None:
+        """Someone took it down on this day, or it goes back up after all."""
+        with self.db() as db:
+            db.execute("UPDATE notes SET down = ? WHERE id = ?", (day.isoformat() if day else "", note_id))
 
     # Dinners
 
