@@ -39,7 +39,7 @@ h3 { font-size: 15px; margin: 20px 0 8px; }
     </div>
   </form>
 </section>
-<p class="note">Only you can see these: here, today's on your Calendar page, and the year in your <a href="{{ url_for('year_page', year=day.year) }}">year in review</a>. They're saved smaller, without the place or anything else your phone adds. “Also show on my screens” puts a copy in your <a href="{{ url_for('widgets_page', _anchor='photo') }}">Photo of the day</a>, which anyone near your screen can see. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still look at them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+<p class="note">Only you can see these: here, today's on your Calendar page, and the year in your <a href="{{ url_for('year_page', year=day.year) }}">year in review</a> or <a href="{{ url_for('book_page', year=day.year) }}">book</a>. They're saved smaller, without the place or anything else your phone adds. “Also show on my screens” puts a copy in your <a href="{{ url_for('widgets_page', _anchor='photo') }}">Photo of the day</a>, which anyone near your screen can see. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still look at them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
 
 <h2>{{ day.year }}{% if photos %}: {{ photos|length }} photo{{ '' if photos|length == 1 else 's' }}{% endif %}</h2>
 {% if years|length > 1 or (years and day.year not in years) %}

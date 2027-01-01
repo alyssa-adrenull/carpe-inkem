@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}{{ year }} as a book{% endblock %}
+{% set small = size[1] < 10 %}
+{# The side that gets bound needs more room. #}
+{% set inner, outer, top, bottom = (0.7, 0.5, 0.55, 0.75) if small else (1, 0.75, 0.8, 1) %}
+{% set across, high = size[0] - inner - outer, size[1] - top - bottom %}
+{% block style %}
+/* The pages are in real inches, so nothing else may scale them. */
+body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
+.top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; } .top h1 { margin-right: auto; } .top p { flex-basis: 100%; margin: 0; max-width: 72ch; } .top p a { color: inherit; }
+.top form { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 8px 0; } .top label { flex: 0 1 190px; }
+#desk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; overflow: hidden; } #desk .sheet:nth-child(odd) { justify-self: start; } #desk .sheet:nth-child(even) { justify-self: end; } #desk .sheet:first-child { grid-column: 2; } #desk.one { gap: 24px; } #desk.one .sheet { grid-column: auto; justify-self: center; }
+#galley, .sheet { {% for k, v in sheet_colors.items() %}{{ 'color-scheme' if k == 'scheme' else '--' ~ k }}: {{ v }}; {% endfor %}--strong: {{ strong }}; {% for h, c in mood_colors.items() %}--m-{{ h }}: {{ c }}; {% endfor %}
+  color: var(--ink); font-size: {{ 9.5 if small else 11 }}pt; line-height: 1.45; overflow-wrap: anywhere; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+/* Everything waits here at the width of a page until the script puts it on one. */
+#galley { width: {{ across }}in; } .js #galley { position: absolute; left: -9999px; top: 0; visibility: hidden; }
+.sheet { position: relative; width: {{ size[0] }}in; height: {{ size[1] }}in; padding: {{ top }}in {{ outer }}in {{ bottom }}in {{ inner }}in; background: #fff; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.sheet.left { padding-left: {{ outer }}in; padding-right: {{ inner }}in; }
+.foot { position: absolute; bottom: {{ bottom * 0.5 }}in; left: {{ inner }}in; right: {{ outer }}in; display: flex; justify-content: space-between; margin: 0; font-size: 8.5pt; line-height: 1; color: var(--quiet); font-variant-numeric: tabular-nums; } .left .foot { left: {{ outer }}in; right: {{ inner }}in; flex-direction: row-reverse; }
+.part > *, .body > * { margin: 0; } .body { height: {{ high }}in; }
+.cover, .full { height: {{ high - 0.02 }}in; display: flex; flex-direction: column; }
+.cover .big { font-size: {{ 64 if small else 104 }}pt; font-weight: 700; line-height: .95; letter-spacing: -.05em; margin: 0 0 0 -.04em; color: var(--strong); } .cover .title { font-size: {{ 20 if small else 30 }}pt; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; margin: .12in 0 0; } .cover .by { font-size: {{ 12 if small else 15 }}pt; margin: auto 0 0; } .cover .grid { margin-top: auto; }
+.grid { display: grid; gap: {{ 2 if small else 3 }}pt; } .grid > div { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: {{ 2 if small else 3 }}pt; } .grid i { aspect-ratio: 1; border-radius: 1.5pt; background: var(--softer); }
+.grid.named > div { grid-template-columns: .36in repeat(31, minmax(0, 1fr)); align-items: center; font-size: 8pt; line-height: 1; color: var(--quiet); }
+.opening { white-space: pre-line; font-size: 1.15em; line-height: 1.5; margin: 0; } .full .inside { margin-top: auto; }
+h3, .sheet h3 { font-size: 10pt; margin: 0; } .inside ol { list-style: none; margin: 6pt 0 0; padding: 0; } .inside li { display: flex; justify-content: space-between; border-top: .5pt solid var(--line); padding: 3pt 0; font-variant-numeric: tabular-nums; }
+.part h2 { margin: 0; } .head { padding-bottom: .22in; } .head h2, .full h2 { font-size: {{ 28 if small else 40 }}pt; line-height: 1.05; letter-spacing: -.035em; color: var(--strong); margin: 0; } .head .grid { margin-top: .16in; gap: 1.5pt; } .head .grid > div { gap: 1.5pt; } .head > p { margin: .08in 0 0; }
+.entry { display: grid; grid-template-columns: {{ 0.72 if small else 0.95 }}in minmax(0, 1fr); gap: 0 .14in; padding: 5pt 0 0; } .entry > p { margin: 0; } .entry.new { border-top: .5pt solid var(--line); padding-top: 6pt; } .entry.last { padding-bottom: 7pt; }
+.entry .when { font-weight: 600; font-size: .92em; line-height: 1.55; } .entry .when small { display: flex; align-items: center; gap: 4pt; font-size: 8pt; line-height: 1.3; font-weight: 400; color: var(--quiet); } .entry .when i { flex: none; width: 7pt; height: 7pt; border-radius: 1.5pt; }
+.entry:not(.new) .when { visibility: hidden; height: 0; overflow: hidden; } .entry.new:not(.last) .when { height: 0; } .ask { display: block; font-size: .84em; color: var(--quiet); } .star .ask { font-size: .66em; font-weight: 400; letter-spacing: 0; line-height: 1.45; } .entry .star { font-size: 1.28em; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+.entry .win { padding-left: 15pt; position: relative; } .win svg { position: absolute; left: 0; top: .26em; width: 9.5pt; height: 9.5pt; fill: none; stroke: var(--strong); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.entry figure { margin: 2pt 0 3pt; } .entry img { display: block; max-width: 100%; height: auto; border-radius: 3pt; } .entry figcaption { margin-top: 3pt; font-size: .9em; }
+.key { list-style: none; margin: .2in 0 0; padding: 0; columns: 2; column-gap: .3in; } .key li { display: flex; align-items: center; gap: 6pt; padding: 3pt 0; break-inside: avoid; } .key i { flex: none; width: 11pt; height: 11pt; border-radius: 2pt; } .key span { margin-left: auto; color: var(--quiet); }
+.thing { border-top: .5pt solid var(--line); padding: 6pt 0 7pt; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .15in; } .thing p { margin: 0; } .thing .about { color: var(--quiet); font-size: .88em; } .thing .note { grid-column: 1 / -1; max-width: none; margin-top: 2pt; color: var(--ink); font-size: 1em; } .stars { white-space: nowrap; } .stars svg { width: 10pt; height: 10pt; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; vertical-align: -1pt; } .stars .yes { fill: var(--ink); }
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 480px) { .top h1 { flex-basis: 100%; } .top > .button, .top > .main { flex: 1; justify-content: center; } .top label { flex: 1 1 130px; } #desk, #desk.one { grid-template-columns: minmax(0, 1fr); gap: 14px; } #desk .sheet:first-child { grid-column: auto; } }
+@page { size: {{ size[0] }}in {{ size[1] }}in; margin: 0; }
+@media print {
+  html, body { background: #fff; } header, footer, .top, .flash, .js #galley { display: none !important; }
+  main { max-width: none; margin: 0; padding: 0; } #desk { display: block; overflow: visible; }
+  .sheet { zoom: 1 !important; box-shadow: none; height: {{ size[1] - 0.01 }}in; break-inside: avoid; } .sheet + .sheet { break-before: page; }
+}
+{% endblock %}
+{% macro square(c) %}<i{% if c %} style="background:var(--m-{{ c }})"{% endif %}></i>{% endmacro %}
+{% macro squares(named=False) %}<div class="grid{{ ' named' if named }}" aria-hidden="true">{% for m in color.months %}{% set month = loop.index %}<div>{% if named %}<span>{{ m.name[:3] }}</span>{% endif %}{% for d in m.days %}{% if moods %}{{ square(d.color) }}{% else %}<i{% if (month, loop.index) in filled %} style="background:var(--c0)"{% endif %}></i>{% endif %}{% endfor %}</div>{% endfor %}</div>{% endmacro %}
+{% macro stars(n) %}<p class="stars">{% for i in range(5) %}<svg viewBox="0 0 24 24"{% if i < n %} class="yes"{% endif %} aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z"/></svg>{% endfor %}<span class="said">{{ n }} star{{ '' if n == 1 else 's' }}</span></p>{% endmacro %}
+{% set tallest = 1.9 if small else 2.5 %}  {# inches, for a photo #}
+{% set filled = [] %}{% for d in written %}{% set _ = filled.append((d.month, d.day)) %}{% endfor %}
+{% block body %}
+<div class="top">
+  <h1>{{ year }} <span>as a book</span></h1>
+  {% if before %}<a class="button" href="{{ url_for('book_page', year=before) }}" data-press="ArrowLeft">← {{ before }}</a>{% endif %}
+  {% if after %}<a class="button" href="{{ url_for('book_page', year=after) }}" data-press="ArrowRight">{{ after }} →</a>{% endif %}
+  <a class="button" href="{{ url_for('choose_for_book', year=year) }}">Edit book</a>
+  {% if has_any %}<button class="main" id="print">Print</button>{% endif %}
+  <form id="picks" autocomplete="off">
+    {% for k, (name, some, _) in choices.items() %}<label>{{ name }} <select name="{{ k }}">{{ forms.options(some, picked[k]) }}</select></label>{% endfor %}
+    <label>Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
+    <label>Print on <select name="sides">{{ forms.options(sides, picked.sides) }}</select></label>
+    <label>Colors <select name="colors">{{ forms.options(themes, picked.colors) }}</select></label>
+  </form>
+  {% if has_any %}<p class="note"><span id="count"></span> Only you can see it here, but anyone who finds the book can read it, so look through it first.{% if left_out %} You left out {{ left_out }} thing{{ '' if left_out == 1 else 's' }}.{% endif %} To have it printed and bound at a shop, pick “Save as PDF” in the print window.</p>
+  {% else %}<p>There's nothing to put in the {{ year }} book{{ ' with these choices' if left_out or picked.lines != 'all' or 'no' in (picked.photos, picked.moods, picked.wins, picked.shelf) else ' yet' }}. It's made from your <a href="{{ url_for('journal_page') }}">journal</a>, <a href="{{ url_for('photos_page') }}">photos</a>, <a href="{{ url_for('moods_page') }}">moods</a>, <a href="{{ url_for('small_wins_page') }}">small wins</a> and <a href="{{ url_for('shelf_page') }}">shelf</a>.</p>{% endif %}
+</div>
+{% if has_any %}
+<div id="desk"{% if picked.sides == 'one' %} class="one"{% endif %}></div>
+{# Each part starts a page, and each thing in it goes on a page whole. #}
+<div id="galley">
+  <section class="part" data-plain><div class="cover"><p class="big">{{ year }}</p><p class="title">{{ front.title or 'My year' }}</p>{{ squares() }}<p class="by">{{ front.name }}</p></div></section>
+  {% if picked.sides == 'both' %}<section class="part" data-plain><div></div></section>{% endif %}
+  <section class="part" data-plain><div class="full"><p class="opening">{{ front.opening }}</p><div class="inside"><h3>Inside</h3><ol id="inside"></ol></div></div></section>
+  {% for m in months %}<section class="part" data-name="{{ m.name }}">
+    <div class="head"><h2>{{ m.name }}</h2>{% if moods %}<div class="grid" aria-hidden="true"><div>{% for d in color.months[m.number - 1].days %}{{ square(d.color) }}{% endfor %}</div></div>{% endif %}</div>
+    {% for day, things in m.days %}{% for t in things %}<div class="entry{{ ' new' if loop.first }}{{ ' last' if loop.last }}">
+      <p class="when">{{ day.strftime('%a') }} {{ day.day }}{% if day in moods %}<small><i style="background:var(--m-{{ moods[day] }})"></i>{{ word(moods[day]) if picked.moods == 'words' }}</small>{% endif %}</p>
+      {% if t.what == 'journal' %}<p{% if t.star %} class="star"{% endif %}>{% if t.ask %}<span class="ask">{{ t.ask }}</span>{% endif %}{{ t.line }}</p>
+      {% elif t.what == 'photo' %}<figure><img src="{{ url_for('day_photo', day=day, v=t.name) }}" style="width:{{ (tallest * [t.width / t.height, 2]|min)|round(3) }}in;aspect-ratio:{{ t.width }}/{{ t.height }}" alt="{{ t.caption or 'Photo from %s %d' % (day.strftime('%B'), day.day) }}">{% if t.caption and picked.photos == 'all' %}<figcaption>{{ t.caption }}</figcaption>{% endif %}</figure>
+      {% else %}<p class="win"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l6 6L21 5"/></svg>{{ t.title }}</p>{% endif %}
+    </div>
+    {% endfor %}{% endfor %}
+  </section>
+  {% endfor %}
+  {% if moods %}<section class="part" data-name="The year in color"><div class="full"><div class="head"><h2>The year in color</h2></div>{{ squares(named=True) }}
+    {% if picked.moods == 'words' %}<ul class="key">{% for c, name, n in color.counts %}<li><i style="background:var(--m-{{ c }})"></i>{{ name }}<span>{{ n }} day{{ '' if n == 1 else 's' }}</span></li>{% endfor %}</ul>{% endif %}</div></section>{% endif %}
+  {% if finished %}<section class="part" data-name="The shelf">
+    <div class="head"><h2>The shelf</h2><p>{{ finished_says }} finished.</p></div>
+    {% for t in finished %}<div class="thing"><p><b>{{ t.title }}</b>{% if t.who %}, {{ t.who }}{% endif %}</p>{% if t.stars %}{{ stars(t.stars) }}{% else %}<p></p>{% endif %}<p class="about">{{ kinds[t.kind] }}, {{ t.day.strftime('%B') }} {{ t.day.day }}</p>{% if t.note and picked.shelf == 'notes' %}<p class="note">{{ t.note }}</p>{% endif %}</div>
+    {% endfor %}
+  </section>{% endif %}
+</div>
+{% endif %}
+<script>
+{
+  const picks = document.getElementById('picks');
+  picks.onchange = () => picks.submit();
+  {% if has_any %}
+  document.documentElement.classList.add('js');
+  const desk = document.getElementById('desk'), galley = document.getElementById('galley'), print_ = document.getElementById('print');
+  const both = {{ (picked.sides == 'both')|tojson }}, high = {{ high * 96 }};
+  const make = (name, className, text = '') => Object.assign(document.createElement(name), { className, textContent: text });
+  function lay() {
+    const sheets = [], inside = [];
+    // All the heights first, since moving anything would make the browser measure everything again.
+    const parts = [...galley.children].map(part => ({ part, things: [...part.children].map(el => ({ el, height: el.getBoundingClientRect().height })) }));
+    for (const { part, things } of parts) {
+      let body, left = 0;
+      for (const { el, height } of things) {
+        if (!body || height > left) {
+          const number = sheets.length + 1, sheet = make('section', 'sheet' + (both && number % 2 === 0 ? ' left' : ''));
+          sheet.setAttribute('aria-label', `Page ${number}`);
+          if (!body && part.dataset.name) inside.push([part.dataset.name, number]);
+          sheet.append(body = make('div', 'body'));
+          if (part.dataset.name) { const foot = make('p', 'foot'); foot.append(make('span', '', part.dataset.name), make('span', '', number)); sheet.append(foot); }
+          sheets.push(sheet); left = high;
+          // A day that goes on from the page before says which day it is again.
+          if (el.matches('.entry:not(.new)')) { el.classList.add('new'); left -= 20; }
+        }
+        body.append(el); left -= height;
+      }
+    }
+    desk.replaceChildren(...sheets);
+    galley.remove();
+    document.getElementById('inside').append(...inside.map(([name, number]) => { const li = make('li', ''); li.append(make('span', '', name), make('span', '', number)); return li; }));
+    const opening = desk.querySelector('.opening'), page = opening.parentElement;
+    for (let size = 12; page.scrollHeight > page.clientHeight + 1 && size > 5; size -= .5) opening.style.fontSize = `${size}pt`;
+    const papers = both ? Math.ceil(sheets.length / 2) : sheets.length;
+    document.getElementById('count').textContent = `${sheets.length} pages, on ${papers} sheets of paper.`;
+    // On the screen, it lies open like a book, at whatever size there's room for.
+    const show = () => { const beside = innerWidth > 480 ? 2 : 1, gap = beside === 2 && !both ? 24 : 0, zoom = Math.min(1, (desk.clientWidth - gap) / beside / {{ size[0] * 96 }}); for (const s of sheets) s.style.zoom = zoom; };
+    show(); addEventListener('resize', show);
+  }
+  print_.disabled = true; print_.onclick = () => print();
+  const pictures = [...galley.querySelectorAll('img')].map(i => i.complete || new Promise(done => { i.onload = i.onerror = done; }));  // loaded is enough: a year of them takes a lot of memory to decode
+  Promise.allSettled([...[400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`)), ...pictures]).then(() => { lay(); print_.disabled = false; });
+  {% endif %}
+}
+</script>
+{% endblock %}
