@@ -178,7 +178,7 @@ class Accounts:
     def events(self, store: Store, shared: list[dict], start: date, end: date, zone: ZoneInfo) -> list[tuple[Event, dict | None]]:
         """Everything on someone's calendar in [start, end), with the row it came from, or None when it can't be changed on the calendar page.
         `shared` are the shared calendars they're in."""
-        found = store.own_events(start, end)
+        found = store.own_events(start, end) + store.schedules.events(start, end)
         found += [(e, {"big_day": True}) for e in store.big_day_events(start, end)] + store.bills.events(start, end) + store.trip_plans.events(start, end)
         found += [(e, None) for e in store.holiday_events(start, end)]
         links = len(store.links())

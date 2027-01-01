@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import icalendar
 from flask import Response, flash, g, redirect, render_template, request, url_for
 
-from . import bills, care, checkins, decor, moods, repeats, shelf, trip_plans, trips
+from . import bills, care, checkins, decor, moods, repeats, schedules, shelf, trip_plans, trips
 from .google import rule
 from .store import BIG_DAYS, REMINDERS
 
@@ -155,6 +155,14 @@ SHEETS = (
         "day": "Starts on", "time": "Starts at", "until": "Ends on", "until_time": "Ends at", "code": "Code", "link": "Link", "note": "Address or note"}, order="trip, day, time, id"),
     Sheet("trip_packing", "Trip packing", "What to pack for each trip.", {
         "id": "", "trip": ("Trip", called("trip_plans")), "title": "Thing", "done": ("Packed", yes)}, order="trip, id"),
+    Sheet("schedules", "Shifts and timetables", "Your work shifts and school timetables. The days they come to aren't saved, only the pattern.", {
+        "id": "", "kind": ("Kind", lambda v, _: schedules.KINDS.get(v, v)), "title": "Name", "first_day": "First day", "until": "Last day", "length": "Days until it starts over",
+        "turns": ("Only school days count", yes), "pattern": ("Shift on each day", lambda v, names: ", ".join(names.get("schedule_parts", i) or "Off" for i in json.loads(v))),
+        "shown": "", "alert": ("Alert", lambda v, _: schedules.ALERTS.get(v, v)), "who": ("For", lambda v, names: ", ".join(names.get("people", key) for key in json.loads(v)) if v else "")}),
+    Sheet("schedule_parts", "Shifts and lessons", "The kinds of shift, and the lessons on each day. Day 1 is a Monday where a timetable goes by the week.", {
+        "id": "", "schedule": ("On", called("schedules")), "day": ("Day, for lessons", lambda v, _: v + 1), "title": "Name", "start_time": "Starts", "end_time": "Ends", "place": "Place"}, order="schedule, day, start_time, id"),
+    Sheet("schedule_changes", "Days off and swaps", "Days off, breaks and swapped shifts.", {
+        "id": "", "schedule": ("On", called("schedules")), "first_day": "First day", "last_day": "Last day", "part": ("Instead", lambda v, names: names.get("schedule_parts", v) or "Off"), "note": "Note"}, order="schedule, first_day, id"),
     Sheet("last_things", "", "", {"id": "", "title": ""}),
     Sheet("saved_looks", "", "", {"id": "", "name": "", "look": ""}),
     Sheet("last_times", "Last time I", "The days you did each thing.", {"thing": ("What", called("last_things")), "day": "Day"}, order="thing, day"),
@@ -191,7 +199,7 @@ SITE_LEFT_OUT = {
 class Names:
     """What to call the rows of other tables."""
 
-    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "trip_plans": "title", "pets": "name"}
+    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "trip_plans": "title", "schedules": "title", "schedule_parts": "title", "pets": "name"}
 
     def __init__(self, store, zone: ZoneInfo, people: dict[str, str]):
         self.zone, self._found = zone, {"people": people}
