@@ -292,7 +292,7 @@ STICKERS = {  # in the order of the tray, with what each is called
     "check": "Done", "alert": "Important", "coffee": "Coffee", "pizza": "Pizza", "icecream": "Ice cream", "avocado": "Avocado",
     "cake": "Cake", "present": "Present", "balloon": "Balloon", "burst": "Fireworks", "music": "Music", "movie": "Movie", "book": "Book",
     "camera": "Camera", "plane": "Trip", "suitcase": "Suitcase", "car": "Car", "house": "Home", "basket": "Shopping", "wash": "Cleaning",
-    "plant": "Plant", "paw": "Paw", "cat": "Cat", "dumbbell": "Workout", "pill": "Medicine", "tooth": "Dentist", "money": "Payday",
+    "plant": "Plant", "paw": "Paw", "cat": "Cat", "dumbbell": "Workout", "pill": "Medicine", "tooth": "Tooth", "money": "Payday",
     "sleep": "Rest", "moon": "Moon", "leaf": "Leaf", "pumpkin": "Pumpkin", "bat": "Bat", "tree": "Christmas tree", "bauble": "Ornament",
     "lantern": "Lantern", "lamp": "Oil lamp", "egg": "Easter egg", "shamrock": "Shamrock",
 }
