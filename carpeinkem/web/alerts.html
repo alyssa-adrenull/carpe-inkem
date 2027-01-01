@@ -60,11 +60,14 @@ main { padding-bottom: 60px; }
 <h2 id="leave">Time to leave</h2>
 <p class="note">Add a travel time to an event on your <a href="{{ url_for('index') }}">calendar</a>, and you get an alert when it's time to go. It works for shared{{ ', Google' if g.google }} and linked calendars too, and only you get the alert. The travel time is the one you type: the site doesn't look up traffic.</p>
 
+<h2 id="habits">Habit nudges</h2>
+<p class="note">Get an alert in the evening if a habit isn't ticked yet. They're off until you turn one on, under Change on each of your <a href="{{ url_for('widgets_page', _anchor='habits') }}">habits</a>, and you pick the time. Once it's ticked, there's no nudge that day.</p>
+
 <h2>What these alerts say</h2>
 <form method="post" action="{{ url_for('save_settings') }}">
   <input type="hidden" name="back" value="alerts">
   <label class="choice"><input type="radio" name="alert_text" value="private" {% if s.alert_text != 'full' %}checked{% endif %}>
-    <span>Just the time <span class="note">“Reminder, 8 am”. Nobody who sees your phone learns what it's for. “Time to leave” only adds when you have to be there.</span></span></label>
+    <span>Just the time <span class="note">“Reminder, 8 am”. Nobody who sees your phone learns what it's for. “Time to leave” only adds when you have to be there, and a nudge only says that a habit is waiting.</span></span></label>
   <label class="choice"><input type="radio" name="alert_text" value="full" {% if s.alert_text == 'full' %}checked{% endif %}>
     <span>Everything <span class="note">The name, time and note, such as “Vitamin D, 8 am · With food” or “Time to leave for Dentist”, and what a bill or renewal costs. Events marked private in a linked calendar stay unnamed. This can show on a locked phone.</span></span></label>
   <button>Save</button>
