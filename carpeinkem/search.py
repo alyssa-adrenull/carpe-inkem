@@ -19,6 +19,7 @@ from flask import g, render_template, request, url_for
 from markupsafe import Markup, escape
 
 from . import bills, pages
+from .care import KINDS as CREATURES
 from .lists import EVERY
 from .repeats import days_of, words as repeat_words
 from .shared import moved
@@ -33,6 +34,7 @@ LEFT_OUT = {
     "period_box": "It's locked, so the server can't read it. That has to stay so.",
     "checkins": "Only numbers.", "moods": "Only colors.", "decor": "Only stickers and tape.", "savings_moves": "Only amounts.",
     "last_times": "Only days. What they're for is in last_things.", "habit_days": "Only days.", "turned_down": "Only numbers.", "trips": "Only minutes.",
+    "care_done": "Only days and times.", "vet_visits": "Found as the reminders they are.",
     "book_left_out": "Only which things they are. Each is found on its own page.",
     "photos": "No words in them.", "settings": "Not something people wrote down to find again.", "google_accounts": "Keys and addresses.",
     "parties": "Found as the event they're for.", "guests": "Other people's names and messages, which stay on the invite's page.",
@@ -227,6 +229,16 @@ def renewals(look: Look):
             if look.fits(b["title"]):
                 day = bills.upcoming(b, look.today)
                 yield Thing(b["title"], "bills_page", {"bill_id": b["id"], "cal": cal}, says=_and(bills.KINDS[b["kind"]], look.on(day) if day else "Over", name), day=day)
+
+
+@finds("Pets and plants", "pets", "care")
+def pets(look: Look):
+    for store, name, cal in look.stores:
+        for p in store.care.all(look.today, history=False):
+            at = {"_anchor": f"pet{cal or ''}-{p['id']}"}
+            yield Thing(p["name"], "pets_page", at, p["note"], _and(CREATURES[p["kind"]], name))
+            for c in p["care"]:
+                yield Thing(c["title"], "pets_page", at, c["note"], _and(f"For {p['name']}", name))
 
 
 @finds("Sticky notes", "notes")

@@ -64,6 +64,7 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household, monkeypa
         lists.add_groceries(["Zanzibar cloves"])
         lists.save_dinners({now: "Zanzibar curry"}, now)
         lists.save_meal("Pilau", ["rice", "zanzibar spice"])
+    client.post("/pets", data={"name": "Zanzibar", "kind": "cat", "calendar": "1"})
     store.lists.add_note("Zanzibar!", None)
     store.lists.add_habit("Zanzibar words")
     store.someday.add("Dive in Zanzibar")

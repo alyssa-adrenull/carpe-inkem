@@ -11,7 +11,7 @@ from datetime import date, time, timedelta
 
 from flask import abort, g, render_template, request
 
-from . import checkins, goals as goals_, moods, repeats, resets, shelf
+from . import care, checkins, goals as goals_, moods, repeats, resets, shelf
 from .bills import upcoming, what_happens, written
 from .model import sort_events, week_start as start_of_week
 from .palettes import HUES, fitted, to_hex
@@ -61,6 +61,7 @@ PAGES = {
     "todos": Page("To-dos", "A list with boxes to tick", 2),
     "last": Page("Last time I…", "What you do now and then, and the days you did it", 2),
     "someday": Page("Someday", "Things to do that don't have a day yet", 2),
+    "pets": Page("Pet and plant care", "A week of feeding, watering and medicine to tick off", 2, "week"),
     "dinners": Page("Dinners and groceries", "The week's meals and a shopping list", 2, "week"),
     "meals": Page("Meal ideas", "Dinners to make again, with what's in them", 2),
     "reminders": Page("Reminders", "Appointments, medication and more", 2),
@@ -235,6 +236,19 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
         rows = [["", i["title"], ""] for i in g.store.someday.all()] if fill else []
         return [table("Someday", [BOX, Column("What"), Column("Picked a day?", 1.5)], rows, room=True)]
 
+    def pets(day, fill):
+        """One row for each time something has to be done. What's for now and then says when it's due."""
+        days, rows, said = [day + timedelta(i) for i in range(7)], [], show_time()
+        for p in (p for one in everywhere() for p in one.care.all(today())) if fill else ():
+            for c in (c for c in p["care"] if not c["over"]):
+                done = {(d["day"], d["slot"]) for d in c["log"]}
+                daily = care.every_day(c)
+                for slot in care.slots(c):
+                    at = slot or (c["times"] or [""])[0]
+                    when = [said(time.fromisoformat(at)) if at else "", "" if daily else f"due {short(c['next'])}", c["note"]]
+                    rows.append([f"{p['name']}: {c['title']}", ", ".join(x for x in when if x)] + [(d.isoformat(), slot) in done for d in days])
+        return [table(f"{day:%B} {day.day}", [Column("Who and what"), Column("When, and how much", 1.9)] + [Column(f"{d:%a}", .42, "tick") for d in days], rows, sub="Pet and plant care", room=True)]
+
     def dinners(day, fill):
         planned = g.together.dinners() if fill else {}
         return [{"kind": "dinners", "title": f"{day:%B} {day.day}", "sub": "Dinners and groceries", "days": [(d, planned.get(d, "")) for d in (day + timedelta(i) for i in range(7))],
@@ -315,7 +329,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                                     "pile": {"count": balls, "in": 0, "part": 0} if balls else None, "steps": [""] * STEPS}]
 
     make = {"day": a_day, "week": a_week, "journal": a_journal, "reset": a_reset, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits,
-            "periods": periods, "todos": todos, "someday": someday, "last": last, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "collection": collection}
+            "periods": periods, "todos": todos, "someday": someday, "last": last, "pets": pets, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "collection": collection}
 
     @app.get("/paper")
     def paper_page():
