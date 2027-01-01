@@ -5,7 +5,7 @@
 #photo-window img { display: block; max-width: 100%; max-height: 46vh; max-height: 46dvh; margin: 0 auto 14px; border-radius: 6px; } #photo-window [role=alert]:empty { display: none; }
 #photo-window .actions { flex-wrap: wrap; margin-top: 14px; }
 @media (max-width: 720px) { #take-photo { min-width: 44px; justify-content: center; } #take-photo span { display: none; } #take-photo img { width: 30px; height: 30px; } }  /* so the row still fits */
-@media (max-width: 720px) { #photo-window img { max-height: 40vh; max-height: 40dvh; } #photo-window .actions { display: grid; grid-template-columns: 1fr 1fr; } #photo-window .actions button { justify-content: center; } }
+@media (max-width: 720px) { #photo-window img { max-height: 40vh; max-height: 40dvh; } #photo-window .actions { display: grid; grid-template-columns: 1fr 1fr; } #photo-window .actions button { justify-content: center; margin: 0; } }
 #photo-title:focus { outline: none; }
 .by-touch { display: none; } @media (pointer: coarse) { .by-touch { display: inline-flex; } .by-mouse { display: none; } }
 {% endmacro %}
@@ -20,7 +20,7 @@
     <img id="photo-preview" alt="Your photo" hidden>
     <label>A few words (optional) <input name="caption" maxlength="{{ longest }}" autocomplete="off" enterkeyhint="done"></label>
     <p class="note" role="alert" id="photo-says"></p>
-    <div class="actions"><button class="main" id="photo-save">Save</button><button type="button" class="by-touch" id="photo-again">Take a photo</button><button type="button" id="photo-pick"><span class="by-touch">From my photos</span><span class="by-mouse">Choose a photo</span></button><button type="button" class="plain" id="photo-close">Cancel</button></div>
+    <div class="actions"><button class="main" id="photo-save">Save</button><button type="button" class="by-touch" id="photo-again">Take a photo</button><button type="button" id="photo-pick"><span class="by-touch">My photos</span><span class="by-mouse">Choose a photo</span></button><button type="button" class="plain" id="photo-close">Cancel</button></div>
     <p class="note" style="margin-bottom:0">Only you see this. <a href="{{ url_for('photos_page') }}">All your photos</a></p>
   </form>
   <input type="file" id="photo-camera" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><input type="file" id="photo-files" accept="image/jpeg,image/png,image/webp" hidden>

@@ -10,7 +10,7 @@
 .jot:not(.typed) button { display: none; } .today .hide { width: 38px; padding: 0; justify-content: center; } .today .hide svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #said:empty { display: none; } #day-line { margin-bottom: 16px; } #day-line small { display: block; font-weight: 400; color: var(--quiet); } #day-line .main { justify-self: end; } #day-line textarea { min-height: 72px; font-weight: 400; font-size: 16px; }
 #mood .actions { margin-top: 16px; } #mood .actions form { display: block; }
-@media (max-width: 720px) { .today { padding: 4px 0 10px; } .today .button, .today button, .today input:not([type=hidden]) { min-height: 44px; } .today .jot { flex-basis: 110px; } .today .jot.line { order: 1; flex-basis: 100%; } .today .hide { width: 44px; } }
+@media (max-width: 720px) { .today { padding: 4px 0 10px; } .today .button, .today button, .today input:not([type=hidden]) { min-height: 44px; } .today .jot { flex-basis: 110px; } .today .jot.line { order: 1; flex-basis: 100%; } #said { order: 2; } .today .hide { width: 44px; } }
 @media (min-width: 721px) { .today, .today input { font-size: 15px; } }
 {% endmacro %}
 {% macro hidden(month) %}<input type="hidden" name="back" value="calendar"><input type="hidden" name="month" value="{{ month }}">{% endmacro %}
