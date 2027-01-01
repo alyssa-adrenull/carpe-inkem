@@ -85,7 +85,11 @@ def register(app, today, first_year: int):
         return day, title
 
     def back(day: date | None):
-        """To the month that day is in."""
+        """To the page it was sent from, or the month that day is in."""
+        if request.form.get("back") == "calendar":
+            return redirect(url_for("index"))
+        if request.form.get("back") == "journal":
+            return redirect(url_for("journal_page", _anchor="wins"))
         now = today()
         month = None if not day or day.replace(day=1) == now.replace(day=1) else f"{day:%Y-%m}"
         return redirect(url_for("small_wins_page", month=month))

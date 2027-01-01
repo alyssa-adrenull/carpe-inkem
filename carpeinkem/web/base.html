@@ -47,7 +47,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 16px 32px; display: fl
 footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; color: var(--quiet); padding: 10px 0; cursor: pointer; text-decoration: underline; } #keys-link:focus-visible { outline: 3px solid var(--focus); }
 @media (pointer: coarse) and (max-width: 720px) { #keys-link { display: none; } }
 .stack { display: grid; gap: 14px; max-width: 360px; } .stack button { justify-self: start; }
-@media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 12px; font-size: 15px; } header form, header .roomy { display: none; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
+@media (max-width: 480px) { header { flex-wrap: wrap; gap: 0 9px; font-size: 15px; } header form, header .roomy { display: none; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
 @media (display-mode: standalone) { .get-app { display: none; } }
 @media print {  /* any page, in light colors on white */
   :root { {{ colors(look_print) }} } body { background: #fff; zoom: 1; } header, .parts, footer, .flash, .no-print { display: none; } main { max-width: none; padding: 0; }
@@ -61,14 +61,17 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 </head>
 <body>
 {% if page %}
+{# The pages with _personal.html at the top, which all count as Journal in the menu. #}
+{% set journaling = page in ('journal', 'small_wins', 'moods', 'goals', 'reset', 'shelf', 'last_times', 'savings', 'checkin', 'year') %}
 {% set setting = page in ('settings', 'look', 'account', 'people') %}
 {% macro tab(name, to, here, small=False) %}<a href="{{ url_for(to) }}"{% if small %} class="roomy"{% endif %}{% if here %} aria-current="page"{% endif %}>{{ name }}</a>{% endmacro %}
 <header>
   {{ tab('Calendar', 'index', page == 'calendar') }}
+  {{ tab('Journal', 'journal_page', journaling) }}
   {{ tab('Widgets', 'widgets_page', page == 'widgets') }}
   {{ tab('Groceries', 'groceries_page', page == 'groceries') }}
-  {{ tab('Shared', 'shared_page', page == 'shared') }}
-  {# Phones have room for five, so there these two are on the More page. #}
+  {# Phones have room for five, so there these three are on the More page. #}
+  {{ tab('Shared', 'shared_page', page == 'shared', small=True) }}
   {{ tab('Screen', 'screen_page', page == 'screen', small=True) }}
   {{ tab('Settings', 'settings_page', setting, small=True) }}
   {{ tab('More', 'more_page', page == 'more') }}
