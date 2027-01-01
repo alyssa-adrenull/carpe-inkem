@@ -70,6 +70,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself. On the device you're using, the full screen button on the calendar does the same without setting anything up.
 - **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each day checked off. Both can be turned off on the Look page.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
+- **Fonts:** eight to pick from, handwriting and a typewriter among them, for the site, the wall and the printer alike.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 
 The first e-ink screen it works with is the reTerminal E1003. Its program is in
@@ -254,6 +255,12 @@ Each calendar gets one of the theme's colors by itself. To pick instead, go to C
 ready-made colors that every theme has its own version of, or any color you mix. A pick shows on the site and on the
 wall, and gets a bit lighter or darker where it would be hard to see.
 
+## Fonts
+
+Pick one of eight on the Look page: clean, round, extra easy to read, bookish, old-fashioned, two kinds of handwriting, or
+a typewriter. It's for the site, every screen and everything you print. Greek, Cyrillic or Vietnamese letters that a font
+doesn't have are written in Inter. To add one, see `carpeinkem/fonts/build.py` and `carpeinkem/lettering.py`.
+
 ## Your own template
 
 Put a file such as `data/templates/big_day.py` in place and it appears on the owner's Screen page
@@ -298,7 +305,9 @@ belongs in this repository, and `.gitignore` leaves it out. Anyone with a calend
 
 The Credits page on the site lists the services and open source projects this uses, with their licenses.
 
-Inter, by The Inter Project Authors, under the [SIL Open Font License](carpeinkem/fonts/LICENSE-Inter.txt).
+The fonts are Inter, Nunito, Atkinson Hyperlegible Next, Literata, Fraunces, Playpen Sans, Caveat and Courier Prime, each by
+its project authors, under the SIL Open Font License. [Each one's license](carpeinkem/fonts) is beside its files. All but
+Inter were changed by [build.py](carpeinkem/fonts/build.py): cut down to fewer letters, and resized to match Inter.
 
 ## License
 
