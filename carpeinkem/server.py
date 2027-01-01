@@ -21,9 +21,9 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
-from .canvas import FONTS, default_scale
+from .canvas import default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
 from .lists import LONGEST_NOTE, UP_FOR, Together
@@ -60,7 +60,7 @@ PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27), "half": ("Ha
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
-    "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
+    "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS,
 }
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
@@ -269,7 +269,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
                     "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": shade,
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
-        look["calendars"] = color_places()
+        look |= {"calendars": color_places(), "font": s["font"]}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, away, lambda: caring(), keep, picks)
@@ -313,7 +313,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return {
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
-            "zoom": SITE_TEXT[s["site_text"]], "looks_waiting": lambda: accounts.sent_looks.waiting(g.user["id"]), "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
+            "zoom": SITE_TEXT[s["site_text"]], "font": lettering.get(s["font"]), "usual_font": lettering.FONTS[lettering.USUAL], "looks_waiting": lambda: accounts.sent_looks.waiting(g.user["id"]), "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
             "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
@@ -563,7 +563,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/font/<name>")
     def font(name):
-        return send_from_directory(FONTS, name, max_age=86400 * 30)
+        if name not in {file for one in lettering.FONTS.values() for _, file in one.files}:
+            abort(404)
+        return send_from_directory(lettering.FILES, name, max_age=86400 * 30)
 
     # What lets a phone keep the site on its Home Screen and get alerts. Nothing here is private.
 
@@ -694,6 +696,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         left = night_left(datetime.now(zone()), *(time.fromisoformat(s[k]) for k in ("live_night_from", "live_night_until")))
         brightness = NIGHT_MODES[night_mode(s)][1] if left else 100
         response.headers["X-Paper"] = palettes.to_hex(palettes.pick_theme("full", look["theme"], look["own_colors"], look["shade"]).paper)
+        response.headers["X-Font"] = lettering.get(s["font"]).file("semibold")
         response.headers["X-Brightness"] = str(brightness)
         response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
         response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
@@ -1632,8 +1635,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def look_page():
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
-            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
-            hues=hues, hues_dark=hues_dark, **for_look_page(),
+            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, fonts=lettering.FONTS, picker=theme_choices("site_theme"), calendars=calendar_choices(),
+            hues=hues, hues_dark=hues_dark, show_time=show_time(), six=time(18, 30), **for_look_page(),
         )
 
     def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
@@ -1749,7 +1752,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if f.get("back") == "start" and "timezone" in values:
             finish_step("dates")
         return redirect({
-            "index": url_for("index"), "look": url_for("look_page"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
+            "index": url_for("index"), "look": url_for("look_page"), "font": url_for("look_page", _anchor="font"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
             "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "screens": url_for("screen_page", _anchor="screens"),
         }.get(f.get("back"), url_for("screen_page")))
 

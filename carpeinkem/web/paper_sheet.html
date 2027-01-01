@@ -221,7 +221,7 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   }
   // On the screen, a whole page shows at whatever size there's room for.
   const show = () => { for (const s of sheets) s.style.zoom = Math.min(1, desk.clientWidth / {{ size[0] * 96 }}); };
-  Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`))).then(() => { sheets.forEach(fit); show(); addEventListener('resize', show); });
+  Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt {{ font.family }}`))).then(() => { sheets.forEach(fit); show(); addEventListener('resize', show); });
 }
 </script>
 {% endblock %}
