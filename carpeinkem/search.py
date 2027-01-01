@@ -355,6 +355,12 @@ def routines(look: Look):
             yield Thing(s["title"], "routines_page", {"_anchor": part}, says=PARTS[part])
 
 
+@finds("Focus timer", "focus_times")
+def focus_times(look: Look):
+    for title, day in g.store.focus.titles():
+        yield Thing(title, "focus_page", {"week": str(day), "_anchor": "week"}, says=look.on(day), day=day)
+
+
 @finds("Last time I…", "last_things")
 def last_times(look: Look):
     for t in g.store.last_times.all():
