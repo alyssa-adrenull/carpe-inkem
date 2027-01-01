@@ -86,6 +86,15 @@ body { zoom: 1; } header, footer, .top, .flash { zoom: {{ zoom }}; }
   </table>
   {% if s.words %}<ul class="words">{% for c, word in s.words %}<li><i style="background:var(--m-{{ c }});border-color:var(--m-{{ c }})"></i>{{ word }}</li>{% endfor %}</ul>{% endif %}
   {% if s.key %}<p class="legend">{{ s.key[0] }}</p>{% endif %}
+{% elif s.kind == 'routines' %}
+  {{ heading(s) }}
+  {# One table with a part for each, so a long routine can use the other one's empty rows. #}
+  {% set used = s.parts|map(attribute=1)|map('length')|sum %}{% set room = ((high - head - 0.1 - 0.34 * 2) / 0.3)|int - used %}
+  <table style="--row:.3in"><colgroup><col>{% for d in s.days %}<col style="width:{{ 0.37 if small else 0.5 }}in">{% endfor %}</colgroup>
+  {% for name, steps in s.parts %}<tbody><tr><th style="height:.34in">{{ name }}</th>{% for d in s.days %}<th class="tick">{{ d.strftime('%a')[:2 if small else 3] }}</th>{% endfor %}</tr>
+    {% for what in steps %}<tr><td>{{ what }}</td>{% for d in s.days %}<td class="tick"><i></i></td>{% endfor %}</tr>{% endfor %}
+    {% for _ in range([(used + room) // 2 - steps|length, 0]|max) if loop.index <= room %}<tr class="spare"><td></td>{% for d in s.days %}<td class="tick"><i></i></td>{% endfor %}</tr>{% endfor %}</tbody>
+  {% endfor %}</table>
 {% elif s.kind == 'shelf' %}
   {# Every shelf has the same twelve places, some wider and some shorter, so it works at any size of paper. #}
   {{ heading(s) }}

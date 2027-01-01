@@ -29,8 +29,9 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Collections:** your own lists for anything, such as places to go, restaurants to try or a packing list. Things on them can have a note and a link, be checked off or not, and get picked for you when you can't decide. Keep one private, or share it on a shared calendar.
 - **Reminders** for meetings, medication and doctor visits have their own page, with repeats and up to three times a day.
 - **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
-- **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, a photo, weather,
+- **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, routines, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
+- **Routines:** short morning and evening checklists, like meds, water, stretch, that start fresh every night. Check them off on your phone or on the wall, where the evening one takes over in the afternoon. Nothing keeps score: habits count days in a row, and this doesn't.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **One line a day:** a tiny journal, with what you wrote on the same day in earlier years. If you don't know what to write, answer the day's small question, such as “Who made your day a little easier?” Star a line to put it in your year in review. It never shows on screens, shared calendars, alerts or printed months.
@@ -115,7 +116,7 @@ To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeink
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
 turned on, put in a column or along the bottom, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
-check off to-dos, groceries and habits there too, write a note with "Add a note", or take one down with its ×. "Undo" puts it back up, and so does the Widgets page until the end of the day.
+check off to-dos, groceries, habits and your routine there too, write a note with "Add a note", or take one down with its ×. "Undo" puts it back up, and so does the Widgets page until the end of the day.
 The arrow next to a widget's heading folds it away until you unfold it, and the button beside that opens it bigger in a window.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
