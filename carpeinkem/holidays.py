@@ -7,6 +7,8 @@ from datetime import date, datetime, time, timedelta
 from functools import lru_cache
 
 import holidays as library
+from holidays.calendars.chinese import _ChineseLunisolar
+from holidays.calendars.islamic import _IslamicLunar
 from holidays.registry import COUNTRIES as REGISTRY
 
 from .model import Event
@@ -15,7 +17,7 @@ warnings.filterwarnings("ignore", "Requested Holidays are available only")  # so
 
 # Days people in the US expect on a calendar, though they aren't public holidays.
 US_EXTRAS = {
-    "Valentine's Day", "Easter Sunday", "Mother's Day", "Father's Day", "Halloween",
+    "Valentine's Day", "Saint Patrick's Day", "Easter Sunday", "Mother's Day", "Father's Day", "Halloween",
     "Christmas Eve", "New Year's Eve",
 }
 US_NAMES = {
@@ -36,6 +38,17 @@ def _countries() -> dict[str, str]:
 COUNTRIES = _countries()
 
 
+def _by_the_moon(year: int) -> list[tuple[date, str]]:
+    """Lunar New Year and both Eids, which no US list in the library has. Eid is on Saudi Arabia's calendar, as for most
+    mosques in the US. Some wait to see the moon, which can make it a day later, so it says it's an estimate."""
+    new_year, _ = _ChineseLunisolar().lunar_new_year_date(year)
+    found = [(new_year, "Lunar New Year")] if new_year else []
+    moon = _IslamicLunar()
+    for name, days in (("Eid al-Fitr", moon.eid_al_fitr_dates(year)), ("Eid al-Adha", moon.eid_al_adha_dates(year))):
+        found += [(day, f"{name} (estimated)") for day, _ in days if day.year == year]
+    return found
+
+
 @lru_cache(maxsize=256)
 def in_year(country: str, year: int) -> tuple[tuple[date, str], ...]:
     """Each holiday on its real date, without the extra days off when one falls on a weekend."""
@@ -50,6 +63,7 @@ def in_year(country: str, year: int) -> tuple[tuple[date, str], ...]:
     if country == "US":
         days = [(day, US_NAMES.get(name, name)) for day, name in days]
         days += [(day, name) for day, name in look_up(categories="unofficial") if name in US_EXTRAS]
+        days += _by_the_moon(year)
     return tuple(sorted(days))
 
 
