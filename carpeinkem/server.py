@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backdrops, backup, bills, book, care, checkins, collections_page, decor, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -269,6 +269,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                     "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": shade,
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
         look["calendars"] = color_places()
+        behind = backdrops.for_screen(g.store, s, "live_theme" if live else "theme", look["palette"])
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, away, lambda: caring(), keep, picks)
@@ -278,7 +279,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
             "template": name, "template_dir": extra and str(extra.resolve()),
-            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day),
+            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day), "backdrop": behind,
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -315,6 +316,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "zoom": SITE_TEXT[s["site_text"]], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
             "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
+
+    def backdrop_choices(kind: str) -> dict:
+        s = g.store.settings()
+        return backdrops.choices(g.store, s, kind, s["palette"] if kind == "theme" else "full", saved_theme(kind), dark_too(s) if kind == "site_theme" else None)
 
     def theme_choices(kind: str) -> dict:
         """What the color picker for one kind of page or screen needs."""
@@ -790,7 +795,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             up_for=UP_FOR, longest_note=LONGEST_NOTE,
             phones=len(accounts.phones(g.user["id"])), clock=int(s["clock"]),
             journal_row=journal_row(shown, days), needs_timezone=not s["timezone"], zone=zone().key, invited=bool(accounts.shared.of(g.user["id"], joined=False)), links=g.store.links(), repeats=REPEATS, week_start=week_start(), page="calendar",
-            calendars=list(calendars().values()), typed=typed,
+            calendars=list(calendars().values()), typed=typed, behind=backdrops.for_page(g.store, s, saved_theme("site_theme"), dark_too(s)),
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
@@ -1614,6 +1619,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     last_times.register(app, today, YEARS[0])
     routines.register(app, zone)
     shelf.register(app, today, YEARS[0])
+    backdrops.register(app)
     photos.register(app, today, written_day, YEARS[0])
     goals.register(app, today, YEARS[0])
     resets.register(app, store_for, today, YEARS[-1])
@@ -1630,7 +1636,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def look_page():
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
-            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
+            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), backdrop=backdrop_choices("site_theme"), calendars=calendar_choices(),
             hues=hues, hues_dark=hues_dark,
         )
 
@@ -1691,7 +1697,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             displays=DISPLAYS, text_sizes=TEXT_SIZES, live=s["display"] == "live",
             night_modes={k: name for k, (name, _) in NIGHT_MODES.items()}, night_mode=night_mode(s),
             sun=sky.for_day(today(), zone(), s["weather_place"]), no_place=(sky.DARK_FROM, sky.DARK_UNTIL), show_time=show_time(),
-            picker=theme_choices("live_theme" if s["display"] == "live" else "theme"), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
+            picker=theme_choices("live_theme" if s["display"] == "live" else "theme"), backdrop=backdrop_choices("live_theme" if s["display"] == "live" else "theme"), stamp=int(clock.time()), ago=lambda t: datetime.fromtimestamp(t, zone()),
             own_screens=accounts.screens.of(g.user["id"]), new=new, shared_key=not g.user["screen_key"].startswith(screens.OFF),
         )
 
@@ -1703,6 +1709,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
+        values |= backdrops.read(f, g.store)
         if "morning_at" in f:
             try:
                 values["morning_at"] = time.fromisoformat(f["morning_at"]).strftime("%H:%M")
@@ -1747,8 +1754,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if f.get("back") == "start" and "timezone" in values:
             finish_step("dates")
         return redirect({
-            "index": url_for("index"), "look": url_for("look_page"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
-            "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "screens": url_for("screen_page", _anchor="screens"),
+            "index": url_for("index"), "look": url_for("look_page", _anchor="background" if any(k in f for k in backdrops.SETTINGS.values()) else None), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
+            "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "wall": url_for("screen_page", _anchor="background"), "screens": url_for("screen_page", _anchor="screens"),
         }.get(f.get("back"), url_for("screen_page")))
 
     @app.post("/links")

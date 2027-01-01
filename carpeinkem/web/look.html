@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% import "_themes.html" as themes %}
+{% import "_backdrops.html" as backdrops with context %}
 {% block title %}Look{% endblock %}
 {% block style %}
 main { padding-bottom: 60px; }
 .sizes { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .sizes button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 {{ themes.style() }}
+{{ backdrops.style(backdrop) }}
 {% macro vars(all) %}{% for hue, c in all.items() %}--{{ hue }}: {{ c }}; {% endfor %}{% endmacro %}
 .cals { {{ vars(hues) }}max-width: 860px; } {% if hues_dark %}@media (prefers-color-scheme: dark) { .cals { {{ vars(hues_dark) }}} }{% endif %}
 
@@ -21,6 +23,10 @@ main { padding-bottom: 60px; }
 
 <h2>Colors</h2>
 {{ themes.picker(picker, url_for('save_settings'), 'look') }}
+
+<h2 id="background">Background</h2>
+<p class="note">What's behind your calendar on the Calendar page. Words stay easy to read on all of them. Your wall has its own, on the <a href="{{ url_for('screen_page') }}#background">Screen</a> page.</p>
+{{ backdrops.picker(backdrop, url_for('save_settings'), 'look') }}
 
 <h2 id="calendars">Calendar colors</h2>
 <p class="note">Pick a color for each calendar. These are for this site and for what's on your wall, and only you see them. The ready-made ones change to match the colors you use, and one you mix yourself gets a bit lighter or darker where it would be hard to see. E-ink with few colors shows the nearest one it has, and black and white e-ink shows grays.</p>

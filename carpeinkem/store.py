@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from . import backdrops, bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -29,6 +29,9 @@ DEFAULTS = {
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
     "theme": "classic", "theme_colors": {}, "live_theme": "classic", "live_colors": {},
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
+    # What's behind the calendar on each of those: a pattern, "photo:" and a name, or nothing. See backdrops.py.
+    "backdrop": "", "backdrop_strength": "soft", "live_backdrop": "", "live_backdrop_strength": "soft",
+    "site_backdrop": "", "site_backdrop_strength": "soft",
     # Light or dark, auto for the site, or sun for live displays. Empty until someone picks, for what palettes.settle makes of it.
     "theme_shade": "", "live_shade": "", "site_shade": "",
     # By calendar, as in place_calendars: the colors picked, from palettes.HUES or "#rrggbb", and which of a theme's own the others get.
@@ -98,6 +101,7 @@ class Store:
         self.periods = periods.Periods(self.db)  # only for its own page
         self.moods = moods.Moods(self.db)  # only for its owner's own pages
         self.photos = photos.Photos(self.db, folder / "photos", key)  # only for its owner's own pages
+        self.backdrops = backdrops.Backdrops(self.db, folder / "backdrops", key)  # for behind the calendar, and on displays if they're picked for those
         self.books = book.Books(self.db)  # what's written at the front of a printed year, and what stays out of it
         self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
         self.someday = someday.Someday(self.db)  # only for its own page
@@ -139,7 +143,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES + backdrops.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
