@@ -435,6 +435,7 @@ document.querySelectorAll('.widgets, #big-widget').forEach(all => all.onsubmit =
   if (button.name === 'folded') return fold(form, button);
   if (all.dataset.busy) return;
   all.dataset.busy = 1;
+  const from = (button.querySelector('.tick-box') || button).getBoundingClientRect();
   const body = new URLSearchParams(new FormData(form));
   body.set(button.name, button.value);
   try {
@@ -444,7 +445,7 @@ document.querySelectorAll('.widgets, #big-widget').forEach(all => all.onsubmit =
     if (all.id) fresh.classList.remove('folded');
     $(id).replaceWith(fresh);
     fit();
-    celebrate(page.getElementById('won').dataset);
+    celebrate(page.getElementById('won').dataset, from);
     const same = fresh.querySelector(`[data-key="${button.dataset.key}"]`);
     if (same) same.focus({ preventScroll: true });
   } catch { location.reload(); }

@@ -2941,6 +2941,28 @@ def test_each_habit_gets_a_small_burst_and_every_week_a_big_one(app, client):
     assert mark(0) == ("", "")
 
 
+def test_each_todo_gets_a_small_burst_and_the_last_one_the_big_one(app, client, household):
+    app.store.save_settings(widgets={"on": [["todos", "beside"]], "side": "right"})
+    client.post("/widgets/todos", data={"calendar": "1", "title": "Bins", "every": "0"})
+    for title in ("Milk", "Bread"):
+        app.store.lists.add_todo(title, 0)
+
+    def tick(address, done=1, page="/"):
+        client.post(f"/widgets/todos/{address}", data={"done": done})
+        text = client.get(page).text
+        words, burst = re.search(r'id="won"[^>]*data-words="([^"]*)" data-burst="([^"]*)"', text).groups()
+        assert not burst or f'data-box="{burst}"' in text
+        return bool(words), burst
+
+    assert tick("1?cal=1") == (False, "todo/1-1") and tick("1", page="/widgets") == (False, "todo/1")
+    assert tick("1", 0) == (False, "")
+    assert tick("1") == (False, "todo/1") and tick("2") == (True, "")
+    client.post("/settings", data={"confetti": "0"})
+    tick("2", 0)
+    tick("1", 0)
+    assert tick("1") == (False, "")
+
+
 def test_shared_todos_count_for_the_confetti(app, client, household):
     sam, sam_store, *_ = household
     sam_store.save_settings(live_widgets={"side": "right", "on": [["todos", "beside"]]})

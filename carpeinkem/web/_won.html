@@ -7,10 +7,14 @@
 <script>
 {% include "_confetti.html" %}
 let wonTimer;
-function celebrate({ words, burst }) {  // what the server put on #won: words for the big shower, or the box for a small burst
+// What the server put on #won: words for the big shower, or the box for a small burst. from is where that box was when it was
+// pressed, since a to-do moves down the list once it's done.
+function celebrate({ words, burst }, from) {
   if (!words) {
-    const all = document.querySelector('dialog[open]') || document, box = burst && all.querySelector(`[data-box="${burst}"]`);
-    if (box) confetti(null, all.body || all, box.getBoundingClientRect());
+    const all = document.querySelector('dialog[open]') || document;
+    let box = burst && all.querySelector(`[data-box="${burst}"]`);
+    while (box && !box.getClientRects().length) box = box.parentElement;  // it's in a part that's folded
+    if (box) confetti(null, all.body || all, from || box.getBoundingClientRect());
     return;
   }
   const box = document.getElementById('won'), text = document.createElement('span');
