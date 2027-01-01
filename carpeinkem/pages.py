@@ -78,6 +78,7 @@ GROUPS = {
         Page("Widgets", "Choose what shows beside your calendar.", "widgets_page", "w"),
         Page("Phone alerts", "Reminders, time to leave and a morning summary.", "alerts_page", short="Alerts"),
         Page("Menu", "Pick what's in the menu, and hide what you never use.", "menu_page"),
+        Page("Name your calendar", "Your own title at the top, with a little icon.", "look_page", anchor="name", short="Name"),
         Page("Look", "Colors, font and text size.", "look_page", "l"),
         Page("Saved looks", "Switch in one click or by season, and send one to someone.", "looks_page"),
         Page("Account", "Password, two-step sign-in and signing out.", "account_page", "a"),

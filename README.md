@@ -70,6 +70,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Any screen size**, in black and white, grays or color.
 - **Tablets, monitors and TVs** too, with a full-screen page that updates itself. On the device you're using, the full screen button on the calendar does the same without setting anything up.
 - **A little festive.** A garland goes up for holidays and birthdays, and there's confetti when the to-dos are done or a habit is kept up for a week, with a small burst for each to-do and each day checked off. Special days get their own shower: balloons on a birthday, fireworks at New Year, hearts on Valentine's Day, snow at Christmas and more. Each person can pick what falls instead of confetti, such as stars, petals or cats, and turn it down or off, on the Look page.
+- **Your own title:** name your calendar on the Look page and pick one of the stickers as its icon. It's at the top of your Calendar page, your screens and the months you print.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Fonts:** eight to pick from, handwriting and a typewriter among them, for the site, the wall and the printer alike.
 - **Saved looks:** keep how everything looks under a name, switch back in one click, have it change by itself with the seasons, or send a copy to someone else on the site.

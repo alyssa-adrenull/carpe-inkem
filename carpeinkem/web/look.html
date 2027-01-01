@@ -10,6 +10,11 @@ main { padding-bottom: 60px; }
 .falls label:has(:checked) { box-shadow: 0 0 0 2.5px var(--ink); } .falls label:has(:focus-visible) { outline: 3px solid var(--highlight); outline-offset: 3px; }
 .falls input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; cursor: pointer; }
 .sizes { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .sizes button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.naming { max-width: 860px; } .naming .words { max-width: 360px; } .naming .main { margin-top: 12px; }
+.naming .titled { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin: 0 0 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; font-weight: 700; font-size: 21px; line-height: 1.2; } .titled img { flex: none; width: 32px; height: 32px; } .titled span { min-width: 0; overflow-wrap: anywhere; }
+.naming fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; } .naming legend { float: left; width: 100%; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.naming fieldset label { position: relative; display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: 6px; cursor: pointer; } .naming .none { padding: 0 10px; }
+.naming fieldset input { position: absolute; inset: 0; appearance: none; margin: 0; border-radius: 6px; cursor: pointer; } .naming fieldset label:hover { background: var(--soft); } .naming fieldset input:checked { box-shadow: inset 0 0 0 2.5px var(--ink); }
 {% for one in fonts.values() if one not in (font, usual_font) %}{% for weight, file in one.files if weight != 600 %}
 @font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); }
 {% endfor %}{% endfor %}
@@ -42,6 +47,28 @@ main { padding-bottom: 60px; }
 {% if can_go_back %}{{ looks.go_back('look') }}{% endif %}
 {{ looks.save(parts, longest, 'look') }}
 <p><a href="{{ url_for('looks_page') }}" style="color:inherit">{{ 'Send, change or switch by season' if saved else 'More about saved looks' }}</a></p>
+
+<h2 id="name">Name your calendar</h2>
+<p class="note">Your own title for the top of your Calendar page, what's on your wall and the months you print, with a little icon if you like. Leave it empty for no title. On shared calendars, people keep seeing the name it has there.</p>
+<form method="post" action="{{ url_for('save_settings') }}" class="naming">
+  <input type="hidden" name="back" value="look">
+  <p class="titled" aria-hidden="true"><img alt="" {% if not s.title_icon in icons %}hidden{% else %}src="{{ url_for('decor_file', name=s.title_icon, v=decor_version) }}"{% endif %}><span>{{ s.title or 'Your title' }}</span></p>
+  <label class="words">Name <input name="title" value="{{ s.title }}" maxlength="{{ longest_name }}" placeholder="Such as: Our house" autocomplete="off"></label>
+  <fieldset><legend>Icon</legend>
+    <label class="none"><input type="radio" name="title_icon" value="" {% if not s.title_icon in icons %}checked{% endif %}><span>None</span></label>
+    {% for icon, what in icons.items() %}<label title="{{ what }}"><input type="radio" name="title_icon" value="{{ icon }}" {% if icon == s.title_icon %}checked{% endif %} aria-label="{{ what }}"><img src="{{ url_for('decor_file', name=icon, v=decor_version) }}" alt="" loading="lazy" width="34" height="34"></label>
+    {% endfor %}
+  </fieldset>
+  <button class="main">Save name</button>
+</form>
+<script>
+document.querySelector('.naming').oninput = e => {
+  const form = e.currentTarget, image = form.querySelector('.titled img'), picked = form.querySelector(':checked');
+  form.querySelector('.titled span').textContent = form.elements.title.value.trim() || 'Your title';
+  image.hidden = !picked.value;
+  if (picked.value) image.src = picked.parentNode.querySelector('img').src;
+};
+</script>
 
 <h2>Colors</h2>
 {{ themes.picker(picker, url_for('save_settings'), 'look') }}
