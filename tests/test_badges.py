@@ -87,3 +87,16 @@ def test_they_show_nowhere_else(app, client):
     assert {"/", "/print", "/family", "/display", "/alerts"} <= others
     assert not [path for path in others if b"A month of ink" in client.get(path).data]
     assert app.test_client().get("/badges").location == "/login"
+
+
+def test_a_hidden_badges_page_stays_quiet(app, client):
+    app.store.save_settings(menu_hidden=["badges_page"])
+    lines(app, 6)
+    client.post(f"/journal/{today()}", data={"line": "Here"})
+    assert "New badge" not in client.get("/journal").text
+
+
+def test_with_every_page_hidden_it_says_where_to_start(app, client):
+    app.store.save_settings(menu_hidden=[k.page for k in badges.KINDS.values()])
+    page = client.get("/badges").text
+    assert "Turn on one of those pages" in page and "To start with" not in page

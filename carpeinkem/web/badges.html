@@ -23,7 +23,8 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; }
 <p>A little something for keeping at it. There's no rush, and except for habits, missing a day never sets you back.</p>
 {% if have %}
 <ul class="have">{% for b in have %}<li>{{ medal(b) }}<b>{{ b.name }}</b><small>{{ b.says }}</small></li>{% endfor %}</ul>
-{% else %}<p>Your first one is on its way. Here's what you could start with.</p>{% endif %}
+{% elif ahead %}<p>Your first one is on its way. Here's what you could start with.</p>
+{% else %}<p>You get them for things like journal lines, small wins and habits. Turn on one of those pages under <a href="{{ url_for('more_page') }}" style="color:inherit">More</a> to start.</p>{% endif %}
 {% if ahead %}
 <h2>{{ 'Next up' if have else 'To start with' }}</h2>
 <ul class="ahead">{% for b in ahead %}<li><a href="{{ b.url }}">{{ medal(b) }}<b>{{ b.how }}</b><span>{{ b.count }} of {{ b.most }}</span><span class="bar" aria-hidden="true"><i style="width:{{ (100 * b.count / b.most)|round|int }}%"></i></span></a></li>{% endfor %}</ul>

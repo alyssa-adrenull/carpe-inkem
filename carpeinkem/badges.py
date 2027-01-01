@@ -77,7 +77,8 @@ def register(app) -> None:
 
     @app.before_request
     def count_before():
-        if request.method == "POST" and request.endpoint in EARNING and on():
+        # Someone who hid the Badges page, or hasn't turned it on yet in simple mode, doesn't hear about them.
+        if request.method == "POST" and request.endpoint in EARNING and on() and "badges_page" not in pages.hidden():
             g.badges_before = set(earned(counts(g.store)))
 
     @app.after_request
