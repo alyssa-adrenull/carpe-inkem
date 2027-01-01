@@ -21,9 +21,9 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
-from .canvas import FONTS, default_scale
+from .canvas import default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
 from .lists import LONGEST_NOTE, UP_FOR, Together
@@ -60,7 +60,8 @@ PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27), "half": ("Ha
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
-    "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
+    "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
+    "shower": showers.NAMES, "shower_amount": showers.AMOUNTS,
 }
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
@@ -274,7 +275,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             look = {"width": round(w * ratio), "height": round(h * ratio), "palette": "full",
                     "theme": s["live_theme"], "own_colors": s["live_colors"], "shade": shade,
                     "scale": default_scale(w, h) * ratio * TEXT_SIZES[s["live_text"]]}
-        look |= {"calendars": color_places(), "style": style.saved(s, calendar_emoji())}
+        look |= {"calendars": color_places(), "font": s["font"], "style": style.saved(s, calendar_emoji())}
         events = [e for e, _ in all_events(day - timedelta(45), day + timedelta(60))]
         extra = own_templates()
         tucked, placed = widget_pages.contents(g.store, g.together, datetime.now(zone()), zone(), bool(live), accounts.readings, past, due, away, lambda: caring(), keep, picks)
@@ -319,8 +320,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
-            "zoom": SITE_TEXT[s["site_text"]], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
-            "showers": showers_on, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
+            "zoom": SITE_TEXT[s["site_text"]], "font": lettering.get(s["font"]), "usual_font": lettering.FONTS[lettering.USUAL], "shortcuts": pages.shortcuts, "can_mail": bool(mailer),
+            "cheer": cheer, "can_google": bool(client), "practice": practice, "backups_stopped": "user" in g and bool(g.user["owner"]) and backup.stopped(),
         }
 
     def theme_choices(kind: str) -> dict:
@@ -569,7 +570,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/font/<name>")
     def font(name):
-        return send_from_directory(FONTS, name, max_age=86400 * 30)
+        if name not in {file for one in lettering.FONTS.values() for _, file in one.files}:
+            abort(404)
+        return send_from_directory(lettering.FILES, name, max_age=86400 * 30)
 
     # What lets a phone keep the site on its Home Screen and get alerts. Nothing here is private.
 
@@ -700,6 +703,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         left = night_left(datetime.now(zone()), *(time.fromisoformat(s[k]) for k in ("live_night_from", "live_night_until")))
         brightness = NIGHT_MODES[night_mode(s)][1] if left else 100
         response.headers["X-Paper"] = palettes.to_hex(palettes.pick_theme("full", look["theme"], look["own_colors"], look["shade"]).paper)
+        response.headers["X-Font"] = lettering.get(s["font"]).file("semibold")
         response.headers["X-Brightness"] = str(brightness)
         response.headers["X-Night-Left"] = str(left)  # so a display that loses the site still wakes up
         response.headers["X-Dim"] = "1" if brightness < 100 else "0"  # all that older Raspberry Pi programs know
@@ -739,10 +743,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def shower_parts(names) -> list[dict]:
         return showers.for_page(names, lambda picture: url_for("shower_file", picture=picture, v=started))
 
-    def showers_on(day: date | None = None) -> list[dict]:
-        """What falls in place of confetti today. Empty on most days, and for someone who keeps holidays plain."""
-        dress = g.store.dress(day or today())
-        return shower_parts(dress.showers) if dress else []
+    def cheer() -> dict:
+        """What _confetti.html shows when something is finished: what falls, what's in a small burst, and how much of it.
+
+        What falls is the day's own on a special day, unless holidays are kept plain. Nothing in a list stands for confetti."""
+        s, dress = g.store.settings(), g.store.dress(today())
+        mine = shower_parts([s["shower"]])
+        return {"showers": shower_parts(dress.showers) if dress and dress.showers else mine, "small": mine, "share": showers.AMOUNTS[s["shower_amount"]]}
 
     @app.get("/shower/<picture>.png")
     def shower_file(picture):
@@ -1624,7 +1631,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("Nothing was deleted, because the name didn't match.")
         return redirect(url_for("shared_page"))
 
-    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors(), showers_on)
+    on_calendar = widget_pages.register(app, accounts, store_for, today, zone, scene, draw, png, loading, use_key, past, due, away, lambda: caring(), lambda: mood_colors(), cheer)
 
     family.register(app, accounts, in_shared, today, zone, show_time)
     find.register(app, accounts, in_shared, today, zone, show_time)
@@ -1654,9 +1661,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def look_page():
         hues, hues_dark = shown_colors(palettes.HUES)
         return render_template(
-            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, picker=theme_choices("site_theme"), calendars=calendar_choices(),
-            hues=hues, hues_dark=hues_dark, styles=style.SETTINGS, emojis=emoji.EMOJI,
-            tries=[(label, shower_parts([name])) for name, (label, *_) in showers.SHOWERS.items()],
+            "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, fonts=lettering.FONTS, picker=theme_choices("site_theme"), calendars=calendar_choices(),
+            hues=hues, hues_dark=hues_dark, styles=style.SETTINGS, emojis=emoji.EMOJI, show_time=show_time(), six=time(18, 30), amounts=showers.AMOUNTS,
+            falls=[{"name": n, "label": showers.SHOWERS[n][0] if n in showers.SHOWERS else "Confetti", "parts": shower_parts([n]),
+                    "icon": url_for("shower_file", picture=showers.ICONS[n], v=started)} for n in showers.NAMES],
         )
 
     def hue_colors(theme: palettes.Theme, picked=palettes.HUES) -> dict[str, str]:
@@ -1733,6 +1741,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 values[field] = f[field]
         values |= {field: f[field] for field, allowed in CHOICES.items() if f.get(field) in allowed}
         values |= {field: f[field] == "1" for field in ("dress_up", "confetti") if f.get(field) in ("0", "1")}
+        if "shower_amount" in f:
+            values["confetti"] = f["shower_amount"] != "off"  # which leaves how much there was, for when it's back on
         if "morning_at" in f:
             try:
                 values["morning_at"] = time.fromisoformat(f["morning_at"]).strftime("%H:%M")
@@ -1777,7 +1787,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if f.get("back") == "start" and "timezone" in values:
             finish_step("dates")
         return redirect({
-            "index": url_for("index"), "look": url_for("look_page"), "style": url_for("look_page", _anchor="style"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
+            "index": url_for("index"), "look": url_for("look_page"), "font": url_for("look_page", _anchor="font"), "style": url_for("look_page", _anchor="style"), "alerts": url_for("alerts_page"), "widgets": url_for("pick_widgets"),
             "settings": url_for("settings_page", _anchor="dates"), "start": url_for("start_page"), "screens": url_for("screen_page", _anchor="screens"),
         }.get(f.get("back"), url_for("screen_page")))
 

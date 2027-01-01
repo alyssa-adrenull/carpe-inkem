@@ -29,6 +29,7 @@ DEFAULTS = {
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
     "theme": "classic", "theme_colors": {}, "live_theme": "classic", "live_colors": {},
     "site_theme": "classic", "site_colors": {}, "site_text": "normal",
+    "font": "inter",  # one of lettering.FONTS, for the site, every screen and paper
     # Light or dark, auto for the site, or sun for live displays. Empty until someone picks, for what palettes.settle makes of it.
     "theme_shade": "", "live_shade": "", "site_shade": "",
     # By calendar, as in place_calendars: the colors picked, from palettes.HUES or "#rrggbb", and which of a theme's own the others get.
@@ -39,6 +40,7 @@ DEFAULTS = {
     "morning": "off", "morning_at": "07:00",  # the morning summary: one of morning.SAYS, and when, on the person's clock
     "holidays": "US",  # a two-letter country code, or empty for none
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
+    "shower": "confetti", "shower_amount": "full",  # what falls for those, one of showers.NAMES, and how much, one of showers.AMOUNTS
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
     "family": 0,  # the number of the shared calendar in the family view, or 0 for the first one

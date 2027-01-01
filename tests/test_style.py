@@ -2,14 +2,13 @@
 import io
 import re
 from datetime import date
-from itertools import product
 from pathlib import Path
 
 import pytest
 from PIL import Image, ImageFont
 
-from carpeinkem import emoji, sources, style, templates
-from carpeinkem.canvas import Canvas, _font, clean
+from carpeinkem import emoji, lettering, sources, style, templates
+from carpeinkem.canvas import Canvas, clean
 from carpeinkem.cli import make_image
 from carpeinkem.palettes import PALETTES, contrast, rgb
 from test_decor import app, client  # noqa: F401  (fixtures)
@@ -48,7 +47,7 @@ def test_styles_fit_every_screen(template, picked, monkeypatch):
     def note(c, x, y, said, size, weight="regular", fill=None, anchor="la", max_px=None):
         said = clean(str(said))
         said = c.fit(said, size, weight, max_px) if max_px is not None else said
-        end = x + _font(weight, c.u(size)).getbbox(said, anchor=anchor)[2] if said else 0
+        end = x + lettering.load("inter", weight, c.u(size)).getbbox(said, anchor=anchor)[2] if said else 0
         for one, x0, y0, x1, y1 in shapes[-1:]:
             if picked["events"] in ("block", "outline") and one is c and x0 <= x < x1 and y0 - c.u(2) <= y < y1 and end > x1 + 1:
                 wrong.append((said, end, x1))

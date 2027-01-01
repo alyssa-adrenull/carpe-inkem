@@ -3,21 +3,12 @@ from __future__ import annotations
 
 import unicodedata
 from functools import lru_cache
-from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-from . import emoji
+from . import emoji, lettering
 from .palettes import PALETTES, Theme, pick_theme, text_on
 from .style import Style
-
-FONTS = Path(__file__).parent / "fonts"
-WEIGHTS = {"regular": "Inter-Regular.otf", "semibold": "Inter-SemiBold.otf", "bold": "Inter-Bold.otf"}
-
-
-@lru_cache(maxsize=256)
-def _font(weight: str, px: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONTS / WEIGHTS[weight]), px)
 
 
 @lru_cache(maxsize=64)
@@ -47,7 +38,8 @@ def default_scale(width: int, height: int) -> float:
 
 class Canvas:
     def __init__(self, width: int, height: int, palette: str = "bw", scale: float | None = None,
-                 theme: Theme | None = None, style: Style | None = None):
+                 theme: Theme | None = None, font: str = lettering.USUAL, style: Style | None = None):
+        self.font = font  # one of lettering.FONTS
         self.w, self.h = width, height
         self.palette_name, self.palette = palette, PALETTES[palette]
         self.theme = theme or pick_theme(palette)
@@ -79,7 +71,10 @@ class Canvas:
     # Text
 
     def width(self, text: str, size: float, weight: str = "regular") -> int:
-        return round(_font(weight, self.u(size)).getlength(text))
+        return round(self._length(text, size, weight))
+
+    def _length(self, text: str, size: float, weight: str) -> float:
+        return sum(lettering.load(font, weight, self.u(size)).getlength(part) for font, part in lettering.pieces(self.font, text))
 
     def fit(self, text: str, size: float, weight: str, max_px: int) -> str:
         if self.width(text, size, weight) <= max_px:
@@ -115,7 +110,15 @@ class Canvas:
         text = clean(str(text))
         if max_px is not None:
             text = self.fit(text, size, weight, max_px)
-        self.draw.text((round(x), round(y)), text, fill=self.ink if fill is None else fill, font=_font(weight, self.u(size)), anchor=anchor)
+        fill, parts = self.ink if fill is None else fill, lettering.pieces(self.font, text)
+        x, y = round(x), round(y)
+        if len(parts) > 1:  # from the left, since each goes where the last one ended
+            x -= self._length(text, size, weight) * {"l": 0, "m": .5, "r": 1}[anchor[0]]
+            anchor = "l" + anchor[1]
+        for name, part in parts:
+            font = lettering.load(name, weight, self.u(size))
+            self.draw.text((x, y), part, fill=fill, font=font, anchor=anchor)
+            x += font.getlength(part)
 
     # Shapes
 
@@ -243,8 +246,8 @@ class Canvas:
         self.text(x, middle, title, size, "semibold", fill, "lm", x1 - x - pad)
 
     def part(self, width: int, height: int) -> Canvas:
-        """An empty canvas for a piece of this one, with the same colors and size of text."""
-        return Canvas(width, height, self.palette_name, self.scale, self.theme, self.style)
+        """An empty canvas for a piece of this one, with the same colors, font, style and size of text."""
+        return Canvas(width, height, self.palette_name, self.scale, self.theme, self.font, self.style)
 
     def photo(self, image: Image.Image, x: int, y: int) -> None:
         """Paste a photo. On screens with few colors it's made of fine dots, which look like the ones in between."""

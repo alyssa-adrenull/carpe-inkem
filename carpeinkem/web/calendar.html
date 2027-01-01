@@ -306,11 +306,11 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <script>
 // A special day also starts with its shower, the first time this page is open on it. What was played last is kept in this browser.
 addEventListener('load', () => {
-  const { words, showers } = document.getElementById('won').dataset, played = `{{ today }} ${JSON.parse(showers).map(s => s.pictures[0]?.split('?')[0] || s.move)}`;
+  const { words, showers, share } = document.getElementById('won').dataset, played = `{{ today }} ${JSON.parse(showers).map(s => s.pictures[0]?.split('?')[0] || s.move)}`;
   if (document.querySelector('dialog[open]')) return;
   try {
     if (localStorage.getItem('shower') === played) return;
-    if (words || confetti(null, null, null, JSON.parse(showers))) localStorage.setItem('shower', played);
+    if (words || confetti(null, null, null, JSON.parse(showers), +share)) localStorage.setItem('shower', played);
   } catch {}
 });
 </script>
