@@ -25,6 +25,7 @@ from . import push, screens, vault, zodiac
 from .family import Family
 from .mail import clean
 from .model import Event
+from .countdowns import Countdowns
 from .parties import Parties
 from .saved_looks import SentLooks
 from .shared import Shared
@@ -78,6 +79,7 @@ class Accounts:
         self.path.chmod(0o600)
         self.shared, self.family = Shared(self), Family(self)
         self.parties = Parties(self)
+        self.countdowns = Countdowns(self)
         self.sent_looks = SentLooks(self.db)
         self.two_step = TwoStep(self.db)
         self.screens = screens.Screens(self.db)

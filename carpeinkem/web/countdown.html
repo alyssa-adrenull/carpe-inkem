@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{# Chat apps show the title when someone sends the link, so it doesn't say what it's for. #}
+{% block title %}A countdown for you{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block style %}
+body { min-height: 100vh; display: flex; flex-direction: column; } main { flex: 1; width: 100%; max-width: 760px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding-top: 32px; padding-bottom: 20px; } footer { width: 100%; justify-content: center; }
+main a { color: inherit; } .icon { font-size: 64px; line-height: 1.2; margin: 0 0 8px; } h1 { font-size: clamp(30px, 8vw, 48px); line-height: 1.12; overflow-wrap: anywhere; } .when { font-size: 18px; margin: 12px 0 0; }
+#yours { display: block; } .count { margin: 32px 0 0; } .big { display: block; font-size: clamp(88px, 28vw, 180px); font-weight: 700; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .count > span { font-size: 22px; font-weight: 600; }
+.clock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 32px 0 0; } .clock div { background: var(--softer); border-radius: 10px; padding: 16px 4px 12px; } .clock div:first-child { background: var(--highlight); color: var(--on-highlight); }
+.clock b { display: block; font-size: clamp(22px, 7.6vw, 64px); line-height: 1.1; font-variant-numeric: tabular-nums; } .clock span { font-size: clamp(13px, 3.6vw, 16px); font-weight: 600; }
+.here { margin: 32px 0 0; font-size: clamp(40px, 13vw, 84px); font-weight: 700; line-height: 1.1; } .words { white-space: pre-line; overflow-wrap: anywhere; font-size: 18px; max-width: 52ch; margin: 32px auto 0; } .from { font-weight: 600; margin: 12px 0 0; overflow-wrap: anywhere; } .made { margin: 48px auto 0; }
+{% endblock %}
+{% block body %}
+{% if not row %}
+<h1>This countdown is gone</h1>
+<p>It may have been turned off, or the day is long over. Check the link, or ask whoever sent it to you.</p>
+{% else %}
+{% if row.icon %}<p class="icon" aria-hidden="true">{{ row.icon }}</p>{% endif %}
+<h1>{{ row.title }}</h1>
+<p class="when">{{ when }}<span id="yours"></span></p>
+{% if now.state == 'here' %}
+<p class="here">{{ "It's time!" if now.timed else "It's today!" }}</p>
+{% elif now.state == 'over' %}
+<p class="count"><span>That was {{ 'yesterday' if now.days == 1 else now.days ~ ' days ago' }}.</span></p>
+{% elif now.timed %}
+<div class="clock" role="timer">{% for name, n in parts.items() %}<div><b data-part="{{ name }}">{{ n }}</b><span>{{ name[:-1] if n == 1 else name }}</span></div>{% endfor %}</div>
+{% else %}
+<p class="count"><b class="big">{{ now.days }}</b><span>{{ 'day' if now.days == 1 else 'days' }} to go</span></p>
+{% endif %}
+{% if row.note %}<p class="words">{{ row.note }}</p>{% endif %}
+{% if row.host %}<p class="from">From {{ row.host }}</p>{% endif %}
+<script>
+{% if now.state == 'here' %}{% include "_confetti.html" %}
+confetti();
+{% endif %}
+{
+  // Counted from when the page came, so a phone with a wrong clock still shows it right.
+  const came = Date.now(), left = {{ now.left }}, boxes = document.querySelectorAll('[data-part]');
+  const tick = () => {
+    const seconds = left - (Date.now() - came) / 1000;
+    if (seconds < -1) { clearInterval(ticking); location.reload(); return; }
+    const s = Math.max(0, Math.floor(seconds)), now = { days: Math.floor(s / 86400), hours: Math.floor(s / 3600) % 24, minutes: Math.floor(s / 60) % 60, seconds: s % 60 };
+    for (const box of boxes) {
+      const name = box.dataset.part;
+      box.textContent = now[name];
+      box.nextElementSibling.textContent = now[name] === 1 ? name.slice(0, -1) : name;
+    }
+  };
+  const ticking = setInterval(tick, 1000);
+  {% if now.timed %}
+  const at = new Date({{ now.at * 1000 }}), says = zone => at.toLocaleString([], { timeZone: zone, weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  try { if (says({{ row.zone|tojson }}) !== says()) document.getElementById('yours').textContent = `That's ${says()} where you are.`; } catch { }  // an old browser without that zone
+  {% endif %}
+}
+</script>
+{% endif %}
+<p class="note made">Made with <a href="{{ url_for('index') }}">Carpe Inkem</a>, a calendar for your wall.</p>
+{% endblock %}

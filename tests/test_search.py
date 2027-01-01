@@ -71,6 +71,7 @@ def test_finds_it_on_every_page_and_leads_there(app, client, household, monkeypa
     store.someday.add("Dive in Zanzibar")
     store.collections.add("Zanzibar", True, [{"title": "Stone Town", "note": "the heart of zanzibar"}])
     store.trip_plans.add({"title": "Zanzibar", "first_day": now, "last_day": now, "note": "", "shown": 1}, ["Zanzibar guidebook"])
+    app.accounts.countdowns.add(store, 1, {"title": "Zanzibar", "host": "", "note": "", "day": str(now), "start": "", "zone": "UTC", "icon": "", "theme": "classic"})
     store.journal.save(now - timedelta(400), "Dreamt of Zanzibar", "")
     picture = io.BytesIO()
     Image.new("RGB", (40, 30)).save(picture, "JPEG")
