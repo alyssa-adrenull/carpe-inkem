@@ -18,6 +18,7 @@ from .palettes import HUES, fitted, to_hex
 from .questions import question_for
 from .repeats import days_of
 from .savings import ball_worth, full, long_day, pile, share, stacked
+from .trip_plans import KINDS as BOOKINGS, booked, by_day, dates
 
 MARGIN = .45  # inches
 HOLES = {"no": "Normal", "yes": "Room for holes"}
@@ -69,6 +70,8 @@ PAGES = {
     "guests": Page("Guest list", "Who's invited, who's coming, and what they bring", 2),
     "bills": Page("Renewals and bills", "What's due, when, and what it costs", 2),
     "savings": Page("Savings jar", "A jar to color in as you save", 2),
+    "trip": Page("Trip plan", "What to do each day, and what's booked", 2),
+    "packing": Page("Packing list", "Boxes to tick before you go", 2),
     "collection": Page("Collection", "A list of your own, such as places to go", 2),
 }
 
@@ -288,13 +291,42 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 rows.append((due, b["title"].casefold(), [b["title"], what_happens(b, due, now), repeats.words(b), written(b["cents"], b["money"]), ""]))
         return [table("Renewals and bills", [Column("What"), Column("Next", 1.6), Column("How often", 1.3), Column("Price", .8), Column("Paid", .5, "mid")], [r[2] for r in sorted(rows)], room=True)]
 
-    def collections() -> dict[str, tuple]:
-        """Each collection of theirs, or shared with them, by what ?of= calls it."""
+    def each(kind: str) -> dict[str, tuple]:
+        """Each of their `collections` or `trip_plans`, or ones shared with them, by what ?of= calls it, with where it's kept."""
         every = [("", g.store)] + [(f"{c['id']}-", accounts.shared.store(c)) for c in g.shared]
-        return {f"{cal}{c['id']}": (c, one) for cal, one in every for c in one.collections.all()}
+        return {f"{cal}{c['id']}": (c, one) for cal, one in every for c in getattr(one, kind).all()}
+
+    def picked_trips(fill) -> list[tuple]:
+        """The one in the address, or every one that isn't over."""
+        found = each("trip_plans") if fill else {}
+        return [found[request.args["of"]]] if request.args.get("of") in found else [(t, one) for t, one in found.values() if t["last_day"] >= today()]
+
+    def trip(day, fill):
+        said, sheets = show_time(), []
+        at = lambda t: said(time.fromisoformat(t)) if t else ""  # noqa: E731
+        columns = [Column("Day", 1.15, "date"), Column("Time", .75), Column("What"), Column("Place or note", 2)]
+        for t, one in picked_trips(fill):
+            bookings, rows = one.trip_plans.things(t["id"], "bookings"), []
+            for d, items in by_day(t, one.trip_plans.things(t["id"], "plans"), bookings).items():
+                for n, i in enumerate(items or [{"time": "", "what": "", "title": "", "note": "", "until": ""}]):
+                    note = ", ".join(x for x in (i["what"], i["until"] and f"{i['ends'] if i['what'] else 'until'} {at(i['until'])}") if x) or i["note"]
+                    rows.append([f"{d:%a}, {short(d)}" if not n else "", at(i["time"]), i["title"], note])
+            booking_lines = [" · ".join(x for x in (f"{BOOKINGS[b['kind']].name}: {b['title']}", booked(b, at), b["code"] and f"Code {b['code']}", b["note"]) if x) for b in bookings]
+            sheets.append(table(t["title"], columns, rows, room=True, above=[("When", dates(t))], below=[("Bookings", booking_lines, max(3, len(bookings)))]))
+        return sheets or [table("Trip plan", columns, room=True, above=[("Where to", ""), ("When", "")], below=[("Bookings", [], 6)])]
+
+    def packing(day, fill):
+        def pairs(things):
+            """Down the left side first, then the right."""
+            half = (len(things) + 1) // 2
+            return [[*a, *b] for a, b in zip(things[:half], things[half:] + [(False, "")] * (len(things) % 2))]
+
+        columns = [BOX, Column("What"), BOX, Column("")]
+        return [table(t["title"], columns, pairs([(p["done"], p["title"]) for p in one.trip_plans.things(t["id"], "packing")]), sub="Packing list", room=True)
+                for t, one in picked_trips(fill)] or [table("Packing list", columns, room=True, above=[("For", "")])]
 
     def collection(day, fill):
-        found = collections() if fill else {}
+        found = each("collections") if fill else {}
         sheets = []
         for c, one in [found[request.args["of"]]] if request.args.get("of") in found else found.values():
             rows = [[t["done"], t["title"], " · ".join(x for x in (t["note"], t["site"]) if x)] for t in one.collections.things(c["id"])]
@@ -315,7 +347,7 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                                     "pile": {"count": balls, "in": 0, "part": 0} if balls else None, "steps": [""] * STEPS}]
 
     make = {"day": a_day, "week": a_week, "journal": a_journal, "reset": a_reset, "questions": a_question_week, "lines": lines, "dots": dots, "moods": a_mood_year, "wins": wins, "shelf": a_shelf, "bookshelf": a_bookshelf, "goals": goals, "checkin": a_checkin, "habits": habits,
-            "periods": periods, "todos": todos, "someday": someday, "last": last, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "collection": collection}
+            "periods": periods, "todos": todos, "someday": someday, "last": last, "dinners": dinners, "meals": meals, "reminders": reminders, "bigdays": big_days, "gifts": gifts, "guests": guests, "bills": bills, "savings": savings, "trip": trip, "packing": packing, "collection": collection}
 
     @app.get("/paper")
     def paper_page():
@@ -346,9 +378,10 @@ def register(app, accounts, today, zone, week_start, show_time, all_events, pick
                 sheets += make[name](start, fill)
         _, tall, wide = papers[picked["paper"]]
         rest = {k: request.args[k] for k in ("fill", "of", "balls", "count", "paper", "colors", "holes") if k in request.args}
-        of = {k: c["name"] for k, (c, _) in collections().items()} if name == "collection" and fill else {}
+        kind, title, every = {"collection": ("collections", "name", "All of them")}.get(name) or ("trip_plans", "title", "All that are coming up")
+        of = {k: c[title] for k, (c, _) in each(kind).items()} if name in ("collection", "trip", "packing") and fill else {}
         return render_template(
-            "paper_sheet.html", of=of and {"": "All of them"} | of, chosen=request.args.get("of", ""), page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
+            "paper_sheet.html", of=of and {"": every} | of, chosen=request.args.get("of", ""), page="paper", key=name, one=one, sheets=sheets, span=span, day=day, earlier=step(span, day, -1), later=step(span, day, 1), rest=rest,
             fill=fill, count=count, most=most, picked=picked, themes=themes, papers={k: p[0] for k, p in papers.items()}, holes=HOLES, now=now, time=show_time(),
             size=(wide, tall), margin=MARGIN, left=HOLES_MARGIN if picked["holes"] == "yes" else MARGIN, sheet_colors=all_colors(theme), strong=to_hex(theme.strong),
             jars=JARS, stacked=stacked, jar_color=lambda color: to_hex(fitted("full", theme, color)) if color else "var(--c0)",

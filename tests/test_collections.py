@@ -93,6 +93,6 @@ def test_they_show_nowhere_else(app, client):
     picture = client.get("/screen.png").data
     start(client, "Zanzibar", "Zanzibar")
     start(client, "Zanzibar", "Zanzibar", calendar=str(home))
-    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/collections"}
+    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/collections", "/trips"}  # trips offer them to start a packing list from
     assert {"/", "/print", "/family", "/more"} <= others and not [path for path in others if b"Zanzibar" in client.get(path).data]
     assert client.get("/screen.png").data == picture and app.test_client().get("/collections").location == "/login"

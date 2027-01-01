@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, resets, shelf, savings, small_wins, someday, trips, vault, weather, widgets
+from . import bills, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, resets, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -88,6 +88,7 @@ class Store:
         self.bills = bills.Bills(self.db)
         self.gifts = gifts.Gifts(self.db)
         self.collections = collections_page.Collections(self.db)  # only for their own pages and paper
+        self.trip_plans = trip_plans.TripPlans(self.db)  # calendars and countdowns only get names and dates
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
         self.moods = moods.Moods(self.db)  # only for its owner's own pages
@@ -130,7 +131,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 
@@ -315,12 +316,12 @@ class Store:
         for day in occurrences(first, "none" if b["year"] else "yearly", start, end):
             yield day, counted(b, day.year - b["since"]) if b["since"] else b["title"]
 
-    def countdowns(self, today: date, most: int = 3) -> list[tuple[str, int]]:
-        """The next big days and how many days away they are, soonest first.
+    def countdowns(self, today: date, trips: list[tuple[int, str]] = (), most: int = 3) -> list[tuple[str, int]]:
+        """The next big days and trips and how many days away they are, soonest first. `trips` are from TripPlans.countdowns.
 
         Ones that happen once count down for a year, and the ones that come back for the last 60 days.
         The next one that happens once always has a spot, however many birthdays come before it."""
-        found = []
+        found = [(days, title, True) for days, title in trips]
         for b in self.big_days():
             ahead = timedelta(366 if b["year"] else 61)
             for day, title in self.big_day_dates(b, today + timedelta(1), today + ahead):
