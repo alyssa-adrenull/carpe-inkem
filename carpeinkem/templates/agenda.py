@@ -15,7 +15,7 @@ def render(c, v):
     put = stickers_after(c, v, v.today, left + u(8), u(28), room - corner_width(c, v, room), 28)
     left += put
     shown = corner(c, v, left + u(20), c.w - m, u(9), u(34))
-    c.line(m, u(50), c.w - m, u(50), width=u(2))
+    c.ruled(m, u(50), c.w - m, u(50), 2)
     tape_line(c, v, v.today, m, c.w - m, u(50), 9)
 
     n_cols = max(1, round(c.w / c.scale / 400))
@@ -25,7 +25,7 @@ def render(c, v):
     if not shown:
         bottom -= strip(c, v, m, c.w - m, bottom)
     col, y = 0, top
-    head_h, line_h = u(24), u(21)
+    head_h, line_h = u(24), c.space(21)
 
     days = [v.today + timedelta(i) for i in range(int(v.options.get("days", 14)))]
     days = [(d, v.on(d)) for d in days]
@@ -47,15 +47,17 @@ def render(c, v):
                 used = c.width(label, 13) + u(12)
                 room = round(col_w) - used - c.width(day_name(day, v.today), 15, "bold") - u(12)
                 sky = day_weather(c, v, day, x + round(col_w) - used, y + u(9), room, 12)
-                c.line(x, y + u(20), round(x + col_w), y + u(20))
+                c.ruled(x, y + u(20), round(x + col_w), y + u(20), 0)
                 if day != v.today or not put:  # today's are at the top, if they fit there
                     stickers_after(c, v, day, x + c.width(day_name(day, v.today), 15, "bold") + u(8), y + u(9), room - sky, 18)
                 if day != v.today:
                     tape_line(c, v, day, x, round(x + col_w), y + u(21), 6)
                 y += head_h
                 heading = False
-            c.rect(x, y + u(1), x + u(3), y + u(16), fill=c.accent(e.calendar))
-            c.text(x + u(9), y, when(e, v, day), 13, "semibold")
-            c.text(x + u(78), y, e.title, 14, max_px=round(col_w) - u(78))
+            at, end, fill = c.mark(x, y + u(1), x + round(col_w), y + u(16), c.accent(e.calendar), 3, x + u(9), y + u(8.5), u(1))
+            c.text(at, y, when(e, v, day), 13, "semibold", fill)
+            at += u(69)
+            at += c.emoji(e.calendar, at, y + u(8.5), 14, fill)
+            c.text(at, y, e.title, 14, fill=fill, max_px=end - at)
             y += line_h
-        y += u(8)
+        y += c.gap(8)

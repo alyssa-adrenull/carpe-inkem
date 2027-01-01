@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 from flask import flash, g, redirect, render_template, request, url_for
 
-from . import palettes
+from . import palettes, style
 from .forms import telling
 
 TABLES = """
@@ -32,12 +32,14 @@ class Part(NamedTuple):
 PARTS = {
     "colors": Part("Colors of this site", ("site_theme", "site_shade", "site_colors"), "yes"),
     "wall": Part("Colors on your wall", ("theme", "theme_shade", "theme_colors", "live_theme", "live_shade", "live_colors"), "yes"),
-    "calendars": Part("Calendar colors", ("calendar_colors",), "never"),  # by calendar, and someone else has other ones
+    "background": Part("Background", ("site_backdrop", "site_backdrop_strength", "live_backdrop", "live_backdrop_strength", "backdrop", "backdrop_strength"), "yes"),
+    "calendars": Part("Calendar colors and emoji", ("calendar_colors", "calendar_emoji"), "never"),  # by calendar, and someone else has other ones
+    "style": Part("Calendar and event style", tuple(style.SETTINGS), "yes"),
     "font": Part("Font", ("font",), "yes"),
     "text": Part("Text size", ("site_text", "live_text"), "ask"),  # some people need theirs
     "festive": Part("Garland and celebrations", ("dress_up", "confetti", "shower", "shower_amount"), "yes"),
 }
-BY_CALENDAR = ("calendar_colors",)  # settings with something for each calendar, by the names in Store.place_calendars
+BY_CALENDAR = ("calendar_colors", "calendar_emoji")  # settings with something for each calendar, by the names in Store.place_calendars
 STAYS = ("photo:",)  # a setting whose value starts with one of these never goes to someone else, whatever its part says
 MIXED = {"site_colors": "site_theme", "theme_colors": "theme", "live_colors": "live_theme"}  # only count when that theme is "own"
 SEASONS = {"winter": "Winter", "spring": "Spring", "summer": "Summer", "fall": "Fall"}

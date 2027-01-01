@@ -1,5 +1,6 @@
 """Stickers and washi tape on someone's days."""
 import io
+import re
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
@@ -38,15 +39,16 @@ def decorated(stickers=("heart", "cat", "plane"), tape="dots blue"):
     return {DAY + timedelta(i): decor.Day(stickers, tape) for i in range(-45, 60)}
 
 
-def picture(template, screen, days, theme="classic", shade="light"):
+def picture(template, screen, days, theme="classic", shade="light", style={}):
     w, h, palette = screen
-    return make_image({"screen": {"width": w, "height": h, "palette": palette, "theme": theme, "shade": shade}, "template": template,
+    return make_image({"screen": {"width": w, "height": h, "palette": palette, "theme": theme, "shade": shade, "style": style}, "template": template,
                        "extras": sources.sample_extras(DAY) | {"decor": days}}, Path("."), DAY, sources.sample(DAY)).convert("RGB")
 
 
 @pytest.mark.parametrize("template", [t for t in templates.available()])
 @pytest.mark.parametrize("screen", SCREENS)
-def test_decorations_never_cover_or_push_out_an_event(template, screen, monkeypatch):
+@pytest.mark.parametrize("style", ({}, {"boxes": "rounded", "lines": "bold", "spacing": "roomy", "events": "block"}, {"spacing": "compact", "events": "outline"}), ids=("usual", "rounded", "compact"))
+def test_decorations_never_cover_or_push_out_an_event(template, screen, style, monkeypatch):
     extras = sources.sample_extras(DAY)
     words, put, text, sticker, tape = [], [], Canvas.text, _decor.sticker, _decor.lay_tape
 
@@ -68,17 +70,21 @@ def test_decorations_never_cover_or_push_out_an_event(template, screen, monkeypa
         tape(c, what, x0, x1, y, high)
 
     monkeypatch.setattr(Canvas, "text", note)
-    plain = picture(template, screen, {})
+    plain = picture(template, screen, {}, style=style)
     before = [w[0] for w in words]
     words.clear()
     monkeypatch.setattr(Image.Image, "paste", pasted)
     monkeypatch.setattr(_decor, "lay_tape", taped)
-    assert picture(template, screen, decorated()).tobytes() != plain.tobytes() and put
+    assert picture(template, screen, decorated(), style=style).tobytes() != plain.tobytes() and put
     for image, x0, y0, x1, y1 in put:
         for said, c, (a, b, right, bottom), x, y in words:
             over = min(x1, x + right) - max(x0, x + a), min(y1, y + bottom) - max(y0, y + b)
             assert c.image is not image or min(over) <= c.u(1), (said, over)
         assert x0 >= 0 and y0 >= 0 and x1 <= image.width and y1 <= image.height
+    if style:  # with less room, the week along the bottom can go from two lines for each event to one
+        hidden = lambda said: sum(int(m[1]) for s in said if (m := re.match(r"\+(\d+) more", s)))
+        assert hidden(w[0] for w in words) == hidden(before)
+        return
     # Only the countdowns and the pun can make room for a sticker.
     counts = {word for title, days in extras["countdowns"] for word in (str(days), "days until", *title.split())} | {extras.get("pun")}
     gone = Counter(before) - Counter(w[0] for w in words)
@@ -88,10 +94,11 @@ def test_decorations_never_cover_or_push_out_an_event(template, screen, monkeypa
 @pytest.mark.parametrize("template", [t for t in templates.available()])
 @pytest.mark.parametrize("size", ((1872, 1404, 1), (800, 480, 1), (480, 800, 1), (1280, 800, 1), (1180, 820, 1), (1920, 1080, 1.5)))
 @pytest.mark.parametrize("day", (DAY, date(2027, 8, 13)))  # a month of six weeks, and one of five
-def test_tape_is_high_enough_to_see(template, size, day, monkeypatch):
+@pytest.mark.parametrize("style", ({}, {"spacing": "compact"}, {"boxes": "rounded", "spacing": "roomy"}), ids=("usual", "compact", "rounded"))
+def test_tape_is_high_enough_to_see(template, size, day, style, monkeypatch):
     high, (w, h, text) = [], size
     monkeypatch.setattr(_decor, "lay_tape", lambda c, tape, x0, x1, y, h: high.append(h / c.scale))
-    make_image({"screen": {"width": w, "height": h, "palette": "full", "scale": default_scale(w, h) * text}, "template": template,
+    make_image({"screen": {"width": w, "height": h, "palette": "full", "scale": default_scale(w, h) * text, "style": style}, "template": template,
                 "extras": {"decor": {day + timedelta(i): decor.Day((), "dots blue") for i in range(-45, 60)}}}, Path("."), day, sources.sample(day))
     assert high and min(high) >= 5.5
 
