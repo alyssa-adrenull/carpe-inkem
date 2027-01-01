@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from carpeinkem import saved_looks
+from carpeinkem import lettering, saved_looks
 from carpeinkem.store import DEFAULTS
 from tests.test_carpeinkem import app, client, join  # noqa: F401
 
@@ -187,3 +187,18 @@ def test_a_look_from_a_later_version(app, client):
         db.execute("INSERT INTO saved_looks (name, look) VALUES ('New', ?)", (json.dumps({"site_theme": "rose", "sparkles": 9}),))
     client.post("/looks/1/use")
     assert app.store.settings()["site_theme"] == "rose" and "sparkles" not in app.store.settings() and client.get("/looks").status_code == 200
+
+
+def test_fonts_and_celebrations_are_in_it(app, client):
+    usual = {k: DEFAULTS[k] for k in ("font", "shower", "shower_amount", "confetti")}
+    font = next(f for f in lettering.FONTS if f != usual["font"])
+    keep(client, "Fancy", font=font, shower="hearts", shower_amount="little")
+    client.post("/settings", data={"font": usual["font"], "shower": "confetti", "shower_amount": "off"})
+    client.post(f"/looks/{mine(app.store, 'Fancy')['id']}/use")
+    s = app.store.settings()
+    assert (s["font"], s["shower"], s["shower_amount"], s["confetti"]) == (font, "hearts", "little", True)
+
+
+def test_photos_are_never_sent():
+    look = {"site_theme": "rose", "site_backdrop": "photo:abc", "live_backdrop": "dots"}
+    assert saved_looks.for_someone(look, set(look)) == {"site_theme": "rose", "live_backdrop": "dots"}

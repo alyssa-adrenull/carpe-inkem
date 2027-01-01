@@ -1,4 +1,5 @@
 import colorsys
+import html
 import io
 import json
 import re
@@ -15,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from dateutil.rrule import rrulestr
 from PIL import Image
 
-from carpeinkem import alerts, bills, daily, holidays, lettering, lists, looks, mail, memories, morning, pages, puns, push, quick, repeats, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
+from carpeinkem import alerts, bills, daily, holidays, lettering, lists, looks, mail, memories, morning, pages, puns, push, quick, repeats, showers, sky, sources, store as store_module, templates, vault, weather, welcome, widgets, zodiac
 from carpeinkem.canvas import Canvas, default_scale
 from carpeinkem.cli import draw, main, make_image
 from carpeinkem.model import Event, lay_out_row
@@ -1408,7 +1409,7 @@ def test_checking_off_on_the_display(app, client):
         return [(t[0], *map(int, t[1:])) for t in (t.split(",") for t in found.split(";") if t)]
 
     # Only with the key, and only what's on the display.
-    assert taps() == [] and device.get("/display/lists", headers=key).json == {"won": {}, "bursts": True}
+    assert taps() == [] and device.get("/display/lists", headers=key).json.keys() == {"won", "bursts", "showers", "small", "share"}
     assert check(kind="todo", id=1, done=1).status_code == 404
     client.post("/settings", data={"display": "live"})
     client.post("/widgets/pick", data=pick(("todos", "beside")))
@@ -2847,7 +2848,7 @@ def test_which_holidays_dress_up_the_calendar(country, day, motif, greeting):
 def test_big_days_dress_up_the_calendar(app):
     store, day = app.store, date(2027, 2, 28)
     store.save_settings(birthday="02-29")  # the 28th, in a year without the 29th
-    assert store.dress(day) == looks.Dress(("cake", "balloon"), "Happy birthday!") and not store.dress(day + timedelta(1))
+    assert store.dress(day) == looks.Dress(("cake", "balloon"), "Happy birthday!", ("balloons",)) and not store.dress(day + timedelta(1))
     store.add_big_days([("birthday", "Robin", 0, 2, 28, 1990), ("birthday", "Sam", 0, 2, 28, 0), ("wedding", "Kim & Jo", 2027, 2, 28, 0),
                         ("yearly", "Tax day", 0, 2, 27, 0)])
     assert store.dress(day).greeting == "Happy birthday, Robin and Sam! Happy wedding day, Kim & Jo!"
@@ -2868,8 +2869,79 @@ def test_the_garland_fits_every_screen(palette):
 
 
 def test_everything_that_can_hang_is_drawn():
-    used = {m for _, hung, *_ in looks.OCCASIONS for m in hung} | {m for hung, _ in looks.BIG_DAYS.values() for m in hung}
+    used = {m for _, hung, *_ in looks.OCCASIONS for m in hung} | {m for hung, *_ in looks.BIG_DAYS.values() for m in hung}
     assert used == set(looks.DRAW)
+
+
+@pytest.mark.parametrize("country, day, big_days, falls", [
+    ("US", date(2027, 1, 1), [], ("fireworks",)), ("US", date(2027, 2, 14), [], ("hearts",)), ("US", date(2026, 12, 25), [], ("snow",)),
+    ("US", date(2026, 12, 20), [], ()),  # the garland is up, and the day itself isn't here yet
+    ("US", date(2026, 12, 25), [("birthday", "Robin"), ("birthday", "Sam")], ("balloons", "snow")), ("", date(2027, 3, 3), [("wedding", "")], ("flowers",)),
+])
+def test_what_falls_on_a_special_day(country, day, big_days, falls):
+    assert looks.for_day(day, country, big_days).showers == falls
+
+
+def test_every_special_day_has_a_shower_with_all_its_pictures(app):
+    used = {shower for _, _, shower, *_ in looks.OCCASIONS} | {shower for _, shower, _ in looks.BIG_DAYS.values()}
+    assert used <= set(showers.SHOWERS)
+    anyone = app.test_client()  # a display isn't signed in
+    for picture in showers.PICTURES:
+        answer = anyone.get(f"/shower/{picture}.png")
+        assert answer.status_code == 200 and Image.open(io.BytesIO(answer.data)).getbbox()
+    assert anyone.get("/shower/balloon-beige.png").status_code == 404
+
+
+def test_a_special_day_changes_the_shower(app, client):
+    now = today()
+    app.store.save_settings(holidays="", live_widgets={"side": "right", "on": [["todos", "beside"]]})
+    app.store.lists.add_todo("Milk", 0)
+
+    def falls(page="/"):
+        text = client.get(page).text
+        found = json.loads(html.unescape(re.search(r'id="won"[^>]*data-showers="([^"]*)"', text)[1]))
+        return [s["move"] for s in found], "localStorage.getItem('shower')" in text
+
+    assert falls() == ([], False)
+    app.store.add_big_days([("birthday", "Robin", 0, now.month, now.day, 0)])
+    assert falls() == (["rise"], True) and falls("/widgets") == (["rise"], False)
+    key = {"X-Screen-Key": next(a["screen_key"] for a in app.accounts.all())}
+    assert client.get("/display/lists", headers=key).json["showers"][0]["move"] == "rise"
+    client.post("/widgets/todos/1", data={"done": "1"})
+    assert client.get("/display/lists", headers=key).json["showers"][0]["pictures"][0].startswith("/shower/balloon-red.png?v=")
+    client.post("/settings", data={"confetti": "0"})
+    assert falls() == (["rise"], False)  # nothing starts by itself
+    client.post("/settings", data={"confetti": "1", "dress_up": "0"})
+    assert falls() == ([], False)
+
+
+def test_people_pick_what_falls_and_how_much(app, client):
+    now, key = today(), {"X-Screen-Key": next(a["screen_key"] for a in app.accounts.all())}
+    app.store.save_settings(holidays="", live_widgets={"side": "right", "on": [["todos", "beside"]]})
+
+    def cheer():
+        """What falls, what's in a small burst, and how much: on the page, which has to match a display."""
+        text = client.get("/").text
+        assert "localStorage.getItem('shower')" not in text or app.store.dress(now)  # a pick alone doesn't start anything
+        big, small, share = (json.loads(html.unescape(re.search(rf'id="won"[^>]*data-{what}="([^"]*)"', text)[1])) for what in ("showers", "small", "share"))
+        shown = client.get("/display/lists", headers=key).json
+        assert not shown["bursts"] or (shown["showers"], shown["small"], shown["share"]) == (big, small, share)
+        return [[s["pictures"][0].split("/")[-1].split("-")[0] if s["pictures"] else s["move"] for s in part] for part in (big, small)], share
+
+    assert cheer() == ([[], []], 1)  # confetti
+    client.post("/settings", data={"shower": "cats", "shower_amount": "little"})
+    assert cheer() == ([["cat"], ["cat"]], .35)
+    app.store.add_big_days([("birthday", "Robin", 0, now.month, now.day, 0)])
+    assert cheer() == ([["balloon"], ["cat"]], .35)  # the day's own, and a small burst stays as it was
+    client.post("/settings", data={"dress_up": "0"})
+    assert cheer() == ([["cat"], ["cat"]], .35)
+    client.post("/settings", data={"shower": "anvils", "shower_amount": "off"})
+    s = app.store.settings()
+    assert not s["confetti"] and (s["shower"], s["shower_amount"]) == ("cats", "little") and "showers" not in client.get("/display/lists", headers=key).json
+    client.post("/settings", data={"shower": "fireworks", "shower_amount": "full"})
+    assert app.store.settings()["confetti"] and cheer() == ([["burst"], ["burst"]], 1)
+    page = client.get("/look").text
+    assert page.count('name="shower"') == len(showers.NAMES) and re.search(r'value="fireworks"[^>]*checked', page)
 
 
 def test_dressing_up_can_be_turned_off_and_moves_what_can_be_tapped(app, client):

@@ -298,6 +298,19 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% if journal_row %}{{ jot.windows(journal_row, moods, today) }}{% endif %}
 {% if journal_row and journal_row.here %}{% include "_shrink.html" %}{% endif %}
 {% include "_won.html" %}
+{% if cheers and dress and dress.greeting %}
+<script>
+// A special day also starts with its shower, the first time this page is open on it. What was played last is kept in this browser.
+addEventListener('load', () => {
+  const { words, showers, share } = document.getElementById('won').dataset, played = `{{ today }} ${JSON.parse(showers).map(s => s.pictures[0]?.split('?')[0] || s.move)}`;
+  if (document.querySelector('dialog[open]')) return;
+  try {
+    if (localStorage.getItem('shower') === played) return;
+    if (words || confetti(null, null, null, JSON.parse(showers), +share)) localStorage.setItem('shower', played);
+  } catch {}
+});
+</script>
+{% endif %}
 {% if needs_timezone %}
 <form method="post" action="{{ url_for('save_settings') }}" id="zone" hidden><input name="timezone"><input name="back" value="index"></form>
 {% endif %}

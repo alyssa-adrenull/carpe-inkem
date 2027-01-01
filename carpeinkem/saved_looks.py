@@ -33,9 +33,11 @@ PARTS = {
     "colors": Part("Colors of this site", ("site_theme", "site_shade", "site_colors"), "yes"),
     "wall": Part("Colors on your wall", ("theme", "theme_shade", "theme_colors", "live_theme", "live_shade", "live_colors"), "yes"),
     "calendars": Part("Calendar colors", ("calendar_colors",), "never"),  # by calendar, and someone else has other ones
+    "font": Part("Font", ("font",), "yes"),
     "text": Part("Text size", ("site_text", "live_text"), "ask"),  # some people need theirs
-    "festive": Part("Garland and celebrations", ("dress_up", "confetti"), "yes"),
+    "festive": Part("Garland and celebrations", ("dress_up", "confetti", "shower", "shower_amount"), "yes"),
 }
+STAYS = ("photo:",)  # a setting whose value starts with one of these never goes to someone else, whatever its part says
 MIXED = {"site_colors": "site_theme", "theme_colors": "theme", "live_colors": "live_theme"}  # only count when that theme is "own"
 SEASONS = {"winter": "Winter", "spring": "Spring", "summer": "Summer", "fall": "Fall"}
 MONTHS = {False: ("December", "March", "June", "September"), True: ("June", "September", "December", "March")}  # when each starts, and True is south of the equator
@@ -75,6 +77,11 @@ def settings_for(look: dict, s: dict) -> dict:
 
 def in_use(look: dict, s: dict) -> bool:
     return all(s[k] == v for k, v in settings_for(look, s).items())
+
+
+def for_someone(look: dict, allowed: set[str]) -> dict:
+    """What goes along when a look is sent."""
+    return {k: v for k, v in look.items() if k in allowed and not (isinstance(v, str) and v.startswith(STAYS))}
 
 
 def parts_of(look: dict) -> list[str]:
@@ -301,7 +308,7 @@ def register(app, accounts, today, css_colors):
             look = g.store.saved_looks.one(look_id)
             # Only settings of the ticked parts, and never ones from a part that stays here, whatever the form says.
             allowed = {k for p in ticked() if PARTS[p].sends != "never" for k in PARTS[p].settings}
-            to = accounts.sent_looks.send(g.user, request.form.get("to", ""), look["name"], {k: v for k, v in look["look"].items() if k in allowed})
+            to = accounts.sent_looks.send(g.user, request.form.get("to", ""), look["name"], for_someone(look["look"], allowed))
             flash(f"{look['name']} is on its way to {to}. They can keep it or say no.")
         return back()
 
