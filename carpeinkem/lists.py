@@ -20,7 +20,8 @@ from .widgets import Habit, Idea, Photo
 TABLES = """
     CREATE TABLE IF NOT EXISTS todos (  -- every is 0 for once, or days until it comes back. done is a day, or empty.
         id INTEGER PRIMARY KEY, title TEXT NOT NULL, every INTEGER NOT NULL DEFAULT 0, done TEXT NOT NULL DEFAULT '',
-        turns TEXT NOT NULL DEFAULT '');  -- a list of names for a chore people take turns with, whoever is next first
+        turns TEXT NOT NULL DEFAULT '',  -- a list of names for a chore people take turns with, whoever is next first
+        moved TEXT NOT NULL DEFAULT '', moves INTEGER NOT NULL DEFAULT 0);  -- the month a reset moved it to, and how many did, see resets.py
     CREATE TABLE IF NOT EXISTS groceries (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, got TEXT NOT NULL DEFAULT '');  -- a day, or empty
     CREATE TABLE IF NOT EXISTS notes (  -- until is the last day it's up, or empty. down is the day someone took it down, or empty.
         id INTEGER PRIMARY KEY, body TEXT NOT NULL, until TEXT NOT NULL DEFAULT '', down TEXT NOT NULL DEFAULT '');
@@ -173,6 +174,11 @@ class Lists:
             row = db.execute("SELECT turns FROM todos WHERE id = ?", (todo_id,)).fetchone()
             if row and row["turns"] and json.loads(row["turns"])[0] == who:
                 self._turn(db, todo_id, row["turns"], 1)
+
+    def move_todo(self, todo_id: int, month: str) -> None:
+        """It goes along to this month, like 2027-01. Moving it there twice counts once."""
+        with self.db() as db:
+            db.execute("UPDATE todos SET moved = ?, moves = moves + 1 WHERE id = ? AND moved != ?", (month, todo_id, month))
 
     def clear_done(self) -> None:
         with self.db() as db:

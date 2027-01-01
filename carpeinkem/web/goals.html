@@ -40,6 +40,8 @@ textarea { font: inherit; display: block; width: 100%; min-width: 0; margin-top:
 <p>{% if year < today.year %}{% if goals %}You reached {{ reached }} of {{ goals|length }}.{% else %}No goals were written down for {{ year }}.{% endif %}
   {% else %}Pick a few things you'd love to do in {{ year }}, and break each one into steps small enough to start. Rather use a pen? <a href="{{ url_for('paper_sheet', name='goals', day='%d-01-01' % year) }}">Print a page</a>{% endif %}</p>
 
+{% if goals and year >= today.year %}<p class="note">The <a href="{{ url_for('reset_page') }}">monthly reset</a> checks in on these.</p>{% endif %}
+
 {% if not goals and year >= today.year %}{{ adding() }}{% endif %}
 {% for goal in goals %}
 {% set ticked = goal.steps|selectattr('done')|list|length %}{% set ready = goal.steps and ticked == goal.steps|length %}
@@ -75,6 +77,6 @@ textarea { font: inherit; display: block; width: 100%; min-width: 0; margin-top:
 </section>
 {% endfor %}
 {% if goals and year >= today.year %}<details class="new-box"><summary>Add another goal</summary>{% if goals|length >= 3 %}<p class="note" style="margin:0">You have {{ goals|length }}. A few is easier to keep up than a lot, but it's your year.</p>{% endif %}{{ adding() }}</details>{% endif %}
-<p class="note" style="margin-top:36px">Your goals are only shown to you. They never go on your screens, shared calendars, alerts or printed months, and only go on paper if you <a href="{{ url_for('paper_sheet', name='goals', day='%d-01-01' % year, fill=1) }}">print them yourself</a>. The ones you reach show up in your year in review. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+<p class="note" style="margin-top:36px">Your goals are only shown to you, here and in your monthly reset. They never go on your screens, shared calendars, alerts or printed months, and only go on paper if you <a href="{{ url_for('paper_sheet', name='goals', day='%d-01-01' % year, fill=1) }}">print them yourself</a>. The ones you reach show up in your year in review. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read them. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
 {% include "_won.html" %}
 {% endblock %}
