@@ -8,6 +8,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type. **Add** opens the event filled in, and Enter saves it right away.
 - **A quick tour** the first time someone new signs in, and then a short setup list that ticks itself off. Both are easy to skip. **More** in the menu lists every page.
+- **Your own menu:** pick which pages are in the menu and in what order, and hide the ones you never use. Hidden pages wait at the bottom of More, with everything on them.
 - **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
 - **Repeats** every other week, on the first Monday of the month, every weekday, and most other ways people plan things.
 - **Search:** one box that finds any event, to-do, journal line, collection, meal, gift idea or page as you type, whatever the capitals and accents. It looks in your own things and the shared calendars you're in, and only you see what it finds.

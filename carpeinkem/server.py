@@ -319,6 +319,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dark = dark_too(s)
         colors = all_colors if "store" in g else css_colors
         return {
+            "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden,
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
@@ -1700,6 +1701,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     trip_plans.register(app, accounts, store_for, today, show_time, YEARS)
     book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
     download.register(app, accounts, check_password, check_code, zone, today)
+    pages.register(app)
     search.register(app, accounts, today, zone, show_time, calendars)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)
 
@@ -1763,10 +1765,6 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             google_accounts=g.store.google.accounts() if client else [], doubles=g.store.google.doubles(links) if client else [],
             ago=lambda t: datetime.fromtimestamp(t, zone()),
         )
-
-    @app.get("/more")
-    def more_page():
-        return render_template("more.html", page="more", groups=pages.groups())
 
     @app.get("/screen")
     def screen_page(new: dict | None = None):

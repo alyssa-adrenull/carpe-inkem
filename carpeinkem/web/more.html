@@ -5,10 +5,24 @@ main { padding-bottom: 40px; } h2 { margin-top: 28px; }
 .pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 28px; }
 .pages a { display: block; height: 100%; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .pages a:hover b { text-decoration: underline; } @media (max-width: 480px) { .pages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; } }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #rest nav { display: flex; flex-wrap: wrap; gap: 8px; }
+details { margin-top: 28px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
 .pages small { display: block; font-size: 14px; color: var(--quiet); }
 {% endblock %}
 {% block body %}
-<h1>More</h1>
+<div class="top"><h1>More</h1><a class="button" href="{{ url_for('menu_page') }}">Change your menu</a></div>
+<div id="rest" hidden><h2>Also in your menu</h2><nav aria-label="Also in your menu"></nav></div>
+<script>
+{  // what didn't fit in the row above
+  const rest = document.getElementById('rest');
+  const fill = () => {
+    const out = [...document.querySelectorAll('header .menu a')].filter(a => a.style.visibility === 'hidden');
+    rest.hidden = !out.length;
+    rest.lastChild.replaceChildren(...out.map(a => { const b = a.cloneNode(true); b.className = 'button'; b.removeAttribute('style'); return b; }));
+  };
+  fill(); addEventListener('resize', fill); document.fonts.ready.then(fill);
+}
+</script>
 {% for title, pages in groups.items() %}
 <h2>{{ title }}</h2>
 <ul class="pages">
@@ -16,5 +30,11 @@ main { padding-bottom: 40px; } h2 { margin-top: 28px; }
   {% endfor %}
 </ul>
 {% endfor %}
+{% if out %}<details id="hidden"><summary>Hidden pages ({{ out|length }})</summary>
+<p class="note">These still work, and nothing on them was deleted. To put one back, go to <a href="{{ url_for('menu_page') }}">Menu</a>.</p>
+<ul class="pages">
+  {% for p in out %}<li><a href="{{ p.url }}"><b>{{ p.name }}</b><small>{{ p.about }}</small></a></li>
+  {% endfor %}
+</ul></details>{% endif %}
 <form method="post" action="{{ url_for('logout') }}" style="margin-top:32px"><button>Sign out</button></form>
 {% endblock %}

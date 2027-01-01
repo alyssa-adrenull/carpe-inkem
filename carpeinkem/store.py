@@ -52,6 +52,7 @@ DEFAULTS = {
     "setup": False,  # whether the Calendar page still points at the setup list, also only for new accounts
     "steps": [],  # the ones in the setup list that were skipped or checked
     "folded": [],  # the widgets folded down to their heading on the Calendar page
+    "menu": None, "menu_hidden": [],  # by Page.id in pages.py: what's in the menu, in order, or None until someone changes it, and what's off the lists
     "widgets_open": [],  # the parts of the Widgets page left open, by the name in their address
     "checkin": "", "checkin_asks": list(checkins.USUAL),  # wellbeing check-ins: a pace from checkins.PACES, or empty when they're off, and what they ask
     "birthday": "",  # month and day, "MM-DD", for the zodiac

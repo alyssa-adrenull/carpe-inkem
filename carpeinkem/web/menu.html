@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Menu{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h3 { font-size: 16px; margin: 26px 0 6px; }
+#menus ol, #menus ul { list-style: none; margin: 0; padding: 0; max-width: 720px; }
+#menus li { display: flex; align-items: center; gap: 6px 14px; min-height: 60px; padding: 7px 0; border-top: 1px solid var(--line); } #menus li > span { flex: 1; min-width: 0; }
+#menus small { display: block; font-size: 14px; color: var(--quiet); } #menus ol { max-width: 440px; } #menus ol button { min-width: 44px; padding: 8px; justify-content: center; } #menus ol button:disabled { opacity: .3; cursor: default; }
+#menus li .where { display: flex; flex: none; } .where button { border-radius: 0; border-color: var(--line); margin-left: -1.5px; padding: 8px 12px; font-size: 15px; color: var(--quiet); }
+.where button:first-child { border-radius: 6px 0 0 6px; } .where button:last-child { border-radius: 0 6px 6px 0; } .where [aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+@media (max-width: 480px) { .where button { padding: 8px; font-size: 14px; } }
+{% endblock %}
+{% block body %}
+<h1>Menu</h1>
+<p class="note">Pick which pages are in the menu at the top, and hide the ones you never use. This is only for you, on every device you sign in on. Hiding a page deletes nothing on it.</p>
+<form method="post" id="menus">
+<h2>In your menu</h2>
+<p class="note">As many as fit are shown, in this order, so put the ones you use most first. A phone has room for three or four. The others wait at the top of More.</p>
+<ol>
+  <li><span><b>Calendar</b></span><small>Always first</small></li>
+  {% for p in picked %}{% set name = p.short or p.name %}<li><span><b>{{ name }}</b></span>
+    <button name="move" value="up {{ p.id }}" aria-label="Move {{ name }} up" {% if loop.first %}disabled{% endif %}>↑</button>
+    <button name="move" value="down {{ p.id }}" aria-label="Move {{ name }} down" {% if loop.last %}disabled{% endif %}>↓</button></li>
+  {% endfor %}
+  <li><span><b>More</b> and the search</span><small>Always last</small></li>
+</ol>
+{% if not usual %}<p><button name="usual" value="1">Go back to the usual menu</button></p>{% endif %}
+<h2>All pages</h2>
+<p class="note">Hidden pages are in a fold at the bottom of More, and the search still finds them.</p>
+{% set in_menu = picked|map(attribute='id')|list %}
+{% for title, pages in groups.items() %}
+<h3>{{ title }}</h3>
+<ul>
+  {% for p in pages if p.id not in always %}{% set now = 'menu' if p.id in in_menu else 'hide' if p.id in out else 'more' %}
+  <li id="at-{{ p.id }}"><span><b>{{ p.name }}</b><small>{{ p.about }}</small></span>
+    <span class="where" role="group" aria-label="{{ p.name }}">{% for way, words in (('menu', 'Menu'), ('more', 'More'), ('hide', 'Hide')) if way != 'hide' or p.id not in kept %}<button name="put" value="{{ way }} {{ p.id }}" aria-pressed="{{ 'true' if way == now else 'false' }}">{{ words }}</button>{% endfor %}</span></li>
+  {% endfor %}
+</ul>
+{% endfor %}
+</form>
+<script>
+{  // Each button saves by itself. This keeps the page where it is, and shows the change in the menu above right away.
+  const form = document.getElementById('menus');
+  let last = Promise.resolve();
+  const find = b => [...form.querySelectorAll('button')].find(x => x.value === b.value && x.name === b.name);
+  form.onsubmit = e => {
+    const b = e.submitter;
+    if (!b) return;
+    e.preventDefault();
+    last = last.then(async () => {
+      const answer = await fetch(form.action, { method: 'POST', body: new URLSearchParams([[b.name, b.value]]) });
+      const page = new DOMParser().parseFromString(await answer.text(), 'text/html'), now = page.getElementById('menus');
+      if (!answer.ok || !now) throw 0;  // signed out, for one
+      const was = find(b)?.getBoundingClientRect().top;
+      form.innerHTML = now.innerHTML;
+      document.querySelector('header .menu').innerHTML = page.querySelector('header .menu').innerHTML;
+      fitMenu();
+      const same = find(b);
+      if (b.name === 'put' && same) scrollBy(0, same.getBoundingClientRect().top - was);  // the list above it grew or shrank
+      (same?.disabled ? same.parentNode.querySelector('button:enabled') : same)?.focus({ preventScroll: true });
+    }).catch(() => location.reload());
+  };
+}
+</script>
+{% endblock %}

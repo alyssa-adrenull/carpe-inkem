@@ -1,6 +1,6 @@
 {# Keyboard shortcuts, on every page for people who are signed in. The pages come from carpeinkem/pages.py. To give a
    button or link a key of its own, set data-press on it and list it below. The box that / goes to has data-type. #}
-{% set places = shortcuts() %}
+{% set places, unlisted = shortcuts(), hidden_pages() %}
 <style>
 #keys { width: min(620px, calc(100% - 24px)); padding: 20px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); }
 #keys::backdrop { background: rgb(0 0 0 / .4); }
@@ -29,7 +29,7 @@
     <section>
       <h3>Go somewhere</h3>
       <dl>
-        {% for p in places %}<dt><kbd>g</kbd> then <kbd>{{ p.key }}</kbd></dt><dd>{{ p.name }}</dd>
+        {% for p in places if p.id not in unlisted %}<dt><kbd>g</kbd> then <kbd>{{ p.key }}</kbd></dt><dd>{{ p.name }}</dd>
         {% endfor %}
       </dl>
     </section>
