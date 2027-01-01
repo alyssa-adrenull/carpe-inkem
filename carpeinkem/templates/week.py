@@ -3,6 +3,7 @@ from datetime import datetime, time, timedelta
 
 from carpeinkem.model import lay_out_row
 from carpeinkem.palettes import text_on
+from carpeinkem.templates._decor import beside_number, row_shift, tapes
 from carpeinkem.templates._extras import day_weather, icon, strip
 from carpeinkem.templates._parts import week_days
 
@@ -45,6 +46,8 @@ def render(c, v):
             c.rect(xs[i] + u(2), u(6), xs[i + 1] - u(2), u(52), fill=c.highlight, radius=u(4))
             fill = text_on(c.highlight)
         kwargs = {"fill": fill} if fill else {}
+        space = (xs[i + 1] - xs[i] - c.width(str(day.day), 24, "bold")) / 2 - u(6)
+        beside_number(c, v, day, mid - c.width(str(day.day), 24, "bold") / 2 - u(3), u(29), space)
         c.text(mid, u(17), f"{day:%a}", 12, "semibold", anchor="mm", **kwargs)
         w = v.weather.get(day) if day >= v.today else None
         if w and beside:
@@ -58,6 +61,9 @@ def render(c, v):
 
     row = lay_out_row([e for e in v.events if e.is_bar], days, 3)
     line_h, top = u(17), u(57) if beside or not v.weather else u(74)
+    shift, _ = row_shift(c, v, days)
+    tapes(c, v, days, xs, top - u(2), shift)
+    top += shift
     for e, s, a, b in row.bars:
         c.bar(xs[a] + u(2), top + s * line_h, xs[b + 1] - u(2), top + (s + 1) * line_h - u(2), e.title, e.calendar)
     for i, n in enumerate(row.hidden):

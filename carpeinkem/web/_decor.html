@@ -1,0 +1,164 @@
+{# Stickers and washi tape on a grid of days, for the Calendar page and the printed month. Each .day has what's on it in
+   data-stickers and data-tape, and decorate(grid) draws that. Events are never covered or pushed out by a sticker. #}
+{% macro colors(hues, dark=None) %}
+:root { {% for k, v in hues.items() %}--h-{{ k }}: {{ v }}; {% endfor %}}
+{% if dark %}@media (prefers-color-scheme: dark) { :root { {% for k, v in dark.items() %}--h-{{ k }}: {{ v }}; {% endfor %}} }
+{% endif %}
+{% endmacro %}
+{% macro style() %}
+.tape { position: absolute; top: 0; left: 0; right: 0; height: var(--tape, 11px); background: color-mix(in srgb, var(--h) 38%, var(--paper)); pointer-events: none; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  clip-path: polygon(0 0, var(--l) 16.7%, 0 33.3%, var(--l) 50%, 0 66.7%, var(--l) 83.3%, 0 100%, 100% 100%, calc(100% - var(--r)) 83.3%, 100% 66.7%, calc(100% - var(--r)) 50%, 100% 33.3%, calc(100% - var(--r)) 16.7%, 100% 0); }
+.tape::before { content: ""; position: absolute; inset: 0; background: var(--h); -webkit-mask: var(--p) 0 0 / auto 100% round; mask: var(--p) 0 0 / auto 100% round; }
+.stuck { position: absolute; right: 3px; display: flex; pointer-events: none; } .stuck img { display: block; width: var(--s); height: var(--s); }
+.stuck img:nth-child(1) { transform: rotate(-7deg); } .stuck img:nth-child(2) { transform: rotate(6deg); } .stuck img:nth-child(3) { transform: rotate(-4deg); }
+{% endmacro %}
+{% macro script(names, version) %}
+const stickerNames = {{ names|tojson }}, decorFile = name => `/decor/${name}.png?v={{ version }}`;
+// Puts what's in the data on each day, and joins the same tape on days beside each other. Stickers stay hidden until they're placed.
+function decorate(grid, weeks) {
+  const days = [...grid.querySelectorAll('.day')];
+  days.forEach((day, i) => {
+    if (weeks && !weeks.has(Math.floor(i / 7))) return;
+    day.querySelectorAll('.tape, .stuck').forEach(x => x.remove());
+    const tape = day.dataset.tape, stickers = (day.dataset.stickers || '').split(' ').filter(s => s in stickerNames);
+    const row = days.slice(i - i % 7, i - i % 7 + 7);
+    day.classList.toggle('taped', row.some(d => d.dataset.tape));  // the whole week moves down a bit, so its numbers stay in line
+    if (tape) {
+      const strip = document.createElement('i'), [pattern, hue] = tape.split(' ');
+      strip.className = 'tape';
+      strip.style.cssText = `--h: var(--h-${hue}); --p: url(${decorFile(pattern)}); --l: ${i % 7 && days[i - 1].dataset.tape === tape ? 0 : 3}px; --r: ${i % 7 < 6 && days[i + 1].dataset.tape === tape ? 0 : 3}px`;
+      day.prepend(strip);
+    }
+    if (stickers.length) {
+      const all = document.createElement('span');
+      all.className = 'stuck'; all.hidden = true;
+      for (const s of stickers) { const one = new Image(); one.src = decorFile(s); one.alt = stickerNames[s] + ' sticker'; one.dataset.sticker = s; all.append(one); }
+      day.append(all);
+    }
+  });
+}
+// Stickers go big under a day's events when there's room, and else small beside its number, as many as fit.
+function placeStickers(day, number, most = 56) {
+  const all = day.querySelector('.stuck');
+  if (!all) return;
+  const images = [...all.children], wide = day.clientWidth - 6, more = day.querySelector('button.more'), end = x => x.offsetTop + x.offsetHeight;
+  const written = [number, ...day.querySelectorAll('.event, .more')].filter(x => !x.hidden && x.offsetHeight);
+  const big = Math.min(most, wide / images.length, day.clientHeight - Math.max(...written.map(end)) - 4);
+  let size = big, shown = images.length;
+  if (big < 24) {
+    const room = wide - number.offsetLeft - (number.dataset.wide || number.offsetWidth) - (more ? more.offsetWidth + 4 : 0);
+    size = Math.min(24, Math.max(15, room / images.length));
+    shown = Math.floor(room / size);
+  }
+  all.hidden = false;
+  images.forEach((x, i) => x.hidden = i >= shown);
+  all.style.setProperty('--s', size + 'px');
+  all.style.bottom = big < 24 ? 'auto' : '2px';
+  all.style.top = big < 24 ? number.offsetTop + (number.offsetHeight - size) / 2 + 'px' : 'auto';
+  all.style.right = big < 24 && more ? more.offsetWidth + 6 + 'px' : '';
+}
+{% endmacro %}
+{# What to pick from, under the grid while someone decorates. #}
+{% macro tray(stickers, tapes, hues) %}
+<section id="tray" aria-label="Stickers and washi tape" hidden>
+  <div class="tray-top"><p role="status" id="tray-says"></p><button type="button" id="peel" aria-pressed="false">Peel off</button><button type="button" class="main" id="tray-done">Done</button></div>
+  <div class="pieces" role="group" aria-label="Stickers">{% for k, name in stickers.items() %}<button type="button" data-sticker="{{ k }}" aria-pressed="false" aria-label="{{ name }}" title="{{ name }}"><img data-src="{{ k }}" alt=""></button>{% endfor %}</div>
+  <div class="rolls"><div class="inks" role="group" aria-label="Tape color">{% for h in hues %}<button type="button" data-hue="{{ h }}" style="--h:var(--h-{{ h }})" aria-pressed="false" aria-label="{{ h|capitalize }} tape" title="{{ h|capitalize }}"></button>{% endfor %}</div>
+  <div class="patterns" role="group" aria-label="Washi tape">{% for k, (name, _) in tapes.items() %}<button type="button" data-pattern="{{ k }}" aria-pressed="false" aria-label="{{ name }} tape" title="{{ name }}"><i class="tape" style="--l:3px;--r:3px"></i></button>{% endfor %}</div></div>
+</section>
+{% endmacro %}
+{% macro tray_style() %}
+#tray { border-top: 1.5px solid var(--ink); padding: 8px 0 10px; background: var(--paper); } .tray-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; } .tray-top p { margin: 0 auto 0 0; min-width: 0; line-height: 1.3; } .tray-top button { flex: none; min-height: 38px; padding: 4px 14px; }
+#tray [aria-pressed=true] { outline: 3px solid var(--focus); outline-offset: -1px; } #peel[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.pieces { display: flex; flex-wrap: wrap; gap: 2px; } .pieces button { width: 37px; min-height: 37px; padding: 2px; border: 0; background: none; justify-content: center; } .pieces img { width: 33px; height: 33px; }
+.rolls { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 8px; } .inks { display: flex; flex-wrap: wrap; gap: 4px; } .inks button { width: 34px; min-height: 34px; padding: 0; border: 4px solid var(--paper); border-radius: 50%; background: var(--h); }
+.patterns { --tape: 18px; flex: 1 1 300px; display: grid; grid-template-columns: repeat(7, minmax(40px, 1fr)); gap: 6px; max-width: 700px; } .patterns button { position: relative; min-height: 34px; padding: 0; border: 0; background: none; } .patterns .tape { top: 8px; left: 4px; right: 4px; }
+.decorating .day { cursor: copy; user-select: none; -webkit-user-select: none; } .decorating .day > *, .decorating .day button { cursor: inherit; } .decorating .stuck { pointer-events: auto; } .decorating .key, .decorating .row { display: none; }
+@media (max-width: 720px) {
+  #tray { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgb(0 0 0 / .2); } .decorating .grid { padding-bottom: 290px; }
+  .pieces button { width: 44px; min-height: 44px; } .pieces img { width: 38px; height: 38px; }
+  .pieces { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; justify-content: start; overflow-x: auto; margin: 0 -16px; padding: 3px 16px; } .inks { gap: 0; justify-content: space-between; flex: 1 1 100%; } .inks button { width: 32px; min-height: 32px; }
+  .decorating .day.empty:not(.out) { display: grid; } .decorating .bar { position: static; }
+}
+{% endmacro %}
+{% macro tray_script(most) %}
+// Decorating: pick something in the tray, then press the days it goes on. Until Done, pressing a day does only that.
+(() => {
+const tray = $('tray'), grid = document.querySelector('.grid'), cells = [...grid.querySelectorAll('.day')], about = $('tray-says'), dayOf = d => d.querySelector('[data-day]').dataset.day;
+let tool = null, roll = { pattern: 'stripes', hue: 'blue' }, drag = null, kept = Promise.resolve();
+function showTool() {
+  const on = (x, yes) => x.setAttribute('aria-pressed', !!yes);
+  tray.querySelectorAll('[data-sticker]').forEach(b => on(b, tool === 'sticker' && b.dataset.sticker === roll.sticker));
+  tray.querySelectorAll('[data-hue]').forEach(b => on(b, b.dataset.hue === roll.hue));
+  tray.querySelectorAll('[data-pattern]').forEach(b => on(b, tool === 'tape' && b.dataset.pattern === roll.pattern));
+  tray.querySelector('.patterns').style.setProperty('--h', `var(--h-${roll.hue})`);
+  on($('peel'), tool === 'peel');
+  about.textContent = tool === 'sticker' ? `${stickerNames[roll.sticker]}: press the days it goes on. Press again to take it off.`
+    : tool === 'tape' ? (matchMedia('(pointer: coarse)').matches ? 'Press the days the tape goes on. Press again to take it off.' : 'Press a day, or drag across several.')
+    : tool === 'peel' ? 'Press a sticker to peel it off, or a day to clear it.' : 'Pick a sticker or a tape.';
+}
+function startDecorating(on) {
+  tray.hidden = !on; drag = null; tool = null;
+  document.querySelector('.around').classList.toggle('decorating', on);
+  tray.querySelectorAll('img[data-src]').forEach(i => { if (on && !i.src) i.src = decorFile(i.dataset.src); });
+  tray.querySelectorAll('.patterns .tape').forEach(t => t.style.setProperty('--p', `url(${decorFile(t.parentNode.dataset.pattern)})`));
+  cells.forEach(d => { const n = d.querySelector('[data-day]'); n.dataset.label ||= n.getAttribute('aria-label'); n.setAttribute('aria-label', on ? n.dataset.label.replace(/^(Add an event on|Open)/, 'Decorate') : n.dataset.label); });
+  document.querySelectorAll('.bar a[href*="month="]').forEach(a => a.hash = on ? 'decorate' : '');  // so it's still on in the next month
+  showTool(); fit();
+}
+function keepDay(day) {
+  const body = new URLSearchParams({ day: dayOf(day), stickers: day.dataset.stickers, tape: day.dataset.tape });
+  kept = kept.then(() => fetch('{{ url_for('decorate_day') }}', { method: 'POST', body })).then(a => { if (!a.ok || a.redirected) throw 0; }).catch(() => location.reload());
+}
+function change(days) {
+  days.forEach(keepDay);
+  const weeks = new Set(days.map(d => Math.floor(cells.indexOf(d) / 7)));
+  decorate(grid, weeks);
+  weeks.forEach(w => cells.slice(w * 7, w * 7 + 7).forEach(fitDay));
+}
+function press(day, sticker) {
+  const d = day.dataset, has = d.stickers.split(' ').filter(Boolean);
+  if (!tool) return about.textContent = 'Pick a sticker or a tape first.';
+  if (tool === 'tape') { const t = `${roll.pattern} ${roll.hue}`; d.tape = d.tape === t ? '' : t; }
+  if (tool === 'peel') { d.stickers = sticker ? has.filter(s => s !== sticker).join(' ') : ''; if (!sticker) d.tape = ''; }
+  if (tool === 'sticker') {
+    if (!has.includes(roll.sticker) && has.length >= {{ most }}) return about.textContent = 'That day is full. Peel one off first.';
+    d.stickers = (has.includes(roll.sticker) ? has.filter(s => s !== roll.sticker) : [...has, roll.sticker]).join(' ');
+  }
+  showTool();
+  change([day]);
+}
+tray.onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'tray-done') { startDecorating(false); return $('decorate').focus({ preventScroll: true }); }
+  if (b.id === 'peel') tool = tool === 'peel' ? null : 'peel';
+  if (b.dataset.sticker) { tool = 'sticker'; roll.sticker = b.dataset.sticker; }
+  if (b.dataset.hue) { tool = 'tape'; roll.hue = b.dataset.hue; }
+  if (b.dataset.pattern) { tool = 'tape'; roll.pattern = b.dataset.pattern; }
+  showTool();
+};
+grid.addEventListener('click', e => {
+  if (tray.hidden) return;
+  e.preventDefault(); e.stopPropagation();
+  const day = e.target.closest('.day'), moved = drag?.moved;
+  drag = null;
+  if (day && !moved) press(day, e.target.dataset.sticker);
+}, true);
+grid.addEventListener('pointerdown', e => { drag = !tray.hidden && tool === 'tape' && e.pointerType === 'mouse' && e.button === 0 && e.target.closest('.day') ? { from: cells.indexOf(e.target.closest('.day')) } : null; });
+grid.addEventListener('pointerover', e => {
+  const at = cells.indexOf(e.target.closest('.day'));
+  if (!drag || !(e.buttons & 1) || at < 0 || at === drag.from && !drag.moved) return;
+  drag.moved = true;
+  const t = `${roll.pattern} ${roll.hue}`, days = cells.slice(Math.min(at, drag.from), Math.max(at, drag.from) + 1).filter(d => d.dataset.tape !== t);
+  days.forEach(d => d.dataset.tape = t);
+  if (days.length) change(days);
+});
+grid.addEventListener('dragstart', e => { if (!tray.hidden) e.preventDefault(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !tray.hidden && !document.querySelector('dialog[open]')) $('tray-done').click(); });
+$('decorate').onclick = e => { e.preventDefault(); startDecorating(true); tray.querySelector('.pieces button').focus({ preventScroll: true }); };
+addEventListener('hashchange', openTray);
+function openTray() { if (location.hash === '#decorate') { history.replaceState(null, '', location.pathname + location.search); startDecorating(true); } }
+openTray();
+})();
+{% endmacro %}

@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from carpeinkem.model import lay_out_row, month_grid
 from carpeinkem.palettes import text_on
+from carpeinkem.templates._decor import in_cell, row_shift, stickers, tapes
 from carpeinkem.templates._extras import Footer, day_weather, today_weather
 from carpeinkem.templates._parts import week_days, when
 
@@ -20,15 +21,22 @@ def month(c, v, x0, y0, x1, y1):
     xs = [round(x0 + col * i) for i in range(8)]
     for i in range(7):
         c.text(xs[i] + u(4), names, f"{start + timedelta(i):%a}", 11, "semibold")
-    line_h, num_h = u(13), u(19)
+    usual_h, num_h = u(13), u(19)
     for w in range(weeks):
         a, b = round(top + row_h * w), round(top + row_h * (w + 1))
         days = [start + timedelta(w * 7 + i) for i in range(7)]
         c.line(x0, a, x1, a, width=u(1))
+        inside = [d for d in days if d.month == first.month]
+        offset = days.index(inside[0])
+        shift, line_h = row_shift(c, v, inside, b - a - num_h - u(1), usual_h, 2)
+        tapes(c, v, inside, xs[offset:], a + u(1), shift)
+        top_y, a = a, a + shift
+        heads = {}
         for i, day in enumerate(days):
             if day.month != first.month:
-                c.shade(xs[i] + 1, a + u(1) + 1, xs[i + 1] - 1, b - 1)
+                c.shade(xs[i] + 1, top_y + u(1) + 1, xs[i + 1] - 1, b - 1)
                 continue
+            heads[day] = xs[i + 1] - xs[i] - c.width(str(day.day), 13, "bold") - u(16)
             if day == v.today:
                 width = c.width(str(day.day), 13, "bold") + u(10)
                 c.rect(xs[i] + u(2), a + u(3), xs[i] + u(2) + width, a + u(18), fill=c.highlight, radius=u(3))
@@ -36,7 +44,6 @@ def month(c, v, x0, y0, x1, y1):
             else:
                 c.text(xs[i] + u(5), a + u(10.5), day.day, 13, "semibold", anchor="lm")
         slots = int((b - a - num_h - u(1)) // line_h)
-        inside = [d for d in days if d.month == first.month]
         if slots < 2:
             # Too tight for words: one mark per event beside the number.
             for i, day in enumerate(days):
@@ -44,8 +51,8 @@ def month(c, v, x0, y0, x1, y1):
                     for k, e in enumerate([e for e in v.on(day) if not e.quiet][:4]):
                         x = xs[i] + u(4) + k * u(8)
                         c.rect(x, b - u(9), x + u(5), b - u(4), fill=c.accent(e.calendar))
+                    in_cell(c, v, day, xs[i], xs[i + 1], a + num_h, b - (u(10) if v.on(day) else 0), a + u(10.5), heads[day], xs[i + 1] - u(3))
             continue
-        offset = days.index(inside[0])
         row = lay_out_row(v.grid_events, inside, slots)
         for e, s, p, q in row.bars:
             y = a + num_h + s * line_h
@@ -58,6 +65,8 @@ def month(c, v, x0, y0, x1, y1):
                 c.text(x + u(8), y + line_h / 2, e.title, 9.5, anchor="lm", max_px=xs[i + offset + 1] - x - u(10))
             if row.hidden[i]:
                 c.text(x + u(4), a + num_h + (slots - .5) * line_h, f"+{row.hidden[i]} more", 9, "semibold", anchor="lm")
+            used = max([s + 1 for _, s, p, q in row.bars if p <= i <= q] + [s + 1 for _, s in row.timed[i]] + [slots if row.hidden[i] else 0])
+            in_cell(c, v, inside[i], x, xs[i + offset + 1], a + num_h + used * line_h, b, a + u(10.5), heads[inside[i]], xs[i + offset + 1] - u(3))
     c.line(x0, y1, x1, y1, width=u(1))
 
 
@@ -66,6 +75,7 @@ def today(c, v, x0, y0, x1, y1):
     number = c.width(str(v.today.day), 72, "bold")
     c.text(x0, y0 + u(28), v.today.day, 72, "bold", c.strong, "lm")
     c.text(x0 + number + u(12), y0 + u(12), "Today", 13, anchor="lm")
+    stickers(c, v, v.today, x1, y0 + u(12), x1 - x0 - number - u(18) - c.width("Today", 13), 24)
     room = x1 - x0 - number - u(12)
     size = c.size_for(f"{v.today:%A}", 20, room, 10)
     c.text(x0 + number + u(12), y0 + u(35), f"{v.today:%A}", size, "bold", anchor="lm", max_px=room)
@@ -116,7 +126,9 @@ def week(c, v, x0, y0, x1, y1):
     c.line(x0, y0 + head, x1, y0 + head, width=u(1))
     for x in xs[1:-1]:
         c.line(x, y0, x, y1, width=u(1))
-    line_h, top = u(15), y0 + head + u(4)
+    shift, _ = row_shift(c, v, days)
+    tapes(c, v, days, xs, y0 + head + u(1), shift)
+    line_h, top = u(15), y0 + head + shift + u(4)
     bars = lay_out_row([e for e in v.events if e.is_bar], days, max(1, (y1 - top) // line_h - 2))
     for e, s, a, b in bars.bars:
         c.bar(xs[a] + u(3), top + s * line_h, xs[b + 1] - u(3), top + (s + 1) * line_h - u(2), e.title, e.calendar, 10)
@@ -157,6 +169,8 @@ def week(c, v, x0, y0, x1, y1):
             y += line_h
         if left:
             c.text(x, y + line_h / 2, f"+{left} more", 11, "semibold", anchor="lm")
+        else:
+            in_cell(c, v, days[i], xs[i], xs[i + 1], y, y1, 0, 0, 0)
 
 
 def render(c, v):

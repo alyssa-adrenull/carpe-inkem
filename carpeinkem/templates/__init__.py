@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from pathlib import Path
 
+from ..decor import Day
 from ..model import Event, sort_events
 from ..weather import Weather
 
@@ -40,6 +41,7 @@ class View:
     countdowns: list[tuple[str, int]] = field(default_factory=list)  # big days and how many days away, soonest first
     pun: str = ""
     family: tuple = ()  # a Column from family.py for everyone and then each person, only for the family template
+    decor: dict[date, Day] = field(default_factory=dict)  # stickers and tape, see decor.py
 
     def on(self, day: date) -> list[Event]:
         return sort_events(e for e in self.events if e.on(day))
