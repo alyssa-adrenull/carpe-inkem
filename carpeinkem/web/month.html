@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% import "_moods.html" as moods_ %}
+{% import "_shelf.html" as shelf_ %}
+{% import "_photos.html" as photos_ with context %}
+{% from "_review.html" import count, big, mood_names, words, habit_list, loved, style as review_style with context %}
+{% set name = shown.strftime('%B') %}
+{% set m = r.months[0] %}
+{% set felt = moods.months[shown.month - 1].days %}
+{% set last = later - one_day if r.over else today %}
+{% block title %}{{ name }} {{ shown.year }} in review{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; }
+{{ review_style() }}
+{% if r.photos %}{{ photos_.style() }}{% endif %}
+{% if r.finished %}{{ shelf_.style() }}{% endif %}
+{% if moods.total %}{{ moods_.style(mood_colors) }}{% endif %}
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 560px; margin: 32px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.days .weekday { font-weight: 600; } .days .box { display: block; aspect-ratio: 5 / 3; border-radius: 4px; }
+.days .n { display: flex; align-items: center; gap: 5px; margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+.felt { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+{% endblock %}
+{% block body %}
+{% include "_personal.html" %}
+<div class="top"><h1>{{ name }} {{ shown.year }} <span>in review</span></h1>
+  <button type="button" class="no-print" onclick="print()">Print</button>
+  <a class="button no-print" href="{{ url_for('year_page', year=shown.year) }}">{{ shown.year }} in review</a>
+  {% if earlier %}<a class="button no-print" href="{{ url_for('month_page', month=earlier.strftime('%Y-%m')) }}" data-press="ArrowLeft">← {{ earlier.strftime('%B') }}</a>{% endif %}
+  {% if later <= today %}<a class="button no-print" href="{{ url_for('month_page', month=later.strftime('%Y-%m')) }}" data-press="ArrowRight">{{ later.strftime('%B') }} →</a>{% endif %}
+</div>
+{% if r.seized %}
+<p class="hero">You seized <b>{{ r.seized }}</b> day{{ '' if r.seized == 1 else 's' }}{{ '' if r.over else ' so far' }}</p>
+<p>That's every day with an event, a big day, a habit you kept, a line in your journal, a photo, a small win or something you finished from your shelf.</p>
+{% else %}
+<p class="hero">A blank page</p>
+<p>Nothing is on the calendar for {{ name }}{{ '' if r.over else ' yet' }}. What you add fills in here.</p>
+{% endif %}
+
+<ol class="days" aria-label="{{ name }}, day by day">
+  {% for d in names %}<li class="weekday" aria-hidden="true">{{ d.strftime('%a') }}</li>{% endfor %}
+  {% for d in m.days %}{% set mood = felt[loop.index0] %}
+  <li{% if loop.first %} style="grid-column-start:{{ skip + 1 }}"{% endif %} title="{{ d.says }}{% if mood.color %}. {{ mood.says.split(': ', 1)[1] }}{% endif %}"><span class="n">{{ loop.index }}{% if mood.color %} <i class="felt" style="background:var(--m-{{ mood.color }})"></i>{% endif %}</span><i class="box{{ ' s%d' % d.shade if d.shade }}{{ ' ahead' if d.ahead }}"></i></li>
+  {% endfor %}
+</ol>
+<p class="note scale" aria-hidden="true"><span>Quiet</span><i class="box"></i><i class="box s1"></i><i class="box s2"></i><i class="box s3"></i><i class="box s4"></i><span>Busy</span></p>
+<p class="note no-print"><a href="{{ url_for('index', month=shown.strftime('%Y-%m')) }}">Open {{ name }} on your calendar</a></p>
+{% if cut %}<p class="note">Linked calendars only go back to {{ cut.strftime('%B') }} {{ cut.day }}, {{ cut.year }} here, so their earlier events aren't counted.</p>{% endif %}
+
+{% if r.events %}
+<dl class="facts">
+  <div><dt>On the calendar</dt><dd class="main">{{ count(r.events, 'event') }}</dd></div>
+  {% if r.day %}<div><dt>Fullest day</dt><dd class="main">{{ r.day[0].strftime('%A') }} the {{ r.day[0].day }}{{ 'th' if 10 < r.day[0].day < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(r.day[0].day % 10, 'th') }}</dd><dd>{{ count(r.day[1], 'event') }}</dd></div>{% endif %}
+  {% if r.often %}<div><dt>Most often</dt><dd class="main">{{ r.often[0] }}</dd><dd>{{ count(r.often[1], 'time') }}</dd></div>{% endif %}
+</dl>
+{% endif %}
+
+{# A month only has the parts there's something for. #}
+{% if moods.total %}<h2 id="moods">How it felt</h2>
+{{ mood_names(moods.counts) }}
+<p class="note">Only you can see this. <a href="{{ url_for('moods_page', day=last) }}">Pick or change a color</a></p>{% endif %}
+
+{% if r.photos %}<h2 id="photos">In photos</h2>
+{{ photos_.mosaic(r.photos) }}
+<p class="note">{{ count(r.photos|length, 'photo') }}. Only you can see this. <a href="{{ url_for('photos_page', day=last) }}">Open your photos</a></p>{% endif %}
+
+{% if r.lines %}<h2>In your words</h2>
+{% if r.starred %}{{ words(r.starred) }}{% endif %}
+<p>You wrote {{ count(r.lines, 'line') }}{% if r.lines_run > 1 %}, {{ 'all' if r.lines_run == r.lines else r.lines_run }} in a row{% endif %}. <a href="{{ url_for('journal_page', day=last) }}">{{ 'Read them all' if r.starred else 'Star the ones you want to see here' }}</a></p>{% endif %}
+
+{% if r.finished %}<h2 id="shelf">Your bookshelf</h2>
+{{ shelf_.row(r.finished, r.year, today) }}
+<p>You finished {{ r.finished_says }}.{% if r.loved %} These got all five stars:{% endif %}</p>
+{{ loved(r.loved) }}
+<p class="note">Only you can see this. <a href="{{ url_for('shelf_page', year=r.year if r.year != today.year else None) }}">Open your shelf</a></p>{% endif %}
+
+{% if r.wins %}<h2>Small wins</h2>
+<p>You wrote down {{ count(r.wins, 'small win') }}{% if r.win_days > 1 %} on {{ count(r.win_days, 'day') }}{% endif %}. <a href="{{ url_for('small_wins_page', month=shown.strftime('%Y-%m')) }}">Look back on {{ 'it' if r.wins == 1 else 'them' }}</a></p>{% endif %}
+
+{% if goals %}<h2 id="goals">Goals you reached</h2>
+<ul class="list">{% for goal in goals %}<li><b>{{ goal.title }}</b> <span>{{ goal.done.strftime('%b') }} {{ goal.done.day }}</span></li>{% endfor %}</ul>{% endif %}
+
+{% if r.habits %}<h2>Habits</h2>
+{{ habit_list(r.habits) }}{% endif %}
+
+{% if r.big_days %}<h2>Big days</h2>
+<ul class="list">{{ big(r.big_days) }}</ul>{% endif %}
+{% endblock %}
