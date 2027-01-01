@@ -26,7 +26,7 @@ from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
-from .lists import Together
+from .lists import LONGEST_NOTE, UP_FOR, Together
 from .model import month_grid, sort_events
 from .repeats import REPEATS, days_of
 from .store import AHEAD, ALERTS, BACK, BIG_DAYS, DEFAULTS, REMINDERS
@@ -760,7 +760,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             calendars=list(calendars().values()), typed=typed,
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
-            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
+            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), up_for=UP_FOR, longest_note=LONGEST_NOTE, has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],

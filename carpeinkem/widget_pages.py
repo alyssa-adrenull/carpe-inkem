@@ -175,8 +175,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                 elif name == "notes":
                     notes = mine.notes(now, down=True)
                     up, gone = [n for n in notes if not n["down"]], [n for n in notes if n["down"] and n["id"] == undo]
-                    if up or gone:
-                        yield name, {"up": up, "gone": gone}
+                    yield name, {"up": up, "gone": gone}  # also without any, since a new one is written there
                 elif name == "photo" and data:
                     yield name, mine.photo_id_for(now)
                 elif data and (name != "weather" or now in data):
@@ -264,6 +263,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
                 raise ValueError("The note is empty.")
             days = request.form.get("until", "")
             g.store.lists.add_note(body, today() + timedelta(int(days)) if days and days in lists.UP_FOR else None)
+            if request.form.get("show") == "1":  # the Calendar page said it would
+                turn_on("notes")
         return back("notes")
 
     @app.post("/widgets/notes/<int:note_id>")
@@ -544,12 +545,15 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def read_birthday(f) -> str:
         return zodiac.clean_birthday(f.get("birth_month", ""), f.get("birth_day", ""))
 
-    @app.post("/widgets/show/<name>")
-    def show_widget(name):
-        """Turn one on from the page where it's filled in."""
+    def turn_on(name: str) -> None:
         picks = widgets.picks(g.store.settings(), is_live())
         if name in widgets.WIDGETS and name not in dict(picks["on"]):
             save(picks | {"on": [*picks["on"], [name, "beside"]]})
+
+    @app.post("/widgets/show/<name>")
+    def show_widget(name):
+        """Turn one on from the page where it's filled in."""
+        turn_on(name)
         return back(name)
 
     @app.route("/widgets/pick", methods=["GET", "POST"])

@@ -1196,7 +1196,7 @@ def test_taking_down_a_note_on_the_calendar(app, client):
     assert [n["body"] for n in mine.notes(now)] == ["New <i>", "Old"] and "New &lt;i&gt;" in page and "Note taken down." not in page
     change(2, 1)
     assert "Note taken down." in change(1, 1)  # also when it was the last one
-    assert 'id="w-notes"' not in client.get("/").text
+    assert 'class="sticky' not in client.get("/").text
     assert "Put back: Old" in client.get("/widgets").text
     # It's gone for good the day after, and doesn't take up room until then.
     for _ in range(lists.MOST["notes"]):
@@ -1204,6 +1204,19 @@ def test_taking_down_a_note_on_the_calendar(app, client):
     assert len(mine.notes(now)) == lists.MOST["notes"] and len(mine.notes(now, down=True)) == lists.MOST["notes"] + 2
     mine.notes(now + timedelta(1))
     assert len(mine._rows("SELECT * FROM notes")) == lists.MOST["notes"]
+
+
+def test_writing_a_note_on_the_calendar(app, client):
+    mine, now = app.store.lists, today()
+    client.post("/widgets/pick", data=pick(("todos", "beside")))
+    page = client.get("/").text
+    assert 'id="w-notes"' not in page and "Add a note" in page and 'name="show"' in page  # it says the widget is turned on
+    note = {"until": "0", "back": "calendar", "month": "2027-02", "show": "1"}
+    client.post("/widgets/notes", data=note | {"body": "  "})
+    assert 'id="w-notes"' not in client.get("/").text and not mine.notes(now)
+    assert client.post("/widgets/notes", data=note | {"body": "Hi"}).location == "/?month=2027-02#w-notes"
+    page = client.get("/").text
+    assert 'id="w-notes"' in page and "Hi" in page and 'name="show"' not in page and mine.notes(now)[0]["until"] == now
 
 
 def test_taking_down_a_note_on_the_display(app, client):
@@ -1344,7 +1357,7 @@ def test_calendar_page_shows_the_widgets_on_the_screen(app, client):
     def shown():
         return re.findall(r'class="widget" id="w-(\w+)"', client.get("/").text)
 
-    assert shown() == ["todos", "pun", "word"]  # there's no note to show
+    assert shown() == ["todos", "notes", "pun", "word"] and "Add a note" in client.get("/").text  # there's no note yet, but a place to write one
     client.post("/widgets/notes", data={"body": "Hello <i>"})
     page = client.get("/").text
     assert shown() == ["todos", "notes", "pun", "word"] and "&lt;b&gt;Milk" in page and "Hello &lt;i&gt;" in page and "e-ink screen" in page

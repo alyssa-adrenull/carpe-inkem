@@ -112,7 +112,7 @@ To add an occasion or something to hang, see `OCCASIONS` and `DRAW` in `carpeink
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
 turned on, put in a column or along the bottom, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
-check off to-dos, groceries and habits there too, or take down a note with its ×. "Undo" puts it back up, and so does the Widgets page until the end of the day.
+check off to-dos, groceries and habits there too, write a note with "Add a note", or take one down with its ×. "Undo" puts it back up, and so does the Widgets page until the end of the day.
 The arrow next to a widget's heading folds it away until you unfold it, and the button beside that opens it bigger in a window.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
