@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, book, checkins, collections_page, download, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, search, shelf, sky, small_wins, someday, start, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -1586,6 +1586,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
     trip_plans.register(app, accounts, store_for, today, show_time, YEARS)
+    book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
     download.register(app, accounts, check_password, check_code, zone, today)
     search.register(app, accounts, today, zone, show_time, calendars)
     paper.register(app, accounts, today, zone, week_start, show_time, all_events, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS)

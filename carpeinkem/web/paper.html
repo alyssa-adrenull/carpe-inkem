@@ -18,6 +18,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 6px 0 0; max-width: 62ch; }
 <ul class="pages">
   {{ item(url_for('print_page'), 'Your month', 'The calendar on one page, for the fridge') }}
   {{ item(url_for('year_page'), 'Year in review', 'Your year so far, with a Print button at the top') }}
+  {{ item(url_for('book_page'), 'Your year as a book', 'Your journal, moods, small wins and shelf, month by month') }}
   {% if g.shared %}{{ item(url_for('family_page'), 'Family day', 'One column per person, with a Print button at the top') }}{% endif %}
 </ul>
 {% endblock %}
