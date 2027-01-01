@@ -98,6 +98,6 @@ function stick() {
 }
 // On the screen, the whole page shows at whatever size there's room for.
 const show = () => { sheet.style.zoom = Math.min(1, desk.clientWidth / {{ size[0] * 96 }}); };
-Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`))).then(() => { fill(); stick(); show(); addEventListener('resize', show); });
+Promise.allSettled([400, 600, 700].map(w => document.fonts.load(`${w} 11pt {{ font.family }}`))).then(() => { fill(); stick(); show(); addEventListener('resize', show); });
 </script>
 {% endblock %}

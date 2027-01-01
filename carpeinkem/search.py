@@ -38,7 +38,7 @@ LEFT_OUT = {
     "last_times": "Only days. What they're for is in last_things.", "habit_days": "Only days.", "turned_down": "Only numbers.", "trips": "Only minutes.",
     "care_done": "Only days and times.", "vet_visits": "Found as the reminders they are.",
     "book_left_out": "Only which things they are. Each is found on its own page.",
-    "photos": "No words in them.", "settings": "Not something people wrote down to find again.", "google_accounts": "Keys and addresses.",
+    "photos": "No words in them.", "settings": "Not something people wrote down to find again.", "google_accounts": "Keys and addresses.", "saved_looks": "All on one page, and mostly settings.",
     "parties": "Found as the event they're for.", "guests": "Other people's names and messages, which stay on the invite's page.",
 }
 

@@ -132,7 +132,7 @@ h3, .sheet h3 { font-size: 10pt; margin: 0; } .inside ol { list-style: none; mar
   }
   print_.disabled = true; print_.onclick = () => print();
   const pictures = [...galley.querySelectorAll('img')].map(i => i.complete || new Promise(done => { i.onload = i.onerror = done; }));  // loaded is enough: a year of them takes a lot of memory to decode
-  Promise.allSettled([...[400, 600, 700].map(w => document.fonts.load(`${w} 11pt Inter`)), ...pictures]).then(() => { lay(); print_.disabled = false; });
+  Promise.allSettled([...[400, 600, 700].map(w => document.fonts.load(`${w} 11pt {{ font.family }}`)), ...pictures]).then(() => { lay(); print_.disabled = false; });
   {% endif %}
 }
 </script>

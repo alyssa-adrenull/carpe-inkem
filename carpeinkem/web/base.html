@@ -13,15 +13,15 @@
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <style>
-@font-face { font-family: Inter; font-weight: 400; src: url(/font/Inter-Regular.otf); }
-@font-face { font-family: Inter; font-weight: 600; src: url(/font/Inter-SemiBold.otf); }
-@font-face { font-family: Inter; font-weight: 700; src: url(/font/Inter-Bold.otf); }
-:root { {{ colors(look) }} }
+{% for one in (font, usual_font)|unique %}{% for weight, file in one.files %}
+@font-face { font-family: {{ one.family }}; font-weight: {{ weight }}; src: url(/font/{{ file }}); }
+{% endfor %}{% endfor %}
+:root { --font: {{ font.family }}, {{ usual_font.family }}, system-ui, sans-serif; {{ colors(look) }} }
 {% if look_dark %}@media (prefers-color-scheme: dark) { :root { {{ colors(look_dark) }} } }
 {% endif %}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font: 16px/1.45 Inter, system-ui, sans-serif; color: var(--ink); background: var(--paper); zoom: {{ zoom }}; }
+body { margin: 0; font: 16px/1.45 var(--font); color: var(--ink); background: var(--paper); zoom: {{ zoom }}; }
 main, header, .parts { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 header { display: flex; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
 header a { color: var(--quiet); text-decoration: none; font-weight: 600; padding: 6px 0; border-bottom: 3px solid transparent; }
@@ -91,6 +91,7 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 <main>
 {% if practice %}<p class="flash">This is a practice copy, made from a backup. Nothing you change here is kept, and the real site isn't affected.</p>{% endif %}
 {% if page and backups_stopped %}<p class="flash" role="alert">Backups have stopped working. <a href="{{ url_for('people_page') }}#backups">See when the last one worked</a></p>{% endif %}
+{% if page in ('calendar', 'look') and request.endpoint != 'looks_page' %}{% for x in looks_waiting() %}<p class="flash">{{ x.person }} sent you a look: {{ x.name }}. <a href="{{ url_for('looks_page') }}">Have a look</a></p>{% endfor %}{% endif %}
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
