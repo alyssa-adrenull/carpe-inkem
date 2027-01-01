@@ -344,7 +344,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dark = dark_too(s)
         colors = all_colors if "store" in g else css_colors
         return {
-            "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden,
+            "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden, "waiting_pages": pages.waiting, "visiting": pages.visiting,
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
@@ -890,7 +890,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def journal_row(shown: date, days: list[date]) -> dict | None:
         """What the Calendar page needs to write in the journal there, or None for someone who hid that."""
         now, s = today(), g.store.settings()
-        if not s["today_row"]:
+        if not s["today_row"] or "journal_page" in pages.waiting():
             return None
         return {"lines": {str(x["day"]): {"line": x["line"], "ask": x["ask"]} for x in g.store.journal.between(days[0], days[-1])},
                 "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "photo": g.store.photos.on(now), "longest_caption": photos.LONGEST, "longest_win": small_wins.LONGEST,
