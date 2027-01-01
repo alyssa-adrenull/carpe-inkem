@@ -764,6 +764,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         start, weeks = month_grid(shown, WEEKDAYS.index(s["week_starts"]))
         return shown, [start + timedelta(i) for i in range(weeks * 7)], shown - timedelta(1), shown + timedelta(31)
 
+    def worth_a_look(shown: date, found: list) -> bool:
+        """Whether a month has anything in it yet to look back on."""
+        if shown > today():
+            return False
+        past = looked_back(shown.year, shown.month, found)
+        return bool(past["r"]["seized"] or past["moods"]["total"])
+
     @app.get("/")
     def index(typed: str = ""):
         """`typed` is what someone wrote in the quick add box, when it needs another look."""
@@ -793,7 +800,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             calendars=list(calendars().values()), typed=typed,
             invites=accounts.parties.summaries(g.store, g.shared),
             google_stopped=bool(client) and g.store.google.stopped(), close=gifts.waiting(g.store, now),
-            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
+            families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=worth_a_look(shown, found), focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
             **decoration(days[0], days[-1]), tapes=decor.TAPES, hues=shown_colors(palettes.HUES), most_stickers=decor.MOST,
@@ -1302,6 +1309,23 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             g.store.gifts.remove(gift_id)
         return redirect(url_for("gifts_page", day=gift["big_day"]))
 
+    def looked_back(year: int, month: int | None = None, found: list | None = None) -> dict:
+        """A year or one of its months, for its review. `found` is what all_events gave for it, if that's known."""
+        now, start = today(), date(year, month or 1, 1)
+        end = small_wins.month_after(start) if month else date(year + 1, 1, 1)
+        if found is None:
+            found = all_events(start, end)
+        events = [e for e, row in found if not (row and (row.get("big_day") or row.get("bill")))]
+        kept = date.today() - BACK
+        return {
+            "r": year_review.review(
+                year, now, events, g.store.big_day_events(start, end), g.store.holiday_events(start, end),
+                [(name, days) for _, name, days in g.store.lists.habit_days()], g.store.journal.between(start, end - timedelta(1)),
+                [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year), g.store.photos.year(year), month),
+            "moods": moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())),
+            "cut": kept if (g.store.links() or g.google) and start < kept else None,
+        }
+
     @app.get("/year")
     @app.get("/year/<int:year>")
     def year_page(year=None):
@@ -1310,17 +1334,30 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         year = year or now.year - (now.month == 1)
         if not YEARS[0] <= year <= now.year:
             abort(404)
-        start, end = date(year, 1, 1), date(year + 1, 1, 1)
-        big, holiday = g.store.big_day_events(start, end), g.store.holiday_events(start, end)
-        events = [e for e, row in all_events(start, end) if not (row and (row.get("big_day") or row.get("bill")))]
-        habits = [(name, days) for _, name, days in g.store.lists.habit_days()]
-        kept, pictures = date.today() - BACK, g.store.photos.year(year)
         return render_template(
-            "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name, habits=habits,
-            r=year_review.review(year, now, events, big, holiday, habits, g.store.journal.year(year), [w["day"] for w in g.store.small_wins.between(start, end)], g.store.shelf.year(year), pictures), pictures=pictures, cut=kept if (g.store.links() or g.google) and start < kept else None,
+            "year.html", page="year", goals=g.store.goals.for_year(year), today=now, first=YEARS[0], weekdays=calendar.day_name,
+            habits=g.store.lists.habit_days(), mood_colors=mood_colors(), **looked_back(year),
             ahead=sorted(g.store.big_day_events(now + timedelta(1), now + timedelta(366)), key=lambda e: e.start)[:3]
             if year >= (now - timedelta(31)).year else [],
-            moods=moods.in_color(year, now, g.store.moods.between(start, end - timedelta(1)), moods.words(g.store.settings())), mood_colors=mood_colors(),
+        )
+
+    @app.get("/month")
+    @app.get("/month/<month>")
+    def month_page(month=None):
+        """The month so far, or in its first week the one that just ended."""
+        now = today()
+        try:
+            shown = date.fromisoformat(month + "-01") if month else (now - timedelta(7)).replace(day=1)
+        except ValueError:
+            abort(404)
+        if not date(YEARS[0], 1, 1) <= shown <= now:
+            abort(404)
+        start, weeks = month_grid(shown, WEEKDAYS.index(g.store.settings()["week_starts"]))
+        return render_template(
+            "month.html", page="month", shown=shown, today=now, mood_colors=mood_colors(), **looked_back(shown.year, shown.month),
+            goals=[x for x in g.store.goals.for_year(shown.year) if x["done"] and (x["done"].year, x["done"].month) == (shown.year, shown.month)],
+            one_day=timedelta(1), names=[start + timedelta(i) for i in range(7)], skip=(shown - start).days,
+            earlier=shown - timedelta(1) if shown > date(YEARS[0], 1, 1) else None, later=small_wins.month_after(shown),
         )
 
     # Moods: a color for each day. See moods.py for where these may show.

@@ -3024,6 +3024,45 @@ def test_year_in_review_page(app, client):
     assert app.test_client().get(page).location == "/login"
 
 
+def test_one_month_in_review_counts():
+    from carpeinkem.year import review
+
+    def at(month, day, days=0):
+        return Event("Yoga", datetime(2026, month, day, 9), datetime(2026, month, day, 10) + timedelta(days))
+
+    read = {date(2026, 3, 1), date(2026, 3, 2), date(2026, 4, 1)}
+    photo = [{"day": date(2026, 2, 9)}, {"day": date(2026, 3, 9)}]
+    r = review(2026, date(2026, 5, 5), [at(2, 27, 2), at(3, 5), at(4, 1)], [], [], [("Read", read)], photos=photo, month=3)
+    assert r["events"] == 1 and r["seized"] == 4  # March 1, 2, 5 and 9. The event from February still fills March 1.
+    assert [m["name"] for m in r["months"]] == ["March"] and r["habits"] == [{"name": "Read", "days": 2, "run": 2}]
+    assert r["photos"] == photo[1:] and r["over"] and not review(2026, date(2026, 3, 30), [], [], [], [], month=3)["over"]
+
+
+def test_month_in_review_page(app, client):
+    now = today()
+    before = now.replace(day=1) - timedelta(1)
+    page, link = f"/month/{before:%Y-%m}", f'href="/month/{before:%Y-%m}"'
+    calendar_page = f"/?month={before:%Y-%m}"
+    assert "A blank page" in client.get(page).text and link not in client.get(calendar_page).text  # nothing to look back on yet
+    client.post("/events", data=event(title="<b>Party</b>", first_day=before, last_day=before))
+    app.store.journal.save(before, "Kept to myself", "")
+    app.store.small_wins.add(before, "Zanzibar")
+    client.post("/moods", data={"day": str(before), "color": "blue"})
+    text = client.get(page).text
+    assert "<b>1</b> day" in text and "You wrote 1 line." in text and "Kept to myself" not in text
+    assert "1 small win" in text and "Zanzibar" not in text and "Sad <span>1 day</span>" in text
+    client.post(f"/journal/{before}/star", data={"on": "1"})
+    assert "Kept to myself" in client.get(page).text
+    assert link in client.get(calendar_page).text and link in client.get(f"/year/{before.year}").text
+    for month in now, now + timedelta(40):  # one with nothing in it yet, and one that's still to come
+        assert 'href="/month/' not in client.get(f"/?month={month:%Y-%m}").text
+    assert 'href="/year' not in client.get("/").text
+    assert client.get("/month").status_code == 200 and 'href="/year"' in client.get("/more").text
+    for month in f"{now + timedelta(40):%Y-%m}", "1969-12", "2026-13", "soon":
+        assert client.get(f"/month/{month}").status_code == 404
+    assert app.test_client().get(page).location == "/login"
+
+
 def test_journal(app, client):
     now, before = today(), today() - timedelta(1)
     assert "Nothing written" not in client.get("/journal").text
@@ -3076,7 +3115,7 @@ def test_journal_shows_nowhere_else(app, client, household):
     client.post(f"/journal/{day}", data={"line": "Zanzibar", "seen": ""})
     client.post(f"/journal/{day}/star", data={"on": "1"})
     own = ["/", "/journal", f"/year/{day.year}"]
-    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/", "/journal", "/year", "/book"}  # /year is last year's in January
+    others = {r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - {"/", "/journal", "/year", "/month", "/book"}  # /year is last year's in January
     assert "/print" in others and "/family" in others
     assert [b"Zanzibar" in client.get(path).data for path in own] == [True, True, True]
     assert not [path for path in others if b"Zanzibar" in client.get(path).data]
