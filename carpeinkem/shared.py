@@ -132,7 +132,9 @@ class Shared:
         if not left:
             self.delete(calendar_id)
         elif self.home(calendar_id).exists():
-            Store(self.home(calendar_id), self.key).forget_trips(account_id)
+            store = Store(self.home(calendar_id), self.key)
+            store.forget_trips(account_id)
+            store.care.forget(account_id)
 
     def delete(self, calendar_id: int) -> None:
         with self.db() as db:

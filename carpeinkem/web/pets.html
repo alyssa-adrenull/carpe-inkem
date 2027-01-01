@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Pets and plants{% endblock %}
+{% block style %}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 16px; max-width: 65ch; } p a, .visits a { color: inherit; } .off { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 24px 0 0; font-size: 14px; color: var(--quiet); }
+textarea { font: inherit; display: block; width: 100%; min-width: 0; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+.left { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+.pets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 32px 40px; align-items: start; margin: 20px 0 0; }
+.pet { min-width: 0; border-top: 1.5px solid var(--ink); padding-top: 14px; scroll-margin-top: 12px; }
+.pet h2 { margin: 0; font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; } .pet h2 + .note { margin: 0; } .words { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.tasks { list-style: none; margin: 10px 0 0; padding: 0; } .tasks > li { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+.what { overflow-wrap: anywhere; } .what .note { display: block; }
+.slot { display: flex; align-items: center; gap: 4px 12px; min-height: 48px; margin: 0; } .slot > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.slot .tick { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 15px; line-height: 1; }
+.slot .late { font-weight: 700; } .slot button { flex: none; }
+details > summary { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; } details > summary::-webkit-details-marker { display: none; }
+.tasks details > summary { min-height: 36px; }
+.acts { display: flex; flex-wrap: wrap; gap: 0 18px; border-top: 1px solid var(--line); padding-top: 4px; margin-top: 8px; } .acts details[open] { flex-basis: 100%; }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 4px 0 14px; margin: 0; align-items: end; } .form .wide { grid-column: 1 / -1; } .form small { font-weight: 400; color: var(--quiet); } .form button { justify-self: start; }
+.often { display: flex; gap: 8px; } .often input:not([type=checkbox]) { flex: 0 0 76px; width: 76px; }
+.log, .visits { list-style: none; margin: 0; padding: 0 0 10px; font-size: 14px; overflow-wrap: anywhere; } .log li { padding: 3px 0; } .log b { font-weight: 600; } .visits { font-size: 16px; } .visits li { padding: 8px 0; border-top: 1px solid var(--line); }
+.new { max-width: 760px; } .new-box { margin-top: 32px; max-width: 760px; } .new-box > summary { font-size: 16px; font-weight: 600; color: var(--ink); }
+{% endblock %}
+{% macro pet_form(pet={}) %}
+  <label>Name <input name="name" {% if not pet %}data-type{% endif %} value="{{ pet.name }}" maxlength="60" required autocomplete="off"{% if not pet %} placeholder="Miso"{% endif %}></label>
+  <label>What is it? <select name="kind">{{ forms.options(kinds, pet.kind) }}</select></label>
+  {% if g.shared %}<label>Who can see it <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}" {% if c.id == (pet.cal if pet else last) %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>{% endif %}
+  <label class="wide">Good to know <small>(optional)</small> <textarea name="note" rows="2" maxlength="500"{% if not pet %} placeholder="Allergic to chicken. Hides under the bed."{% endif %}>{{ pet.note }}</textarea></label>
+{% endmacro %}
+{% macro care_form(p, t) %}
+  <label>What <input name="title" value="{{ t.title }}" maxlength="60" required autocomplete="off" list="ideas-{{ 'plant' if p.kind == 'plant' else 'pet' }}"></label>
+  <label>How much <small>(optional)</small> <input name="note" value="{{ t.note }}" maxlength="120" autocomplete="off" placeholder="{{ 'A small cup' if p.kind == 'plant' else 'Half a can' }}"></label>
+  <label>Every <span class="often"><input type="number" name="step" min="1" max="99" value="{{ t.step }}" required aria-label="Every how many"><select name="repeat" aria-label="Days, weeks, months or years">{{ forms.options(repeats, t.repeat) }}</select></span></label>
+  <label><span class="first">{{ 'Next time' if t.id else 'Starting' }}</span> <input type="date" name="next" value="{{ t.next }}" required></label>
+  {% for i in range(most_times) %}<label class="time">{{ 'At' if i == 0 else 'And at' }} <input type="time" name="times" value="{{ t.times[i] if i < t.times|length }}"></label>{% endfor %}
+  <label>Last day <small>(optional)</small> <input type="date" name="until" value="{{ t.until or '' }}"></label>
+  <label>Phone alert <select name="alert">{{ forms.options(alerts, t.alert) }}</select></label>
+{% endmacro %}
+{% block body %}
+<h1>Pets and plants</h1>
+<p>Check off who's been fed and watered, and everyone you share with sees it, with who did it and when. So nobody gets two breakfasts. {% if pets %}<a href="{{ url_for('paper_sheet', name='pets', fill=1) }}">Print a week for the fridge</a>{% endif %}</p>
+{% if pets %}<p><a class="button" href="{{ url_for('alerts_page') }}">{% if phones %}Alerts: on for {{ phones }} device{{ '' if phones == 1 else 's' }}{% else %}Get alerts on your phone{% endif %}</a></p>{% endif %}
+
+<div id="list">
+{% if pets %}
+<p class="left" role="status">{{ 'Everyone is taken care of today.' if not left else '1 thing left today' if left == 1 else left ~ ' things left today' }}</p>
+<div class="pets">
+{% for p in pets %}
+<section class="pet" id="pet{{ p.key }}" aria-labelledby="name{{ p.key }}">
+  <h2 id="name{{ p.key }}">{{ p.name }}</h2>
+  <p class="note">{{ kinds[p.kind] }}{% if p.on %} · Shared on {{ p.on.name }}{% elif g.shared %} · Only you{% endif %}{% if p.zone %} · Times are in {{ p.zone }}{% endif %}</p>
+  {% if p.note %}<p class="words">{{ p.note }}</p>{% endif %}
+  {% if p.care %}<ul class="tasks">
+  {% for t in p.care %}
+  <li><div class="what"><b>{{ t.title }}</b>{% if t.note %} · {{ t.note }}{% endif %}
+    <span class="note">{{ t.how[:1]|upper }}{{ t.how[1:] }}{% if t.at %} at {{ t.at }}{% endif %}{% if t.over %} · Over{% elif t.until %} until {{ t.until.strftime('%b') }} {{ t.until.day }}{% endif %}{% if t.last %} · Last: {{ t.last }}{% endif %}</span></div>
+    {% for s in t.today %}
+    <form class="slot" method="post" action="{{ url_for('mark_care', care_id=t.id, cal=p.cal) }}"><input type="hidden" name="day" value="{{ p.today }}"><input type="hidden" name="slot" value="{{ s.slot }}">
+      {% if s.done %}<i class="tick" aria-hidden="true">✓</i><span>{% if s.at %}{{ s.at }}: {% endif %}<b>Done</b> {{ s.done }}</span><button class="plain" name="done" value="0" aria-label="Undo {{ p.name }}, {{ t.title }} {{ s.at }}">Undo</button>
+      {% else %}<span{% if s.late or t.late %} class="late"{% endif %}>{% if s.at %}{{ s.at }}{% if s.late %}, not done yet{% endif %}{% elif t.late %}Was due {{ t.due }}{% else %}Today{% endif %}</span><button name="done" value="1" aria-label="{{ p.name }}, {{ t.title }} {{ s.at }}: done">Done</button>{% endif %}
+    </form>
+    {% else %}{% if not t.over %}<form class="slot" method="post" action="{{ url_for('mark_care', care_id=t.id, cal=p.cal) }}"><span>{{ 'Starts' if t.daily else 'Next' }} {{ t.due }}</span>{% if not t.daily %}<button name="done" value="1" aria-label="{{ p.name }}, {{ t.title }}: done today">Done today</button>{% endif %}</form>{% endif %}
+    {% endfor %}
+    {% set key = (p.cal or '') ~ '-' ~ t.id %}
+    <details id="task{{ key }}" {% if opened == 'task' ~ key %}open{% endif %}><summary>Change<span class="sr"> {{ p.name }}, {{ t.title }}</span></summary>
+      <form class="form" data-care method="post" action="{{ url_for('save_care', pet_id=p.id, care_id=t.id, cal=p.cal) }}">{{ care_form(p, t) }}<button class="main">Save</button></form>
+      {% if not t.daily %}<form class="form" method="post" action="{{ url_for('mark_care', care_id=t.id, cal=p.cal) }}"><label>It was done on <input type="date" name="day" max="{{ p.today }}" required></label><button name="done" value="1">Add day</button></form>{% endif %}
+      <form method="post" action="{{ url_for('delete_care', pet_id=p.id, care_id=t.id, cal=p.cal) }}"><button class="plain">Remove {{ t.title }} and when it was done</button></form>
+    </details></li>
+  {% endfor %}</ul>{% endif %}
+  {% if p.visits or p.visited %}<ul class="visits" aria-label="Vet visits">
+    {% for v in p.visits %}<li><b>{{ v.title }}</b>, {{ v.words }}{% if v.location %} · {{ v.location }}{% endif %} <a href="{{ url_for('reminders', event_id=v.id, cal=p.cal) }}">Change<span class="sr"> {{ v.title }}</span></a></li>{% endfor %}
+    {% if p.visited %}<li class="note">Last vet visit: {{ p.visited }}</li>{% endif %}</ul>{% endif %}
+  <div class="acts">
+    <details id="care{{ p.key }}" {% if opened == 'care' ~ p.key %}open{% endif %}><summary>Add care<span class="sr"> for {{ p.name }}</span></summary>
+      <form class="form" data-care method="post" action="{{ url_for('save_care', pet_id=p.id, cal=p.cal) }}">{{ care_form(p, p.first) }}<button class="main">Add</button></form></details>
+    {% if p.kind != 'plant' %}<details id="visit{{ p.key }}" {% if opened == 'visit' ~ p.key %}open{% endif %}><summary>Add a vet visit<span class="sr"> for {{ p.name }}</span></summary>
+      <form class="form" method="post" action="{{ url_for('add_visit', pet_id=p.id, cal=p.cal) }}">
+        <label>Date <input type="date" name="first_day" min="{{ p.today }}" required></label><label>Time <input type="time" name="start_time"></label>
+        <label>What for <small>(optional)</small> <input name="title" maxlength="100" autocomplete="off" placeholder="Yearly checkup"></label><label>Where <small>(optional)</small> <input name="location" maxlength="200" autocomplete="off"></label>
+        <label>Phone alert <select name="alert">{{ forms.options(visit_alerts, 1440) }}</select></label>
+        <p class="note wide" style="margin:0">It goes on the {{ p.on.name if p.on else 'calendar' }}{{ ' calendar' if p.on }}, and with your reminders.</p>
+        <button class="main">Add</button></form></details>{% endif %}
+    {% if p.log %}<details id="log{{ p.key }}"><summary>What's been done<span class="sr"> for {{ p.name }}</span></summary>
+      <ul class="log">{% for title, at, words, care, day, slot in p.log %}<li><b>{{ title }}{% if at %}, {{ at }}{% endif %}</b>: {{ words }}</li>{% endfor %}</ul></details>{% endif %}
+    <details id="change{{ p.key }}" {% if opened == 'change' ~ p.key %}open{% endif %}><summary>Change {{ p.name }}</summary>
+      <form class="form" method="post" action="{{ url_for('change_pet', pet_id=p.id, cal=p.cal) }}">{{ pet_form(p) }}<button class="main">Save</button></form>
+      <form method="post" action="{{ url_for('delete_pet', pet_id=p.id, cal=p.cal) }}"><button class="plain">Remove {{ p.name }}, with all care and what was done</button></form></details>
+  </div>
+</section>
+{% endfor %}
+</div>
+{% endif %}
+</div>
+
+{% if pets %}<details class="new-box"><summary>Add another pet or plant</summary>{% endif %}
+<form class="form new" method="post" action="{{ url_for('add_pet') }}">{{ pet_form() }}<button class="main">Add</button></form>
+{% if pets %}</details>{% endif %}
+{% if pets and not showing %}<form class="off" method="post" action="{{ url_for('show_widget', name='care') }}">This doesn't show beside your calendar and on your screen yet. <button>Show it</button></form>{% endif %}
+{% if not g.shared %}<p class="note">To share this with the people you live with, <a href="{{ url_for('shared_page') }}">make a shared calendar</a> and invite them. Then pick it under “Who can see it”.</p>{% endif %}
+<p class="note" style="margin-top:28px">For things around the house that come back, there are <a href="{{ url_for('widgets_page', _anchor='todos') }}">chores</a>. This has more: several times a day, and who did it. Rather use a pen? <a href="{{ url_for('paper_sheet', name='pets') }}">Print an empty page</a></p>
+<datalist id="ideas-plant">{% for i in ideas.plant %}<option value="{{ i }}">{% endfor %}</datalist><datalist id="ideas-pet">{% for i in ideas[''] %}<option value="{{ i }}">{% endfor %}</datalist>
+<script>
+{
+  const list = document.getElementById('list');
+  // Only what's for every day can come several times a day, so the other times hide. One empty time shows to fill in next.
+  const sync = form => {
+    const f = form.elements, daily = f.repeat.value === 'daily' && f.step.value === '1', times = [...form.querySelectorAll('.time')];
+    let room = true;
+    times.forEach((label, i) => {
+      const input = label.querySelector('input'), show = i === 0 || daily && (input.value || room);
+      input.disabled = i > 0 && !daily;
+      label.hidden = !show;
+      if (!input.value) room = false;
+    });
+  };
+  const setUp = () => list.querySelectorAll('[data-care]').forEach(sync);
+  list.addEventListener('input', e => { const form = e.target.closest('[data-care]'); if (form) sync(form); });
+  setUp();
+  // What others check off shows up by itself, unless something here is being filled in.
+  async function look() {
+    if (document.hidden || list.querySelector('details[open]')) return;
+    try {
+      const answer = await fetch(location.pathname), page = new DOMParser().parseFromString(await answer.text(), 'text/html'), fresh = page.getElementById('list');
+      if (!answer.ok || !fresh || list.querySelector('details[open]') || fresh.innerHTML === look.last) return;
+      const label = list.contains(document.activeElement) && document.activeElement.getAttribute('aria-label');
+      look.last = fresh.innerHTML;
+      list.innerHTML = fresh.innerHTML;
+      setUp();
+      if (label) list.querySelector(`[aria-label="${CSS.escape(label)}"]`)?.focus({ preventScroll: true });
+    } catch {}
+  }
+  setInterval(look, 15000);
+  document.addEventListener('visibilitychange', look);
+}
+</script>
+{% endblock %}

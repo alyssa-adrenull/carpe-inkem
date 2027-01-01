@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import icalendar
 from flask import Response, flash, g, redirect, render_template, request, url_for
 
-from . import bills, checkins, decor, moods, repeats, shelf, trips
+from . import bills, care, checkins, decor, moods, repeats, shelf, trips
 from .google import rule
 from .store import BIG_DAYS, REMINDERS
 
@@ -95,6 +95,13 @@ SHEETS = (
         "id": "", "kind": ("Kind", lambda v, _: bills.KINDS.get(v, v)), "title": "Name", "cents": ("Price", money), "money": ("Currency", sign),
         "first_day": "Date", "repeat": ("Repeats", lambda v, _: bills.REPEATS.get(v, v)), "step": "", "pattern": "", "until": "Until",
         "ahead": ("Heads-up", lambda v, _: bills.AHEAD.get(v, v)), "handled": "", "paid": "Last paid"}, order="first_day, id"),
+    Sheet("pets", "Pets and plants", "Your pets and plants. Vet visits are with your events.", {"id": "", "kind": ("Kind", lambda v, _: care.KINDS.get(v, v)), "name": "Name", "note": "Good to know"}),
+    Sheet("care", "Pet and plant care", "What each pet and plant needs, and when.", {
+        "id": "", "pet": ("For", called("pets")), "title": "What", "note": "How much", "step": "Every", "repeat": ("Days, weeks, months or years", lambda v, _: care.REPEATS.get(v, v)),
+        "times": ("At", listed), "next": "Due, or the first day", "until": "Last day", "alert": ("Alert", lambda v, _: care.ALERTS.get(v, v))}, order="pet, id"),
+    Sheet("care_done", "Pet and plant care done", "Each time something was checked off. It doesn't say by whom.", {
+        "care": ("What", called("care")), "day": "Day", "slot": "For", "at": ("Checked off", lambda v, names: names.moment(v))}, {"who": NUMBER, "was": UPKEEP}, order="day, slot"),
+    Sheet("vet_visits", "", "", {"event": "", "pet": ""}),
     Sheet("todos", "To-dos", "To-dos and chores.", {
         "id": "", "title": "To-do", "every": ("Every so many days", lambda v, _: v or ""), "done": "Last done", "turns": ("Whose turn, next one first", listed),
         "moved": "", "moves": ""}),
@@ -167,13 +174,14 @@ SITE_LEFT_OUT = {
 class Names:
     """What to call the rows of other tables."""
 
-    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title"}
+    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "pets": "name"}
 
     def __init__(self, store, zone: ZoneInfo, people: dict[str, str]):
         self.zone, self._found = zone, {"people": people}
         with store.db() as db:
             for table, column in self.TITLES.items():
                 self._found[table] = dict(db.execute(f"SELECT id, {column} FROM {table}").fetchall())
+            self._found["care"] = dict(db.execute("SELECT care.id, pets.name || ': ' || care.title FROM care JOIN pets ON pets.id = care.pet").fetchall())
         words = moods.NAMES | store.settings()["mood_names"]
         self._found["moods"] = {color: f"{word} ({color})" if word else color for color, word in words.items()}
         away = {str(k): title for k, title in self._found["events"].items()}

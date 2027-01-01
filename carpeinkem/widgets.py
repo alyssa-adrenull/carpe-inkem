@@ -16,6 +16,7 @@ from typing import Callable
 from PIL import Image, ImageDraw
 
 from .bills import Due
+from .care import Task
 from .memories import Memory
 from .palettes import BLACK, contrast
 from .sky import Sky
@@ -28,6 +29,7 @@ WIDGETS = {  # in the order they start out in
     "groceries": ("Groceries", "What to get, to tick off at the store."),
     "notes": ("Sticky notes", "Write one on your phone and it shows up here."),
     "dinner": ("Tonight's dinner", "From the meals you fill in for the week."),
+    "care": ("Pets and plants", "Who's been fed and watered today, and by whom."),
     "habits": ("Habit streaks", "This week, and how long you've kept it up."),
     "photo": ("Photo of the day", "A different one of your photos each day."),
     "weather": ("Weather", "Today and the days ahead."),
@@ -113,7 +115,7 @@ class Block:
     count: bool = True  # say how many rows are missing
     beyond: int = 0  # how many more there are, past the rows
     picture: Image.Image | None = None  # a photo, instead of rows
-    opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries), "habits" or "notes". A row can add a spot of its own on top.
+    opens: str = ""  # the list that tapping it opens, "todos", "items" (groceries), "cares" (pets and plants), "habits" or "notes". A row can add a spot of its own on top.
 
     def steps(self, c, w: int) -> list[int]:
         """The heights it can use, smallest first: one for each number of rows that makes sense."""
@@ -194,6 +196,25 @@ def todos(c, v, items: list[Todo], w):
 
 def groceries(c, v, items: list[Todo], w):
     return Block("Groceries", **_checklist(c, items, w, "item")) if items else None
+
+
+def care(c, v, items: list[Task], w):
+    """What's done stays, with a mark and by whom, since that's what people look for. Only what isn't can be tapped."""
+    def row(task):
+        box, left = c.u(10), c.u(17)
+        lines = words(c, w - left, task.title, 12.5, "regular" if task.done else "semibold", most=2)
+        lines += words(c, w - left, task.below, 10.5, most=1) if task.below else []
+
+        def draw(x, y):
+            c.rect(x, y + c.u(2), x + box, y + c.u(2) + box, fill=c.strong if task.done else None, outline=c.strong if task.done else c.ink, width=c.u(1), radius=c.u(2))
+            join(lines)[1](x + left, y)
+            if not task.done:
+                c.taps.append(("care", task.id, x, y, w, high, 0))
+
+        high = join(lines)[0] + c.u(5)
+        return high, draw
+
+    return Block("Pets and plants", [row(t) for t in items[:MOST_ROWS]], 1, beyond=len(items[MOST_ROWS:]), opens="cares") if items else None
 
 
 def notes(c, v, items: list[str], w):
@@ -375,7 +396,7 @@ def pun(c, v, text: str, w):
     return Block("Pun of the day", words(c, w, text, 12.5)) if text else None
 
 
-BUILD = {"todos": todos, "groceries": groceries, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
+BUILD = {"todos": todos, "groceries": groceries, "care": care, "notes": notes, "dinner": dinner, "habits": habits, "photo": photo, "weather": weather, "sky": sky,
          "countdowns": countdowns, "bills": bills, "past": past, "word": word, "quote": quote, "zodiac": zodiac, "pun": pun}
 
 
