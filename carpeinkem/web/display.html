@@ -101,7 +101,11 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   // The key is in a cookie this page can't read. Screens from before that have one in the address, after the #.
   var pairBox = document.getElementById("pair"), pairEnds = 0, pairTimer = null;
 
+  // On the Calendar page, its full screen button shows this page over everything, for whoever is signed in there.
+  var inside = window.parent !== window;
+
   function keyed() {
+    if (inside) return { "X-Screen-Mine": "1" };
     var key = "";
     try { key = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
     return /^[\x21-\x7e]+$/.test(key) ? { "X-Screen-Key": key } : {};
@@ -185,6 +189,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     var timer = setTimeout(function () { if (stop) stop.abort(); }, 50 * 1000);
     fetch("/display.png?" + wanted, { headers: headers, cache: "no-store", credentials: "same-origin", signal: stop ? stop.signal : undefined })
       .then(function (answer) {
+        if (answer.status === 403 && inside) { window.parent.location.reload(); return; }  // signed out since
         if (answer.status === 403) {
           tag = null;
           nightEnds = 0;
@@ -432,7 +437,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
   document.addEventListener("keydown", function (e) {
     if (!open) return;
     stay();
-    if (e.key === "Escape") close();
+    if (e.key === "Escape") { e.preventDefault(); close(); }
     if (e.key !== "Tab") return;
     var all = sheet.querySelectorAll("button"), last = all[all.length - 1];  // Tab goes around inside the list
     if (e.shiftKey && document.activeElement === all[0]) { e.preventDefault(); last.focus(); }
@@ -474,7 +479,12 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     awake();
   }
   function fullChanged() { full.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; place(); }
-  if (document.documentElement.requestFullscreen) {
+  if (inside) {
+    full.textContent = "Back to my calendar";
+    full.hidden = false;
+    full.onclick = function () { if (Date.now() - tapped >= 600) window.parent.leaveFull(); };
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented) window.parent.leaveFull(); });
+  } else if (document.documentElement.requestFullscreen) {
     full.hidden = false;
     full.onclick = function () {
       if (Date.now() - tapped < 600) return;  // that tap was only to bring the button back

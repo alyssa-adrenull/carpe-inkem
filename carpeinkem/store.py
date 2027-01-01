@@ -12,7 +12,7 @@ from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-from . import bills, checkins, collections_page, gifts, goals, google, holidays, journal, looks, moods, periods, savings, small_wins, trips, vault, weather, widgets
+from . import bills, checkins, collections_page, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, shelf, savings, small_wins, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -93,8 +93,10 @@ class Store:
         self.moods = moods.Moods(self.db)  # only for its owner's own pages
         self.small_wins = small_wins.SmallWins(self.db)  # only for their own page, and counted in the year in review
         self.goals = goals.Goals(self.db)  # only for their own page, and the year in review once they're reached
+        self.shelf = shelf.Shelf(self.db)  # only for its owner's own pages
         self.savings = savings.Savings(self.db)  # only for their own page
         self.checkins = checkins.Checkins(self.db)  # only for its own page
+        self.last_times = last_times.LastTimes(self.db)  # only for its own page
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS events (
@@ -126,7 +128,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + savings.TABLES + goals.TABLES + trips.TABLES + checkins.TABLES + collections_page.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + small_wins.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + trips.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
 

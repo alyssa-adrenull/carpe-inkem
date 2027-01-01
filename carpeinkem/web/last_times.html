@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Last time I…{% endblock %}
+{% block style %}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 65ch; } main p a { color: inherit; }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) 170px auto; gap: 10px; align-items: end; max-width: 760px; } .add button { justify-content: center; }
+.things { list-style: none; margin: 32px 0 0; padding: 0; max-width: 760px; }
+.things > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; scroll-margin-top: 12px; }
+.things > li:target { box-shadow: -10px 0 var(--paper), -14px 0 var(--highlight); }
+.what { min-width: 0; overflow-wrap: anywhere; } .what span { display: block; } .what .ago { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.did { display: flex; align-items: center; gap: 4px; font-weight: 600; }
+details { grid-column: 1 / -1; } summary { display: inline-block; padding: 8px 0; font-size: 14px; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+.change { display: grid; gap: 14px; padding: 6px 0 12px; } .change form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 0; } .change label { flex: 1 1 180px; max-width: 420px; }
+.days { list-style: none; margin: 0; padding: 0; max-height: 270px; overflow-y: auto; } .days li, .days form { display: flex; align-items: center; gap: 8px; } .days button { font-size: 14px; }
+@media (max-width: 560px) { .add { grid-template-columns: minmax(0, 1fr) auto; } .add label:first-child { grid-column: 1 / -1; } }
+{% endblock %}
+{% block body %}
+{% include "_personal.html" %}
+<h1>Last time I…</h1>
+<p>For things you do now and then, to see how long it's been. Nothing here is ever due. If it should come back on its own, make it a <a href="{{ url_for('widgets_page', _anchor='todos') }}">chore</a>, and if it's for every day, a <a href="{{ url_for('widgets_page', _anchor='habits') }}">habit</a>.</p>
+<form class="add" method="post" action="{{ url_for('add_last_time') }}">
+  <label>Last time I… <input name="title" data-type required maxlength="{{ longest }}" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="changed the sheets"></label>
+  <label>When <input type="date" name="day" value="{{ today }}" min="{{ first }}" max="{{ today }}"></label>
+  <button class="main">Add</button>
+</form>
+<p class="note" style="margin:8px 0 0">Don't remember when? Clear the date. Rather use a pen? <a href="{{ url_for('paper_sheet', name='last') }}">Print a page</a></p>
+
+{% if things %}
+<ul class="things">
+{% for t in things %}
+<li id="last-{{ t.id }}">
+  <div class="what"><span>{{ t.title }}</span>
+    <span class="ago">{{ t.ago[:1]|upper ~ t.ago[1:] if t.ago else 'No date yet' }}</span>
+    {% if t.on %}<span class="note">{{ t.on }}{% if t.usual %} · usually {{ t.usual }}{% endif %}</span>{% endif %}</div>
+  <form class="did" method="post" action="{{ url_for('mark_last_time', thing=t.id) }}">
+    {% if t.today %}<input type="hidden" name="day" value="{{ t.days[0] }}"><span>Done ✓</span><button class="plain" name="done" value="0" aria-label="Undo {{ t.title }} today">Undo</button>
+    {% else %}<button name="done" value="1" aria-label="I {{ t.title }} today">Did it today</button>{% endif %}
+  </form>
+  <details {% if t.id == opened %}open{% endif %}><summary>Change<span class="sr"> {{ t.title }}</span></summary>
+    <div class="change">
+      <form method="post" action="{{ url_for('rename_last_time', thing=t.id) }}"><label>Last time I… <input name="title" value="{{ t.title }}" required maxlength="{{ longest }}" autocomplete="off" autocapitalize="none"></label><button>Save</button></form>
+      <form method="post" action="{{ url_for('mark_last_time', thing=t.id) }}"><input type="hidden" name="editing" value="1"><label>Another day I did it <input type="date" name="day" min="{{ first }}" max="{{ today }}" required></label><button name="done" value="1">Add day</button></form>
+      {% if t.listed %}<ul class="days" aria-label="Days you did it">{% for d, words in t.listed %}
+        <li><form method="post" action="{{ url_for('mark_last_time', thing=t.id) }}"><input type="hidden" name="editing" value="1"><input type="hidden" name="day" value="{{ d }}"><span>{{ words }}</span><button class="plain" name="done" value="0" aria-label="Remove {{ words }}">Remove</button></form></li>{% endfor %}
+        {% if t.earlier %}<li class="note">And {{ t.earlier }} earlier</li>{% endif %}</ul>{% endif %}
+      <form method="post" action="{{ url_for('delete_last_time', thing=t.id) }}"><button class="plain">Delete this and all its days</button></form>
+    </div>
+  </details>
+</li>
+{% endfor %}
+</ul>
+{% else %}<p style="margin-top:32px">Nothing yet. Some to start with: watered the plants, called Grandma, cleaned the fridge, got a haircut.</p>
+{% endif %}
+<p class="note" style="margin-top:28px">This page is only shown to you. It never goes on your screens, shared calendars, alerts or printed months, and only goes on paper if you <a href="{{ url_for('paper_sheet', name='last', fill=1) }}">print it yourself</a>. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read it. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+{% endblock %}
