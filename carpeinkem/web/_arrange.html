@@ -1,0 +1,170 @@
+{# Arranging the widgets on the Calendar page: dragging them to another place, and making them bigger or smaller. #}
+{% macro bar(around, has_screen) %}
+<section id="arranging" class="flash" aria-label="Arrange widgets" hidden>
+  <p><b>Arrange your widgets.</b> Drag one to either side or the bottom, or pick a size.{% if has_screen %} Your {{ 'display' if around.live else 'e-ink screen' }} changes too.{% endif %} <span id="no-room" role="status"></span></p>
+  <a class="button" href="{{ url_for('pick_widgets') }}">Choose widgets</a><button type="button" class="main" id="arranged">Done</button>
+</section>
+<p class="sr" id="arrange-says" role="status"></p>
+<template id="tools"><div class="tools"><button type="button" class="grip" title="Drag, or use the arrow keys"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12M6 4l2-2 2 2M6 12l2 2 2-2M4 6 2 8l2 2M12 6l2 2-2 2"/></svg>Move</button><span role="group">{% for k, name in (('small', 'Small'), ('medium', 'Medium'), ('large', 'Large')) %}<button type="button" data-size="{{ k }}" aria-label="{{ name }}" title="{{ name }}">{{ name[0] }}</button>{% endfor %}</span></div></template>
+<div id="drop" hidden></div><div id="chip" aria-hidden="true" hidden></div>
+{% endmacro %}
+{% macro style() %}
+#arranging { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 14px; margin-bottom: 8px; position: sticky; top: 0; z-index: 3; } #arranging p { margin: 0 auto 0 0; flex: 1 1 260px; line-height: 1.35; } #arranging .button, #arranging button { min-height: 38px; padding: 4px 12px; } #no-room:not(:empty) { font-weight: 600; }
+.zone-name { display: none; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--quiet); } .arranging .zone-name { display: block; } .arranging .row > .zone-name { flex: 0 0 100%; grid-column: 1 / -1; margin: 0; }
+.arranging { user-select: none; -webkit-user-select: none; } .arranging > .cal { opacity: .45; } .arranging .choose { display: none; } .arranging > .zone { border: 2px dashed var(--line); border-radius: 8px; padding: 8px !important; } .arranging > .row { min-height: 84px; } .arranging > .zone.over { border-color: var(--focus); background: var(--softer); }
+.arranging .widget { border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: grab; background: var(--paper); } .arranging .widget.held { opacity: .4; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 6px; margin-bottom: 6px; } .tools span { display: flex; }
+.widget .tools button { min-height: 32px; min-width: 30px; padding: 2px 6px; font-size: 13px; font-weight: 600; justify-content: center; } .widget .tools .grip { touch-action: none; cursor: grab; gap: 5px; background: var(--soft); } .tools svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.widget .tools [aria-pressed=true] { background: var(--ink); color: var(--paper); } @media (pointer: coarse) { .widget .tools button { min-height: 44px; min-width: 42px; } }
+.size-small > .tools { zoom: 1.136; } .size-large > .tools { zoom: .769; }  /* so these stay the same size */
+#drop { position: fixed; z-index: 4; border-radius: 3px; background: var(--focus); pointer-events: none; }
+#chip { position: fixed; z-index: 5; padding: 6px 12px; border-radius: 6px; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 14px; pointer-events: none; white-space: nowrap; }
+main:has(> #arranging:not([hidden])) > :is(.garland, .titled, .flash:not(#arranging)) { display: none; }  /* more room to work in */
+@media (min-width: 721px) and (min-height: 560px) { .around.arranging .grid { min-height: 180px; } .around.arranging > .row { max-height: 36vh; } }
+@media (max-width: 999px) { .arranging > aside { min-height: 64px; } }
+@media (min-width: 1000px) { .around.arranging { column-gap: 12px; --l: 110px; --r: 110px; } .around.arranging > aside { min-width: 0; } }
+{% endmacro %}
+{% macro script(around, has_screen, month) %}
+// Arranging: until Done, widgets only move and change size. Each change is saved right away, one at a time, like folding.
+(() => {
+const around = document.querySelector('.around'), cal = around.querySelector('.cal'), zones = [...around.querySelectorAll('.zone')], bar = $('arranging'), drop = $('drop'), chip = $('chip');
+const places = { left: 'left side', right: 'right side', bottom: 'bottom' }, zoom = {{ zoom }};
+const listOf = zone => zone.querySelector('.widgets') || zone, widgetsIn = zone => [...listOf(zone).querySelectorAll(':scope > .widget')];
+const titleOf = w => w.querySelector('.pop').dataset.name, keyOf = w => w.id.slice(2), say = text => { $('arrange-says').textContent = text; };
+let drag = null, check;
+function equip(w) {
+  const tools = $('tools').content.firstElementChild.cloneNode(true), size = ['small', 'large'].find(s => w.classList.contains(`size-${s}`)) || 'medium';
+  tools.querySelector('.grip').setAttribute('aria-label', `Move ${titleOf(w)}`);
+  tools.querySelector('span').setAttribute('aria-label', `Size of ${titleOf(w)}`);
+  tools.querySelectorAll('[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === size));
+  [...w.children].forEach(x => x.inert = true);  // so nothing gets checked off by accident
+  w.prepend(tools);
+}
+function start(on) {
+  around.classList.toggle('arranging', on);
+  bar.hidden = !on; cal.inert = on;
+  let home = null;
+  zones.forEach(zone => {
+    const has = widgetsIn(zone);
+    zone.hidden = !on && !has.length;
+    has.forEach(w => { if (on) equip(w); else { w.querySelector('.tools').remove(); [...w.children].forEach(x => x.inert = false); } });
+    if (has.length && (!home || zone.dataset.zone === 'right')) home = zone;
+  });
+  if (!on && home) home.append(around.querySelector('.choose'));
+  if (on) $('no-room').textContent = '';
+  fit();
+}
+function send(sent) {
+  const body = new URLSearchParams({ back: 'calendar', month: '{{ month }}', ...sent });
+  const answer = saved = saved.then(() => fetch('{{ url_for('arrange_widget') }}', { method: 'POST', body })).then(a => { if (!a.ok || a.redirected && !sent.size) throw 0; return a.text(); });
+  saved = saved.catch(() => location.reload());
+  {% if has_screen %}clearTimeout(check); check = setTimeout(() => saved.then(async () => {
+    const a = await fetch('{{ url_for('preview_widgets', saved=1) }}', { method: 'HEAD' }), missing = a.headers.get('X-Left-Out');
+    $('no-room').textContent = missing ? `Your {{ 'display' if around.live else 'screen' }} has no room for: ${missing}.` : '';
+  }).catch(() => {}), 800);{% endif %}
+  return answer;
+}
+function put(w, zone, before) {
+  if (before === w || w.closest('.zone') === zone && next(w) === before) return;
+  listOf(zone).insertBefore(w, before || listOf(zone).querySelector(':scope > .choose'));
+  send({ name: keyOf(w), spot: zone.dataset.zone, before: before ? keyOf(before) : '' }).catch(() => {});
+  fit();
+  const all = widgetsIn(zone);
+  say(`${titleOf(w)}: ${places[zone.dataset.zone]}, ${all.indexOf(w) + 1} of ${all.length}`);
+}
+const next = w => { const n = w.nextElementSibling; return n && n.matches('.widget') ? n : null; };
+async function resize(w, size) {
+  const name = keyOf(w);
+  w.querySelectorAll('[data-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.size === size));
+  say(`${titleOf(w)}: ${size}`);
+  try {
+    const fresh = new DOMParser().parseFromString(await send({ name, size }), 'text/html').getElementById(w.id);
+    if (!fresh) return location.reload();
+    // Another size may have been picked meanwhile, and its answer is still to come.
+    const now = $(w.id), held = now.contains(document.activeElement) && document.activeElement.dataset.size, on = around.classList.contains('arranging');
+    now.replaceWith(fresh);
+    fresh.querySelectorAll('img').forEach(i => i.addEventListener('load', fit));
+    if (on) equip(fresh);
+    fit();
+    if (on && held) fresh.querySelector(`[data-size="${held}"]`).focus({ preventScroll: true });
+  } catch { /* the page is loading again */ }
+}
+
+// Where it would land: the zone under the pointer, and the widget there that's closest.
+function spotAt(x, y) {
+  const zone = document.elementFromPoint(x, y)?.closest('.zone');
+  if (!zone) return null;
+  const list = listOf(zone), away = b => Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+  const near = widgetsIn(zone).map(w => [w, w.getBoundingClientRect()]).sort((a, b) => away(a[1]) - away(b[1]))[0];
+  if (!near) return { zone, before: null };
+  const [w, b] = near, across = getComputedStyle(list).display !== 'block' && b.width < list.getBoundingClientRect().width * .6;
+  const after = across ? x > (b.left + b.right) / 2 : y > (b.top + b.bottom) / 2;
+  return { zone, before: after ? next(w) : w, line: across ? [(after ? b.right : b.left) - 2, b.top, 4, b.height] : [b.left, (after ? b.bottom : b.top) - 2, b.width, 4] };
+}
+function follow() {
+  const at = drag.at = spotAt(drag.x, drag.y);
+  zones.forEach(z => z.classList.toggle('over', z === at?.zone));
+  drop.hidden = !at?.line;
+  if (at?.line) ['left', 'top', 'width', 'height'].forEach((k, i) => drop.style[k] = `${at.line[i] / zoom}px`);
+  chip.style.left = `${(drag.x + 12) / zoom}px`; chip.style.top = `${(drag.y + 12) / zoom}px`;
+}
+function scroll() {  // near an edge, what's past it comes into view
+  if (!drag?.moved) return;
+  const pull = (at, low, high) => at < low + 50 ? -9 : at > high - 50 ? 9 : 0, zone = drag.at?.zone;
+  scrollBy(0, pull(drag.y, 0, innerHeight));
+  if (zone) { const b = zone.getBoundingClientRect(); zone.scrollTop += pull(drag.y, b.top, b.bottom); }
+  follow();
+  requestAnimationFrame(scroll);
+}
+function letGo(keep) {
+  const { w, at, moved } = drag;
+  drag = null;
+  w.classList.remove('held');
+  zones.forEach(z => z.classList.remove('over'));
+  drop.hidden = chip.hidden = true;
+  if (keep && moved && at) put(w, at.zone, at.before);
+}
+around.addEventListener('pointerdown', e => {
+  const w = bar.hidden || drag || e.button ? null : e.target.closest('.widget');
+  if (!w || e.target.closest('[data-size]') || e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;  // a finger elsewhere scrolls
+  drag = { w, id: e.pointerId, x: e.clientX, y: e.clientY, from: [e.clientX, e.clientY] };
+});
+document.addEventListener('pointermove', e => {
+  if (e.pointerId !== drag?.id) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.moved) return;  // the next frame shows it
+  if (Math.hypot(drag.x - drag.from[0], drag.y - drag.from[1]) < 6) return;
+  drag.moved = true;
+  drag.w.classList.add('held');
+  chip.textContent = titleOf(drag.w); chip.hidden = false;
+  scroll();
+});
+document.addEventListener('pointerup', e => { if (e.pointerId === drag?.id) { if (drag.moved) follow(); letGo(true); } });
+document.addEventListener('pointercancel', e => { if (e.pointerId === drag?.id) letGo(false); });
+around.addEventListener('dragstart', e => { if (!bar.hidden) e.preventDefault(); });
+around.addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b && b.getAttribute('aria-pressed') !== 'true') resize(b.closest('.widget'), b.dataset.size); });
+// The arrow keys on a Move button. Past the end of a side is the bottom, and up from the bottom is the right side.
+around.addEventListener('keydown', e => {
+  const grip = e.target.closest?.('.grip'), way = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+  if (!grip || !way) return;
+  e.preventDefault(); e.stopPropagation();
+  const w = grip.closest('.widget'), zone = w.closest('.zone'), all = widgetsIn(zone), i = all.indexOf(w), [left, right, bottom] = zones;
+  const back = zone === bottom ? 'left' : 'up', on = zone === bottom ? 'right' : 'down';
+  if (way === back) { if (i) put(w, zone, all[i - 1]); }
+  else if (way === on && i < all.length - 1) put(w, zone, all[i + 2] || null);
+  else if (way === 'down' && zone !== bottom) put(w, bottom, widgetsIn(bottom)[0] || null);
+  else if (way === 'up') put(w, right, null);
+  else if (zone !== bottom && zone.dataset.zone !== way) put(w, way === 'left' ? left : right, null);
+  grip.focus(); w.scrollIntoView({ block: 'nearest' });
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || bar.hidden || document.querySelector('dialog[open]')) return;
+  if (drag) letGo(false); else $('arranged').click();
+});
+$('arranged').onclick = () => { start(false); $('arrange').focus({ preventScroll: true }); };
+$('arrange').onclick = e => { e.preventDefault(); start(true); around.querySelector('.grip').focus({ preventScroll: true }); };
+function openArranging() { if (location.hash === '#arrange') { history.replaceState(null, '', location.pathname + location.search); $('arrange').click(); } }
+addEventListener('hashchange', openArranging);
+openArranging();
+})();
+{% endmacro %}

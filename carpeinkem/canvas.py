@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import unicodedata
+from contextlib import contextmanager
 
 from PIL import Image, ImageDraw
 
@@ -43,6 +44,15 @@ class Canvas:
 
     def u(self, units: float) -> int:
         return max(1, round(units * self.scale)) if units > 0 else round(units * self.scale)
+
+    @contextmanager
+    def zoomed(self, by: float):
+        """Everything drawn or measured meanwhile is this much bigger."""
+        before, self.scale = self.scale, self.scale * by
+        try:
+            yield
+        finally:
+            self.scale = before
 
     def accent(self, calendar: int):
         colors = self.theme.calendars or self.theme.accents

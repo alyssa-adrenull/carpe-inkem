@@ -34,7 +34,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Renewals and bills:** a heads-up before a subscription renews, a free trial ends or a bill is due, and what it all comes to each month. Mark bills as paid, together if they're on a shared calendar. The wall only shows names, never amounts.
 - **Pets and plants:** feeding, watering, medicine and vet visits. Check off breakfast and the whole household sees who fed the cat and when, on their phones and on the wall. Plants come back a number of days after they were last watered, and an alert only comes if something isn't done yet.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, routines, a photo, weather,
-  the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own.
+  the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own, drags them where they like and chooses how big each one is.
 - **Routines:** short morning and evening checklists, like meds, water, stretch, that start fresh every night. Check them off on your phone or on the wall, where the evening one takes over in the afternoon. Nothing keeps score: habits count days in a row, and this doesn't.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
@@ -127,10 +127,14 @@ that day in place of confetti is in `carpeinkem/showers.py`, with everything els
 ![To-dos, a note, dinner, the moon and habits beside the calendar](docs/widgets.png)
 
 On the Widgets page, write notes, tick off to-dos and habits, plan dinners and add photos. "Choose widgets" is where each one is
-turned on, put in a column or along the bottom, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
+turned on, put on the left, on the right or along the bottom, made small, medium or large, and moved up or down. Each part of the page folds down to its heading, and stays the way you left it. The picture there follows along before anything is saved.
 E-ink and other displays each have their own picks. The Calendar page shows the ones for the type of display you use, and you can
 check off to-dos, groceries, habits and your routine there too, write a note with "Add a note", or take one down with its ×. "Undo" puts it back up, and so does the Widgets page until the end of the day.
 The arrow next to a widget's heading folds it away until you unfold it, and the button beside that opens it bigger in a window.
+
+"Arrange widgets" under the calendar lets you drag each widget where you want it and pick its size right there. By keyboard, the arrow
+keys on "Move" do the same. A small widget shows three things at most, and a large one has bigger words and pictures. Your screen follows,
+as far as it has room, and the page says what doesn't fit.
 
 The calendar's template gets a bit less room, so this works with templates of your own too. A widget with nothing to show
 takes up no space. They change when you change something, or with the date, so they're easy on an e-ink battery.
