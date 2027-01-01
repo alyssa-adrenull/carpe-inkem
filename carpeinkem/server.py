@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backup, bills, checkins, collections_page, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
+from . import alerts, backup, bills, checkins, collections_page, decor, family, find, gifts, goals, google, holidays, journal, last_times, looks, mail, memories, moods, morning, pages, palettes, paper, parties, push, questions, quick, repeats, resets, savings, screens, shelf, sky, small_wins, someday, start, templates, trips, twostep, weather, welcome, widget_pages, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import FONTS, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -273,7 +273,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
             "template": name, "template_dir": extra and str(extra.resolve()),
-            "screen": look, "extras": tucked, "widgets": placed, "dress": g.store.dress(day),
+            "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day),
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
         return config, folder, day, events
@@ -711,6 +711,33 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     # The calendar
 
+    def decoration(first: date, last: date) -> dict:
+        """What web/_decor.html needs to show the stickers and tape on these days."""
+        return {"decorated": g.store.decor.between(first, last), "stickers": decor.STICKERS, "decor_version": started}
+
+    @app.get("/decor/<name>.png")
+    def decor_file(name):
+        """A sticker or a pattern of tape. They're the same for everyone, and the address changes when they might."""
+        if name not in decor.STICKERS and name not in decor.TAPES:
+            abort(404)
+        response = Response(decor.file(name), mimetype="image/png")
+        response.headers["Cache-Control"] = "private, max-age=2592000"
+        return response
+
+    @app.post("/decorate")
+    def decorate_day():
+        """Everything on one day, in place of what was there."""
+        try:
+            day = date.fromisoformat(request.form.get("day", ""))
+            what = decor.read(request.form.get("stickers", ""), request.form.get("tape", ""))
+        except ValueError:
+            abort(400)
+        # A month's grid reaches into the years around it.
+        if not YEARS[0] - 1 <= day.year <= YEARS[-1] + 1:
+            abort(400)
+        g.store.decor.save(day, what)
+        return "", 204
+
     def garland(day: date) -> dict | None:
         """What dresses up the Calendar page, in colors that show up on this person's."""
         dress = g.store.dress(day)
@@ -764,6 +791,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             families={c["id"]: accounts.family.people(c) for c in g.shared}, around=on_calendar(), has_screen=has_screen(), setup=setup_left(), dress=garland(now), won=session.pop("won", ""), burst=session.pop("burst", ""), review=now.year - (now.month == 1) if now.month in (12, 1) else None, focus=g.store.resets.focus(shown), reset_due=g.store.resets.due(g.together, now), checkin_due=g.store.checkins.due(s["checkin"], now, week_start()), added=added, added_when=added and quick.describe(added, now, show_time()),
             has_someday=bool(g.store.someday.all()), beyond=not date.today() - BACK <= days[0] <= days[-1] <= date.today() + AHEAD,
             # By itself, the tour waits for a plain visit, and for the page to have sent the time zone and loaded again.
+            **decoration(days[0], days[-1]), tapes=decor.TAPES, hues=shown_colors(palettes.HUES), most_stickers=decor.MOST,
             tour="tour" in request.args or s["tour"] and s["timezone"] and not request.args and not typed, tour_new=s["tour"],
         )
 
@@ -806,9 +834,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         on = groups.keys() & request.args.getlist("show") if "some" in request.args else set(groups)
         events = [e for e, _ in all_events(start, end)
                   if not e.quiet and ("holidays" if e in holiday else str(e.calendar)) in on]
+        decor_on = "some" not in request.args or "decor" in request.args.getlist("show")
         _, long, short = PAPERS[picked["paper"]]
         return render_template(
-            "print.html", page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
+            "print.html", **decoration(days[0], days[-1]) | ({} if decor_on else {"decorated": {}}), has_decor=g.store.decor.any(), decor_on=decor_on, hues=hue_colors(theme), page="print", shown=shown, days=days, by_day={d: sort_events(e for e in events if e.on(d)) for d in days},
             earlier=earlier, later=later, time=show_time(), groups=groups, on=on, picked=picked, themes=themes, shapes=SHAPES,
             papers={k: p[0] for k, p in PAPERS.items()}, size=(long, short) if picked["shape"] == "wide" else (short, long),
             sheet_colors=all_colors(theme), calendars=len(names), strong=palettes.to_hex(theme.strong), rest={k: request.args.getlist(k) for k in ("paper", "shape", "colors", "some", "show")},

@@ -192,6 +192,17 @@ def strip(c, v, x0, x1, bottom, credit=False):
     return u(36) if pun and count else u(20)
 
 
+def corner_width(c, v, room):
+    """How much of `room` the extras in `corner` would use."""
+    w, used = v.weather.get(v.today), 0
+    if w:
+        need = c.u(18 * 1.9 + 8) + max(c.width(f"{w.high}° / {w.low}°", 18, "bold"), c.width(CREDIT, 8))
+        used = need + c.u(18) if need <= room else 0
+    lines = [c.width(countdown(v.countdowns[0][1], v.countdowns[0][0]), 12, "semibold")] if v.countdowns else []
+    lines += [c.width(v.pun, 10.5)] if v.pun else []
+    return used + max(lines) if lines and max(lines) <= room - used else used
+
+
 def corner(c, v, x0, x1, y0, h):
     """Extras beside a page title, ending at x1: the weather, then a countdown over the pun.
 

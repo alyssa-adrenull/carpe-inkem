@@ -24,6 +24,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **What can I make?** Check what's in your kitchen, and see which saved meals you can make, or what's missing for them.
 - **Dinner suggestions:** a night with nothing planned gets one of your saved meals as an idea. Take it, ask for another, or say no thanks. It skips what you've had in the last week, and it isn't a plan until you say so.
 - **Holidays** are already there: major US ones to start with. Each person can pick another country, or none, in Settings.
+- **Stickers and washi tape:** decorate your days like a paper planner. Pick from 45 stickers and seven patterns of tape in ten colors, then press the days they go on, or drag tape across a whole week. They show on your Calendar page, your screens (in grays on e-ink) and the month you print, and never cover an event.
 - **Big days** such as birthdays, anniversaries and weddings go in several at a time on one page. Birthdays and anniversaries come back every year, and show the age or number of years if you add the year.
 - **Gift ideas:** jot them down on someone's big day all year, and get them back two weeks before, on your Calendar page and your phone. Only you can see them, and only on their own page, so a shared screen can't spoil the surprise.
 - **Collections:** your own lists for anything, such as places to go, restaurants to try or a packing list. Things on them can have a note and a link, be checked off or not, and get picked for you when you can't decide. Keep one private, or share it on a shared calendar.
