@@ -80,7 +80,7 @@ def test_journal_is_in_the_menu_on_every_page_around_it(client):
     assert '<a href="/journal">Journal</a>' in client.get("/").text
     row = re.search(r'<nav class="personal.*?</nav>', client.get("/journal").text, re.S)[0]
     links = re.findall(r'href="([^"]+)"', row)
-    assert len(links) == 12
+    assert len(links) == 13
     for link in links:
         page = client.get(link).text
         assert marked in page and 'class="personal' in page, link
@@ -185,3 +185,75 @@ def test_the_month_buttons_stay_in_place(client):
     """The title makes room for every month, so the arrows after it don't move with the name's length."""
     page = client.get("/?month=2027-05").text
     assert all(f"{name} 2027" in page.split(".bar h1::after", 1)[1].split("}", 1)[0] for name in calendar.month_name[1:])
+
+
+@pytest.mark.simple
+def test_new_people_start_in_simple_mode(app, client):
+    sam, store, _, _ = join(app, client, "sam")
+    store.save_settings(timezone="America/New_York", tour=False)
+    assert menu_of(sam) == ["/", "/groceries", "/shared", "/screen", "/settings"]
+    before, _, after = sam.get("/more").text.partition('id="later"')
+    assert all(f'<li><a href="{x}"' in before for x in ("/", "/big-days", "/reminders", "/groceries", "/start", "/account", "/account/download"))
+    links = re.findall(r'<li><a href="([^"]+)"', after)
+    assert "/journal" in links and "/trips" in links and "/big-days" not in links and not any(x in before for x in ("/journal", "/trips", "/bills"))
+    assert 'id="hidden"' not in after and "eriod" not in before + after
+    # The Calendar page only points at what's on.
+    page = sam.get("/").text
+    for words in 'id="today"', ">Today's mood<", ">Add a note</a>", ">Print month<", "renewal or bill", ">trip</a>", "<dd>Moods</dd>":
+        assert words not in page, words
+    assert '<li class="to" hidden><a id="decorate"' in page and ">reminder</a>" in page
+    # The rest still opens, and says so.
+    for link in links:
+        answer = sam.get(link)
+        assert answer.status_code == 200, link
+        assert ("turned on yet" in answer.text) == (link.partition("#")[0] not in ("/", "/look")), link
+    assert not any("turned on yet" in sam.get(x).text for x in ("/", "/reminders", "/settings", "/look", "/more"))
+
+
+@pytest.mark.simple
+def test_pages_are_turned_on_one_at_a_time(app, client):
+    sam, store, _, _ = join(app, client, "sam")
+    store.save_settings(timezone="America/New_York", tour=False)
+    assert sam.post("/simple", data={"page": "journal_page", "back": "there"}).location == "/journal"
+    assert "/journal" in menu_of(sam) and "turned on yet" not in sam.get("/journal").text and 'id="today"' in sam.get("/").text
+    assert sam.post("/simple", data={"page": "trips_page"}).location == "/more"
+    assert menu_of(sam)[-1] == "/trips" and ">trip</a>" in sam.get("/").text
+    # Parts of the Calendar page and things to set up stay out of the menu.
+    sam.post("/simple", data={"page": "index.decorate"})
+    sam.post("/simple", data={"page": "looks_page"})
+    assert '<li class="to"><a id="decorate"' in sam.get("/").text and "/looks" not in menu_of(sam) and "/#decorate" not in menu_of(sam)
+    # The Menu page does the same, and hiding one puts it back with the others.
+    sam.post("/menu", data={"put": "more moods_page"})
+    assert ">Today's mood<" in sam.get("/?month=2020-05").text and "turned on yet" not in sam.get("/moods").text
+    sam.post("/menu", data={"put": "hide trips_page"})
+    assert "/trips" not in menu_of(sam) and '<li><a href="/trips"' in sam.get("/more").text.partition('id="later"')[2].partition('id="hidden"')[0]
+    for bad in "nope", "people_page", "":  # Sam doesn't run the site
+        sam.post("/simple", data={"page": bad})
+    assert store.settings()["simple_on"] == ["journal_page", "index.decorate", "looks_page", "moods_page"]
+    # Everything at once. What they hid themselves stays hidden.
+    sam.post("/simple", data={"mode": "off"})
+    page = sam.get("/more").text
+    assert 'id="later"' not in page and '<li><a href="/trips"' in page.partition('id="hidden"')[2] and '<li><a href="/savings"' in page
+    assert "/widgets" in menu_of(sam)
+
+
+@pytest.mark.simple
+def test_simple_mode_leaves_earlier_accounts_alone_until_they_ask(app, client):
+    with app.store.db() as db:  # as saved before there was a simple mode
+        db.execute("DELETE FROM settings WHERE key = 'simple'")
+    assert 'id="later"' not in client.get("/more").text and "/journal" in menu_of(client)
+    client.post("/menu", data={"put": "menu goals_page"})
+    client.post("/menu", data={"put": "more widgets_page"})
+    client.post("/simple", data={"mode": "on"})
+    menu = menu_of(client)  # what they put there themselves stays
+    assert "/goals" in menu and "/journal" in menu and "/widgets" not in menu and '<li><a href="/trips"' in client.get("/more").text.partition('id="later"')[2]
+    client.post("/simple", data={"mode": "off"})
+    assert menu_of(client) == menu
+
+
+@pytest.mark.simple
+def test_the_tour_in_simple_mode_points_at_things_that_are_there(app, client):
+    page = client.get("/?tour=1").text
+    spots = re.findall(r"data-at=\"header a\[href='([^']+)'", page)
+    assert spots == ["/screen", "/shared", "/more"] and "four stops" in page
+    assert all(f'<a href="{spot}"' in page for spot in spots)

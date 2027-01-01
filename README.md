@@ -8,6 +8,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type. **Add** opens the event filled in, and Enter saves it right away.
 - **A quick tour** the first time someone new signs in, and then a short setup list that ticks itself off. Both are easy to skip. **More** in the menu lists every page.
+- **Simple mode:** new people start with just the calendar and a few pages, and turn on more under **More**, one page at a time or all at once. Anyone else can switch to it at the bottom of Menu. It never deletes anything.
 - **Your own menu:** pick which pages are in the menu and in what order, and hide the ones you never use. Hidden pages wait at the bottom of More, with everything on them.
 - **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
 - **Repeats** every other week, on the first Monday of the month, every weekday, and most other ways people plan things.
@@ -49,6 +50,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Books, shows and movies:** a shelf for what you've finished, with stars and a line about what you thought. The year in review lines them all up. Only you see it, and nothing you add is looked up anywhere.
 - **Last time I…:** changed the sheets, watered the plants, called Grandma. It shows how long it's been and how often you usually do it. Nothing is ever due: chores come back on their own and habits count every day, and this only remembers. Only you see it.
 - **Savings goals:** a jar for each thing you're saving for, which fills up as you write down what you put aside. Pick its color, and fill it with liquid or with balls that are each worth a set amount. Nothing connects to a bank, and the amounts stay on their own page. There's also a jar to print and color in.
+- **Badges:** little rewards with punny names for things like a month of journal lines, a hundred photos or a goal reached. Missing a day never sets you back, except for habits, only you see them, and one switch turns them off.
 - **Year in review:** the days you seized, your busiest month, best habit streaks, big days, small wins, bookshelf, photos and favorite journal lines, for any year. It's on the More page, and a link on the Journal and Big days pages.
 - **Month in review:** the same look back for one month, as a small calendar with your moods on it. The link is under the calendar, for any month with something in it.
 - **Your year as a book:** your journal, photos, moods, small wins and shelf, laid out month by month with a cover, page numbers and room for binding. Since someone else may read it, you pick what goes in, down to single lines and photos. Print it at home on Letter, A4, half letter or A5, or save a PDF for a print shop.
