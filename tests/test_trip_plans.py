@@ -6,6 +6,7 @@ import pytest
 
 from carpeinkem.trip_plans import away, booked, by_day, dates
 from tests.test_carpeinkem import app, client, join  # noqa: F401
+from tests.test_download import save, sheet
 
 DAY = timedelta(1)
 
@@ -191,3 +192,14 @@ def test_searching(app, client):
     find = lambda c, words: c.post("/search", data={"words": words}).text
     for words, place in ("qx7rtl", "#bookings-1"), ("tile", "#plans-1"), ("sunscreen", "#packing-1"), ("lisbon", ""):
         assert f'href="{path}{place}"' in find(client, words) and path not in find(sam, words)
+
+
+def test_downloading(app, client):
+    first = soon(app)
+    path = start(client, first)
+    client.post(f"{path}/bookings", data={"kind": "stay", "title": "Casa Azul", "day": first, "code": "QX7RTL"})
+    client.post(f"{path}/packing", data={"title": "Sunscreen"})
+    found = save(client)
+    [booking], [thing] = sheet(found, "Trip bookings.csv"), sheet(found, "Trip packing.csv")
+    assert (booking["Trip"], booking["Kind"], booking["Starts on"], booking["Code"]) == ("Lisbon", "Place to stay", str(first), "QX7RTL")
+    assert (thing["Trip"], thing["Thing"], thing["Packed"]) == ("Lisbon", "Sunscreen", "") and "Trip plans.csv" not in found.namelist()

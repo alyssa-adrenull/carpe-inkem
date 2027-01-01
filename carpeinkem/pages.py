@@ -66,6 +66,7 @@ GROUPS = {
         Page("Phone alerts", "Reminders, time to leave and a morning summary.", "alerts_page"),
         Page("Look", "This site's colors and text size.", "look_page", "l"),
         Page("Account", "Password, two-step sign-in and signing out.", "account_page", "a"),
+        Page("Download my data", "Save a copy of everything you've added.", "download_page"),
         Page("Get the app", "Its own icon on your phone or computer.", "app_page"),
         Page("People", "Invite people, and see how backups are doing.", "people_page", "p", only="owner"),
     ],
