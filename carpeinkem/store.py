@@ -146,6 +146,8 @@ class Store:
                                     ("todos", "moved", "TEXT NOT NULL DEFAULT ''"),
                                     ("todos", "moves", "INTEGER NOT NULL DEFAULT 0"),
                                     ("meals", "had", "TEXT NOT NULL DEFAULT ''"),
+                                    ("habits", "opens", "TEXT NOT NULL DEFAULT ''"),
+                                    ("habits", "nudge", "TEXT NOT NULL DEFAULT ''"),
                                     ("journal", "ask", "TEXT NOT NULL DEFAULT ''"),
                                     ("savings", "color", "TEXT NOT NULL DEFAULT ''"),
                                     ("savings", "fill", "TEXT NOT NULL DEFAULT 'liquid'"),
