@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 from flask import g, render_template, request, url_for
 from markupsafe import Markup, escape
 
-from . import bills, pages
+from . import bills, pages, schedules as rotas
 from .care import KINDS as CREATURES
 from .countdowns import Countdowns
 from .lists import EVERY
@@ -282,6 +282,21 @@ def trips(look: Look):
                 for x in store.trip_plans.things(t["id"], part):
                     day = x.get("day")
                     yield Thing(x["title"], "trip_page", at | {"_anchor": f"{part}-{x['id']}"}, _and(x.get("code", ""), x.get("note", "")), _and(says, look.on(day) if day else "", on, name), day)
+
+
+@finds("Shifts and timetables", "schedules", "schedule_parts", "schedule_changes")
+def schedules(look: Look):
+    for store, name, cal in look.stores:
+        for s in store.schedules.all():
+            at = {"schedule_id": s["id"], "cal": cal}
+            nearest = rotas.coming(s, look.today) if look.fits(s["title"]) else None
+            yield Thing(s["title"], "schedule_page", at, says=_and(rotas.KINDS[s["kind"]], name), day=nearest and nearest.day)
+            for p in s["parts"]:
+                yield Thing(p["title"], "schedule_page", at | {"_anchor": f"part-{p['id']}"}, p["place"],
+                            _and("Shift" if s["kind"] == "shifts" else rotas.spot_name(s, p["day"]), f"On {s['title']}", name))
+            for c in s["changes"]:
+                if c["note"]:
+                    yield Thing(c["note"], "schedule_page", at | {"_anchor": "changes"}, says=_and(look.on(c["first_day"]), f"On {s['title']}", name), day=c["first_day"])
 
 
 # Folded, like on its own page: whoever it's for may be looking along when someone types their name.

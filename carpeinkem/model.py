@@ -12,6 +12,7 @@ class Event:
     `end` is exclusive, so an all-day event on the 5th ends at 00:00 on the 6th.
     `calendar` is the position of the source it came from, used to pick a color. The last one, -1, is for holidays.
     `quiet` events, such as daily medication, are left out of month grids so they don't fill every day.
+    `overnight` ones, such as night shifts, only show on the day they start, though they end the next one.
     `trip` is what a travel time for it is saved under, or empty if it can't have one. See trips.py.
     `private` ones were marked that way in the calendar they're from. They show as usual, but never come up again later.
     """
@@ -24,6 +25,7 @@ class Event:
     calendar: int = 0
     quiet: bool = False
     private: bool = False
+    overnight: bool = False
     trip: str = field(default="", compare=False)
 
     @property
@@ -32,7 +34,7 @@ class Event:
 
     @property
     def last_day(self) -> date:
-        if self.end <= self.start:
+        if self.end <= self.start or self.overnight:
             return self.first_day
         return (self.end - timedelta(microseconds=1)).date()
 

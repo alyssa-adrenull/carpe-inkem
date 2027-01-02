@@ -98,6 +98,7 @@ class Family:
         store = self.accounts.store({"id": account_id})
         theirs = self.clock(account_id)
         found = [moved(e, theirs, zone) for e, row in store.own_events(start - timedelta(1), end + timedelta(1)) if not row["reminder"]]
+        found += [moved(e, theirs, zone) for e, _ in store.schedules.events(start - timedelta(1), end + timedelta(1))]
         found += store.linked_events(start, end, zone)
         if self.accounts.google:
             found += [e for e, _ in store.google.events(start, end, zone, 0)]
