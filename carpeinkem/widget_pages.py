@@ -53,7 +53,7 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, d
     """What the widgets that are on show: the ones tucked into the calendar, and the rest for widgets.arrange.
 
     `keep` is for the e-ink screen's own download, as in Store.weather. `picks` are ones that aren't saved yet, with the `birthday` beside them.
-    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, `past` the memories.Past for "On this day", `due` the renewals and bills that are close, `away` the countdowns to trips, and `caring` what there is to do for pets and plants."""
+    `together` is a lists.Together, for what's shared. `readings` gets the zodiac readings everyone shares, `past` the memories for "On this day" on each of some days, `due` the renewals and bills that are close, `away` the countdowns to trips, and `caring` what there is to do for pets and plants."""
     s, day, mine = store.settings(), now.date(), store.lists
 
     def dinner():
@@ -85,7 +85,7 @@ def contents(store, together, now: datetime, zone, live: bool, readings, past, d
         "sky": lambda: sky.for_day(day, zone, s["weather_place"]),
         "countdowns": lambda: store.countdowns(day, away()),
         "bills": due,
-        "past": lambda: past().on(day),
+        "past": lambda: past([day])[0],
         "word": lambda: daily.word_for(day),
         "quote": lambda: daily.quote_for(day),
         "zodiac": lambda: zodiac.reading_for(birthday, day, readings()) if birthday else None,
@@ -127,6 +127,8 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
     def back(part: str):
         if request.form.get("back") == "calendar":
             return redirect(url_for("index", month=request.form.get("month") or None, _anchor=f"w-{part}"))
+        if request.form.get("back") == "focus":
+            return redirect(url_for("focus_page"))
         if part == "groceries":
             return redirect(url_for("groceries_page", cal=request.args.get("cal")))
         if part == "routines":
@@ -240,9 +242,9 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
         plan = pick_list("dinner", request.args.get("dinners"), Lists.dinners)
         meals, taken = plan["lists"].dinners(), g.together.dinners()
         s = g.store.settings()
-        on, before, coming = dict(widgets.picks(s, is_live())["on"]), past(), {}
-        for d in (now + timedelta(i) for i in range(7)):
-            for m in before.on(d):
+        on, coming, ahead = dict(widgets.picks(s, is_live())["on"]), {}, [now + timedelta(i) for i in range(7)]
+        for d, found in zip(ahead, past(ahead)):
+            for m in found:
                 coming.setdefault(m.title, (d, m.when))  # the first day it's up
         return render_template(
             "widgets.html", unfolded=s["widgets_open"], past=coming, past_hidden=s["past_hidden"], page="widgets", today=now, on=on, live=is_live(), every=lists.EVERY, up_for=lists.UP_FOR,

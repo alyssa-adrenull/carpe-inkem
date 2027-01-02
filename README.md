@@ -8,6 +8,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **A calendar site** for adding, editing and repeating events, behind a password.
 - **Quick add:** type "dentist Tuesday 3pm" and it lands on the right day. It shows what it understood as you type. **Add** opens the event filled in, and Enter saves it right away.
 - **A quick tour** the first time someone new signs in, and then a short setup list that ticks itself off. Both are easy to skip. **More** in the menu lists every page.
+- **Simple mode:** new people start with just the calendar and a few pages, and turn on more under **More**, one page at a time or all at once. Anyone else can switch to it at the bottom of Menu. It never deletes anything.
 - **Your own menu:** pick which pages are in the menu and in what order, and hide the ones you never use. Hidden pages wait at the bottom of More, with everything on them.
 - **A welcome page** with a sample calendar for anyone who isn't signed in, and how to ask you for an invite.
 - **Repeats** every other week, on the first Monday of the month, every weekday, and most other ways people plan things.
@@ -18,6 +19,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Two-step sign-in** for anyone who wants it: a code from an authenticator app as well as the password, with backup codes for a lost phone.
 - **Shared calendars** for a household or group. Invite people by user name, and everyone who joins can add and change events. They show beside each person's own, which stay private.
 - **Party invites:** send a link to an event, and friends can reply without an account: coming, maybe or not, and how many. You see who's coming, and the replies are deleted 30 days after the event.
+- **Countdowns to share:** a page that counts down to a wedding or a trip, for anyone with the link and without an account. They only see what you fill in, and it's deleted 30 days after the day.
 - **Shared lists:** a shared calendar has to-dos, chores, dinners and groceries too. Chores can take turns: check one off, and it's the next person's.
 - **Family view:** one column per person, so everyone can see their own day. It works for kids without an account too, and what's on your own calendar only shows there if you turn it on.
 - **Find a time:** pick a few people and see when they're all free, without seeing what they're doing. Only people who agreed are included.
@@ -37,6 +39,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Widgets** beside your calendar or along the bottom: to-dos, groceries, sticky notes, tonight's dinner, habit streaks, routines, a photo, weather,
   the moon and sun, countdowns, a daily zodiac reading, and a word, quote and pun of the day. Everyone picks their own, drags them where they like and chooses how big each one is.
 - **Routines:** short morning and evening checklists, like meds, water, stretch, that start fresh every night. Check them off on your phone or on the wall, where the evening one takes over in the afternoon. Nothing keeps score: habits count days in a row, and this doesn't.
+- **Focus timer:** pick a to-do or type what you're working on, start the timer, and check the to-do off when you're done. It keeps going with the page closed, can alert your phone when the time is up, and adds up where your week went. Only you see it.
 - **On this day:** a widget with something you did a year ago, or a few months back. It skips reminders, routines, events marked private and
   whatever sounds like health, a loss, legal trouble or money, and you can see what's coming up and hide more.
 - **One line a day:** a tiny journal, with what you wrote on the same day in earlier years. If you don't know what to write, answer the day's small question, such as “Who made your day a little easier?” Write it on the Journal page or right on the calendar: in the row for today, or by picking any day up to today. Star a line to put it in your year in review. It never shows on screens, shared calendars, alerts or printed months.
@@ -48,6 +51,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Books, shows and movies:** a shelf for what you've finished, with stars and a line about what you thought. The year in review lines them all up. Only you see it, and nothing you add is looked up anywhere.
 - **Last time I…:** changed the sheets, watered the plants, called Grandma. It shows how long it's been and how often you usually do it. Nothing is ever due: chores come back on their own and habits count every day, and this only remembers. Only you see it.
 - **Savings goals:** a jar for each thing you're saving for, which fills up as you write down what you put aside. Pick its color, and fill it with liquid or with balls that are each worth a set amount. Nothing connects to a bank, and the amounts stay on their own page. There's also a jar to print and color in.
+- **Badges:** little rewards with punny names for things like a month of journal lines, a hundred photos or a goal reached. Missing a day never sets you back, except for habits, only you see them, and one switch turns them off.
 - **Year in review:** the days you seized, your busiest month, best habit streaks, big days, small wins, bookshelf, photos and favorite journal lines, for any year. It's on the More page, and a link on the Journal and Big days pages.
 - **Month in review:** the same look back for one month, as a small calendar with your moods on it. The link is under the calendar, for any month with something in it.
 - **Your year as a book:** your journal, photos, moods, small wins and shelf, laid out month by month with a cover, page numbers and room for binding. Since someone else may read it, you pick what goes in, down to single lines and photos. Print it at home on Letter, A4, half letter or A5, or save a PDF for a print shop.
@@ -55,6 +59,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Wellbeing check-ins,** only for people who turn them on: a few questions about things like sleep, energy and stress, answered from 1 to 5 every day or once a week, and a look back at the last twelve weeks. Only that person sees the answers, on that page alone.
 - **Period tracking,** only for people who turn it on: a page with past periods and when to expect the next one. The dates are locked in the browser with a passphrase the server never gets, so not even whoever runs it can read what's saved. A recovery code sets a new passphrase. It never shows on the calendar, screens, shared calendars or alerts. It needs https.
 - **Paper pages:** for people who like a pen. Print pages to fill in by hand, such as a daily page, a monthly reset, one line a day, a question a day, a year to color in, habits, a bookshelf, small wins, goals, a savings jar, a trip, a packing list, dinners and groceries, lined paper and a dot grid. Most can also come with what's already saved. Letter, A4, half letter or A5, with room for holes if you keep a binder.
+- **Cards:** print and fold a card for anyone's birthday, anniversary or other big day, with a pun on the front and the rest of it inside. Change any of the words, the picture and the color, and show their age if they won't mind. It takes one sheet of paper, and what you write isn't saved.
 - **A month for the fridge:** print any month on one sheet of Letter or A4, wide or tall, in your theme's colors on white. Leave out any calendar you'd rather not hang up. The link is under the calendar.
 - **Keyboard shortcuts:** `/` to type an event, `n` for a new one, `t` for today, arrows for the month before or after, and `g` then a letter for every page, or `g` then `/` to search. `?` shows them all, and can turn them off.
 - **Installs like an app** on iPhone, Android and computers, with its own icon and no browser around it. "Get the app" at the bottom of every page shows how.

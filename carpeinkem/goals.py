@@ -200,7 +200,7 @@ def register(app, today, first_year: int):
         with telling():
             title = g.store.goals.reach(goal_id, on())
             if on() and g.store.settings()["confetti"]:
-                session["goal_won"] = say(f"You did it! {title}")
+                session["goal_won"] = say(f"You did it! {title}{'' if title[-1] in '.!?' else '.'}")
         return back(g.store.goals.year_of(goal_id), goal_id)
 
     @app.post("/goals/<int:goal_id>/move")

@@ -114,7 +114,7 @@ function change(days) {
   days.forEach(keepDay);
   const weeks = new Set(days.map(d => Math.floor(cells.indexOf(d) / 7)));
   decorate(grid, weeks);
-  weeks.forEach(w => cells.slice(w * 7, w * 7 + 7).forEach(fitDay));
+  fitDays([...weeks].flatMap(w => cells.slice(w * 7, w * 7 + 7)));
 }
 function press(day, sticker) {
   const d = day.dataset, has = d.stickers.split(' ').filter(Boolean);

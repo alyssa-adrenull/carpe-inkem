@@ -25,7 +25,7 @@ main { padding-bottom: 60px; } h3 { font-size: 16px; margin: 26px 0 6px; }
 </ol>
 {% if not usual %}<p><button name="usual" value="1">Go back to the usual menu</button></p>{% endif %}
 <h2>All pages</h2>
-<p class="note">Hidden pages are in a fold at the bottom of More, and the search still finds them.</p>
+<p class="note">{% if simple %}You're in simple mode, so pages you haven't turned on are set to Hide. Pick Menu or More to turn one on.{% else %}Hidden pages are in a fold at the bottom of More, and the search still finds them.{% endif %}</p>
 {% set in_menu = picked|map(attribute='id')|list %}
 {% for title, pages in groups.items() %}
 <h3>{{ title|t }}</h3>
@@ -36,6 +36,13 @@ main { padding-bottom: 60px; } h3 { font-size: 16px; margin: 26px 0 6px; }
   {% endfor %}
 </ul>
 {% endfor %}
+</form>
+<h2 id="simple">Simple mode</h2>
+<form method="post" action="{{ url_for('save_simple') }}">
+{% if simple %}<p class="note">It's on: just the calendar and a few pages, and you turn on the rest when you want it.</p>
+<button name="mode" value="off">Turn on everything</button>
+{% else %}<p class="note">Too much going on? This leaves just the calendar, a few pages and what you put in your menu yourself. Nothing is deleted, and you can turn pages back on one at a time.</p>
+<button name="mode" value="on">Switch to simple mode</button>{% endif %}
 </form>
 <script>
 {  // Each button saves by itself. This keeps the page where it is, and shows the change in the menu above right away.

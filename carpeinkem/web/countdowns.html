@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ row.title if row else 'Countdowns to share' }}{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 { overflow-wrap: anywhere; } h1 + p { margin: 6px 0 20px; max-width: 65ch; } summary { cursor: pointer; font-weight: 600; min-height: 32px; } details { max-width: 640px; }
+textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+.new { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 560px; } .new > * { grid-column: 1 / -1; } .new > .half { grid-column: auto; } .new > button { justify-self: start; }
+.known { display: flex; flex-wrap: wrap; gap: 8px; max-width: 760px; margin: 0 0 20px; } .known button { font-weight: 400; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.list { list-style: none; padding: 0; margin: 0 0 8px; max-width: 760px; } .list a { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; border-top: 1px solid var(--line); padding: 12px 6px; color: inherit; text-decoration: none; } .list a:hover { background: var(--soft); }
+.list b { overflow-wrap: anywhere; min-width: 0; } .list span { color: var(--quiet); font-size: 14px; } .list .away { margin-left: auto; color: var(--ink); font-weight: 600; }
+.made { border: 1.5px solid var(--ink); border-radius: 8px; padding: 14px; max-width: 640px; margin: 20px 0; } .made .note { margin: 10px 0 0; } .do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+{% endblock %}
+{% macro fields(button) %}
+<form class="new" method="post" id="new">
+  <label>What are you counting down to? <input name="title" value="{{ form.title or '' }}" required maxlength="{{ longest.title }}" autocomplete="off" placeholder="Robin &amp; Kai's wedding"></label>
+  <label class="half">Day <input type="date" name="day" value="{{ form.day or '' }}" required></label>
+  <label class="half">Time (optional) <input type="time" name="start" value="{{ form.start or '' }}"></label>
+  <label>Time zone of the place <input name="zone" list="zones" value="{{ form.zone }}" required autocomplete="off"></label>
+  <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+  <label class="half">Picture <select name="icon"><option value="">None</option>{% for e, name in icons.items() %}<option value="{{ e }}"{% if form.icon == e %} selected{% endif %}>{{ e }} {{ name }}</option>{% endfor %}</select></label>
+  <label class="half">Colors <select name="theme">{% for key, name in themes.items() %}<option value="{{ key }}"{% if form.theme == key %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+  <label>A note, if you like <textarea name="note" maxlength="{{ longest.note }}" placeholder="We can't wait to see you!">{{ form.note or '' }}</textarea></label>
+  <label>From (optional) <input name="host" value="{{ form.host or '' }}" maxlength="{{ longest.host }}"></label>
+  <button class="main">{{ button }}</button>
+</form>
+{% endmacro %}
+{% block body %}
+{% if row %}
+<p style="margin:0 0 8px"><a href="{{ url_for('countdowns_page') }}" style="color:inherit">All countdowns</a></p>
+<h1>{{ row.icon }} {{ row.title }}</h1>
+<p>{{ when }}</p>
+<div class="made">
+  <label>Send this link to your guests <input id="link" readonly value="{{ link }}"></label>
+  <div class="do"><button type="button" class="main" id="copy">Copy link</button><button type="button" id="share" hidden>Share</button><a class="button" href="{{ link }}" target="_blank" rel="noopener">See what they see</a></div>
+  <p class="note">Anyone who has it can open the countdown, without an account. The link works until {{ kept }} days after the day.</p>
+</div>
+<details{% if request.method == 'POST' %} open{% endif %}><summary>Change it</summary>
+<p class="note">The link stays the same. If the date changes on your calendar or trip, change it here too.</p>
+{{ fields('Save') }}</details>
+<details><summary>Delete it</summary>
+  <p class="note">The link stops working right away. Nothing on your calendar changes.</p>
+  <form method="post" action="{{ url_for('countdown_off', number=row.id) }}"><button>Delete this countdown</button></form></details>
+<script>
+{
+  const link = document.getElementById('link'), share = document.getElementById('share');
+  document.getElementById('copy').onclick = async e => {
+    link.select();
+    try { await navigator.clipboard.writeText(link.value); e.target.textContent = 'Copied'; } catch { document.execCommand('copy'); }
+  };
+  share.hidden = !navigator.share;
+  share.onclick = () => navigator.share({ title: {{ row.title|tojson }}, url: link.value }).catch(() => {});
+}
+</script>
+{% else %}
+<h1>Countdowns to share</h1>
+<p>Make a page that counts down to a wedding, a trip or anything else, and send the link to whoever's coming. They don't need an account.</p>
+{% if saved %}<ul class="list">{% for c in saved %}
+  <li id="countdown-{{ c.id }}"><a href="{{ url_for('countdown_page', number=c.id) }}"><b>{{ c.icon }} {{ c.title }}</b><span>{{ c.when }}</span><span class="away">{% if c.now.state == 'over' %}Over{% elif not c.now.days %}Today{% else %}{{ c.now.days }} day{{ '' if c.now.days == 1 else 's' }}{% endif %}</span></a></li>
+{% endfor %}</ul>{% endif %}
+<h2>{{ 'Make another' if saved else 'Make one' }}</h2>
+{% if known %}<p class="note" style="margin:0 0 8px">Start from something that's coming up, or fill it in yourself.</p>
+<div class="known" id="known">{% for title, day in known %}<button type="button" data-title="{{ title }}" data-day="{{ day }}">{{ title }}</button>{% endfor %}</div>
+<script>
+document.getElementById('known').onclick = e => {
+  const one = e.target.closest('button'), f = document.getElementById('new').elements;
+  if (one) { f.title.value = one.dataset.title; f.day.value = one.dataset.day; f.title.focus(); }
+};
+</script>{% endif %}
+{{ fields('Make the link') }}
+<p class="note">Guests only see what you fill in here. They don't see anything else on your calendar.</p>
+{% endif %}
+{% endblock %}

@@ -7,6 +7,10 @@ main { padding-bottom: 40px; } h2 { margin-top: 28px; }
 .pages a:hover b { text-decoration: underline; } @media (max-width: 480px) { .pages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; } }
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } #rest nav { display: flex; flex-wrap: wrap; gap: 8px; }
 details { margin-top: 28px; } summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+#later .top { margin-top: 32px; } #later h2 { margin: 0; }
+#later details { margin: 0; border-top: 1px solid var(--line); max-width: 720px; } #later summary { padding: 12px 0; } #later summary small { font-weight: 400; font-size: 14px; color: var(--quiet); }
+#later ul { list-style: none; margin: 0 0 12px; padding: 0; } #later li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--line); } #later li a { flex: 1; min-width: 0; color: inherit; text-decoration: none; } #later li a:hover b { text-decoration: underline; }
+#later li small { display: block; font-size: 14px; color: var(--quiet); } #later li button { flex: none; }
 .pages small { display: block; font-size: 14px; color: var(--quiet); }
 {% endblock %}
 {% block body %}
@@ -30,6 +34,18 @@ details { margin-top: 28px; } summary { cursor: pointer; font-weight: 600; min-h
   {% endfor %}
 </ul>
 {% endfor %}
+{% if later %}<section id="later">
+<div class="top"><h2>Turn on more</h2><form method="post" action="{{ url_for('save_simple') }}"><button name="mode" value="off">Turn on everything</button></form></div>
+<p class="note">You're in simple mode: just the calendar and a few pages to start with. Open a page to try it, and turn on the ones you like, whenever you like.</p>
+<form method="post" action="{{ url_for('save_simple') }}">
+{% for title, pages in later.items() %}
+<details><summary>{{ title }} <small>{{ pages[:3]|map(attribute='name')|join(', ') }}{% if pages|length > 3 %} and {{ pages|length - 3 }} more{% endif %}</small></summary>
+<ul>
+  {% for p in pages %}<li><a href="{{ p.url }}"><b>{{ p.name }}</b><small>{{ p.about }}</small></a><button name="page" value="{{ p.id }}" aria-label="Turn on {{ p.name }}">Turn on</button></li>
+  {% endfor %}
+</ul></details>
+{% endfor %}
+</form></section>{% endif %}
 {% if out %}<details id="hidden"><summary>Hidden pages ({{ out|length }})</summary>
 <p class="note">These still work, and nothing on them was deleted. To put one back, go to <a href="{{ url_for('menu_page') }}">Menu</a>.</p>
 <ul class="pages">

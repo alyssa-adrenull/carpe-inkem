@@ -168,12 +168,13 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {{ forms.repeating_style() }}
 {% if behind %}{{ backdrops.behind(behind) }}{% endif %}{% endblock %}
 {% block body %}
+{% set unopened = waiting_pages() %}{# pages that aren't turned on yet in simple mode, so nothing here points at them #}
 {% if invited %}<p class="flash">You're invited to a shared calendar. <a href="{{ url_for('shared_page') }}" style="color:inherit">See the invitation</a></p>{% endif %}
 {% if setup %}<div class="flash setup"{% if tour %} hidden{% endif %}><span><b>Set up your calendar.</b> {{ setup[0] }} of {{ setup[1] }} done.</span> <a class="button" href="{{ url_for('start_page') }}">{{ 'Keep going' if setup[0] else 'Start' }}</a> <form method="post" action="{{ url_for('hide_setup') }}"><button class="plain">Hide this</button></form></div>{% endif %}
 {% if google_stopped %}<p class="flash">Google wants you to sign in again, so your Google calendar isn't updating. <a href="{{ url_for('settings_page') }}#google">Connect it again</a></p>{% endif %}
 {% for d in close %}<p class="flash">{{ d.title }} is {{ 'today' if d.days == 0 else 'tomorrow' if d.days == 1 else 'in ' ~ d.days ~ ' days' }}. <a href="{{ url_for('gifts_page', day=d.id) }}">See what you saved</a></p>{% endfor %}
 {% for i in invites if i.new %}<p class="flash">{{ i.new }} new {{ 'reply' if i.new == 1 else 'replies' }} to {{ i.title }}. <a href="{{ url_for('party_page', event_id=i.id, cal=i.cal or None) }}">See who's coming</a></p>{% endfor %}
-{% if reset_due and not setup %}<div class="flash setup"{% if tour %} hidden{% endif %}><span><b>Time for your {{ reset_due.month.strftime('%B') }} reset.</b>{% if reset_due.left %} {{ reset_due.left }} unfinished to-do{{ '' if reset_due.left == 1 else 's' }} to go through.{% endif %}</span> <a class="button" href="{{ url_for('reset_page') }}">Start</a> <form method="post" action="{{ url_for('skip_reset') }}"><button class="plain">Not this month</button></form></div>{% endif %}
+{% if reset_due and not setup and 'reset_page' not in unopened %}<div class="flash setup"{% if tour %} hidden{% endif %}><span><b>Time for your {{ reset_due.month.strftime('%B') }} reset.</b>{% if reset_due.left %} {{ reset_due.left }} unfinished to-do{{ '' if reset_due.left == 1 else 's' }} to go through.{% endif %}</span> <a class="button" href="{{ url_for('reset_page') }}">Start</a> <form method="post" action="{{ url_for('skip_reset') }}"><button class="plain">Not this month</button></form></div>{% endif %}
 {% if dress %}<div class="garland"><i></i>{% if dress.greeting %}<span>{{ dress.greeting }}</span><i></i>{% endif %}</div>{% endif %}
 {% if titled %}<p class="titled">{% if titled.icon %}<img src="{{ url_for('decor_file', name=titled.icon, v=decor_version) }}" alt="">{% endif %}<a href="{{ url_for('look_page', _anchor='name') }}" title="Change the name">{{ titled.name }}</a></p>{% endif %}
 {% if around %}{{ arrange.bar(around, has_screen) }}{% endif %}
@@ -184,7 +185,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   <a class="button" href="?month={{ earlier.strftime('%Y-%m') }}" aria-label="Previous month" data-press="ArrowLeft">←</a>
   <a class="button now-link" data-press="t" href="{{ url_for('index') }}">Today</a>
   <a class="button" href="?month={{ later.strftime('%Y-%m') }}" aria-label="Next month" data-press="ArrowRight">→</a>
-  {% if g.shared %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
+  {% if g.shared and 'family_page' not in unopened %}<a class="button big" href="{{ url_for('family_page') }}">Family</a>{% endif %}
   {% if checkin_due %}<a class="button big" href="{{ url_for('checkin_page') }}">Check in</a>{% endif %}
   <form class="quick" id="quick" method="post" action="{{ url_for('quick_add') }}">
     <input name="text" data-type value="{{ typed }}" required maxlength="300" placeholder="Try: dentist Tuesday 3pm" aria-label="Type an event with its day and time" autocomplete="off" enterkeyhint="done">
@@ -229,13 +230,13 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 <ul class="key">
   {% for name in calendars if name %}<li style="--c:var(--cal{{ loop.index0 }})">{{ name }}</li>{% endfor %}
   <li class="to"><a href="{{ url_for('look_page') }}#calendars">Colors and style</a></li>
-  {% if not (journal_row and journal_row.here) %}<li class="to"><a href="{{ url_for('moods_page') }}">Today's mood</a></li>{% endif %}
+  {% if not (journal_row and journal_row.here) and 'moods_page' not in unopened %}<li class="to"><a href="{{ url_for('moods_page') }}">Today's mood</a></li>{% endif %}
   {% set notes_on = around and 'notes' in around.shown %}
-  {% if not notes_on %}<li class="to"><a class="write" href="{{ url_for('widgets_page', _anchor='notes') }}">Add a note</a></li>{% endif %}
-  <li class="to"><a id="decorate" href="#decorate">Decorate</a></li>
-  {% if around %}<li class="to"><a id="arrange" href="#arrange" title="Arrange widgets">Arrange</a></li>{% endif %}
-  {% if review %}<li class="to"><a href="{{ url_for('month_page', month=shown.strftime('%Y-%m')) }}">{{ shown.strftime('%B') }} in review</a></li>{% endif %}
-  <li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print month</a></li>
+  {% if not notes_on and 'widgets_page.notes' not in unopened %}<li class="to"><a class="write" href="{{ url_for('widgets_page', _anchor='notes') }}">Add a note</a></li>{% endif %}
+  <li class="to"{% if 'index.decorate' in unopened %} hidden{% endif %}><a id="decorate" href="#decorate">Decorate</a></li>
+  {% if around %}<li class="to"{% if 'widgets_page' in unopened %} hidden{% endif %}><a id="arrange" href="#arrange" title="Arrange widgets">Arrange</a></li>{% endif %}
+  {% if review and 'month_page' not in unopened %}<li class="to"><a href="{{ url_for('month_page', month=shown.strftime('%Y-%m')) }}">{{ shown.strftime('%B') }} in review</a></li>{% endif %}
+  {% if 'print_page' not in unopened %}<li class="to print"><a href="{{ url_for('print_page', month=shown.strftime('%Y-%m')) }}">Print month</a></li>{% endif %}
 </ul>
 {% if beyond and (links or g.google) %}<p class="note">Linked calendars only show here from about a year back to two years ahead.</p>{% endif %}
 {% macro show(items) %}{% for name, data in items %}{{ widget(name, data, today, time, shown.strftime('%Y-%m'), around) }}{% endfor %}{% endmacro %}
@@ -283,7 +284,8 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <label class="check" id="tell"><input type="checkbox" name="tell" value="1"> Email the guests about it</label>
     <p class="note" id="in-google">This event is in Google Calendar, and changes there too.</p>
     {% endif %}
-    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>, a <a href="{{ url_for('reminders') }}">reminder</a>, a <a href="{{ url_for('bills_page') }}">renewal or bill</a>, or a <a href="{{ url_for('trips_page') }}">trip</a>.{% if has_someday %} Or pick something from your <a id="from-someday" href="{{ url_for('someday_page') }}">someday list</a>.{% endif %}</p>
+    {% set others = [('reminders', 'reminder'), ('bills_page', 'renewal or bill'), ('trips_page', 'trip')]|rejectattr(0, 'in', unopened)|list %}
+    <p class="note" id="instead">Something else? Add a <a href="{{ url_for('big_days') }}">birthday or other big day</a>{% for id, name in others %}{{ ', or ' if loop.last else ', ' }}a <a href="{{ url_for(id) }}">{{ name }}</a>{% endfor %}.{% if has_someday %} Or pick something from your <a id="from-someday" href="{{ url_for('someday_page') }}">someday list</a>.{% endif %}</p>
     <div class="actions">
       <button type="button" class="plain" id="delete" hidden>Delete</button>
       <button type="button" id="cancel" style="margin-left:auto">Cancel</button>
@@ -591,30 +593,43 @@ document.addEventListener('visibilitychange', () => {
 // Make everything fit the window. A crowded day gets one line for each event, and then "+2 more".
 const fills = matchMedia('(min-width: 721px) and (min-height: 560px)');
 const tooTall = x => x.scrollHeight > x.clientHeight + 1;
-function fitDay(day) {
-  const events = [...day.querySelectorAll('.event')];
-  day.querySelector('.more')?.remove();
-  day.classList.remove('tight');
-  events.forEach(e => e.hidden = false);
-  day.classList.toggle('decked', !!day.querySelector('.tape, .stuck'));  // so a phone's list shows it without events too
-  const stuck = day.querySelector('.stuck');
-  if (stuck) stuck.hidden = true;  // it goes in what's left
-  squeeze(day, events);
-  placeStickers(day, day.querySelector('.num'));
-}
-function squeeze(day, events) {
-  if (!fills.matches || !tooTall(day)) return;
-  day.classList.add('tight');
-  if (!tooTall(day)) return;
-  const more = document.createElement('button');
-  more.className = 'more';
-  more.onclick = e => { e.stopPropagation(); showDay(day); };
-  day.append(more);
-  for (let n = events.length; n-- && tooTall(day);) {
-    events[n].hidden = true;
-    more.textContent = `+${events.length - n}${day.clientWidth < 105 ? '' : ' more'}`;
-    more.setAttribute('aria-label', `${events.length - n} more`);
+// After a change, asking for any size makes the browser lay out the page again. So each step changes every day first, and then looks at them all.
+function fitDays(days) {
+  const all = days.map(day => ({ day, events: [...day.querySelectorAll('.event')] }));
+  for (const { day, events } of all) {
+    day.querySelector('.more')?.remove();
+    day.classList.remove('tight');
+    events.forEach(e => e.hidden = false);
+    day.classList.toggle('decked', !!day.querySelector('.tape, .stuck'));  // so a phone's list shows it without events too
+    const stuck = day.querySelector('.stuck');
+    if (stuck) stuck.hidden = true;  // it goes in what's left
   }
+  if (fills.matches) squeeze(all.filter(x => x.events.length && tooTall(x.day)));
+  days.forEach(day => placeStickers(day, day.querySelector('.num')));
+}
+function squeeze(full) {
+  full.forEach(x => x.day.classList.add('tight'));
+  full = full.filter(x => tooTall(x.day));
+  full.forEach(x => x.word = x.day.clientWidth < 105 ? '' : ' more');
+  for (const x of full) {
+    x.more = document.createElement('button');
+    x.more.className = 'more';
+    x.more.onclick = e => { e.stopPropagation(); showDay(x.day); };
+    x.day.append(x.more);
+    x.least = 0; x.most = x.events.length - 1;  // how many events there can be room for
+  }
+  const show = (x, n) => {
+    const left = x.events.length - n;
+    x.events.forEach((e, i) => e.hidden = i >= n);
+    x.more.textContent = `+${left}${x.word}`;
+    x.more.setAttribute('aria-label', `${left} more`);
+  };
+  const half = x => Math.ceil((x.least + x.most) / 2);
+  for (let open = full; (open = open.filter(x => x.least < x.most)).length;) {
+    open.forEach(x => show(x, half(x)));
+    open.map(x => tooTall(x.day)).forEach((over, i) => { const x = open[i], n = half(x); if (over) x.most = n - 1; else x.least = n; });
+  }
+  full.forEach(x => show(x, x.least));
 }
 function showDay(day) {
   const date = day.querySelector('[data-day]').dataset.day;
@@ -649,7 +664,7 @@ function fit() {
     }
     if (!row || !sides.some(tooTall)) break;
   }
-  document.querySelectorAll('.day').forEach(fitDay);
+  fitDays([...document.querySelectorAll('.day')]);
 }
 let settle;
 addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(fit, 100); });

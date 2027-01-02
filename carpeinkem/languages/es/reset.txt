@@ -43,8 +43,8 @@ Pasados a {name} ({moved})
 Moved twice before
 Ya se pasó dos veces
 
-Moved {x} before
-Ya se pasó {x}
+Moved {moves} times before
+Ya se pasó {moves} veces
 
 No steps yet.
 Todavía no hay pasos.
@@ -115,5 +115,5 @@ Tus metas para {year}
 {on}, for everyone on itMoved twice before
 {on}, para todos los que están en él. Ya se pasó dos veces
 
-{on}, for everyone on itMoved {x} before
-{on}, para todos los que están en él. Ya se pasó {x}
+{on}, for everyone on itMoved {moves} times before
+{on}, para todos los que están en él. Ya se pasó {moves} veces

@@ -20,6 +20,7 @@ from markupsafe import Markup, escape
 
 from . import bills, pages
 from .care import KINDS as CREATURES
+from .countdowns import Countdowns
 from .languages import say, shown
 from .languages.dates import write
 from .languages.pages import Typed
@@ -268,6 +269,12 @@ def collections(look: Look):
                 yield Thing(t["title"], "collection_page", at | {"_anchor": f"thing-{t['id']}"}, _and(t["note"], t["site"]), _and(say("On {name}", name=c["name"]), name))
 
 
+@finds("Countdowns to share", "shared_countdowns")
+def shared_countdowns(look: Look):
+    for c in Countdowns.all(g.store):
+        yield Thing(c["title"], "countdown_page", {"number": c["id"]}, c["note"], look.on(day := date.fromisoformat(c["day"])), day)
+
+
 @finds("Trips", "trip_plans", "trip_days", "trip_bookings", "trip_packing")
 def trips(look: Look):
     for store, name, cal in look.stores:
@@ -356,6 +363,12 @@ def routines(look: Look):
     for part, steps in g.store.routines.all(look.today).items():
         for s in steps:
             yield Thing(s["title"], "routines_page", {"_anchor": part}, says=say(PARTS[part]))
+
+
+@finds("Focus timer", "focus_times")
+def focus_times(look: Look):
+    for title, day in g.store.focus.titles():
+        yield Thing(title, "focus_page", {"week": str(day), "_anchor": "week"}, says=look.on(day), day=day)
 
 
 @finds("Last time I…", "last_things")

@@ -10,6 +10,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import cached_property
 
 from .languages import say
 from .model import Event
@@ -62,26 +63,39 @@ def _worth(e: Event) -> tuple:
 class Past:
     def __init__(self, found: list[tuple[Event, dict | None]], hidden: list[str] = (), holidays: set[str] = frozenset()):
         """`found` are events with their rows, as in server.all_events. They should go on past today, which shows what keeps coming back."""
-        days = defaultdict(set)
-        for e, _ in found:
-            days[_plain(e.title)].add(e.first_day)
+        self.hidden, self.holidays = hidden, holidays
+        self.first = min((e.first_day.year for e, _ in found), default=None)
+        self.titles, self.starts, self.longer = defaultdict(set), defaultdict(list), []
+        for e, row in found:
+            day = e.first_day
+            self.titles[e.title].add(day)
+            if e.last_day == day:
+                self.starts[day].append((e, row or {}))
+            elif e.end - e.start <= LONGEST:
+                self.longer.append((e, row or {}))
 
-        def fits(e: Event, row: dict) -> bool:
-            return not (
-                e.quiet or e.private or row.get("reminder") or row.get("series") or row.get("repeat", "none") != "none"
-                or e.end - e.start > LONGEST or e.title in holidays or len(days[_plain(e.title)]) >= OFTEN
-                or SENSITIVE.search(f"{e.title}\n{e.location}") or WORDS.search(e.title) or DULL.search(e.title) or any(hides(h, e.title) for h in hidden))
+    @cached_property
+    def days(self) -> dict[str, set[date]]:
+        """When there's something with each title, however it's written."""
+        found = defaultdict(set)
+        for title, days in self.titles.items():
+            found[_plain(title)] |= days
+        return found
 
-        self.events = [e for e, row in found if fits(e, row or {})]
+    def _fits(self, e: Event, row: dict) -> bool:
+        return not (
+            e.quiet or e.private or row.get("reminder") or row.get("series") or row.get("repeat", "none") != "none"
+            or e.end - e.start > LONGEST or e.title in self.holidays or len(self.days[_plain(e.title)]) >= OFTEN
+            or SENSITIVE.search(f"{e.title}\n{e.location}") or WORDS.search(e.title) or DULL.search(e.title) or any(hides(h, e.title) for h in self.hidden))
 
     def _best(self, day: date) -> Event | None:
-        return max((e for e in self.events if e.on(day)), key=_worth, default=None)
+        there = self.starts.get(day, []) + [(e, row) for e, row in self.longer if e.on(day)]
+        return max((e for e, row in there if self._fits(e, row)), key=_worth, default=None)
 
     def on(self, today: date) -> list[Memory]:
         """One for each year with something on this day. If there's none, the closest thing to it, or nothing."""
         years = []
-        first = min((e.first_day.year for e in self.events), default=today.year)
-        for n in range(1, today.year - first + 1):
+        for n in range(1, today.year - (self.first or today.year) + 1):
             if best := self._best(earlier(today, 12 * n)):
                 years.append(Memory(say("A year ago") if n == 1 else say(f"{n} years ago"), best.title))
         if years:

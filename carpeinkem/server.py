@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import calendar
+import gc
+import gzip
 import hashlib
 import hmac
 import io
@@ -21,7 +23,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backdrops, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backdrops, backup, badges, bills, book, cards, care, checkins, collections_page, countdowns, decor, download, emoji, family, find, focus, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -65,10 +67,11 @@ CHOICES = {  # settings that are one of a few words
     "language": LANGUAGES, "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
     "shower": showers.NAMES, "shower_amount": showers.AMOUNTS,
 }
+SHRINKS = ("text/html", "application/json", "application/manifest+json")  # sent compressed
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", "shared_countdown", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -124,6 +127,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     wrong_codes = {}  # for two-step sign-in, by account
     loading = threading.BoundedSemaphore(3)  # calendar links being tried at once
     testing = threading.BoundedSemaphore(2)  # test alerts being sent at once
+    looked_up = {}  # what "On this day" found, and from what, by account
     started = clock.time_ns()  # an update can change how pictures are drawn
 
     # g.user is the account a request is for, g.store is that account's data, g.shared the shared calendars it's in,
@@ -132,6 +136,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def use(account: dict) -> None:
         g.user, g.store = account, accounts.store(account)
+        g.store.keep_settings = request.method == "GET"
         speak(g.store.settings()["language"])
         g.shared = accounts.shared.of(account["id"])
         g.google = g.store.google.shown() if client else []
@@ -185,8 +190,22 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         picked = g.store.settings()["calendar_emoji"]
         return [picked.get(key, "") for key in calendars()]
 
-    def past() -> memories.Past:
-        """What "On this day" picks from: everything that's kept, and years back for events that were added here."""
+    def past(days: list[date]) -> list[list[memories.Memory]]:
+        """What "On this day" says on each of these days. Going through years of events is slow, so it's kept until any of them changes."""
+        s = g.store.settings()
+        made_from = (today(), zone().key, s["past_hidden"], s["holidays"], g.store.mark(), [(c["id"], c["timezone"], accounts.shared.store(c).mark()) for c in g.shared])
+        before, known = looked_up.get(g.user["id"], (None, {}))
+        if before != made_from:
+            known = {}
+        if missing := [d for d in days if d not in known]:
+            everything = all_past()
+            known = known | {d: everything.on(d) for d in missing}
+            looked_up[g.user["id"]] = made_from, known
+        return [known[d] for d in days]
+
+    def all_past() -> memories.Past:
+        """What "On this day" picks from: everything that's kept, and years back for events that were added here.
+        `past` has to notice when any of it changes, so something new in here goes in Store.mark or its `made_from` too."""
         first, kept, end = date(YEARS[0], 1, 1), today() - BACK, today() + AHEAD
         found = [(e, row) for e, row in all_events(kept, end) if not (row and (row.get("big_day") or row.get("bill")))]
         found += g.store.own_events(first, kept, once=True) + g.store.trip_plans.events(first, kept)
@@ -326,7 +345,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dark = dark_too(s)
         colors = all_colors if "store" in g else css_colors
         return {
-            "language": current(), "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden,
+            "language": current(), "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden, "waiting_pages": pages.waiting, "visiting": pages.visiting,
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
@@ -410,6 +429,13 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if "language_cookie" in g:
             response.set_cookie("language", g.language_cookie, max_age=365 * 86400, secure=https, httponly=True, samesite="Lax")
         response.headers["X-Content-Type-Options"] = "nosniff"
+        # Text gets a lot smaller, which slow connections notice. Not on the search page: it repeats what's in its address next to private things,
+        # and then the size of the answer says something about those.
+        if response.mimetype in SHRINKS and response.status_code == 200 and not response.direct_passthrough and request.endpoint != "search_page":
+            response.vary.add("Accept-Encoding")
+            if request.accept_encodings["gzip"] and not response.headers.get("Content-Encoding"):
+                response.set_data(gzip.compress(response.get_data(), 5))
+                response.headers["Content-Encoding"] = "gzip"
         if request.endpoint != "font":
             response.headers.setdefault("Cache-Control", "private, no-store")
         if https:
@@ -595,7 +621,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.get("/font/<name>")
     def font(name):
-        if name not in {file for one in lettering.FONTS.values() for _, file in one.files}:
+        if name not in lettering.SERVED:
             abort(404)
         return send_from_directory(lettering.FILES, name, max_age=86400 * 30)
 
@@ -870,7 +896,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def journal_row(shown: date, days: list[date]) -> dict | None:
         """What the Calendar page needs to write in the journal there, or None for someone who hid that."""
         now, s = today(), g.store.settings()
-        if not s["today_row"]:
+        if not s["today_row"] or "journal_page" in pages.waiting():
             return None
         return {"lines": {str(x["day"]): {"line": x["line"], "ask": x["ask"]} for x in g.store.journal.between(days[0], days[-1])},
                 "here": (shown.year, shown.month) == (now.year, now.month), "longest": journal.LONGEST, "photo": g.store.photos.on(now), "longest_caption": photos.LONGEST, "longest_win": small_wins.LONGEST,
@@ -1712,15 +1738,19 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     routines.register(app, zone)
+    focus.register(app, accounts, today, week_start)
     for_look_page = saved_looks.register(app, accounts, today, css_colors)
     shelf.register(app, today, YEARS[0])
     backdrops.register(app)
     photos.register(app, today, written_day, YEARS[0])
     goals.register(app, today, YEARS[0])
+    badges.register(app)
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
     trip_plans.register(app, accounts, store_for, today, show_time, YEARS)
+    countdowns.register(app, accounts, today, zone, away, css_colors)
     book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
+    cards.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, started)
     download.register(app, accounts, check_password, check_code, zone, today)
     pages.register(app)
     search.register(app, accounts, today, zone, show_time, calendars)
@@ -2147,6 +2177,7 @@ def keep_fresh(accounts: Accounts) -> None:
             if clock.time() - tidied > 3600:
                 tidied = clock.time()
                 accounts.parties.tidy()
+                accounts.countdowns.tidy()
             accounts.drop_stale_emails()
             accounts.two_step.drop_unfinished()
             refresh_all(accounts)
@@ -2158,6 +2189,11 @@ def keep_fresh(accounts: Accounts) -> None:
 def main() -> int:
     from waitress import serve
 
+    # Python stops now and then to look for memory to clear. With thousands of events it did so many times for each page, always going through
+    # everything the site has loaded too. Now it leaves that out and waits for more to pile up.
+    gc.collect()
+    gc.freeze()
+    gc.set_threshold(50_000, 20, 20)
     folder = Path(os.environ.get("CARPEINKEM_DATA", "data"))
     host, port = os.environ.get("CARPEINKEM_HOST", "127.0.0.1"), int(os.environ.get("CARPEINKEM_PORT", "8080"))
     # Set when a web server on this machine handles HTTPS and passes requests on.
