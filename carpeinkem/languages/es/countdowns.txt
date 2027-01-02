@@ -1,0 +1,153 @@
+# Countdowns to share: countdowns.html, countdown.html and countdowns.py
+Countdowns to share
+Cuentas regresivas para compartir
+
+Countdowns
+Cuentas regresivas
+
+A page that counts down to a wedding or a trip, for guests.
+Una página que cuenta los días para una boda o un viaje, para tus invitados.
+
+Make a page that counts down to a wedding, a trip or anything else, and send the link to whoever's coming.
+Haz una página que cuente los días para una boda, un viaje o lo que sea, y manda el enlace a quienes van a ir.
+
+Make one
+Hacer una
+
+Make another
+Hacer otra
+
+Make the link
+Crear el enlace
+
+Start from something that's coming up, or fill it in yourself.
+Empieza con algo que ya se acerca, o llénala tú.
+
+What are you counting down to?
+¿Para qué es la cuenta regresiva?
+
+Robin & Kai's wedding
+Boda de Robin y Kai
+
+Robin &amp; Kai's wedding
+Boda de Robin y Kai
+
+Time zone of the place
+Zona horaria del lugar
+
+Picture
+Dibujo
+
+A note, if you like
+Una nota, si quieres
+
+We can't wait to see you!
+¡Ya queremos verte!
+
+From (optional)
+De parte de (opcional)
+
+Guests only see what you fill in here.
+Tus invitados solo ven lo que llenas aquí.
+
+They don't see anything else on your calendar.
+No ven nada más de tu calendario.
+
+All countdowns
+Todas las cuentas regresivas
+
+Anyone who has it can open the countdown, without an account.
+Cualquiera que lo tenga puede abrir la cuenta regresiva, sin tener cuenta aquí.
+
+The link works until {kept} days after the day.
+El enlace funciona hasta {kept} días después de la fecha.
+
+The link stays the same.
+El enlace sigue siendo el mismo.
+
+If the date changes on your calendar or trip, change it here too.
+Si la fecha cambia en tu calendario o viaje, cámbiala aquí también.
+
+The link stops working right away.
+El enlace deja de funcionar de inmediato.
+
+Nothing on your calendar changes.
+En tu calendario no cambia nada.
+
+Delete this countdown
+Eliminar esta cuenta regresiva
+
+{days} day
+{days} día
+
+{days} days
+{days} días
+
+Pick a day in the next {YEARS} years.
+Elige un día en los próximos {YEARS} años.
+
+Saved. The link shows it now.
+Guardado. El enlace ya lo muestra.
+
+That countdown is deleted, and its link stopped working.
+Esa cuenta regresiva se eliminó, y su enlace dejó de funcionar.
+
+There's room for {MOST} countdowns. Turn one off first.
+Caben {MOST} cuentas regresivas. Primero elimina una.
+
+Write what you're counting down to.
+Escribe para qué es la cuenta regresiva.
+
+{date} at {time} ({place} time)
+{date} a las {time} (hora de {place})
+
+A countdown for you
+Una cuenta regresiva para ti
+
+This countdown is gone
+Esta cuenta regresiva ya no está
+
+It may have been turned off, or the day is long over.
+Puede que la hayan eliminado, o que la fecha haya pasado hace mucho.
+
+It's time!
+¡Llegó la hora!
+
+It's today!
+¡Es hoy!
+
+That was yesterday.
+Fue ayer.
+
+That was {days} days ago.
+Fue hace {days} días.
+
+day to go
+día para que llegue
+
+days to go
+días para que llegue
+
+From {host}
+De parte de {host}
+
+hour
+hora
+
+hours
+horas
+
+minute
+minuto
+
+minutes
+minutos
+
+second
+segundo
+
+seconds
+segundos
+
+That countdown isn't there anymore, so nothing was changed.
+Esa cuenta regresiva ya no está, así que no se cambió nada.

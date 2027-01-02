@@ -166,8 +166,8 @@ Después, el servidor le pide a Google tus calendarios y eventos cada pocos minu
 All of these are shown only to you, when you're signed in.
 Todo esto solo se te muestra a ti, con tu sesión iniciada.
 
-An event, reminder, big day, renewal or bill, pet or plant with its care, journal line, photo, background photo, small win, someday idea, savings goal, goal, monthly focus, collection or trip or anything on it, anything under “Last time I…”, linked calendar, place or anything in a widget you remove is taken off the site right away.
-Un evento, recordatorio, fecha especial, renovación o cuenta, mascota o planta con sus cuidados, línea del diario, foto, foto de fondo, pequeño logro, idea para algún día, meta de ahorro, meta, enfoque del mes, colección o viaje o algo que esté en ellos, algo de “La última vez que…”, calendario conectado, lugar o cualquier cosa en un widget, cuando lo quitas, desaparece del sitio de inmediato.
+An event, reminder, big day, renewal or bill, pet or plant with its care, journal line, photo, background photo, small win, focus time, someday idea, savings goal, goal, monthly focus, collection or trip or anything on it, anything under “Last time I…”, linked calendar, place or anything in a widget you remove is taken off the site right away.
+Un evento, recordatorio, fecha especial, renovación o cuenta, mascota o planta con sus cuidados, línea del diario, foto, foto de fondo, pequeño logro, tiempo de enfoque, idea para algún día, meta de ahorro, meta, enfoque del mes, colección o viaje o algo que esté en ellos, algo de “La última vez que…”, calendario conectado, lugar o cualquier cosa en un widget, cuando lo quitas, desaparece del sitio de inmediato.
 
 Anyone here you send a look to.
 Cualquier persona de aquí a la que le envíes un aspecto.
@@ -199,11 +199,11 @@ Las copias hechas antes de que el sitio empezara a cifrar, si las hay, no están
 Deleting things
 Eliminar cosas
 
-Deleting your account removes your calendar, links, invites with their replies, Google connection, pets and plants, collections, trips, journal, small wins, routines, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, background photos, stickers and washi tape, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in.
-Eliminar tu cuenta quita tu calendario, enlaces, invitaciones con sus respuestas, conexión con Google, mascotas y plantas, colecciones, viajes, diario, pequeños logros, rutinas, lista para algún día, metas de ahorro, estante, metas, repasos del mes, “La última vez que…”, widgets, fotos, fotos de fondo, stickers y cinta washi, estados de ánimo, chequeos de bienestar, registro del periodo, ajustes, pantallas, dispositivos, correo electrónico y verificación en dos pasos.
+Deleting your account removes your calendar, links, invites with their replies, countdowns, Google connection, pets and plants, collections, trips, journal, small wins, routines, focus timers, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, background photos, stickers and washi tape, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in.
+Eliminar tu cuenta quita tu calendario, enlaces, invitaciones con sus respuestas, cuentas regresivas, conexión con Google, mascotas y plantas, colecciones, viajes, diario, pequeños logros, rutinas, temporizadores de enfoque, lista para algún día, metas de ahorro, estante, metas, repasos del mes, “La última vez que…”, widgets, fotos, fotos de fondo, stickers y cinta washi, estados de ánimo, chequeos de bienestar, registro del periodo, ajustes, pantallas, dispositivos, correo electrónico y verificación en dos pasos.
 
-Deleting your account removes your calendar, links, invites with their replies, pets and plants, collections, trips, journal, small wins, routines, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, background photos, stickers and washi tape, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in.
-Eliminar tu cuenta quita tu calendario, enlaces, invitaciones con sus respuestas, mascotas y plantas, colecciones, viajes, diario, pequeños logros, rutinas, lista para algún día, metas de ahorro, estante, metas, repasos del mes, “La última vez que…”, widgets, fotos, fotos de fondo, stickers y cinta washi, estados de ánimo, chequeos de bienestar, registro del periodo, ajustes, pantallas, dispositivos, correo electrónico y verificación en dos pasos.
+Deleting your account removes your calendar, links, invites with their replies, countdowns, pets and plants, collections, trips, journal, small wins, routines, focus timers, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, background photos, stickers and washi tape, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in.
+Eliminar tu cuenta quita tu calendario, enlaces, invitaciones con sus respuestas, cuentas regresivas, mascotas y plantas, colecciones, viajes, diario, pequeños logros, rutinas, temporizadores de enfoque, lista para algún día, metas de ahorro, estante, metas, repasos del mes, “La última vez que…”, widgets, fotos, fotos de fondo, stickers y cinta washi, estados de ánimo, chequeos de bienestar, registro del periodo, ajustes, pantallas, dispositivos, correo electrónico y verificación en dos pasos.
 
 Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.
 Las cenas que ya pasaron, y las sugerencias que rechazaste para esos días, se eliminan cuando guardas otras nuevas.
@@ -496,8 +496,8 @@ Los demás invitados no la ven.
 Otherwise that happens by itself within a few hours, once 30 days have passed since the event.
 Si no, eso pasa solo en unas horas, cuando ya pasaron 30 días desde el evento.
 
-Passwords, keys and codes aren't in it, and neither are the addresses of your screens, invites and linked calendars, since those open things.
-No incluye contraseñas, llaves ni códigos, y tampoco las direcciones de tus pantallas, invitaciones y calendarios conectados, porque con ellas se abren cosas.
+Passwords, keys and codes aren't in it, and neither are the addresses of your screens, invites, countdowns and linked calendars, since those open things.
+No incluye contraseñas, llaves ni códigos, y tampoco las direcciones de tus pantallas, invitaciones, cuentas regresivas y calendarios conectados, porque con ellas se abren cosas.
 
 People on a shared calendar with you.
 Las personas que están contigo en un calendario compartido.
@@ -942,3 +942,60 @@ Las lecturas del zodiaco vienen de <a>FreeHoroscopeAPI</a>.
 
 It remembers which one, for up to a year.
 Recuerda cuál es, hasta por un año.
+
+If someone sends you a countdown
+Si alguien te manda una cuenta regresiva
+
+You can open it without an account.
+Puedes abrirla sin tener cuenta.
+
+It sets no cookie, and saves nothing about you apart from what's under Logs below.
+No pone ninguna cookie, y no guarda nada de ti aparte de lo que dice más abajo en Registros.
+
+<b>Your focus timers,</b> if you start any: what you worked on, on which day and for how long, which to-do it was, and the length and sound you picked last.
+<b>Tus temporizadores de enfoque,</b> si inicias alguno: en qué trabajaste, qué día y cuánto tiempo, qué pendiente era, y la duración y el sonido que elegiste la última vez.
+
+They show only to you, on their own page and when you search, and never on screens, shared calendars, printed months or paper pages, also when the to-do itself is on a shared calendar.
+Solo los ves tú, en su propia página y cuando buscas, y nunca salen en pantallas, calendarios compartidos, meses impresos ni páginas de papel, aunque el pendiente esté en un calendario compartido.
+
+The person who runs this server could read them with the key.
+La persona que administra este servidor podría leerlos con la llave.
+
+<b>Countdowns to share,</b> if you make any: the name, day, time, time zone, picture, colors and note you fill in, who you say it's from, and the link.
+<b>Cuentas regresivas para compartir,</b> si haces alguna: el nombre, el día, la hora, la zona horaria, el dibujo, los colores y la nota que pones, de parte de quién es, y el enlace.
+
+Anyone who has the link to a countdown you made.
+Cualquiera que tenga el enlace de una cuenta regresiva que hiciste.
+
+They see what you filled in for it, and nothing else on your calendar.
+Ve lo que pusiste en ella, y nada más de tu calendario.
+
+The link works until 30 days after the day, unless you delete the countdown first.
+El enlace funciona hasta 30 días después de la fecha, a menos que elimines antes la cuenta regresiva.
+
+<b>Cards</b> you make for a big day take the name and, if you show it, the age from there.
+Las <b>tarjetas</b> que haces para una fecha especial toman de ahí el nombre y, si la muestras, la edad.
+
+What you write on one stays in your browser: it isn't sent to the site or saved.
+Lo que escribes en una se queda en tu navegador: no se manda al sitio ni se guarda.
+
+<b>Badges</b> only count: how many journal lines, small wins, photos, moods and finished goals you've saved, how much is on your shelf, and your longest run with a habit.
+Las <b>insignias</b> solo cuentan: cuántas líneas del diario, pequeños logros, fotos, estados de ánimo y metas cumplidas guardaste, cuánto hay en tu estante, y tu racha más larga con un hábito.
+
+They never look at what you wrote or which colors you picked.
+Nunca miran lo que escribiste ni los colores que elegiste.
+
+They only show to you, on the Badges page and as a short message when you earn one, and never on screens, shared calendars, alerts or printed months.
+Solo las ves tú, en la página Insignias y como un mensaje corto cuando ganas una, y nunca salen en pantallas, calendarios compartidos, alertas ni meses impresos.
+
+Nothing is saved for them except whether you turned them off.
+No se guarda nada para ellas, salvo si las desactivaste.
+
+The same goes for a focus timer that runs out while its page is closed: the alert only says how long it was.
+Lo mismo pasa con un temporizador de enfoque que termina con su página cerrada: la alerta solo dice cuánto duró.
+
+A countdown you delete is gone right away, and its link stops working.
+Una cuenta regresiva que eliminas desaparece de inmediato, y su enlace deja de funcionar.
+
+Otherwise that happens by itself within a few hours, once 30 days have passed since its day.
+Si no, eso pasa solo en unas horas, cuando ya pasaron 30 días desde su fecha.

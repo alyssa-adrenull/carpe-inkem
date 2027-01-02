@@ -54,3 +54,6 @@ Esta noche (planeada)
 
 {title} <span>{items} ingredients</span>
 {title} <span>{items} ingredientes</span>
+
+Tortillas&#10;Black beans&#10;Salsa
+Tortillas&#10;Frijoles negros&#10;Salsa

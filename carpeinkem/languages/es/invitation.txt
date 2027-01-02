@@ -72,3 +72,12 @@ Tu nombre
 
 {host} invites you to
 {host} te invita a
+
+See you there!
+¡Nos vemos ahí!
+
+Sorry you can't make it.
+Qué lástima que no puedas ir.
+
+You're penciled in.
+Te anotamos con lápiz.

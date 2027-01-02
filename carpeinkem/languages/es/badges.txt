@@ -1,0 +1,192 @@
+# The Badges page, and badges.py
+A little something for keeping at it.
+Un premio pequeño por ser constante.
+
+There's no rush, and except for habits, missing a day never sets you back.
+No hay prisa y, salvo en los hábitos, saltarte un día nunca te hace retroceder.
+
+Here's what you could start with.
+Podrías empezar con esto.
+
+Your first one is on its way.
+La primera ya viene en camino.
+
+Next up
+Lo que sigue
+
+To start with
+Para empezar
+
+Only you see your badges.
+Solo tú ves tus insignias.
+
+They never go on your screens, shared calendars, alerts or printed months.
+Nunca salen en tus pantallas, calendarios compartidos, alertas ni meses impresos.
+
+They're counted from what you've saved each time you open this page, so if you delete something, its badge can go too.
+Se cuentan con lo que tienes guardado cada vez que abres esta página, así que si eliminas algo, su insignia también puede irse.
+
+Routines, check-ins, period tracking, gift ideas and savings never count.
+Las rutinas, los chequeos, el registro del periodo, las ideas de regalo y los ahorros nunca cuentan.
+
+They're off, so nothing is counted and nothing pops up.
+Están desactivadas, así que no se cuenta nada ni aparece nada.
+
+Turn off badges
+Desactivar insignias
+
+Turn on badges
+Activar insignias
+
+You get them for things like journal lines, small wins and habits.
+Se ganan con cosas como líneas del diario, pequeños logros y hábitos.
+
+Turn on one of those pages under <a>More</a> to start.
+Para empezar, activa una de esas páginas en <a>Más</a>.
+
+{count} of {most}
+{count} de {most}
+
+Badges are off. You can turn them back on here.
+Las insignias están desactivadas. Aquí puedes volver a activarlas.
+
+Badges are on.
+Las insignias están activadas.
+
+New badge: {name}
+Nueva insignia: {name}
+
+New badges: {name}
+Nuevas insignias: {name}
+
+Reach one of your goals
+Cumple una de tus metas
+
+Your first goal reached
+Tu primera meta cumplida
+
+{} journal lines
+{} líneas del diario
+
+Write a line on {} days
+Escribe una línea {} días
+
+First drops of ink
+Primeras gotas de tinta
+
+A month of ink
+Un mes de tinta
+
+Inkredible
+Tintástico
+
+Inkdependent author
+Con pluma propia
+
+{} small wins
+{} pequeños logros
+
+Write down {} small wins
+Anota {} pequeños logros
+
+Small but mighty
+Poco a poco
+
+Win some, win more
+Ganar o ganar
+
+Winning streak
+Racha ganadora
+
+Winfinity
+Logros sin fin
+
+{} days in a row
+{} días seguidos
+
+Keep a habit up for {} days in a row
+Mantén un hábito {} días seguidos
+
+Going strong
+Con buen ritmo
+
+Creature of habit
+Animal de costumbres
+
+Hard habit to break
+El hábito sí hace al monje
+
+Force of habit
+La fuerza de la costumbre
+
+{} photos
+{} fotos
+
+Add a photo on {} days
+Agrega una foto {} días
+
+Picture this
+Imagínate
+
+Oh, snap
+Flash, flash
+
+Photo finish
+Final de foto
+
+The big picture
+La foto completa
+
+{} days colored in
+{} días coloreados
+
+Pick a color for {} days
+Elige un color para {} días
+
+First splash of color
+Primera pincelada
+
+A colorful month
+Un mes a todo color
+
+Hue did it
+Subidón de tono
+
+True colors
+De todos los colores
+
+{} goals reached
+{} metas cumplidas
+
+Reach {} of your goals
+Cumple {} de tus metas
+
+Goal!
+¡Gol!
+
+Hat trick
+Triplete
+
+Goal getter
+De meta en meta
+
+{} things finished
+{} cosas terminadas
+
+Put {} things on your shelf
+Pon {} cosas en tu estante
+
+The plot thickens
+La trama se complica
+
+Shelf-made
+Con estante propio
+
+High shelf esteem
+Autoestante por las nubes
+
+Living library
+Biblioteca viviente
+
+Little rewards for keeping at it.
+Pequeños premios por ser constante.

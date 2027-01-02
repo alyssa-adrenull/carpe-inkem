@@ -93,3 +93,27 @@ Tus propios horarios cuentan aquí porque solo tú ves esta página.
 
 {when} for {names}
 {when!} para {names}
+
+15 minutes
+15 minutos
+
+30 minutes
+30 minutos
+
+1 hour
+1 hora
+
+1½ hours
+1 hora y media
+
+2 hours
+2 horas
+
+3 hours
+3 horas
+
+4 hours
+4 horas
+
+8 hours
+8 horas

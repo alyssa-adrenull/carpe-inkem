@@ -59,8 +59,8 @@ class Template:
             for some in node.iter.find_all((nodes.List, nodes.Tuple)):
                 for one in some.items:
                     self.keep(one)
-        for node in tree.find_all((nodes.Call, nodes.Assign, nodes.Filter)):
-            if isinstance(node, nodes.Assign):
+        for node in tree.find_all((nodes.Call, nodes.Assign, nodes.Filter, nodes.Getitem)):
+            if isinstance(node, (nodes.Assign, nodes.Getitem)):
                 self.keep(node.node)
             elif isinstance(node, nodes.Call) and not is_date(node) and name_of(node) != "url_for":
                 for a in [*node.args, *(k.value for k in node.kwargs)]:
@@ -154,7 +154,7 @@ def in_template(path: Path, env: Environment) -> tuple[set[str], set[str]]:
     def sentence(items):
         key, _ = key_of(items)
         rest = FILLED.sub("", key)
-        if (LETTERS.search(rest) or re.search(r"\{%\w*[aAbB].*\{", key) and not rest.strip(" ,")) and not re.search(r"[{};]|^//|\dpx", rest):  # or it's a style
+        if (LETTERS.search(rest) or re.search(r"\{%\w*[aAbB].*\{", key) and not rest.strip(" ,")) and not re.search(r"[{};]|^//|\dpx", rest.replace("&#10;", " ")):  # or it's a style
             page.add(key)
         return ""
 
@@ -262,7 +262,7 @@ def told(path: Path) -> set[str]:
 
 
 # Parts of the code that only whoever runs the server sees.
-SERVER_ONLY = {"backup.py", "vault.py", "cli.py", "__main__.py", "canvas.py", "palettes.py", "find.py", "pages.py", "dates.py", "build.py", "sources.py", "feed.py", "__init__.py"}
+SERVER_ONLY = {"backup.py", "vault.py", "cli.py", "__main__.py", "canvas.py", "palettes.py", "build.py", "sources.py", "feed.py", "__init__.py"}
 
 
 def everything() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
@@ -277,7 +277,7 @@ def everything() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
             texts = [text for *_, text in script_texts(path.read_text("utf-8"))]
             scripts[path.name] = {script_key(t)[0] for t in texts if wordy_in_script(t)}
     for path in sorted(CODE.rglob("*.py")):
-        if path.name not in SERVER_ONLY:
+        if path.name not in SERVER_ONLY and path.parent != FILES:
             pages[str(path.relative_to(CODE))] = told(path)
     for name, path in templates.available().items():  # what each is for, on the Screen page
         pages[f"templates/{path.name}"] |= {name, ast.get_docstring(ast.parse(path.read_text("utf-8"))).split("\n")[0]}
@@ -292,7 +292,8 @@ NOT_WORDS = {"Arrow", "Content-Type", "Enter", "Escape", "If-None-Match", "Netfl
              "It goes on the calendar calendar, and with your reminders.", "Week of : {x}", "{%A}, , done",
              # Put together in the code in ways that only their parts have words for.
              "{kind} calendars", "{n} {what}s", "{n} {lower}s", "{n} {one}s", "{count} today", "{count} today, at {begins}", "{count} today, the first at {begins}", "{PARTS} done!",
-             "{planned} instead of {old}", "About {written} a {each} gets you there by {long_day}.", "Color {x}"}
+             "{planned} instead of {old}", "About {written} a {each} gets you there by {long_day}.", "Color {x}",
+             "{total}%"}
 A_SELECTOR = re.compile(r"[\w\])]\[[\w-]|^[a-z]+\.\w+,|^input, |^summary |:not\(|^section ")
 
 

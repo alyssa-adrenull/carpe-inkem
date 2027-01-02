@@ -49,8 +49,8 @@ Guarda tu propia copia de todo lo importante.
 Keep your password to yourself.
 No compartas tu contraseña.
 
-Last changed December 31, 2026
-Último cambio: 31 de diciembre de 2026
+Last changed January 2, 2027
+Último cambio: 2 de enero de 2027
 
 Nothing here takes away rights the law gives you.
 Nada de lo que dice aquí te quita derechos que te da la ley.
@@ -123,3 +123,6 @@ Tu cuenta
 
 “We” on this page is the person who runs it.
 En esta página, “nosotros” es la persona que lo administra.
+
+In another language, this page is a translation to help you read it, and the English one counts if they differ.
+En español, esta página es una traducción para que la leas con facilidad. Si dice algo distinto de la versión en inglés, cuenta la versión en inglés.

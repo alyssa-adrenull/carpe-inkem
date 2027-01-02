@@ -11,7 +11,7 @@ Add birthdays and anniversaries
 Agregar cumpleaños y aniversarios
 
 Add one
-Agregar uno
+Agregar
 
 Add one photo a day, and the year fills in here.
 Agrega una foto al día, y el año se llena aquí.

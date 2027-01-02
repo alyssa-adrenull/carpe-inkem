@@ -132,3 +132,6 @@ Tus metas solo se te muestran a ti, aquí y en tu repaso del mes.
 
 {year} already has {MOST} goals, which is all there's room for. Finish or delete one first.
 {year} ya tiene {MOST} metas, que es todo lo que cabe. Termina o elimina una primero.
+
+Find a class nearby&#10;Buy goggles&#10;Swim one length without stopping
+Encontrar una clase cerca&#10;Comprar goggles&#10;Nadar un largo sin parar

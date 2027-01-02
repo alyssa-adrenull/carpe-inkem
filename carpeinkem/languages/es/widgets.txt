@@ -429,3 +429,9 @@ Quedan {open}
 
 {photos} photos
 {photos} fotos
+
+Time to sit down for one?
+¿Es hora de sentarte a hacer uno?
+
+Start a <a>focus timer</a>.
+Inicia un <a>temporizador de enfoque</a>.

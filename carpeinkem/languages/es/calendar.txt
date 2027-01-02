@@ -4,8 +4,17 @@
 <b>Focus:</b> {focus}
 <b>Enfoque:</b> {focus}
 
-Add a <a>birthday or other big day</a>, a <a2>reminder</a2>, a <a3>renewal or bill</a3>, or a <a4>trip</a4>.
-Agrega un <a>cumpleaños u otra fecha especial</a>, un <a2>recordatorio</a2>, una <a3>renovación o cuenta</a3> o un <a4>viaje</a4>.
+Add a <a>birthday or other big day</a>.
+Agrega <a>un cumpleaños u otra fecha especial</a>.
+
+Add a <a>birthday or other big day</a>, or a <a2>{name}</a2>.
+Agrega <a>un cumpleaños u otra fecha especial</a> o <a2>{name!}</a2>.
+
+Add a <a>birthday or other big day</a>, a <a2>{name}</a2>, or a <a3>{name2}</a3>.
+Agrega <a>un cumpleaños u otra fecha especial</a>, <a2>{name!}</a2> o <a3>{name2!}</a3>.
+
+Add a <a>birthday or other big day</a>, a <a2>{name}</a2>, a <a3>{name2}</a3>, or a <a4>{name3}</a4>.
+Agrega <a>un cumpleaños u otra fecha especial</a>, <a2>{name!}</a2>, <a3>{name2!}</a3> o <a4>{name3!}</a4>.
 
 Add an event
 Agregar un evento
@@ -38,7 +47,7 @@ Changes apply to every repeat of this event.
 Los cambios se aplican a todas las repeticiones de este evento.
 
 Check in
-Hacer el chequeo
+Chequeo
 
 Colors and style
 Colores y estilo
@@ -225,3 +234,15 @@ Te invitaron a un calendario compartido.
 
 {title} is in {days} days.
 {title} es en {days} días.
+
+reminder
+un recordatorio
+
+renewal or bill
+una renovación o cuenta
+
+trip
+un viaje
+
+Add a <a>birthday or other big day</a>, a <a2>{name}</a2>.
+Agrega <a>un cumpleaños u otra fecha especial</a> o <a2>{name!}</a2>.

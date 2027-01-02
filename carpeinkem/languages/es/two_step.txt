@@ -29,7 +29,7 @@ This signs you out on your other devices.
 Esto cierra tu sesión en tus otros dispositivos.
 
 Turn it on
-Activarla
+Activar
 
 Type it in instead
 Mejor escribirla

@@ -5,7 +5,7 @@ Edit book
 Editar libro
 
 Inside
-Contenido
+Adentro
 
 It's made from your <a>journal</a>, <a2>photos</a2>, <a3>moods</a3>, <a4>small wins</a4> and <a5>shelf</a5>.
 Está hecho con tu <a>diario</a>, tus <a2>fotos</a2>, tus <a3>estados de ánimo</a3>, tus <a4>pequeños logros</a4> y tu <a5>estante</a5>.

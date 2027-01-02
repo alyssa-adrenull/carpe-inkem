@@ -150,3 +150,6 @@ Tu propio color
 
 {percent}% full, {left} to go.
 {percent}% lleno, faltan {left}.
+
+{n} balls
+{n} bolitas

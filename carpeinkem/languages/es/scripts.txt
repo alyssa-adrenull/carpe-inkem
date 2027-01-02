@@ -537,3 +537,12 @@ Esos días se cruzan con uno que ya está aquí. Cambia ese.
 
 Use days up to today. The ones ahead are worked out for you.
 Usa días hasta hoy. Los que vienen se calculan solos.
+
+Print it at 100% on both sides, flipped on the short edge. Then fold it in the middle, with the picture on the front.
+Imprímela al 100% por los dos lados, volteando por el borde corto. Luego dóblala a la mitad, con el dibujo al frente.
+
+Print it at 100% on one side. Fold the top half behind the bottom half, then the left half behind the right.
+Imprímela al 100% por un solo lado. Dobla la mitad de arriba detrás de la de abajo, y luego la mitad izquierda detrás de la derecha.
+
+That's {says} where you are.
+Donde estás, es el {says}.

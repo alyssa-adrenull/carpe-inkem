@@ -42,3 +42,9 @@ Tu calendario y tus pantallas solo muestran el nombre y las fechas de un viaje.
 
 {done} of {count} packedShared on {name}
 {done} de {count} cosas empacadas. Compartido en {name}
+
+Going together?
+¿Van juntos?
+
+Send a countdown
+Manda una cuenta regresiva

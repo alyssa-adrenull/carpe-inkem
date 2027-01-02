@@ -86,6 +86,11 @@ class Inside(NodeTransformer):
                 k.value = words(k.value)
         return node
 
+    def visit_Getitem(self, node):
+        node = self.generic_visit(node)
+        node.node = words(node.node)
+        return node
+
     def visit_For(self, node):
         node = self.generic_visit(node)
         node.iter = words(node.iter)

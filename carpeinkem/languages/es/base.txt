@@ -51,3 +51,12 @@ Esta es una copia de práctica, hecha con un respaldo.
 
 {person} sent you a look: {name}.
 {person} te envió un aspecto: {name}.
+
+<b>{name}</b> isn't turned on yet.
+La página <b>{name!}</b> todavía no está activada.
+
+You can look around, and keep it if you like it.
+Puedes echarle un vistazo y quedártela si te gusta.
+
+Turn it on
+Activar

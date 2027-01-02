@@ -193,7 +193,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def past(days: list[date]) -> list[list[memories.Memory]]:
         """What "On this day" says on each of these days. Going through years of events is slow, so it's kept until any of them changes."""
         s = g.store.settings()
-        made_from = (today(), zone().key, s["past_hidden"], s["holidays"], g.store.mark(), [(c["id"], c["timezone"], accounts.shared.store(c).mark()) for c in g.shared])
+        made_from = (today(), zone().key, current(), s["past_hidden"], s["holidays"], g.store.mark(), [(c["id"], c["timezone"], accounts.shared.store(c).mark()) for c in g.shared])
         before, known = looked_up.get(g.user["id"], (None, {}))
         if before != made_from:
             known = {}
@@ -397,7 +397,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def check_request():
         # Until it's known who this is: what they picked at the bottom of a page, or what their browser asks for.
         asked_for = request.args.get("lang", "")
-        if asked_for in LANGUAGES:
+        if asked_for in LANGUAGES and request.endpoint != "shared_countdown":  # which promises guests no cookies
             g.language_cookie = asked_for
         speak(asked_for if asked_for in LANGUAGES else request.cookies.get("language") or best(request.headers.get("Accept-Language", "")))
         # A form on some other website can't act as someone who's signed in here.

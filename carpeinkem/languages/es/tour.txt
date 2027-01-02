@@ -90,3 +90,12 @@ Y todavía hay más
 
 Your days are numbered
 Tus días están contados
+
+It's four stops and takes about a minute.
+Son cuatro paradas y toma como un minuto.
+
+You're starting with just the basics.
+Empiezas solo con lo básico.
+
+When you're ready for to-dos, a journal, trips and the rest, turn them on one at a time under <b>More</b>.
+Cuando quieras pendientes, un diario, viajes y lo demás, actívalos uno por uno en <b>Más</b>.

@@ -844,7 +844,7 @@ Joined
 Se unió
 
 User name
-Usuario
+Nombre de usuario
 
 Email
 Correo

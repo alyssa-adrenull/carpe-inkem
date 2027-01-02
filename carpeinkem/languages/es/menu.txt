@@ -42,3 +42,42 @@ Las demás esperan al principio de Más.
 
 This is only for you, on every device you sign in on.
 Esto es solo para ti, en todos los dispositivos donde inicies sesión.
+
+Simple mode
+Modo sencillo
+
+You're in simple mode, so pages you haven't turned on are set to Hide.
+Estás en el modo sencillo, así que las páginas que no has activado están en Ocultar.
+
+Pick Menu or More to turn one on.
+Elige Menú o Más para activar una.
+
+It's on: just the calendar and a few pages, and you turn on the rest when you want it.
+Está activado: solo el calendario y unas pocas páginas, y el resto lo activas cuando quieras.
+
+Too much going on?
+¿Demasiadas cosas?
+
+This leaves just the calendar, a few pages and what you put in your menu yourself.
+Esto deja solo el calendario, unas pocas páginas y lo que tú pusiste en tu menú.
+
+Nothing is deleted, and you can turn pages back on one at a time.
+No se elimina nada, y puedes volver a activar las páginas una por una.
+
+Turn on everything
+Activar todo
+
+Switch to simple mode
+Cambiar al modo sencillo
+
+Every page is on now. To go back to simple mode, look at the bottom of Menu.
+Ya están activadas todas las páginas. Para volver al modo sencillo, ve al final de Menú.
+
+Simple mode is on. Nothing was deleted, and you can turn pages on again below.
+El modo sencillo está activado. No se eliminó nada, y abajo puedes volver a activar páginas.
+
+{name}: turned on. It's in your menu now.
+Página activada: {name!}. Ya está en tu menú.
+
+{name}: turned on. You'll find it under More.
+Página activada: {name!}. La encuentras en Más.

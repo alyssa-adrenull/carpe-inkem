@@ -162,3 +162,6 @@ Puente
 
 Movie night
 Noche de película
+
+A typewriter
+Máquina de escribir

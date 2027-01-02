@@ -33,6 +33,18 @@ DULL = re.compile(r"""\b(?: meetings?|sync|stand-?\ ?up|scrum|sprint|retro|1[:-]
     |blocked|focus\ time|out\ of\ office|ooo|shift|webinar|training|deploy|planning|no\ title)\b""", re.IGNORECASE | re.VERBOSE)
 
 
+# The same in Spanish. Both are always checked, since plenty of people write in both.
+SENSITIVE_ES = re.compile(r"""\b(?: m[eé]dic|cl[ií]nic|terap|psic|psiq|ortodon|ciru[gj]|operaci|ultrasonido|ecograf|vacun|ginec|embaraz|parter|f[eé]rtil|aborto
+    | c[aá]ncer|quimio|di[aá]lisis|desintox|adicci|alcoh[oó]l|farmac|inyecci|mamograf|s[ií]ntoma|ovulaci|urgenc|entierro|velorio|sepelio|cremaci|muert|falleci
+    | eutanas|divorci|custodia|mediaci|abogad|notar[ií]|juzgad|tribunal|juicio|polic[ií]|migraci|inmigraci|entrevista|despido|finiquito|hipotec|bancarrot|cancelar
+    | \w+[oó]log[oa] )""", re.IGNORECASE | re.VERBOSE)
+WORDS_ES = re.compile(r"""\b(?: dra|cita|resonancia|tomograf[ií]a|an[aá]lisis|sangre|examen|ex[aá]menes|regla|per[ií]odo|receta\ m[eé]dica|vih|diu|misa|luto|audiencia|c[aá]rcel
+    | prisi[oó]n|separaci[oó]n|ruptura|pante[oó]n|cementerio|rr\.?hh|banco|pr[eé]stamo|deudas?|impuestos?|privad[oa]|confidencial )\b""", re.IGNORECASE | re.VERBOSE)
+DULL_ES = re.compile(r"""\b(?: juntas?|reuni[oó]n|reuniones|llamadas?|fecha\ l[ií]mite|entregar?|ocupad[oa]|bloquead[oa]|guardia|turno|capacitaci[oó]n|planeaci[oó]n|seguimiento
+    | sin\ t[ií]tulo )\b""", re.IGNORECASE | re.VERBOSE)
+NEVER = ((SENSITIVE, SENSITIVE_ES), (WORDS, DULL, WORDS_ES, DULL_ES))  # for the title and place, and for the title only
+
+
 @dataclass(frozen=True)
 class Memory:
     when: str  # "A year ago"
@@ -86,7 +98,7 @@ class Past:
         return not (
             e.quiet or e.private or row.get("reminder") or row.get("series") or row.get("repeat", "none") != "none"
             or e.end - e.start > LONGEST or e.title in self.holidays or len(self.days[_plain(e.title)]) >= OFTEN
-            or SENSITIVE.search(f"{e.title}\n{e.location}") or WORDS.search(e.title) or DULL.search(e.title) or any(hides(h, e.title) for h in self.hidden))
+            or any(p.search(f"{e.title}\n{e.location}") for p in NEVER[0]) or any(p.search(e.title) for p in NEVER[1]) or any(hides(h, e.title) for h in self.hidden))
 
     def _best(self, day: date) -> Event | None:
         there = self.starts.get(day, []) + [(e, row) for e, row in self.longer if e.on(day)]

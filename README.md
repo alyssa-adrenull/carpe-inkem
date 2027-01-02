@@ -80,6 +80,7 @@ your Google, Apple or Outlook calendar, and the screen shows them.
 - **Color themes** for the wall, matched to what your screen can show, or mix your own. Each person can also change how the site looks for them, dark mode and larger text included.
 - **Backgrounds:** a dot grid, graph paper, gingham, hearts, paw prints and more behind the calendar, or a photo of your own. The site and the wall each have their own. Photos are for the site and for tablets, monitors and TVs, not e-ink.
 - **Fonts:** eight to pick from, handwriting and a typewriter among them, for the site, the wall and the printer alike.
+- **In Spanish too:** pick a language in Settings, and everything follows: the pages, the wall, alerts, emails, printed pages and the puns. You can type events in Spanish as well, like `dentista el martes a las 3`. [docs/languages.md](docs/languages.md) says how to add another one.
 - **Saved looks:** keep how everything looks under a name, switch back in one click, have it change by itself with the seasons, or send a copy to someone else on the site.
 - **Easy on the battery:** the screen is told when nothing has changed, so it doesn't redraw.
 

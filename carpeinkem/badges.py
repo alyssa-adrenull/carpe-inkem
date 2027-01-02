@@ -14,6 +14,7 @@ from typing import NamedTuple
 from flask import flash, g, redirect, render_template, request, session, url_for
 
 from . import pages
+from .languages import say
 from .year import longest_run
 
 
@@ -86,7 +87,7 @@ def register(app) -> None:
         if "badges_before" in g and response.status_code < 400:
             new = [KINDS[key].steps[i][1] for key, i in earned(counts(g.store)) if (key, i) not in g.badges_before]
             if new:
-                session["badge"] = f"New badge{'' if len(new) == 1 else 's'}: {', '.join(new)}"
+                session["badge"] = say("New badge: {name}" if len(new) == 1 else "New badges: {name}", name=", ".join(map(say, new)))
         return response
 
     @app.get("/badges")
@@ -97,12 +98,12 @@ def register(app) -> None:
         have, ahead = [], []
         for key, kind in KINDS.items():
             image, where = url_for(kind.picture[0], **kind.picture[1]), next(p for some in pages.GROUPS.values() for p in some if p.id == kind.page)
-            every = [{"name": name, "image": image, "tier": i, "most": most, "says": kind.got.format(most) if most > 1 else "Your first goal reached"}
+            every = [{"name": name, "image": image, "tier": i, "most": most, "says": say(kind.got).format(most) if most > 1 else say("Your first goal reached")}
                      for i, (most, name) in enumerate(kind.steps)]
             have += [b for b in every if count[key] >= b["most"]]
             left = next((b for b in every if count[key] < b["most"]), None)
             if left and (count[key] or kind.page not in hidden):  # a page someone hid doesn't ask for attention here
-                ahead.append(left | {"count": count[key], "how": kind.says.format(left["most"]) if left["most"] > 1 else "Reach one of your goals", "url": where.url})
+                ahead.append(left | {"count": count[key], "how": say(kind.says).format(left["most"]) if left["most"] > 1 else say("Reach one of your goals"), "url": where.url})
         return render_template("badges.html", page="badges", on=True, have=have, ahead=ahead)
 
     @app.post("/badges")

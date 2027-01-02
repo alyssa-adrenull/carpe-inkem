@@ -61,8 +61,8 @@ También funciona con calendarios compartidos, de Google y conectados, y la aler
 Just how many plans <span>Nobody who sees your phone learns what they are. Dinner shows as you wrote it. Today's would say:</span>
 Solo cuántos planes <span>Nadie que vea tu teléfono sabe cuáles son. La cena se ve como la escribiste. Hoy diría:</span>
 
-Just the time <span>“Reminder, 8 am”. Nobody who sees your phone learns what it's for. “Time to leave” only adds when you have to be there, and a nudge only says that a habit is waiting.</span>
-Solo la hora <span>“Recordatorio, 8 am”. Nadie que vea tu teléfono sabe para qué es. “Hora de salir” solo agrega cuándo tienes que llegar, y un empujoncito solo dice que hay un hábito esperando.</span>
+Just the time <span>“Reminder, 8 am”. Nobody who sees your phone learns what it's for. “Time to leave” only adds when you have to be there, a nudge only says that a habit is waiting, and a focus timer only says how long it was.</span>
+Solo la hora <span>“Recordatorio, 8 am”. Nadie que vea tu teléfono sabe para qué es. “Hora de salir” solo agrega cuándo tienes que llegar, un empujoncito solo dice que hay un hábito esperando, y un temporizador de enfoque solo dice cuánto duró.</span>
 
 Morning summary
 Resumen de la mañana

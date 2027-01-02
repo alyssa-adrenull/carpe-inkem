@@ -19,7 +19,7 @@
 <label>Repeats <select name="repeat">{{ options(repeats, form.repeat) }}</select></label>
 <label id="step"><span>Every</span> <span class="step"><input type="number" name="step" min="1" max="99" value="{{ form.step or 1 }}" required> <span id="unit"></span></span></label>
 <label id="when">On <select id="when-pick"></select></label>
-<fieldset id="weekdays" class="wide"><legend>On</legend>{% for i in range(7) %}{% set d = (week_start + i) % 7 %}<label><input type="checkbox" value="{{ d }}"><span>{{ ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d] }}</span></label>{% endfor %}</fieldset>
+<fieldset id="weekdays" class="wide"><legend>On</legend>{% for i in range(7) %}{% set d = (week_start + i) % 7 %}<label><input type="checkbox" value="{{ d }}"><span>{{ (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d]|t)[:3] }}</span></label>{% endfor %}</fieldset>
 <input type="hidden" name="pattern" value="{{ form.pattern or '' }}">
 <label id="until">Until (optional) <input type="date" name="until" value="{{ form.until or '' }}"></label>
 {% endmacro %}

@@ -14,6 +14,8 @@ from flask import flash, g, redirect, render_template, request, url_for
 
 from . import palettes, templates
 from .emoji import EMOJI
+from .languages import say
+from .languages.dates import heading
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
 
 TABLES = """
@@ -72,9 +74,9 @@ def parts(seconds: float) -> dict[str, int]:
 
 def when(row: dict, hours: int) -> str:
     day = date.fromisoformat(row["day"])
-    words = f"{day:%A, %B} {day.day}, {day.year}"
+    words = heading(day, "%A, %B %-d, %Y")
     if row["start"]:
-        words += f" at {templates.clock_words(time.fromisoformat(row['start']), hours)} ({row['zone'].split('/')[-1].replace('_', ' ')} time)"
+        words = say("{date} at {time} ({place} time)", date=words, time=templates.clock_words(time.fromisoformat(row["start"]), hours), place=row["zone"].split("/")[-1].replace("_", " "))
     return words
 
 

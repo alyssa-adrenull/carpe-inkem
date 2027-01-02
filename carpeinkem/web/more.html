@@ -39,7 +39,7 @@ details { margin-top: 28px; } summary { cursor: pointer; font-weight: 600; min-h
 <p class="note">You're in simple mode: just the calendar and a few pages to start with. Open a page to try it, and turn on the ones you like, whenever you like.</p>
 <form method="post" action="{{ url_for('save_simple') }}">
 {% for title, pages in later.items() %}
-<details><summary>{{ title }} <small>{{ pages[:3]|map(attribute='name')|join(', ') }}{% if pages|length > 3 %} and {{ pages|length - 3 }} more{% endif %}</small></summary>
+<details><summary>{{ title|t }} <small>{{ pages[:3]|map(attribute='name')|map('t')|join(', ') }}{% if pages|length > 3 %} and {{ pages|length - 3 }} more{% endif %}</small></summary>
 <ul>
   {% for p in pages %}<li><a href="{{ p.url }}"><b>{{ p.name }}</b><small>{{ p.about }}</small></a><button name="page" value="{{ p.id }}" aria-label="Turn on {{ p.name }}">Turn on</button></li>
   {% endfor %}

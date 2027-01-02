@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 from flask import flash, g, redirect, render_template, request, session, url_for
 
 from .forms import telling
+from .languages import say
 from .model import week_start
 from .morning import short
 
@@ -140,7 +141,7 @@ class Focus:
 def message(timer: dict, says: str) -> dict:
     """What the phone shows. As with reminders, it only names the to-do if the person chose that."""
     done = length(timer["planned"])
-    return {"title": "Time's up", "body": f"{done} on {short(timer['title'])}." if says == "full" else f"Your {done} timer is done.",
+    return {"title": say("Time's up"), "body": say("{done} on {title}.", done=done, title=short(timer["title"])) if says == "full" else say("Your {done} timer is done.", done=done),
             "tag": f"focus-{timer['id']}", "url": f"/focus?done={timer['id']}"}
 
 

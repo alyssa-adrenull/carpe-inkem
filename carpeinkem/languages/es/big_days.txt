@@ -60,3 +60,21 @@ Mira tu año en resumen
 
 Year
 Año
+
+<a>Gift ideas</a>.
+<a>Ideas de regalo</a>.
+
+A wedding or a party coming up?
+¿Se acerca una boda o una fiesta?
+
+Send guests a countdown
+Manda una cuenta regresiva a tus invitados
+
+Then <a>make a card</a> to go with it.
+Luego <a>haz una tarjeta</a> para acompañarla.
+
+Card
+Tarjeta
+
+Make a card for {title}
+Hacer una tarjeta para {title}

@@ -51,3 +51,12 @@ Tus eventos vienen como un archivo de calendario para Google, Apple u Outlook, t
 
 “Start here” inside says what each file is.
 Adentro, “Start here” dice qué es cada archivo.
+
+The countdowns you made to share, and what each page says.
+Las cuentas regresivas que hiciste para compartir, y lo que dice cada página.
+
+How long you worked on what.
+Cuánto tiempo trabajaste en qué.
+
+Minutes planned
+Minutos planeados

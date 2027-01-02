@@ -51,7 +51,7 @@ body { zoom: 1; } header, footer, .top, .flash, #picks { zoom: {{ zoom }}; }
     <label>From <input name="from" maxlength="{{ longest.from }}"></label>
     {% if years %}<label class="check"><input type="checkbox" name="years" {% if kind == 'anniversary' %}checked{% endif %}> Show {{ 'their age' if kind == 'birthday' else 'how many years' }} ({{ years }})</label>{% endif %}
     <label class="half">Picture <select name="picture">{{ forms.options(pictures, pun.picture) }}</select></label>
-    <label class="half">Color <select name="color">{% for h in hues %}<option value="{{ h }}" {% if h == pun.color %}selected{% endif %}>{{ h|capitalize }}</option>{% endfor %}</select></label>
+    <label class="half">Color <select name="color">{% for h in hues %}<option value="{{ h }}" {% if h == pun.color %}selected{% endif %}>{{ h|capitalize|t }}</option>{% endfor %}</select></label>
     <label class="check"><input type="checkbox" name="plain"> White front, to save ink</label>
     <label class="half">Paper <select name="paper">{{ forms.options(papers, picked.paper) }}</select></label>
     <label class="half">Fold <select name="fold">{{ forms.options(folds, picked.fold) }}</select></label>
@@ -63,13 +63,13 @@ body { zoom: 1; } header, footer, .top, .flash, #picks { zoom: {{ zoom }}; }
       <div class="side back"><p><b>{{ motto }}</b><br>Made with Carpe Inkem</p></div>
       <div class="side front"><div class="cover">
         <svg viewBox="0 0 100 130" preserveAspectRatio="none" aria-hidden="true">{% for x, y, r, o in [(8, 9, 2.2, 0.5), (24, 5, 1.3, 0.35), (41, 10, 1.8, 0.25), (60, 5, 2.3, 0.4), (78, 11, 1.4, 0.5), (92, 6, 2, 0.3), (5, 28, 1.3, 0.3), (94, 25, 1.7, 0.5), (11, 47, 1.9, 0.4), (95, 48, 1.3, 0.35), (4, 72, 2.1, 0.25), (96, 76, 2.2, 0.4), (7, 97, 1.4, 0.5), (93, 101, 1.6, 0.25), (10, 121, 2.2, 0.35), (28, 125, 1.4, 0.5), (47, 121, 1.9, 0.3), (66, 126, 1.5, 0.45), (83, 120, 2.3, 0.35), (95, 126, 1.2, 0.5)] %}<ellipse cx="{{ x }}" cy="{{ y }}" rx="{{ r }}" ry="{{ r }}" opacity="{{ '%.2f' % o }}"/>{% endfor %}</svg>
-        <img id="picture" src="{{ files[pun.picture] }}" alt=""><p data-say="front">{{ pun.front }}</p>
+        <img id="picture" src="{{ files[pun.picture] }}" alt=""><p data-field="front">{{ pun.front }}</p>
       </div></div>
     </section>
     <h2 style="margin-top:22px">Inside</h2>
     <section class="spread inside" aria-label="Inside of the card">
       <div class="side"><div class="years" id="years"{% if kind != 'anniversary' or not years %} hidden{% endif %}><b>{{ years }}</b><span>{{ 'year' if years == 1 else 'years' }} {{ 'of being you' if kind == 'birthday' else 'and counting' }}</span></div></div>
-      <div class="side"><div class="words fits"><p class="punchline" data-say="inside">{{ pun.inside }}</p><p class="greeting" data-say="greeting">{{ greeting }}</p><p class="message" data-say="message"></p><p class="from" data-say="from"></p></div></div>
+      <div class="side"><div class="words fits"><p class="punchline" data-field="inside">{{ pun.inside }}</p><p class="greeting" data-field="greeting">{{ greeting }}</p><p class="message" data-field="message"></p><p class="from" data-field="from"></p></div></div>
     </section>
   </div></div>
 </div>
@@ -91,7 +91,7 @@ function fit(words, side) {
 const scale = () => { const wide = card.querySelector('.spread').offsetWidth; card.style.zoom = Math.min(1, desk.clientWidth / wide); };
 function show() {
   card.style.zoom = 1;
-  for (const p of card.querySelectorAll('[data-say]')) p.textContent = f[p.dataset.say].value.trim();
+  for (const p of card.querySelectorAll('[data-field]')) p.textContent = f[p.dataset.field].value.trim();
   const [long, short] = sizes[f.paper.value], four = f.fold.value === 'four', [w, h] = four ? [short / 2, long / 2] : [long / 2, short];
   card.className = `${four ? 'four' : 'half-fold'}${f.plain.checked ? ' plain' : ''}`;
   // A hair less than the paper, so rounding never adds an empty page.
