@@ -437,12 +437,14 @@ def lay_tape(c, tape: str, x0: float, x1: float, y: float, high: int) -> None:
     c.image.paste(strip, (round(x0), round(y)), cut if c.palette.smooth else cut.point(lambda v: 255 if v >= 128 else 0))
 
 
-@lru_cache(maxsize=len(STICKERS) + len(TAPES))
-def file(name: str) -> bytes:
-    """A sticker, or a tape's pattern as a mask, as the site's pages show it."""
+@lru_cache(maxsize=2 * len(STICKERS) + len(TAPES))
+def file(name: str, px: int = 160) -> bytes:
+    """A sticker, or a tape's pattern as a mask, as the site's pages show it. Cards (cards.py) print bigger stickers."""
     buffer = io.BytesIO()
     if name in STICKERS:
-        image = sticker(name, 160).quantize(128, method=Image.Quantize.FASTOCTREE)
+        image = sticker(name, px)
+        if px <= 160:  # fewer colors leave a faint haze, which shows on a big one
+            image = image.quantize(128, method=Image.Quantize.FASTOCTREE)
     else:
         image = Image.new("LA", (48, 48))
         image.putalpha(pattern(name, 48, 48))
