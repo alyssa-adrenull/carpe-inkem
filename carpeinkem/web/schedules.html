@@ -28,13 +28,13 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 62ch; } h
 <div class="both">
 <section><h2 id="shifts">Add work shifts</h2>
 <p class="note">Pick the pattern that's closest. You can change the times and every day of it next.</p>
-<form class="new" method="post">{% call(f) basics('shifts', 'Work', 'Day 1 of the pattern') %}
+<form class="new" method="post" aria-label="Work shifts">{% call(f) basics('shifts', 'Work', 'Day 1 of the pattern') %}
   <label>Pattern <select name="rota">{{ forms.options(rotas, f.rota) }}</select></label>{% endcall %}
   <p class="note" style="margin:0">Day 1 is the first day you work in the pattern. It can be in the past. Patterns with whole weeks always start on a Monday.</p>
 </form></section>
 <section><h2 id="school">Add a school timetable</h2>
 <p class="note">For school or college, yours or a child's. You add the lessons next.</p>
-<form class="new" method="post">{% call(f) basics('school', "Leo's school", 'First day of school') %}
+<form class="new" method="post" aria-label="School timetable">{% call(f) basics('school', "Leo's school", 'First day of school') %}
   <label>How it goes around <select name="cycle">{{ forms.options(cycles, f.cycle) }}</select></label>{% endcall %}
   <p class="note" style="margin:0">With days that take turns, weekends and breaks don't count: after a long weekend, it goes on with the next day.</p>
 </form></section>

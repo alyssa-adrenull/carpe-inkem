@@ -25,7 +25,7 @@ main { padding-bottom: 60px; }
 {% endif %}
 <form method="post" class="new">
   {% for kind, name, month, day, year in typed %}
-  <div class="big">
+  <div class="big" role="group" aria-label="Big day{{ ' %d' % loop.index if typed|length > 1 }}">
     <select name="kind" aria-label="Kind">{% for k, label in [('birthday', 'Birthday'), ('anniversary', 'Anniversary'), ('wedding', 'Wedding'), ('yearly', 'Other, every year'), ('once', 'Other, once')] %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     <input name="name" value="{{ name }}" maxlength="100" placeholder="Name" aria-label="Name" autocomplete="off">
     <select name="month" aria-label="Month"><option value="">Month</option>{% for m in months[1:] %}<option value="{{ loop.index }}" {% if month == loop.index|string %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>

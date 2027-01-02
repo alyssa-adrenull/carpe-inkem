@@ -21,6 +21,8 @@
 {% endif %}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* only for screen readers */
+#skip { position: absolute; z-index: 20; left: 12px; top: -80px; } #skip:focus { top: 8px; } #content:focus { outline: 0; }
 body { margin: 0; font: 16px/1.45 var(--font); color: var(--ink); background: var(--paper); zoom: {{ zoom }}; }
 main, header, .parts { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 header { display: flex; gap: 20px; align-items: center; padding-top: 14px; padding-bottom: 14px; }
@@ -41,7 +43,8 @@ button:hover, .button:hover { background: var(--soft); } button.main:hover, .but
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 label { display: block; font-weight: 600; font-size: 14px; }
 input:not([type=checkbox], [type=radio]), select { font: inherit; display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; padding: 8px 10px;
-  border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+  border: 1.5px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); }
+::placeholder { color: var(--quiet); opacity: 1; }
 .note a, .flash a { color: inherit; }
 .note { color: var(--quiet); font-size: 14px; max-width: 65ch; }
 .flash { border-left: 4px solid var(--highlight); background: var(--soft); padding: 10px 14px; margin: 0 0 16px; }
@@ -54,6 +57,13 @@ footer a { color: var(--quiet); padding: 10px 0; } #keys-link { all: unset; colo
 @media (max-width: 480px) { header { gap: 12px; font-size: 15px; } header .search { padding: 7px 0; } .parts { gap: 4px; } .parts a { padding: 7px 9px; } }
 @media (max-width: 400px) { header { font-size: 14px; gap: 8px; } } @media (max-width: 370px) { header { gap: 5px; } header .search svg { width: 18px; } }  /* so the usual four fit beside More and the search */
 @media (display-mode: standalone) { .get-app { display: none; } }
+@media (prefers-contrast: more) { :root { --quiet: var(--ink); --line: var(--edge); } }
+@media (forced-colors: active) {  /* Windows swaps every color for someone's own, so what's picked needs more than a fill. Colors that say something stay. */
+  [aria-pressed=true], .parts [aria-current], .which [aria-current], .days [aria-current], .drawn label:has(:checked), .falls label:has(:checked), label:not(.choice, .cals label, .falls label) > input:checked + span { outline: 3px solid Highlight !important; outline-offset: -3px; }
+  .now .num { outline: 3px solid Highlight; } header a:not([aria-current]) { border-color: Canvas; }
+  .event, .key li, .moods button, .days a.has, .box, .strip i, .mini, .tape, .tape::before, .inks button, .shape, .moon, .today i, .back i, .cals [type=radio] { forced-color-adjust: none !important; }
+  .event, .key li { color: CanvasText !important; background: Canvas !important; } .shape { background: CanvasText; } .step .box { forced-color-adjust: auto !important; }
+}
 @media print {  /* any page, in light colors on white */
   :root { {{ colors(look_print) }} } body { background: #fff; zoom: 1; } header, .parts, footer, .flash, .no-print { display: none; } main { max-width: none; padding: 0; }
 }
@@ -65,6 +75,7 @@ if (inApp) navigator.serviceWorker?.register('/sw.js').catch(() => {});  // it h
 </script>
 </head>
 <body>
+<a class="button" id="skip" href="#content">Skip to content</a>
 {% if page %}
 {% set menu_at = marked(page) %}
 {% set setting = page in ('settings', 'look', 'menu', 'account', 'people') %}
@@ -94,6 +105,7 @@ fitMenu(); addEventListener('resize', fitMenu); document.fonts.ready.then(fitMen
 </nav>{% endif %}
 {% endif %}
 <main>
+<span id="content" tabindex="-1"></span>
 {% if practice %}<p class="flash">This is a practice copy, made from a backup. Nothing you change here is kept, and the real site isn't affected.</p>{% endif %}
 {% if page and backups_stopped %}<p class="flash" role="alert">Backups have stopped working. <a href="{{ url_for('people_page') }}#backups">See when the last one worked</a></p>{% endif %}
 {% if page in ('calendar', 'look') and request.endpoint != 'looks_page' %}{% for x in looks_waiting() %}<p class="flash">{{ x.person }} sent you a look: {{ x.name }}. <a href="{{ url_for('looks_page') }}">Have a look</a></p>{% endfor %}{% endif %}
@@ -101,6 +113,19 @@ fitMenu(); addEventListener('resize', fitMenu); document.fonts.ready.then(fitMen
 {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
 {% block body %}{% endblock %}
 </main>
+<p class="sr" id="announce" role="status"></p>
+<script>
+// Has a screen reader say something. What's on a page when it opens isn't read out by itself, so the messages at the top come through here too.
+const sayBox = document.getElementById('announce');
+function announce(words) {
+  const box = sayBox;  // kept, since a window it was in may be replaced
+  (document.querySelector('dialog[open]') || document.body).append(box);  // an open window hides the rest of the page
+  box.textContent = '';
+  clearTimeout(announce.wait);
+  announce.wait = setTimeout(() => { box.textContent = words; announce.wait = setTimeout(() => { box.textContent = ''; }, 8000); }, 150);
+}
+{ const said = [...document.querySelectorAll('.flash[role=alert]')].map(x => x.textContent).join(' '); if (said) addEventListener('load', () => announce(said)); }
+</script>
 <footer>{% if page and 'user' in g %}<a href="{{ url_for('index', tour=1) }}">Quick tour</a><button type="button" id="keys-link">Keyboard shortcuts</button>{% if 'paper_page' not in waiting_pages() %}<a href="{{ url_for('paper_page') }}">Paper pages</a>{% endif %}{% endif %}<a class="get-app" href="{{ url_for('app_page') }}">Get the app</a><a href="{{ url_for('terms') }}">Terms</a><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('credits') }}">Credits</a></footer>
 {% if page and 'user' in g %}{% include "_keys.html" %}{% endif %}
 </body>

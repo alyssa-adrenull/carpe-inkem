@@ -7,7 +7,7 @@
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; max-width: 860px; margin-bottom: 14px; } .top h1 { margin: 0; }
 .now { display: block; width: 100%; max-width: 860px; border: 1.5px solid var(--ink); border-radius: 4px; }
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
-.choice { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px; }
+.choice { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--edge); border-radius: 8px; padding: 10px; }
 .choice:hover { border-color: var(--ink); } .choice[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
 .choice:focus-visible { outline: 3px solid var(--focus); }
 {{ themes.style() }}

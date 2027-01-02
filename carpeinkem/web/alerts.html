@@ -46,11 +46,13 @@ main { padding-bottom: 60px; }
 <p class="note">One alert a day with your plans, the weather, dinner and a pun. It goes to every device where your alerts are on.{% if not phones %} There aren't any yet, so turn alerts on first.{% endif %}</p>
 <form method="post" action="{{ url_for('save_settings') }}">
   <input type="hidden" name="back" value="alerts">
+  <div role="radiogroup" aria-labelledby="morning">
   <label class="choice"><input type="radio" name="morning" value="off" {% if s.morning == 'off' %}checked{% endif %}><span>Off</span></label>
   <label class="choice"><input type="radio" name="morning" value="private" {% if s.morning == 'private' %}checked{% endif %}>
     <span>Just how many plans <span class="note">Nobody who sees your phone learns what they are. Dinner shows as you wrote it. Today's would say:</span><span class="example">{{ summary.private }}</span></span></label>
   <label class="choice"><input type="radio" name="morning" value="full" {% if s.morning == 'full' %}checked{% endif %}>
     <span>What's planned <span class="note">This can show on a locked phone. Events marked private in a linked calendar{{ ' only say “Private event”' if s.alert_text == 'full' else ' only say “Private event”, and your reminders, renewals and bills only say “Reminder” unless you pick Everything below' }}. Today's would say:</span><span class="example">{{ summary.full }}</span></span></label>
+  </div>
   <p><label>Send it at <input type="time" name="morning_at" style="max-width:200px" value="{{ s.morning_at }}" required></label></p>
   <p class="note">That's in your time zone, {{ zone }}. You can change it in <a href="{{ url_for('settings_page') }}#dates">Settings</a>.{% if not s.weather_place %} For the weather, <a href="{{ url_for('pick_widgets') }}#place">pick a place</a>.{% endif %}</p>
   <button class="main">Save</button>
@@ -66,10 +68,12 @@ main { padding-bottom: 60px; }
 <h2>What these alerts say</h2>
 <form method="post" action="{{ url_for('save_settings') }}">
   <input type="hidden" name="back" value="alerts">
+  <div role="radiogroup" aria-label="What these alerts say">
   <label class="choice"><input type="radio" name="alert_text" value="private" {% if s.alert_text != 'full' %}checked{% endif %}>
     <span>Just the time <span class="note">“Reminder, 8 am”. Nobody who sees your phone learns what it's for. “Time to leave” only adds when you have to be there, a nudge only says that a habit is waiting, and a focus timer only says how long it was.</span></span></label>
   <label class="choice"><input type="radio" name="alert_text" value="full" {% if s.alert_text == 'full' %}checked{% endif %}>
     <span>Everything <span class="note">The name, time and note, such as “Vitamin D, 8 am · With food” or “Time to leave for Dentist”, and what a bill or renewal costs. Events marked private in a linked calendar stay unnamed. This can show on a locked phone.</span></span></label>
+  </div>
   <button>Save</button>
 </form>
 

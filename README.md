@@ -319,7 +319,7 @@ Copy `config.example.toml` to `config.toml` for real settings.
     .venv/bin/pip install pytest
     .venv/bin/python -m pytest
 
-GitHub also runs them on every pull request.
+GitHub also runs them on every pull request. `tests/test_accessible.py` opens every page and says what someone with a screen reader would miss.
 
 ## Keeping it private
 

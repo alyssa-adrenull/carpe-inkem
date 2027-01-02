@@ -91,13 +91,13 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
 <ul class="list">
   {% for l in month.list %}
   {% set date = l.day.strftime('%B') ~ ' ' ~ l.day.day %}
-  <li id="d{{ l.day }}"><a class="when{{ ' on' if l.day == day }}" href="{{ url_for('journal_page', day=l.day) }}" aria-label="Change {{ date }}">{{ l.day.strftime('%a') }} {{ l.day.day }}</a><p>{% if l.ask %}<small>{{ l.ask }}</small>{% endif %}{{ l.line }}</p>
+  <li id="d{{ l.day }}"><a class="when{{ ' on' if l.day == day }}" href="{{ url_for('journal_page', day=l.day) }}" aria-label="{{ l.day.strftime('%a') }} {{ l.day.day }}, change {{ date }}">{{ l.day.strftime('%a') }} {{ l.day.day }}</a><p>{% if l.ask %}<small>{{ l.ask }}</small>{% endif %}{{ l.line }}</p>
     <form method="post" action="{{ url_for('star_line', day=l.day) }}"><button class="plain star" name="on" value="{{ 0 if l.star else 1 }}" aria-pressed="{{ 'true' if l.star else 'false' }}" aria-label="Star {{ date }} for the year in review" title="{{ 'In your year in review' if l.star else 'Add to your year in review' }}">{{ '★' if l.star else '☆' }}</button></form></li>
   {% endfor %}
 </ul>
 {% endfor %}
 {% endif %}
-<form method="post" action="{{ url_for('offer_questions') }}" class="actions" style="margin-top:28px"><button class="plain" name="on" value="{{ 0 if offer else 1 }}">{{ 'Hide the daily questions' if offer else 'Show a small question each day' }}</button>{% if offer %}<a href="{{ url_for('paper_sheet', name='questions', day=day) }}">Print a week of questions</a>{% endif %}</form>
+<form method="post" action="{{ url_for('offer_questions') }}" class="actions" style="margin-top:28px"><button class="plain" name="on" value="{{ 0 if offer else 1 }}">{{ 'Hide the daily questions' if offer else 'Show a small question each day' }}</button>{% if offer %}<a href="{{ url_for('paper_sheet', name='questions', day=day) }}" style="padding:4px 0">Print a week of questions</a>{% endif %}</form>
 <form method="post" action="{{ url_for('show_journal_row') }}" class="actions"><button class="plain" name="on" value="{{ 0 if row else 1 }}">{{ 'Hide the journal on my calendar' if row else 'Write in my journal from the calendar' }}</button></form>
 </div></div>
 <script>
@@ -140,7 +140,7 @@ h3 { font-size: 15px; margin: 24px 0 6px; }
     try { if (!(await fetch(form.action, { method: 'POST', body: new URLSearchParams({ on: on ? 1 : 0 }) })).ok) throw 0; } catch { show(!on); }
   });
   if (remove) {  // asks for a second press instead of a pop-up
-    remove.onclick = e => { if (!remove.dataset.sure) { e.preventDefault(); remove.dataset.sure = 1; remove.textContent = 'Press again to remove'; } };
+    remove.onclick = e => { if (!remove.dataset.sure) { e.preventDefault(); remove.dataset.sure = 1; remove.textContent = 'Press again to remove'; announce(remove.textContent); } };
     remove.onblur = () => { delete remove.dataset.sure; remove.textContent = 'Remove'; };
   }
 }

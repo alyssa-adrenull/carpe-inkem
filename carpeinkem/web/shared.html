@@ -32,11 +32,11 @@ main { padding-bottom: 60px; }
       {% if mine and p.id != g.user.id %}<form method="post" action="{{ url_for('remove_from_shared', calendar_id=c.id, account_id=p.id) }}"><button class="plain" aria-label="Remove {{ p.name }} from {{ c.name }}">Remove</button></form>{% endif %}</li>
     {% endfor %}
   </ul>
-  <p><a class="button" href="{{ url_for('family_page', cal=c.id) }}">Family view</a> <a class="button" href="{{ url_for('find_page', calendar_id=c.id) }}">Find a time</a></p>
+  <p><a class="button" href="{{ url_for('family_page', cal=c.id) }}">Family view<span class="sr"> of {{ c.name }}</span></a> <a class="button" href="{{ url_for('find_page', calendar_id=c.id) }}">Find a time<span class="sr"> for {{ c.name }}</span></a></p>
   {% if mine %}
   <form method="post" action="{{ url_for('invite_to_shared', calendar_id=c.id) }}" class="line">
-    <label>Invite by user name <input name="name" maxlength="30" autocomplete="off" autocapitalize="none" required></label>
-    <button>Invite</button>
+    <label>Invite by user name<span class="sr"> to {{ c.name }}</span> <input name="name" maxlength="30" autocomplete="off" autocapitalize="none" required></label>
+    <button aria-label="Invite to {{ c.name }}">Invite</button>
   </form>
   <details><summary>Name and time zone</summary>
     <form method="post" action="{{ url_for('change_shared', calendar_id=c.id) }}" class="stack">

@@ -7,7 +7,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
 .left b { font-weight: 600; overflow-wrap: anywhere; } .left small { display: block; font-size: 14px; color: var(--quiet); }
 .left fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; } .left fieldset label { position: relative; flex: 1 0 auto; font-size: 15px; }
 .left fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.left fieldset span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--line); margin-left: -1.5px; background: var(--paper); }
+.left fieldset span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--edge); margin-left: -1.5px; background: var(--paper); }
 .left label:first-of-type span { border-radius: 6px 0 0 6px; } .left label:last-of-type span { border-radius: 0 6px 6px 0; } .left fieldset input:hover + span { background: var(--soft); }
 .left fieldset input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); } .left fieldset input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; position: relative; z-index: 1; }
 .left .on { grid-column: 2; display: none; } li:has([value=day]:checked) .on { display: block; }

@@ -2,7 +2,7 @@
 {% block title %}{{ row.title if row else 'Countdowns to share' }}{% endblock %}
 {% block style %}
 main { padding-bottom: 60px; } h1 { overflow-wrap: anywhere; } h1 + p { margin: 6px 0 20px; max-width: 65ch; } summary { cursor: pointer; font-weight: 600; min-height: 32px; } details { max-width: 640px; }
-textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+textarea { font: inherit; display: block; width: 100%; min-height: 84px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 .new { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 560px; } .new > * { grid-column: 1 / -1; } .new > .half { grid-column: auto; } .new > button { justify-self: start; }
 .known { display: flex; flex-wrap: wrap; gap: 8px; max-width: 760px; margin: 0 0 20px; } .known button { font-weight: 400; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .list { list-style: none; padding: 0; margin: 0 0 8px; max-width: 760px; } .list a { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: baseline; border-top: 1px solid var(--line); padding: 12px 6px; color: inherit; text-decoration: none; } .list a:hover { background: var(--soft); }

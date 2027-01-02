@@ -7,7 +7,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; }
 .thing { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; max-width: 760px; align-items: end; } .thing .wide { grid-column: 1 / -1; }
 .thing fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } .thing legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; }
 .kinds div { display: flex; flex-wrap: wrap; gap: 6px; } .kinds label, .rate label { position: relative; } .kinds input, .rate input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.kinds span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 6px; font-size: 16px; } .kinds input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.kinds span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--edge); border-radius: 6px; font-size: 16px; } .kinds input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .kinds input:focus-visible + span, .rate input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* A star is filled when it or one after it is picked. */
 .rate div { display: flex; align-items: center; min-height: 44px; } .rate span { display: flex; align-items: center; justify-content: center; width: 38px; height: 44px; font-size: 27px; line-height: 1; border-radius: 6px; color: var(--ink); }

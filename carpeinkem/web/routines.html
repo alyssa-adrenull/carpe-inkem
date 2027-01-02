@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Routines{% endblock %}
 {% block style %}
-.sr, .first { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .first { min-height: 0; padding: 0; }
+.first { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .first { min-height: 0; padding: 0; }
 main { padding-bottom: 60px; } h1 + p { margin: 4px 0 24px; max-width: 65ch; } main p a { color: inherit; }
 .both { display: grid; gap: 40px 56px; } .both > section { min-width: 0; scroll-margin-top: 12px; }
 @media (min-width: 760px) { .both { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
@@ -28,8 +28,8 @@ summary { display: inline-block; padding: 12px 0; font-size: 14px; color: var(--
     <li><form class="tick" method="post" action="{{ url_for('mark_step', step=s.id) }}"><button class="step" name="done" value="{{ 0 if s.done else 1 }}" aria-pressed="{{ 'true' if s.done else 'false' }}" data-key="{{ s.id }}"><span class="box" aria-hidden="true">✓</span><span class="what">{{ s.title }}</span></button></form></li>{% endfor %}
   </ul>{% endif %}
   <form class="add" method="post" action="{{ url_for('add_steps', part=part) }}">
-    <label>{{ 'Add steps' if steps else 'What are the steps?' }} <input name="steps" {% if loop.first %}data-type {% endif %}required maxlength="1000" autocomplete="off" enterkeyhint="done" placeholder="{{ 'Meds, water, stretch' if part == 'morning' else 'Dishes, brush teeth, phone away' }}"></label>
-    <button class="main">Add</button>
+    <label>{{ 'Add steps' if steps else 'What are the steps?' }}<span class="sr"> in the {{ names[part]|lower }}</span> <input name="steps" {% if loop.first %}data-type {% endif %}required maxlength="1000" autocomplete="off" enterkeyhint="done" placeholder="{{ 'Meds, water, stretch' if part == 'morning' else 'Dishes, brush teeth, phone away' }}"></label>
+    <button class="main" aria-label="Add to the {{ names[part]|lower }}">Add</button>
   </form>
   {% if steps %}<details{% if changing == part %} open{% endif %}><summary>Change or reorder<span class="sr"> the {{ names[part]|lower }}</span></summary>
     <form class="change" method="post" action="{{ url_for('change_steps', part=part) }}">

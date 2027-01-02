@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block body %}
+<h1>There's nothing here</h1>
+<p>That page doesn't exist, or it was deleted.</p>
+<p><a class="button main" href="{{ url_for('index') }}">Go to {{ 'your calendar' if page else 'the front page' }}</a></p>
+{% endblock %}
