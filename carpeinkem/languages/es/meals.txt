@@ -22,6 +22,9 @@ Un ingrediente en cada línea, o todos en una línea separados por comas.
 Remove this meal
 Quitar esta comida
 
+Remove this meal: {title}
+Quitar esta comida: {title}
+
 Save a dinner you like, and next time it's two taps to plan it and get what's in it.
 Guarda una cena que te guste, y la próxima vez son dos toques para planearla y comprar lo que lleva.
 

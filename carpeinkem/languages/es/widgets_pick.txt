@@ -129,3 +129,6 @@ Tu lugar es <b>{name}</b>
 
 {widgets} <a>Your renewals and bills</a>
 {widgets!} <a>Tus renovaciones y cuentas</a>
+
+{widgets} <a>Fill it in<span>: {widgets2}</span></a>
+{widgets} <a>Llénalo<span>: {widgets2}</span></a>

@@ -35,7 +35,7 @@ button.event:focus-visible, a.event:focus-visible { outline: 3px solid var(--foc
 .key li { border-left: 4px solid var(--c); padding-left: 7px; } .key .to { border: 0; padding: 0; } .to a { color: inherit; } .key .print { margin-left: auto; }
 dialog { border: 1.5px solid var(--ink); border-radius: 10px; width: min(460px, calc(100% - 24px)); padding: 20px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
-dialog textarea { font: inherit; display: block; width: 100%; min-height: 96px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+dialog textarea { font: inherit; display: block; width: 100%; min-height: 96px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 dialog h2 { margin: 0 0 14px; }
 dialog form { display: grid; gap: 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px; } dialog form > *, .two > * { min-width: 0; }
@@ -79,7 +79,6 @@ dialog form { display: grid; gap: 14px; }
 .widget .ahead { display: flex; align-items: center; gap: 12px; margin: 0; } .ahead b { width: 34px; } .ahead span:last-child { margin-left: auto; }
 .shape { display: inline-block; flex: none; background: var(--ink); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 .moon { flex: none; width: 48px; height: 48px; border: 1px solid var(--ink); border-radius: 50%; background: #111; overflow: hidden; line-height: 0; } .moon .shape { background: #f6f6f2; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sticky { background: var(--softer); padding: 10px 12px; margin-bottom: 8px !important; display: flex; align-items: flex-start; gap: 4px; } .sticky p { flex: 1; min-width: 0; margin: 0; white-space: pre-line; }
 .widget .sticky button { flex: none; width: 32px; min-height: 32px; margin: -6px -8px -6px 0; padding: 0; justify-content: center; color: var(--quiet); } .sticky svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .sticky-gone { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; margin-bottom: 6px; } .widget .sticky-gone button { min-height: 32px; padding: 4px 8px; text-decoration: underline; }
@@ -119,6 +118,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
   .grid { flex: 1 0 0; min-height: {{ 26 + (days|length // 7) * 46 }}px; height: 0; grid-template-rows: auto repeat({{ days|length // 7 }}, minmax(0, 1fr)); }
   .day { min-height: 0; overflow: hidden; padding-bottom: 2px; }
   .day.tight .event { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; padding-bottom: 1px; margin-top: 2px; }
+  .day.tight.easy .event { padding-top: 2.6px; padding-bottom: 2.6px; }  /* 24 px from one to the next is easier to press, when there's room */
   .day.tight .num { padding-top: 0; padding-bottom: 0; }
   .key { padding: 5px 0; }
   aside, .around .row { overflow-y: auto; min-height: 0; padding: 4px 4px 4px 0; } aside { max-height: 34vh; } .around .row { max-height: 28vh; padding-top: 10px; }
@@ -202,11 +202,12 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
 {% endif %}
 {% if focus %}<p class="focus"><a href="{{ url_for('reset_page') }}"><b>Focus:</b> {{ focus }}</a></p>{% endif %}
 {% if journal_row and journal_row.here %}{{ jot.row(journal_row, today, shown.strftime('%Y-%m'), burst) }}{% endif %}
+{% set named = calendars|select|list|length %}
 <div class="grid">
-  {% for d in days[:7] %}<div class="name">{{ d.strftime('%a') }}</div>{% endfor %}
+  {% for d in days[:7] %}<div class="name" aria-hidden="true">{{ d.strftime('%a') }}</div>{% endfor %}
   {% for d in days %}
-  <div class="day{{ ' out' if d.month != shown.month }}{{ ' now' if d == today }}{{ ' empty' if not by_day[d] }}" data-stickers="{{ decorated[d].stickers|join(' ') if d in decorated }}" data-tape="{{ decorated[d].tape if d in decorated }}">
-    <button class="num" data-day="{{ d }}" aria-label="{{ 'Open' if journal_row and d <= today else 'Add an event on' }} {{ d.strftime('%B') }} {{ d.day }}"><span class="long">{{ d.strftime('%a') }}</span> {{ d.day }}</button>
+  <div class="day{{ ' out' if d.month != shown.month }}{{ ' now' if d == today }}{{ ' empty' if not by_day[d] }}" role="group" aria-label="{{ d.strftime('%A, %B') }} {{ d.day }}{{ ', today' if d == today }}" data-stickers="{{ decorated[d].stickers|join(' ') if d in decorated }}" data-tape="{{ decorated[d].tape if d in decorated }}">
+    <button class="num" data-day="{{ d }}"{% if d == today %} aria-current="date"{% endif %} aria-label="{{ 'Open' if journal_row and d <= today else 'Add an event on' }} {{ d.strftime('%B') }} {{ d.day }}"><span class="long">{{ d.strftime('%a') }}</span> {{ d.day }}</button>
     {% for e in by_day[d] %}
     {% set row = rows[key(e)] %}
     {% if row and row.big_day %}
@@ -222,7 +223,7 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     {% else %}
     <div class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})">
     {% endif %}
-      {{ drawn.emoji(e, emoji) }}{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}
+      {{ drawn.emoji(e, emoji) }}{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}{% if named > 1 and calendars[e.calendar % calendars|length] %}<span class="sr">, {{ calendars[e.calendar % calendars|length] }}</span>{% endif %}
     {% if row and (row.big_day or row.bill or row.trip_plan or row.schedule) %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
     {% endfor %}
   </div>
@@ -434,6 +435,7 @@ $('delete').onclick = e => {
     return gone.submit();
   }
   e.target.dataset.sure = 1; e.target.textContent = every ? 'Press again to delete every repeat' : 'Press again to delete';
+  announce(e.target.textContent);
 };
 box.onclose = () => { delete $('delete').dataset.sure; $('delete').textContent = 'Delete'; };
 
@@ -531,6 +533,7 @@ $('whole').onclick = () => {
   over.id = 'over';
   over.innerHTML = '<iframe src="{{ url_for('live_page') }}" title="Your calendar, full screen" allow="screen-wake-lock"></iframe>';
   over.firstChild.onload = () => over.firstChild.contentWindow.focus();
+  for (const x of document.body.children) x.inert = true;  // the Tab key stays in it
   document.body.append(over);
   document.body.style.overflow = 'hidden';
   history.pushState({ full: true }, '');  // so a phone's back button only leaves this
@@ -600,7 +603,7 @@ function fitDays(days) {
   const all = days.map(day => ({ day, events: [...day.querySelectorAll('.event')] }));
   for (const { day, events } of all) {
     day.querySelector('.more')?.remove();
-    day.classList.remove('tight');
+    day.classList.remove('tight', 'easy');
     events.forEach(e => e.hidden = false);
     day.classList.toggle('decked', !!day.querySelector('.tape, .stuck'));  // so a phone's list shows it without events too
     const stuck = day.querySelector('.stuck');
@@ -610,7 +613,9 @@ function fitDays(days) {
   days.forEach(day => placeStickers(day, day.querySelector('.num')));
 }
 function squeeze(full) {
-  full.forEach(x => x.day.classList.add('tight'));
+  full.forEach(x => x.day.classList.add('tight', 'easy'));
+  full = full.filter(x => tooTall(x.day));
+  full.forEach(x => x.day.classList.remove('easy'));
   full = full.filter(x => tooTall(x.day));
   full.forEach(x => x.word = x.day.clientWidth < 105 ? '' : ' more');
   for (const x of full) {
@@ -624,7 +629,7 @@ function squeeze(full) {
     const left = x.events.length - n;
     x.events.forEach((e, i) => e.hidden = i >= n);
     x.more.textContent = `+${left}${x.word}`;
-    x.more.setAttribute('aria-label', `${left} more`);
+    x.more.setAttribute('aria-label', `${left} more on ${x.day.getAttribute('aria-label')}`);
   };
   const half = x => Math.ceil((x.least + x.most) / 2);
   for (let open = full; (open = open.filter(x => x.least < x.most)).length;) {

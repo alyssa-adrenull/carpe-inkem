@@ -29,7 +29,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; }
 {% if saved %}
 <ul class="all">{% for x in saved %}
   <li>{{ looks.picture(x, themes) }}
-    <div><h3 class="name">{{ x.name }}</h3><p class="note">{{ x.parts|map('t')|join(' · ') }}</p>
+    <div><h3 class="name" aria-level="2">{{ x.name }}</h3><p class="note">{{ x.parts|map('t')|join(' · ') }}</p>
     {% if x.now %}<b>In use ✓</b>{% else %}<form method="post" action="{{ url_for('use_look', look_id=x.id) }}"><button>Switch to it</button></form>{% endif %}</div>
     <details><summary>Send it to someone</summary>
       <form method="post" action="{{ url_for('send_look', look_id=x.id) }}" class="stack">

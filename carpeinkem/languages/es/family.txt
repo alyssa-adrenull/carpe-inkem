@@ -129,3 +129,6 @@ hasta las {time}
 
 Your shifts and school days count too.
 Tus turnos y días de escuela también cuentan.
+
+Add event for {name}
+Agregar evento para {name}

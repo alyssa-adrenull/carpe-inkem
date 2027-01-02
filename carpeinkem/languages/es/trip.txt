@@ -97,20 +97,20 @@ Where to?
 {dates}, {length} days
 {dates}, {length} días
 
-{title} <small>{what} · <a>Booking</a></small>
-{title} <small>{what!} · <a>Reserva</a></small>
+{title} <small>{what} · <a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!} · <a>Reserva<span> de {title2}</span></a></small>
 
-{title} <small>{what}, {ends} {at} · <a>Booking</a></small>
-{title} <small>{what!}, {ends!} {at} · <a>Reserva</a></small>
+{title} <small>{what}, {ends} {at} · <a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}, {ends!} {at} · <a>Reserva<span> de {title2}</span></a></small>
 
-{title} <small>{what}, {ends} {at}<a>Booking</a></small>
-{title} <small>{what!}, {ends!} {at}<a>Reserva</a></small>
+{title} <small>{what}, {ends} {at}<a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}, {ends!} {at}<a>Reserva<span> de {title2}</span></a></small>
 
-{title} <small>{what}<a>Booking</a></small>
-{title} <small>{what!}<a>Reserva</a></small>
+{title} <small>{what}<a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}<a>Reserva<span> de {title2}</span></a></small>
 
-{title} <small>{what}Until {at} · <a>Booking</a></small>
-{title} <small>{what!}Hasta las {at} · <a>Reserva</a></small>
+{title} <small>{what}Until {at} · <a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}Hasta las {at} · <a>Reserva<span> de {title2}</span></a></small>
 
-{title} <small>{what}Until {at}<a>Booking</a></small>
-{title} <small>{what!}Hasta las {at}<a>Reserva</a></small>
+{title} <small>{what}Until {at}<a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}Hasta las {at}<a>Reserva<span> de {title2}</span></a></small>

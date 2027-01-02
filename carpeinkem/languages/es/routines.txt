@@ -87,3 +87,12 @@ Puedes marcar cualquiera de las dos a cualquier hora.
 
 {names}<span>{done} of {steps} done</span>
 {names}<span>{done} de {steps} listos</span>
+
+Add steps<span> in the {names}</span>
+Agregar pasos<span> en la {names}</span>
+
+Add to the {names}
+Agregar a la {names}
+
+What are the steps?<span> in the {names}</span>
+¿Cuáles son los pasos?<span> en la {names}</span>

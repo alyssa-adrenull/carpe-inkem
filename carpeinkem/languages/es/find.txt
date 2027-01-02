@@ -117,3 +117,6 @@ Tus propios horarios cuentan aquí porque solo tú ves esta página.
 
 8 hours
 8 horas
+
+Add event on {%A}, {when}
+Agregar evento el {%A}, {when}

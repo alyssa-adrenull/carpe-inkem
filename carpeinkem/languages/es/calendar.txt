@@ -246,3 +246,6 @@ un viaje
 
 Add a <a>birthday or other big day</a>, a <a2>{name}</a2>.
 Agrega <a>un cumpleaños u otra fecha especial</a> o <a2>{name!}</a2>.
+
+{%A,%B} {day}, today
+{%A} {day} de {%B}, hoy

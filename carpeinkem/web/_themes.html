@@ -1,7 +1,7 @@
 {# The color picker, shared by the Look and Screen pages. #}
 {% macro style() %}
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; max-width: 860px; }
-.theme { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; font-weight: 600; font-size: 15px; }
+.theme { all: unset; box-sizing: border-box; cursor: pointer; border: 1.5px solid var(--edge); border-radius: 8px; padding: 8px; font-weight: 600; font-size: 15px; }
 .theme:hover { border-color: var(--ink); } .theme[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
 .theme:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .theme[aria-pressed=true] .name::after { content: " ✓"; }
@@ -22,7 +22,7 @@
 {% endmacro %}
 
 {% macro picker(p, action, back='') %}
-<form method="post" action="{{ action }}" class="shades" role="group" aria-label="Light or dark">
+<form method="post" action="{{ action }}" class="shades" aria-label="Light or dark">
   {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   {% for key, label in p.shades.items() %}<button name="{{ p.shade_kind }}" value="{{ key }}" aria-pressed="{{ 'true' if key == p.shade else 'false' }}">{{ label }}</button>
   {% endfor %}

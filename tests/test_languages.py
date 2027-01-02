@@ -5,10 +5,12 @@ import sys
 from datetime import date, datetime
 
 import pytest
-from test_carpeinkem import app, client, today  # noqa: F401
+from test_accessible import NO_CHOICE, fill, problems
+from test_carpeinkem import app, client, household, today  # noqa: F401
 
 from carpeinkem import cards, daily, decor, holidays, memories, palettes, puns, quick
 from carpeinkem.languages import FILES, LANGUAGES, PLACE, USUAL, Words, best, dates, find, in_scripts, mark_words, own, say, sentences, speaking, typed, use
+from carpeinkem.languages import pages
 from carpeinkem.languages.pages import script_words
 
 OTHERS = [code for code in LANGUAGES if code != USUAL]
@@ -162,18 +164,29 @@ def test_no_marks_are_left(app, spanish):  # noqa: F811
 
 
 @pytest.mark.parametrize("language", OTHERS)
-def test_pages_open_and_have_nothing_left_out(app, client, language, monkeypatch):  # noqa: F811
-    """Everything on the More page, and that each sentence on them was found."""
-    from carpeinkem.languages import pages
+def test_every_page_works_and_has_nothing_left_out(app, client, household, language, monkeypatch):  # noqa: F811
+    """Opens every page with something on it, and checks that each sentence was found, and that a screen reader gets its words too."""
+    fill(app, client)
     client.post("/quick", data={"text": "Yoga every tuesday 7am"})
-    client.post("/big-days", data={"kind": "birthday", "name": "Lu", "month": "1", "day": "12", "year": "1990"})
     client.post("/settings", data={"language": language, "back": "settings"})
     monkeypatch.setattr(pages, "missing", set())
-    urls = ["/", "/?tour=1", "/settings", "/terms", "/privacy", "/credits", "/alerts", *re.findall(r'<li><a href="(/[^"#]*)', client.get("/more").text)]
-    for url in dict.fromkeys(urls):
-        assert client.get(url, follow_redirects=True).status_code == 200, url
-    left = {k for k in pages.missing if re.search(r"[A-Za-z]{2} [a-z]{2}", re.sub(r"\{[^{}]*\}|<[^<>]*>", "", k))}
-    assert left == set()
+    urls = ["/", "/?tour=1", *sorted({r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - NO_CHOICE), "/trips/1", "/collections/1", "/find/1",
+            "/events/1/invite", "/schedules/1", "/schedules/2", "/countdowns/1", "/cards/birthday", f"/year/{today().year}", "/paper/timetable?fill=1", "/nothing-here"]
+    wrong = {}
+    for url in urls:
+        answer = client.get(url, headers={"Accept": "text/html"})
+        assert answer.status_code < 400 or answer.status_code == 404, url  # some pages are only there once the server is set up for them
+        if answer.mimetype == "text/html" and answer.status_code not in (301, 302):
+            if found := problems(answer.text) + unlike_its_label(answer.text) if "tour" not in url else []:  # a script fills in the tour
+                wrong[url] = found
+    assert not wrong, "\n".join(f"{url}: {w}" for url, found in wrong.items() for w in found)
+    left = {k for k in pages.missing if re.search(r"[A-Za-z]{2} [a-z]{2}", re.sub(r"\{[^{}]*\}|<[^<>]*>", "", k))} - find.NOT_WORDS
+    assert {k for k in left if not find.A_SELECTOR.search(k.removeprefix("script: "))} == set()
+
+
+def unlike_its_label(page):
+    """Someone who talks to their computer says the word they see on a button, so its label starts with that."""
+    return [f"{seen!r} is called {label!r}" for label, seen in re.findall(r'<button [^>]*aria-label="([^"]*)"[^>]*>([^<>]*[a-z][^<>]*)</button>', page) if not label.lower().startswith(seen.strip().lower())]
 
 
 def test_alerts_and_cards_are_in_someones_language(app, spanish):  # noqa: F811

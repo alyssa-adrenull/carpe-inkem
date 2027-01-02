@@ -8,7 +8,7 @@ body { zoom: 1; } header, footer, .top, .flash, #picks { zoom: {{ zoom }}; }
 .top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; } .top h1 { margin-right: auto; overflow-wrap: anywhere; min-width: 0; } .top p { flex-basis: 100%; max-width: none; margin: 0; }
 .maker { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 32px; align-items: start; padding-bottom: 50px; }
 #picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } #picks input, #picks select { font-weight: 400; } #picks > * { grid-column: 1 / -1; } #picks .half { grid-column: auto; } #picks button { justify-self: start; }
-#picks textarea { font: inherit; font-size: 16px; font-weight: 400; display: block; width: 100%; min-height: 120px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+#picks textarea { font: inherit; font-size: 16px; font-weight: 400; display: block; width: 100%; min-height: 120px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 #picks .check { display: flex; gap: 8px; align-items: center; min-height: 40px; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 #desk { overflow: hidden; display: grid; gap: 22px; } #desk h2 { font-size: 15px; margin: 0 0 6px; }
 #card { {% for k, v in sheet_colors.items() %}{{ 'color-scheme' if k == 'scheme' else '--' ~ k }}: {{ v }}; {% endfor %} color: var(--ink); print-color-adjust: exact; -webkit-print-color-adjust: exact; }

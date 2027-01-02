@@ -93,3 +93,15 @@ Puedes estar en hasta {MAX_CALENDARS} calendarios compartidos.
 
 {name} is already in {name2} or invited to it.
 {name} ya está en {name2} o tiene una invitación.
+
+Family view<span> of {name}</span>
+Vista en familia<span> de {name}</span>
+
+Find a time<span> for {name}</span>
+Encontrar un horario<span> para {name}</span>
+
+Invite by user name<span> to {name}</span>
+Invitar por nombre de usuario<span> a {name}</span>
+
+Invite to {name}
+Invitar a {name}

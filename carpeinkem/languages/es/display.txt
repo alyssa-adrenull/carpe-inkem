@@ -12,3 +12,6 @@ Para mostrar tu calendario aquí, abre <b></b> en tu teléfono o computadora y e
 
 Your calendar
 Tu calendario
+
+Your calendar, as a picture. The Calendar page of the site has all of it in words.
+Tu calendario, como imagen. La página Calendario del sitio lo tiene todo en palabras.

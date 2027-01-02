@@ -5,7 +5,7 @@
 {{ forms.which_style() }}
 main { padding-bottom: 60px; } h1 { margin-bottom: 6px; } main > * { max-width: 720px; }
 .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 14px; } .top h1 { margin: 0 auto 0 0; }
-textarea { font: inherit; display: block; width: 100%; min-height: 110px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+textarea { font: inherit; display: block; width: 100%; min-height: 110px; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 .write { display: grid; gap: 12px; } .write button { justify-self: start; }
 .meal { border-top: 1px solid var(--line); } .meal:last-of-type { border-bottom: 1px solid var(--line); }
 summary { cursor: pointer; min-height: 44px; padding: 12px 0; overflow-wrap: anywhere; } summary .note { font-weight: 400; }
@@ -42,7 +42,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weigh
 </form>
 <details class="change"><summary>Change or remove</summary>
 <form class="write" method="post" action="{{ url_for('save_meal', meal_id=m.id, cal=here) }}">{{ fields(m.title, m['items']) }}<button>Save changes</button></form>
-<form method="post" action="{{ url_for('remove_from_widget', table='meals', row_id=m.id, cal=here) }}"><button class="plain" aria-label="Remove {{ m.title }}">Remove this meal</button></form>
+<form method="post" action="{{ url_for('remove_from_widget', table='meals', row_id=m.id, cal=here) }}"><button class="plain" aria-label="Remove this meal: {{ m.title }}">Remove this meal</button></form>
 </details>
 </div>
 </details>

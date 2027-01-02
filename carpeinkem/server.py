@@ -75,12 +75,18 @@ OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot"
 ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
+def enough(theme: palettes.Theme, amount: float, least: float, on: palettes.RGB | None = None) -> palettes.RGB:
+    """The paper with this much of the ink in it, or more if it takes more to be seen on the paper, or on a fill."""
+    mixes = (theme.mix(min(1, amount + n / 50)) for n in range(51))
+    return next((c for c in mixes if palettes.contrast(c, on or theme.paper) >= least), theme.ink)
+
+
 def css_colors(theme: palettes.Theme) -> dict[str, str]:
     """A theme as the CSS colors the pages use. Only ever numbers from the theme, never text someone typed."""
     colors = {
         "ink": theme.ink, "paper": theme.paper, "highlight": theme.highlight, "on-highlight": palettes.text_on(theme.highlight),
         "faint": theme.mix(.03), "soft": theme.mix(.055), "softer": theme.mix(.1), "line": theme.mix(.2),
-        "quiet": theme.mix(.72), "pressed": theme.mix(.85),
+        "quiet": enough(theme, .72, 4.5, theme.mix(.1)), "edge": enough(theme, .3, 3), "pressed": theme.mix(.85),
         "focus": theme.accents[0] if palettes.contrast(theme.accents[0], theme.paper) >= 3 else theme.ink,
     } | {f"c{i}": c for i, c in enumerate(theme.accents)} | {f"on-c{i}": palettes.text_on(c) for i, c in enumerate(theme.accents)}
     return {k: palettes.to_hex(v) for k, v in colors.items()} | {
@@ -504,6 +510,15 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """For changes that take more than an open browser. Raises ValueError if the current password is wrong."""
         if not confirm(g.user["name"], request.form.get("current", "")):
             raise ValueError("That isn't your current password.")
+
+    @app.errorhandler(404)
+    def missing(error):
+        """A page people can read, for a browser that opens one. Screens and scripts get the short answer."""
+        if request.method != "GET" or "text/html" not in request.headers.get("Accept", "") or request.path.startswith("/party/"):
+            return error
+        if "user" not in g and (account := signed_in()):
+            use(account)
+        return render_template("missing.html", page="missing" if "user" in g else ""), 404
 
     @app.errorhandler(429)
     def slow_down(_):

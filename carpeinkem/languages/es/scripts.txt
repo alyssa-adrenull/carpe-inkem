@@ -549,3 +549,9 @@ Donde estás, es el {says}.
 
 Day {length}
 Día {length}
+
+{left} more on {label}
+{left} más: {label}
+
+Your screen has no room for: {missing}.
+En tu pantalla no caben: {missing}.

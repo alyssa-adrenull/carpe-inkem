@@ -89,10 +89,10 @@ Habits
 Hábitos
 
 Have it
-Lo tengo
+Lo quiero
 
-Have {title} {when}
-Cenar {title} {when!}
+Have it: {title}, {when}
+Lo quiero: {title}, {when}
 
 Hidden ({past_hidden})
 Ocultos ({past_hidden})
@@ -139,8 +139,8 @@ No mencionar nunca
 Nights with nothing planned get a suggestion from your meal ideas.
 Las noches sin nada planeado reciben una sugerencia de tus ideas de comidas.
 
-No suggestion for {when}
-Sin sugerencia para {when!}
+No thanks, {when}
+No, gracias, {when}
 
 No thanks
 No, gracias
@@ -262,8 +262,8 @@ Dejar de ocultar
 Stop hiding {h}
 Dejar de ocultar {h}
 
-Suggest something else for {when}
-Sugerir otra cosa para {when!}
+Another suggestion, {when}
+Otra sugerencia, {when}
 
 Suggestions for nights with nothing planned are off.
 Las sugerencias para noches sin nada planeado están desactivadas.

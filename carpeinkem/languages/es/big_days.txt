@@ -78,3 +78,6 @@ Tarjeta
 
 Make a card for {title}
 Hacer una tarjeta para {title}
+
+Big day {index}
+Fecha especial {index}

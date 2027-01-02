@@ -108,3 +108,6 @@ Tus líneas nunca van a tus pantallas, calendarios compartidos, alertas ni meses
 
 {year}: {lines} lines
 {year}: {lines} líneas
+
+{%a} {day}, change {date}
+{%a} {day}, cambiar {date}

@@ -153,6 +153,8 @@ def in_template(path: Path, env: Environment) -> tuple[set[str], set[str]]:
 
     def sentence(items):
         key, _ = key_of(items)
+        if '="' in key:  # half a tag, when there are too many ways to read what's in it. Opening the page in a test finds its words.
+            return ""
         rest = FILLED.sub("", key)
         if (LETTERS.search(rest) or re.search(r"\{%\w*[aAbB].*\{", key) and not rest.strip(" ,")) and not re.search(r"[{};]|^//|\dpx", rest.replace("&#10;", " ")):  # or it's a style
             page.add(key)

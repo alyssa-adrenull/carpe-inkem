@@ -14,7 +14,7 @@ main { padding-bottom: 60px; }
 .year li { display: grid; grid-template-columns: 34px repeat(31, minmax(0, 1fr)) 34px; gap: 2px; align-items: center; margin-bottom: 2px; font-size: 13px; }
 .year a { color: inherit; } .year .n { grid-column: 33; text-align: right; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .scale span:last-child { margin-left: auto; }
-@media (max-width: 480px) { .year li { gap: 1px; grid-template-columns: 30px repeat(31, minmax(0, 1fr)) 26px; } .year .box { border-radius: 2px; } }
+@media (max-width: 480px) { .year li { gap: 1px; grid-template-columns: 30px repeat(31, minmax(0, 1fr)) 26px; } .year .box { border-radius: 2px; } .year li:has(> a) { min-height: 24px; } .year li > a { padding: 4px 0; } }
 {% endblock %}
 {% block body %}
 {% include "_personal.html" %}
@@ -35,7 +35,7 @@ main { padding-bottom: 60px; }
 
 <ol class="year" aria-label="The year, day by day">
   {% for m in r.months %}
-  <li aria-label="{{ m.name }}: {{ count(m.events, 'event') }}">{% if m.days[0].ahead %}<span aria-hidden="true">{{ m.name[:3] }}</span>{% else %}<a href="{{ url_for('month_page', month='%d-%02d' % (r.year, loop.index)) }}" aria-label="{{ m.name }} in review">{{ m.name[:3] }}</a>{% endif %}{% for d in m.days %}<i class="box{{ ' s%d' % d.shade if d.shade }}{{ ' ahead' if d.ahead }}" title="{{ d.says }}"></i>{% endfor %}<span class="n" aria-hidden="true">{{ m.events or '' }}</span></li>
+  <li aria-label="{{ m.name }}: {{ count(m.events, 'event') }}">{% if m.days[0].ahead %}<span aria-hidden="true">{{ m.name[:3] }}</span>{% else %}<a href="{{ url_for('month_page', month='%d-%02d' % (r.year, loop.index)) }}" aria-label="{{ m.name[:3] }} in review">{{ m.name[:3] }}</a>{% endif %}{% for d in m.days %}<i class="box{{ ' s%d' % d.shade if d.shade }}{{ ' ahead' if d.ahead }}" title="{{ d.says }}"></i>{% endfor %}<span class="n" aria-hidden="true">{{ m.events or '' }}</span></li>
   {% endfor %}
 </ol>
 <p class="note scale" aria-hidden="true"><span>Quiet</span><i class="box"></i><i class="box s1"></i><i class="box s2"></i><i class="box s3"></i><i class="box s4"></i><span>Busy</span><span>Events each month</span></p>
