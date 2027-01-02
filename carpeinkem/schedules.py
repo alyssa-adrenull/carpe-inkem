@@ -16,6 +16,8 @@ from typing import NamedTuple
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from .forms import telling
+from .languages import say
+from .languages.dates import write
 from .model import Event, week_start as start_of_week
 from .repeats import DAY_NAMES
 
@@ -75,6 +77,7 @@ MOST, MOST_SHIFTS, MOST_LESSONS, MOST_CHANGES, LONGEST = 30, 12, 300, 200, 56  #
 MOST_OFF = 366  # days of one change
 NAME, TITLE, NOTE = 60, 60, 100  # letters
 WEEKS = 5  # on the page at once
+OFF = "Off"  # a day without a shift
 GONE = "That one isn't there anymore, so nothing was changed."
 
 
@@ -86,14 +89,15 @@ def cycle(s: dict) -> str:
 def spot_name(s: dict, spot: int, short: bool = False) -> str:
     """What a day of the timetable is called, such as "Day 3", "Monday" or "Monday, week A"."""
     if s["turns"]:
-        return f"Day {spot + 1}"
-    name = DAY_NAMES[spot % 7][:3 if short else None]
-    return name if s["length"] == 7 else f"{name}, week {'ABCD'[spot // 7]}"
+        return say(f"Day {spot + 1}")
+    name = say(DAY_NAMES[spot % 7])[:3 if short else None]
+    name = name[0].upper() + name[1:]
+    return name if s["length"] == 7 else say("{name}, week {letter}", name=name, letter="ABCD"[spot // 7])
 
 
 def label(s: dict, spot: int) -> str:
     """Which day or week it is, or empty if they're all the same."""
-    return f"Day {spot + 1}" if s["turns"] else f"week {'ABCD'[spot // 7]}" if s["kind"] == "school" and s["length"] > 7 else ""
+    return say(f"Day {spot + 1}") if s["turns"] else say("week {letter}", letter="ABCD"[spot // 7]) if s["kind"] == "school" and s["length"] > 7 else ""
 
 
 def is_night(part: dict) -> bool:
@@ -366,7 +370,7 @@ def register(app, accounts, store_for, in_shared, today, show_time, week_start, 
                     rota = ROTAS[form["rota"]]
                     skip = values["first_day"].weekday() if rota.weekly else 0
                     values |= {"length": len(rota.days), "pattern": [*rota.days[skip:], *rota.days[:skip]], "shown": "each"}
-                    parts = [{"id": i, "title": t, "start_time": a, "end_time": b} for i, (t, a, b) in enumerate(rota.shifts, 1)]
+                    parts = [{"id": i, "title": say(t), "start_time": a, "end_time": b} for i, (t, a, b) in enumerate(rota.shifts, 1)]
                 else:
                     values |= read_cycle() | {"pattern": [], "shown": "day"}
                 new = store_for(cal).schedules.add(values, parts)
@@ -381,22 +385,25 @@ def register(app, accounts, store_for, in_shared, today, show_time, week_start, 
 
     def hours(part: dict) -> str:
         at = show_time()
-        return f"{at(time.fromisoformat(part['start_time']))} to {at(time.fromisoformat(part['end_time']))}"
+        return say("{start} to {end}", start=at(time.fromisoformat(part["start_time"])), end=at(time.fromisoformat(part["end_time"])))
 
     def near(day: date, now: date) -> str:
-        return {0: "today", 1: "tomorrow"}.get((day - now).days) or f"{day:%a, %b} {day.day}" + ("" if day.year == now.year else f", {day.year}")
+        gap = (day - now).days
+        return say("today") if gap == 0 else say("tomorrow") if gap == 1 else write(day, "%a, %b %-d" if day.year == now.year else "%a, %b %-d, %Y")
 
     def next_words(s: dict, now: date) -> str:
         """Such as "Next: Night, tomorrow, 7 pm to 7 am"."""
         if s["until"] and s["until"] < now:
-            return f"Ended {near(s['until'], now)}"
+            return say("Ended {date}", date=near(s["until"], now))
         d = coming(s, now)
         if not d:
-            return "No lessons yet" if s["kind"] == "school" and not s["parts"] else "Nothing coming up"
+            return say("No lessons yet" if s["kind"] == "school" and not s["parts"] else "Nothing coming up")
         if s["kind"] == "shifts":
-            return f"Next: {d.parts[0]['title']}, {near(d.day, now)}, {hours(d.parts[0])}"
+            return say("Next: {title}, {date}, {hours}", title=d.parts[0]["title"], date=near(d.day, now), hours=hours(d.parts[0]))
         which, lessons = label(s, d.spot), len(d.parts)
-        return f"Next: {near(d.day, now)}{f' is {which}' if which else ''}, {lessons} lesson{'' if lessons == 1 else 's'} from {show_time()(time.fromisoformat(d.parts[0]['start_time']))}"
+        told = say("{date} is {which}", date=near(d.day, now), which=which) if which else near(d.day, now)
+        return say("Next: {date}, {n} lesson from {time}" if lessons == 1 else "Next: {date}, {n} lessons from {time}",
+                   date=told, n=lessons, time=show_time()(time.fromisoformat(d.parts[0]["start_time"])))
 
     @app.get("/schedules/<int:schedule_id>")
     def schedule_page(schedule_id, form=None, part=""):
@@ -425,7 +432,7 @@ def register(app, accounts, store_for, in_shared, today, show_time, week_start, 
         spots = [i for i in range(s["length"]) if s["turns"] or i % 7 < 5 or i in lessons]  # weekends only when there's something on them
         here_now = next(days(s, now, now + timedelta(1)), None)
         return render_template(
-            "schedule.html", page="schedules", s=s, cal=cal or None, on=on, today=now, weeks=weeks, begin=begin, earlier=begin - timedelta(28), later=begin + timedelta(28),
+            "schedule.html", page="schedules", s=s, off=OFF, cal=cal or None, on=on, today=now, weeks=weeks, begin=begin, earlier=begin - timedelta(28), later=begin + timedelta(28),
             order=[p["id"] for p in s["parts"]], hours=hours, next=next_words(s, now), lessons=lessons, spots=spots, spot_name=spot_name, cycle=cycle(s), cycles=CYCLES,
             which=label(s, here_now.spot) if here_now and here_now.spot is not None and not here_now.change else "", near=lambda day: near(day, now), picked=asked("day"), longest_pattern=LONGEST,
             changes=sorted((c for c in s["changes"] if c["last_day"] >= now), key=lambda c: c["first_day"]), past=sorted((c for c in s["changes"] if c["last_day"] < now), key=lambda c: c["first_day"], reverse=True),

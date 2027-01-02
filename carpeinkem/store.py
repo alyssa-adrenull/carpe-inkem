@@ -15,6 +15,7 @@ from functools import partial
 from pathlib import Path
 
 from . import backdrops, bills, book, care, checkins, collections_page, countdowns, decor, focus, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, schedules, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from .languages import say
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -27,6 +28,7 @@ DEFAULTS = {
     "display": "eink", "live_template": "desk", "live_picked": 0, "live_text": "normal", "live_dim": "bright",
     "live_night_from": "22:00", "live_night_until": "07:00",  # when live_dim counts, on the person's clock
     "title": "", "title_icon": "",  # the calendar's own name, and one of decor.STICKERS or empty, see naming.py
+    "language": "en",  # one of languages.LANGUAGES, for the site, alerts, emails and every screen
     "timezone": "", "week_starts": "sunday", "clock": 12, "template": "desk",
     "width": 1872, "height": 1404, "palette": "gray16",
     # Colors: a theme each for e-ink, live displays and the site, and the colors picked for "own" ones.
@@ -96,9 +98,9 @@ def counted(big_day: dict, years: int) -> str:
     if years < 1:
         return big_day["title"]
     if big_day["kind"] == "birthday":
-        return f"{big_day['name']} turns {years}"
+        return say("{name} turns {n}", name=big_day["name"], n=years)
     ending = "th" if years % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(years % 10, "th")
-    return f"{big_day['name']}'s {years}{ending} anniversary"
+    return say("{name}'s {n}{ending} anniversary", name=big_day["name"], n=years, ending=ending)
 
 
 class Store:
@@ -350,7 +352,7 @@ class Store:
     def big_days(self) -> list[dict]:
         with self.db() as db:
             rows = [dict(r) for r in db.execute("SELECT * FROM big_days ORDER BY year, month, day, name")]
-        return [r | {"title": BIG_DAYS[r["kind"]][0].format(r["name"])} for r in rows]
+        return [r | {"title": say(BIG_DAYS[r["kind"]][0]).format(r["name"])} for r in rows]
 
     def add_big_days(self, rows: list[tuple[str, str, int, int, int, int]]) -> None:
         """Kind, name, year (0 for every year), month, day and first year (0 if unknown) of each.

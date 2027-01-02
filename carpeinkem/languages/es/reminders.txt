@@ -1,0 +1,86 @@
+Add a travel time to get another alert when it's time to leave.
+Agrega un tiempo de viaje para recibir otra alerta cuando sea hora de salir.
+
+Alert
+Alerta
+
+Also at
+También a las
+
+Change reminder
+Cambiar recordatorio
+
+Daily ones show in today and the week, but not in the month, so they don't fill it up.
+Los diarios aparecen en hoy y en la semana, pero no en el mes, para no llenarlo.
+
+Meetings, medication, doctor and vet visits and anything else to remember.
+Reuniones, medicinas, visitas al médico y al veterinario, y cualquier otra cosa que recordar.
+
+Only you get that one.
+Ese solo lo recibes tú.
+
+Over ({timezone})
+Terminado ({timezone})
+
+Over, {time}
+Terminado, {time}
+
+Over, {time} ({timezone})
+Terminado, {time} ({timezone})
+
+Place or note (optional)
+Lugar o nota (opcional)
+
+Reminders
+Recordatorios
+
+They show on the calendar and the screen.
+Aparecen en el calendario y en la pantalla.
+
+today
+hoy
+
+today ({timezone})
+hoy ({timezone})
+
+today, {time}
+hoy, {time}
+
+today, {time} ({timezone})
+hoy, {time} ({timezone})
+
+{how}{how2}, next today
+{how!}{how2}, el próximo hoy
+
+{how}{how2}, next today ({timezone})
+{how!}{how2}, el próximo hoy ({timezone})
+
+{how}{how2}, next today, {time}
+{how!}{how2}, el próximo hoy, {time}
+
+{how}{how2}, next today, {time} ({timezone})
+{how!}{how2}, el próximo hoy, {time} ({timezone})
+
+{how}{how2}, next {%a%b}{day}
+{how!}{how2}, el próximo {%a} {day} {%b}
+
+{how}{how2}, next {%a%b}{day} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b} ({timezone})
+
+{how}{how2}, next {%a%b}{day}, {time}
+{how!}{how2}, el próximo {%a} {day} {%b}, {time}
+
+{how}{how2}, next {%a%b}{day}, {time} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b}, {time} ({timezone})
+
+{how}{how2}, next {%a%b}{day}{,%Y}
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y}
+
+{how}{how2}, next {%a%b}{day}{,%Y} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y} ({timezone})
+
+{how}{how2}, next {%a%b}{day}{,%Y}, {time}
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y}, {time}
+
+{how}{how2}, next {%a%b}{day}{,%Y}, {time} ({timezone})
+{how!}{how2}, el próximo {%a} {day} {%b} {%Y}, {time} ({timezone})

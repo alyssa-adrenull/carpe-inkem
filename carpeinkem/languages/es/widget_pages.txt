@@ -1,0 +1,59 @@
+Couldn't look up places just now. Try again in a few minutes.
+No se pudieron buscar lugares ahora mismo. Intenta de nuevo en unos minutos.
+
+Dinners saved.
+Cenas guardadas.
+
+Habit saved.
+Hábito guardado.
+
+No place found with that name. Try just the city, or a postal code.
+No se encontró ningún lugar con ese nombre. Prueba solo con la ciudad, o un código postal.
+
+Pick a day for {title}, or add its ingredients first.
+Elige un día para {title}, o agrega primero sus ingredientes.
+
+Pick how often it comes back, so people can take turns.
+Elige cada cuánto vuelve, para que la gente pueda turnarse.
+
+Pick your birthday too, so the zodiac knows your sign.
+Elige también tu cumpleaños, para que el zodiaco sepa tu signo.
+
+Saved. It's on the display within about a minute.
+Listo. Estará en la pantalla en un minuto más o menos.
+
+Saved. The screen shows it the next time it checks for changes.
+Listo. La pantalla lo mostrará la próxima vez que revise si hay cambios.
+
+That day isn't in the coming week anymore.
+Ese día ya no está en la próxima semana.
+
+That day isn't in the coming week anymore. Pick another one.
+Ese día ya no está en la próxima semana. Elige otro.
+
+That's too much at once. Add fewer photos at a time.
+Eso es demasiado de una vez. Agrega menos fotos a la vez.
+
+The note is empty.
+La nota está vacía.
+
+The site is busy. Try again in a moment.
+El sitio está ocupado. Intenta de nuevo en un momento.
+
+There's room for {MOST_HIDDEN}. Remove one first.
+Hay espacio para {MOST_HIDDEN}. Quita una primero.
+
+Write what to get.
+Escribe qué comprar.
+
+{there} is already planned for {when}, so that stays.
+Ya está planeado {there} para {when!}, así que eso se queda.
+
+{title} is saved.
+{title} se guardó.
+
+{title} planned for {when}.
+{title}, planeado para {when!}.
+
+“{typed}” won't come up again.
+“{typed}” no volverá a aparecer.

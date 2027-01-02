@@ -11,6 +11,7 @@ from holidays.calendars.chinese import _ChineseLunisolar
 from holidays.calendars.islamic import _IslamicLunar
 from holidays.registry import COUNTRIES as REGISTRY
 
+from .languages import USUAL, current, say
 from .model import Event
 
 warnings.filterwarnings("ignore", "Requested Holidays are available only")  # some lists only cover some years
@@ -51,10 +52,11 @@ def _by_the_moon(year: int) -> list[tuple[date, str]]:
 
 
 @lru_cache(maxsize=256)
-def in_year(country: str, year: int) -> tuple[tuple[date, str], ...]:
+def in_year(country: str, year: int, asked: str = USUAL) -> tuple[tuple[date, str], ...]:
     """Each holiday on its real date, without the extra days off when one falls on a weekend."""
     kind = getattr(library, country)
-    language = "en_US" if "en_US" in kind.supported_languages else None
+    # Some countries' own lists have names in the language that's asked for.
+    language = asked if asked != USUAL and asked in kind.supported_languages else "en_US" if "en_US" in kind.supported_languages else None
 
     def look_up(**kw):
         found = library.country_holidays(country, years=year, observed=False, language=language, **kw)
@@ -68,14 +70,15 @@ def in_year(country: str, year: int) -> tuple[tuple[date, str], ...]:
     return tuple(sorted(days))
 
 
-def between(country: str, start: date, end: date) -> list[Event]:
-    """All-day events in [start, end). No country means no holidays."""
+def between(country: str, start: date, end: date, language: str = "") -> list[Event]:
+    """All-day events in [start, end). No country means no holidays. Their names are in this person's language, or the
+    one that's asked for."""
     if country not in COUNTRIES:
         return []
-    events = []
+    language, events = language or current(), []
     for year in range(start.year, end.year + 1):
-        for day, name in in_year(country, year):
+        for day, name in in_year(country, year, language):
             if start <= day < end:
                 midnight = datetime.combine(day, time())
-                events.append(Event(name, midnight, midnight + timedelta(1), True, "", CALENDAR))
+                events.append(Event(say(name) if language == current() else name, midnight, midnight + timedelta(1), True, "", CALENDAR))
     return events

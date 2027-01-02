@@ -105,7 +105,7 @@ document.querySelector('.made').scrollIntoView({block: 'center'});
   {% for name, about in templates.items() %}
   <button class="choice" name="{{ 'live_template' if live else 'template' }}" value="{{ name }}" aria-pressed="{{ 'true' if name == shown else 'false' }}">
     <img src="{{ url_for('preview', name=name) }}?{{ stamp }}" alt="" loading="lazy">
-    <b>{{ name|replace('_', ' ') }}</b><small>{{ about }}</small>
+    <b>{{ name|replace('_', ' ')|t }}</b><small>{{ about|t }}</small>
   </button>
   {% endfor %}
 </form>
@@ -139,7 +139,7 @@ It also dresses up for holidays and birthdays, which you can <a href="{{ url_for
 {% if live %}
 <h2>Text size</h2>
 <form method="post" action="{{ url_for('save_settings') }}" class="fields">
-  <label>On the display <select name="live_text">{% for k in text_sizes %}<option value="{{ k }}" {% if k == s.live_text %}selected{% endif %}>{{ k|capitalize }}</option>{% endfor %}</select></label>
+  <label>On the display <select name="live_text">{% for k in text_sizes %}<option value="{{ k }}" {% if k == s.live_text %}selected{% endif %}>{{ k|capitalize|t }}</option>{% endfor %}</select></label>
   <button class="main" style="justify-self:start">Save text size</button>
 </form>
 {% endif %}

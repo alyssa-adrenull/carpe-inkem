@@ -1,0 +1,41 @@
+Add the date, like Jan 5, or pick how it repeats with the Change button.
+Agrega la fecha, como 5 ene, o elige cómo se repite con el botón Cambiar.
+
+Events can repeat every so many days, weeks, months or years, but not that way.
+Los eventos pueden repetirse cada tantos días, semanas, meses o años, pero no de esa forma.
+
+Every {WHICH} weeks, or the {which} one of the month? Add which one.
+¿Cada {WHICH} semanas, o el {which} del mes? Escribe cuál.
+
+How often does it repeat? Every 2 weeks, for example.
+¿Cada cuánto se repite? Cada 2 semanas, por ejemplo.
+
+It ends before it starts. Check the dates.
+Termina antes de empezar. Revisa las fechas.
+
+Not every month has a fifth one. Try the last one of the month.
+No todos los meses tienen un quinto. Prueba con el último del mes.
+
+That date doesn't exist. Check the day and month.
+Esa fecha no existe. Revisa el día y el mes.
+
+That date doesn't exist. Check the day.
+Esa fecha no existe. Revisa el día.
+
+That repeats in two ways. Pick one with the Change button.
+Eso se repite de dos maneras. Elige una con el botón Cambiar.
+
+That's more than one day of the month. Add them one at a time.
+Eso es más de un día del mes. Agrégalos uno por uno.
+
+That's more than one day. Add them one at a time, or say every Monday and Wednesday.
+Eso es más de un día. Agrégalos uno por uno, o escribe todos los lunes y miércoles.
+
+There's no {capitalize} {number}. Check the date.
+No existe el {number} de {capitalize}. Revisa la fecha.
+
+Which day? Add one, like {example}.
+¿Qué día? Agrega uno, como {example!}.
+
+{%B} {day}, {year} is a {DAY_NAMES}, not a {DAY_NAMES2}.
+El {day} de {%B} de {year} es {DAY_NAMES!}, no {DAY_NAMES2!}.

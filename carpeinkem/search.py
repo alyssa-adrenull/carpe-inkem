@@ -21,6 +21,9 @@ from markupsafe import Markup, escape
 from . import bills, pages, schedules as rotas
 from .care import KINDS as CREATURES
 from .countdowns import Countdowns
+from .languages import say, shown
+from .languages.dates import write
+from .languages.pages import Typed
 from .lists import EVERY
 from .repeats import days_of, words as repeat_words
 from .routines import PARTS
@@ -129,7 +132,7 @@ class Words:
                 j += 1
             parts.append(Markup("<mark>{}</mark>").format(text[i:j]) if i in hit else escape(text[i:j]))
             i = j
-        return Markup().join(parts) + ("…" if end < len(text) else "")
+        return Typed(Markup().join(parts) + ("…" if end < len(text) else ""))
 
 
 class Look:
@@ -145,15 +148,15 @@ class Look:
         return self.words.rank(*texts) is not None
 
     def on(self, day: date) -> str:
-        return f"{day:%a, %b} {day.day}" + (f", {day.year}" if day.year != self.today.year else "")
+        return write(day, "%a, %b %-d" if day.year == self.today.year else "%a, %b %-d, %Y")
 
     def when(self, event) -> str:
-        return self.on(event.first_day) + (f" to {self.on(event.last_day)}" if event.last_day > event.first_day and event.all_day else "") + (
+        return self.on(event.first_day) + (f" {say('to')} {self.on(event.last_day)}" if event.last_day > event.first_day and event.all_day else "") + (
             "" if event.all_day else f", {self.time(event.start)}")
 
 
 def _and(*parts: str) -> str:
-    return " · ".join(filter(None, parts))
+    return " · ".join(map(shown, filter(None, parts)))
 
 
 # Everything there is to find, in the order it's listed.
@@ -200,19 +203,19 @@ def events(look: Look):
     for e in g.store.holiday_events(look.today, look.today + timedelta(366)):
         holidays.setdefault(e.title, e)
     for e in holidays.values():
-        yield one(e, "Holiday")
+        yield one(e, say("Holiday"))
 
 
 @finds("To-dos", "todos")
 def todos(look: Look):
     for t in g.together.todos(look.today):
-        yield Thing(t["title"], "widgets_page", {"_anchor": "todos"}, ", ".join(t["turns"]), _and("" if t["open"] else "Done", EVERY[t["every"]] if t["every"] else "", t["on"]))
+        yield Thing(t["title"], "widgets_page", {"_anchor": "todos"}, ", ".join(t["turns"]), _and("" if t["open"] else say("Done"), EVERY[t["every"]] if t["every"] else "", t["on"]))
 
 
 @finds("Groceries", "groceries")
 def groceries(look: Look):
     for t in g.together.groceries(look.today):
-        yield Thing(t["title"], "groceries_page", {"cal": t["cal"]}, says=_and("Got it" if t["got"] else "", t["on"]))
+        yield Thing(t["title"], "groceries_page", {"cal": t["cal"]}, says=_and(say("Got it") if t["got"] else "", t["on"]))
 
 
 @finds("Dinners and meal ideas", "dinners", "meals")
@@ -220,9 +223,9 @@ def meals(look: Look):
     for store, name, cal in look.stores:
         for day, title in store.lists.dinners().items():
             if day >= look.today:
-                yield Thing(title, "widgets_page", {"dinners": cal, "_anchor": "dinner"}, says=_and(f"Dinner on {look.on(day)}", name), day=day)
+                yield Thing(title, "widgets_page", {"dinners": cal, "_anchor": "dinner"}, says=_and(say(f"Dinner on {look.on(day)}"), name), day=day)
         for m in store.lists.meals():
-            yield Thing(m["title"], "meals_page", {"cal": cal, "_anchor": f"meal-{m['id']}"}, ", ".join(m["items"]), _and("Meal idea", name))
+            yield Thing(m["title"], "meals_page", {"cal": cal, "_anchor": f"meal-{m['id']}"}, ", ".join(m["items"]), _and(say("Meal idea"), name))
 
 
 @finds("Renewals and bills", "bills")
@@ -231,7 +234,7 @@ def renewals(look: Look):
         for b in store.bills.all():
             if look.fits(b["title"]):
                 day = bills.upcoming(b, look.today)
-                yield Thing(b["title"], "bills_page", {"bill_id": b["id"], "cal": cal}, says=_and(bills.KINDS[b["kind"]], look.on(day) if day else "Over", name), day=day)
+                yield Thing(b["title"], "bills_page", {"bill_id": b["id"], "cal": cal}, says=_and(bills.KINDS[b["kind"]], look.on(day) if day else say("Over"), name), day=day)
 
 
 @finds("Pets and plants", "pets", "care")
@@ -241,7 +244,7 @@ def pets(look: Look):
             at = {"_anchor": f"pet{cal or ''}-{p['id']}"}
             yield Thing(p["name"], "pets_page", at, p["note"], _and(CREATURES[p["kind"]], name))
             for c in p["care"]:
-                yield Thing(c["title"], "pets_page", at, c["note"], _and(f"For {p['name']}", name))
+                yield Thing(c["title"], "pets_page", at, c["note"], _and(say("For {name}", name=p["name"]), name))
 
 
 @finds("Sticky notes", "notes")
@@ -261,9 +264,9 @@ def collections(look: Look):
     for store, name, cal in look.stores:
         for c in store.collections.all():
             at = {"collection_id": c["id"], "cal": cal}
-            yield Thing(c["name"], "collection_page", at, says=_and(f"{c['count']} thing{'' if c['count'] == 1 else 's'}", name))
+            yield Thing(c["name"], "collection_page", at, says=_and(say(f"{c['count']} thing{'' if c['count'] == 1 else 's'}"), name))
             for t in store.collections.things(c["id"]):
-                yield Thing(t["title"], "collection_page", at | {"_anchor": f"thing-{t['id']}"}, _and(t["note"], t["site"]), _and(f"On {c['name']}", name))
+                yield Thing(t["title"], "collection_page", at | {"_anchor": f"thing-{t['id']}"}, _and(t["note"], t["site"]), _and(say("On {name}", name=c["name"]), name))
 
 
 @finds("Countdowns to share", "shared_countdowns")
@@ -276,12 +279,12 @@ def shared_countdowns(look: Look):
 def trips(look: Look):
     for store, name, cal in look.stores:
         for t in store.trip_plans.all():
-            at, on = {"trip_id": t["id"], "cal": cal}, f"On {t['title']}"
+            at, on = {"trip_id": t["id"], "cal": cal}, say("On {name}", name=t["title"])
             yield Thing(t["title"], "trip_page", at, t["note"], _and(dates(t), name), t["first_day"] if t["last_day"] < look.today else max(t["first_day"], look.today))
             for part, says in (("plans", "Plan"), ("bookings", "Booking"), ("packing", "To pack")):
                 for x in store.trip_plans.things(t["id"], part):
                     day = x.get("day")
-                    yield Thing(x["title"], "trip_page", at | {"_anchor": f"{part}-{x['id']}"}, _and(x.get("code", ""), x.get("note", "")), _and(says, look.on(day) if day else "", on, name), day)
+                    yield Thing(x["title"], "trip_page", at | {"_anchor": f"{part}-{x['id']}"}, _and(x.get("code", ""), x.get("note", "")), _and(say(says), look.on(day) if day else "", on, name), day)
 
 
 @finds("Shifts and timetables", "schedules", "schedule_parts", "schedule_changes")
@@ -290,13 +293,13 @@ def schedules(look: Look):
         for s in store.schedules.all():
             at = {"schedule_id": s["id"], "cal": cal}
             nearest = rotas.coming(s, look.today) if look.fits(s["title"]) else None
-            yield Thing(s["title"], "schedule_page", at, says=_and(rotas.KINDS[s["kind"]], name), day=nearest and nearest.day)
+            yield Thing(s["title"], "schedule_page", at, says=_and(say(rotas.KINDS[s["kind"]]), name), day=nearest and nearest.day)
             for p in s["parts"]:
                 yield Thing(p["title"], "schedule_page", at | {"_anchor": f"part-{p['id']}"}, p["place"],
-                            _and("Shift" if s["kind"] == "shifts" else rotas.spot_name(s, p["day"]), f"On {s['title']}", name))
+                            _and(say("Shift") if s["kind"] == "shifts" else rotas.spot_name(s, p["day"]), say("On {name}", name=s["title"]), name))
             for c in s["changes"]:
                 if c["note"]:
-                    yield Thing(c["note"], "schedule_page", at | {"_anchor": "changes"}, says=_and(look.on(c["first_day"]), f"On {s['title']}", name), day=c["first_day"])
+                    yield Thing(c["note"], "schedule_page", at | {"_anchor": "changes"}, says=_and(look.on(c["first_day"]), say("On {name}", name=s["title"]), name), day=c["first_day"])
 
 
 # Folded, like on its own page: whoever it's for may be looking along when someone types their name.
@@ -305,7 +308,7 @@ def gifts(look: Look):
     big_days = {b["id"]: b["title"] for b in g.store.big_days()}
     for x in g.store.gifts.all():
         if x["big_day"] in big_days:
-            yield Thing(x["idea"], "gifts_page", {"day": x["big_day"]}, big_days[x["big_day"]], "Got it" if x["got"] else "")
+            yield Thing(x["idea"], "gifts_page", {"day": x["big_day"]}, big_days[x["big_day"]], say("Got it") if x["got"] else "")
 
 
 @finds("Journal", "journal")
@@ -333,15 +336,15 @@ def goals(look: Look):
     for year in range(look.today.year + 1, (g.store.goals.first_year() or look.today.year + 2) - 1, -1):
         for goal in g.store.goals.for_year(year):
             at = {"year": year, "_anchor": f"goal-{goal['id']}"}
-            yield Thing(goal["title"], "goals_page", at, goal["why"], _and(str(year), "Done" if goal["done"] else ""))
+            yield Thing(goal["title"], "goals_page", at, goal["why"], _and(str(year), say("Done") if goal["done"] else ""))
             for s in goal["steps"]:
-                yield Thing(s["title"], "goals_page", at, says=_and(f"A step of {goal['title']}", str(year), "Done" if s["done"] else ""))
+                yield Thing(s["title"], "goals_page", at, says=_and(say(f"A step of {goal['title']}"), str(year), say("Done") if s["done"] else ""))
 
 
 @finds("Monthly reset", "resets")
 def focuses(look: Look):
     for month, focus in g.store.resets.all().items():
-        yield Thing(focus, "reset_page", says=f"Focus for {month:%B %Y}", day=month)
+        yield Thing(focus, "reset_page", says=say(f"Focus for {month:%B} {month.year}"), day=month)
 
 
 @finds("Books, shows and movies", "shelf")
@@ -355,7 +358,7 @@ def shelf(look: Look):
 @finds("Your year as a book", "books")
 def books(look: Look):
     for year, front in g.store.books.fronts().items():
-        yield Thing(front["title"] or f"{year} as a book", "choose_for_book", {"year": year}, _and(front["name"], front["opening"]), str(year))
+        yield Thing(front["title"] or say(f"{year} as a book"), "choose_for_book", {"year": year}, _and(front["name"], front["opening"]), str(year))
 
 
 @finds("Savings goals", "savings")
@@ -374,7 +377,7 @@ def habits(look: Look):
 def routines(look: Look):
     for part, steps in g.store.routines.all(look.today).items():
         for s in steps:
-            yield Thing(s["title"], "routines_page", {"_anchor": part}, says=PARTS[part])
+            yield Thing(s["title"], "routines_page", {"_anchor": part}, says=say(PARTS[part]))
 
 
 @finds("Focus timer", "focus_times")
@@ -394,7 +397,7 @@ def site_pages(look: Look):
     for some in pages.groups().values():
         for p in some:
             if p.endpoint != "search_page":
-                yield Thing(p.name, p.endpoint, {"_anchor": p.anchor}, p.about)
+                yield Thing(say(p.name), p.endpoint, {"_anchor": p.anchor}, say(p.about))
 
 
 def everything(look: Look) -> list[dict]:

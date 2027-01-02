@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, timedelta
 
+from .languages import say
 from .model import week_start
 
 TABLES = """
@@ -104,8 +105,8 @@ class Checkins:
 
 def compare(now: float | None, before: float | None) -> str:
     if now is None:
-        return "Nothing yet this week"
+        return say("Nothing yet this week")
     if before is None:
-        return "This week"
+        return say("This week")
     change = now - before
-    return "About the same as last week" if abs(change) < SAME else f"{'Up' if change > 0 else 'Down'} from {before:.1f} last week"
+    return say("About the same as last week" if abs(change) < SAME else f"{'Up' if change > 0 else 'Down'} from {before:.1f} last week")

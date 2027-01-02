@@ -1,0 +1,119 @@
+Chores that repeat aren't listed, since they come back by themselves.
+Las tareas que se repiten no están en la lista, porque vuelven solas.
+
+Clear out what's left over, check in on your goals, then pick what matters next.
+Despeja lo que quedó, revisa tus metas y luego elige qué importa ahora.
+
+Did you reach it?
+¿La cumpliste?
+
+Dropping is fine: if it kept waiting, maybe it doesn't matter.
+Descartar está bien: si seguía esperando, tal vez no importa.
+
+Earlier months
+Meses anteriores
+
+Every step is done.
+Todos los pasos están hechos.
+
+Focus
+Enfoque
+
+It shows above {name} on your Calendar page.
+Aparece encima de {name} en tu página Calendario.
+
+Monthly reset
+Repaso del mes
+
+Monthly reset <span>for {name}</span>
+Repaso del mes <span>para {name}</span>
+
+Move each one to {name}, put it on a day, save it on your <a>someday list</a>, or drop it.
+Pasa cada uno a {name}, ponlo en un día, guárdalo en tu <a>lista para algún día</a> o descártalo.
+
+Move the rest to {name}
+Pasar los demás a {name}
+
+Moved once before
+Ya se pasó una vez
+
+Moved to {name} ({moved})
+Pasados a {name} ({moved})
+
+Moved twice before
+Ya se pasó dos veces
+
+Moved {moves} times before
+Ya se pasó {moves} veces
+
+No steps yet.
+Todavía no hay pasos.
+
+None are waiting.
+No hay nada esperando.
+
+Nothing left over.
+No quedó nada.
+
+One thing to come back to when the month gets busy.
+Algo a lo que volver cuando el mes se ponga pesado.
+
+Open your goals
+Abrir tus metas
+
+Remove the focus for {%B%Y}
+Quitar el enfoque de {%B%Y}
+
+Save my reset
+Guardar mi repaso
+
+See or set goals for {year}
+Ver o poner metas para {year}
+
+Slow mornings
+Mañanas sin prisa
+
+That's a clean slate!
+¡Borrón y cuenta nueva!
+
+They're still on <a>your to-do list</a>.
+Siguen en <a>tu lista de pendientes</a>.
+
+Tick what you've done since last time, and see what's next.
+Marca lo que has hecho desde la última vez, y mira qué sigue.
+
+Unfinished to-dos
+Pendientes sin terminar
+
+What could be the first one?
+¿Cuál podría ser el primero?
+
+You can also leave some for later.
+También puedes dejar algunos para después.
+
+You've been through all of them.
+Ya los revisaste todos.
+
+Your focus for {%B} was
+Tu enfoque de {%B} era
+
+Your focus for {name}
+Tu enfoque para {name}
+
+Your focus is only shown to you, never on your screens, shared calendars or alerts.
+Tu enfoque solo se te muestra a ti, nunca en tus pantallas, calendarios compartidos ni alertas.
+
+Your goals for {year}
+Tus metas para {year}
+
+{on}, for everyone on it
+{on}, para todos los que están en él
+
+{on}, for everyone on itMoved once before
+{on}, para todos los que están en él. Ya se pasó una vez
+
+{on}, for everyone on itMoved twice before
+{on}, para todos los que están en él. Ya se pasó dos veces
+
+{on}, for everyone on itMoved {moves} times before
+{on}, para todos los que están en él. Ya se pasó {moves} veces

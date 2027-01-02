@@ -6,6 +6,8 @@ from collections import Counter
 from datetime import date, timedelta
 
 from . import shelf
+from .languages import say
+from .languages.dates import write
 from .model import Event
 
 SHADES = (1, 2, 3, 5)  # how many things a day needs for each shade
@@ -24,7 +26,7 @@ def longest_run(days: set[date]) -> int:
 
 
 def words(count: int, one: str) -> str:
-    return f"{count:,} {one}{'' if count == 1 else 's'}"
+    return say(f"{count:,} {one}{'' if count == 1 else 's'}")
 
 
 def review(year: int, today: date, events: list[Event], big_days: list[Event], holidays: list[Event],
@@ -58,12 +60,12 @@ def review(year: int, today: date, events: list[Event], big_days: list[Event], h
         for n in range(1, calendar.monthrange(year, m)[1] + 1):
             day = date(year, m, n)
             parts = [words(c[day], what) for c, what in ((on, "event"), (ticks, "habit"), (big, "big day"), (wrote, "line"), (won, "small win")) if c[day]]
-            parts += [f"finished {shelf.counted(done[day])}"] if day in done else []
-            parts += ["a photo"] if day in pictured else []
+            parts += [say(f"finished {shelf.counted(done[day])}")] if day in done else []
+            parts += [say("a photo")] if day in pictured else []
             total = on[day] + ticks[day] + big[day] + wrote[day] + won[day] + len(done.get(day, ())) + (day in pictured)
             days.append({"shade": sum(total >= s for s in SHADES), "ahead": day > today,
-                         "says": f"{day:%B} {n}: {', '.join(parts) or 'nothing'}"})
-        months.append({"name": calendar.month_name[m], "days": days, "events": by_month[m]})
+                         "says": f"{write(day, '%B %-d')}: {', '.join(parts) or say('nothing')}"})
+        months.append({"name": write(date(year, m, 1), "%B"), "days": days, "events": by_month[m]})
     weekdays, titles = Counter(e.first_day.weekday() for e in started), Counter(e.title for e in started)
 
     def top(counts: Counter, least: int):

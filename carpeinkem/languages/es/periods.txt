@@ -1,0 +1,167 @@
+<a>Print an empty calendar</a> to mark by hand.
+<a>Imprime un calendario vacío</a> para marcarlo a mano.
+
+Add other dates
+Agregar otras fechas
+
+Add the days your period starts and ends, and this page shows when to expect the next one.
+Agrega los días en que empieza y termina tu periodo, y esta página muestra cuándo esperar el próximo.
+
+Change passphrase
+Cambiar frase de contraseña
+
+Delete my dates and start over
+Eliminar mis fechas y empezar de nuevo
+
+Don't use them to prevent or plan a pregnancy, and ask a doctor about anything that worries you.
+No los uses para evitar o planear un embarazo, y consulta a un médico si algo te preocupa.
+
+Don't use your password for this site, or anything easy to guess.
+No uses tu contraseña de este sitio ni algo fácil de adivinar.
+
+Expected
+Esperado
+
+First day
+Primer día
+
+Four or more random words work well.
+Cuatro palabras al azar o más funcionan bien.
+
+Get a new recovery code
+Obtener un nuevo código de recuperación
+
+How it's kept private
+Cómo se mantiene privado
+
+I forgot my passphrase
+Olvidé mi frase de contraseña
+
+I've saved my recovery code
+Ya guardé mi código de recuperación
+
+If you forget your passphrase, this code lets you set a new one and keep your dates.
+Si olvidas tu frase de contraseña, este código te deja poner otra y conservar tus fechas.
+
+It never goes on your calendar, screens, shared calendars or alerts.
+Nunca va a tu calendario, pantallas, calendarios compartidos ni alertas.
+
+Keep it in a password manager or on paper.
+Guárdalo en un administrador de contraseñas o en papel.
+
+Last day, if it's over
+Último día, si ya terminó
+
+Lock
+Cerrar con llave
+
+Locked copies in the encrypted backups are gone after up to about five weeks.
+Las copias cerradas con llave en los respaldos cifrados desaparecen después de unas cinco semanas como máximo.
+
+Lost the recovery code too?
+¿También perdiste el código de recuperación?
+
+Make a new code
+Crear un código nuevo
+
+New passphrase again
+Otra vez la nueva frase
+
+New passphrase, at least 12 characters
+Nueva frase de contraseña, de al menos 12 caracteres
+
+Next
+Siguiente
+
+Only you can read it.
+Solo tú puedes leerla.
+
+Only you can read this page.
+Solo tú puedes leer esta página.
+
+Only your passphrase opens them.
+Solo tu frase de contraseña las abre.
+
+Passphrase
+Frase de contraseña
+
+Passphrase again
+Otra vez la frase
+
+Passphrase, at least 12 characters
+Frase de contraseña, de al menos 12 caracteres
+
+Period
+Periodo
+
+Pick a passphrase
+Elige una frase de contraseña
+
+Recovery code
+Código de recuperación
+
+Save a copy of my dates
+Guardar una copia de mis fechas
+
+Save your recovery code
+Guarda tu código de recuperación
+
+Set new passphrase
+Poner la nueva frase
+
+That isn't a locked box.
+Eso no es una caja cerrada con llave.
+
+The expected days are a guess from the dates you add.
+Los días esperados son un cálculo a partir de las fechas que agregas.
+
+Then nobody can open your dates, not even us.
+Entonces nadie puede abrir tus fechas, ni siquiera nosotros.
+
+This deletes every date on this page for good.
+Esto elimina para siempre todas las fechas de esta página.
+
+This page needs JavaScript, because your dates are locked and unlocked in your browser.
+Esta página necesita JavaScript, porque tus fechas se cierran y se abren en tu navegador.
+
+Turn off and delete everything
+Desactivar y eliminar todo
+
+Turning it off deletes everything on this page.
+Al desactivarlo se elimina todo lo de esta página.
+
+Unlock
+Abrir
+
+We don't have a copy and can't make one for you.
+No tenemos una copia ni podemos hacerte una.
+
+We don't look at them or sell them, and we couldn't read what's saved if we tried.
+No las miramos ni las vendemos, y no podríamos leer lo guardado aunque lo intentáramos.
+
+You can delete them and start again.
+Puedes eliminarlas y empezar otra vez.
+
+You can save your dates as a spreadsheet.
+Puedes guardar tus fechas como hoja de cálculo.
+
+You'll type it each time you open this page.
+La escribirás cada vez que abras esta página.
+
+Your browser makes it, and it isn't locked, so keep it somewhere only you can open.
+La crea tu navegador, y no está cerrada con llave, así que guárdala donde solo tú puedas abrirla.
+
+Your dates are locked in your browser with a passphrase that's never sent to us.
+Tus fechas se cierran en tu navegador con una frase de contraseña que nunca se nos envía.
+
+Your dates are locked.
+Tus fechas están cerradas con llave.
+
+Your dates are never on it.
+Tus fechas nunca están en él.
+
+Your earlier code stops working once you've saved the new one.
+Tu código anterior deja de funcionar cuando guardes el nuevo.
+
+Your periods
+Tus periodos

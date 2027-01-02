@@ -28,6 +28,8 @@ from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
 from .forms import UNKNOWN_ZONE, ZONES, known_zone, telling
+from .languages import LANGUAGES, best, current, mark_words, say, speaking, use as speak
+from .languages.pages import Site
 from .lists import LONGEST_NOTE, UP_FOR, Together
 from .model import month_grid, sort_events
 from .repeats import REPEATS, days_of
@@ -62,7 +64,7 @@ PAPERS = {"letter": ("Letter", 11, 8.5), "a4": ("A4", 11.69, 8.27), "half": ("Ha
 SHAPES = {"wide": "Wide", "tall": "Tall"}
 CHOICES = {  # settings that are one of a few words
     "display": DISPLAYS, "live_text": TEXT_SIZES, "live_dim": NIGHT_MODES, "site_text": SITE_TEXT, "alert_text": ("private", "full"), "morning": morning.SAYS,
-    "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
+    "language": LANGUAGES, "font": lettering.FONTS, "week_starts": WEEKDAYS, "holidays": ("", *holidays.COUNTRIES), "weather_units": weather.UNITS, **style.SETTINGS,
     "shower": showers.NAMES, "shower_amount": showers.AMOUNTS,
 }
 SHRINKS = ("text/html", "application/json", "application/manifest+json")  # sent compressed
@@ -112,14 +114,18 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     `practice` marks every page of a copy that was made to try out a backup."""
     accounts = Accounts(folder, password, name)
     accounts.google = client
-    app = Flask(__name__, template_folder="web", static_folder=None)
+    app = Site(__name__, template_folder="web", static_folder=None)
     app.accounts = accounts
     app.secret_key = accounts.session_key()
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=https,
         PERMANENT_SESSION_LIFETIME=timedelta(days=90), MAX_CONTENT_LENGTH=256 * 1024,
     )
+    speak("en")
+    mark_words()
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
+    app.jinja_env.globals["LANGUAGES"] = LANGUAGES
+    app.jinja_env.filters["t"] = say  # for words that come from the code, see languages/pages.py
     guard, failures = threading.Lock(), {}  # wrong passwords, by address
     asked, mailed = {}, {}  # reset links asked for, by address, and emails sent, by account
     replying = {}  # replies to invites, by address
@@ -137,6 +143,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def use(account: dict) -> None:
         g.user, g.store = account, accounts.store(account)
         g.store.keep_settings = request.method == "GET"
+        speak(g.store.settings()["language"])
         g.shared = accounts.shared.of(account["id"])
         g.google = g.store.google.shown() if client else []
         g.together = Together(g.store.lists, g.shared, lambda c: accounts.shared.store(c).lists)
@@ -174,11 +181,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def calendars() -> dict[str, str]:
         """The name of everything that has a color, in the order all_events numbers them."""
-        found = {"own": "Only you" if g.shared or g.google else "My calendar"}
+        found = {"own": say("Only you") if g.shared or g.google else say("My calendar")}
         for kind, some in (("link", g.store.links()), ("shared", g.shared), ("google", g.google)):
             found |= {f"{kind}{c['id']}": c["name"] for c in some}
         country = holidays.COUNTRIES.get(g.store.settings()["holidays"])
-        return found | {"holidays": f"Holidays ({country})" if country else ""}
+        return found | {"holidays": say("Holidays ({x})", x=say(country)) if country else ""}
 
     def color_places() -> list[tuple[int, str]]:
         return g.store.place_calendars(list(calendars()))
@@ -192,7 +199,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def past(days: list[date]) -> list[list[memories.Memory]]:
         """What "On this day" says on each of these days. Going through years of events is slow, so it's kept until any of them changes."""
         s = g.store.settings()
-        made_from = (today(), zone().key, s["past_hidden"], s["holidays"], g.store.mark(), [(c["id"], c["timezone"], accounts.shared.store(c).mark()) for c in g.shared])
+        made_from = (today(), zone().key, current(), s["past_hidden"], s["holidays"], g.store.mark(), [(c["id"], c["timezone"], accounts.shared.store(c).mark()) for c in g.shared])
         before, known = looked_up.get(g.user["id"], (None, {}))
         if before != made_from:
             known = {}
@@ -311,7 +318,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             holiday = g.store.holiday_events(day, day + timedelta(family.AHEAD + 1))
             tucked = tucked | {"family": accounts.family.for_screen(calendar, day, zone(), holiday)}
         config = {
-            "template": name, "template_dir": extra and str(extra.resolve()),
+            "language": s["language"], "template": name, "template_dir": extra and str(extra.resolve()),
             "screen": look, "extras": tucked | {"decor": g.store.decor.between(day - timedelta(45), day + timedelta(60))}, "widgets": placed, "dress": g.store.dress(day), "titled": naming.of(s), "backdrop": behind,
             "calendar": {"timezone": s["timezone"] or "UTC", "week_starts": s["week_starts"], "clock": s["clock"]},
         }
@@ -344,7 +351,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         dark = dark_too(s)
         colors = all_colors if "store" in g else css_colors
         return {
-            "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden, "waiting_pages": pages.waiting, "visiting": pages.visiting,
+            "language": current(), "menu": pages.menu, "marked": pages.marked, "hidden_pages": pages.hidden, "waiting_pages": pages.waiting, "visiting": pages.visiting,
             "look": colors(palettes.pick_theme(*theme_settings("site_theme", s))), "look_dark": dark and colors(dark),
             "look_print": colors(replace(palettes.pick_theme(*theme_settings("site_theme", s)[:3], "light"), paper=palettes.WHITE)),
             "style_classes": style.classes(s), "emoji": calendar_emoji() if "store" in g else [],
@@ -364,7 +371,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         now = palettes.pick_theme(*saved)
         ready = palettes.themes(palette, shade if shade in palettes.SHADES else "light")
         shows = [[], [], [], []]  # what each of the four calendar colors is for
-        for name, (slot, color) in zip((calendars() | {"own": "Your events"}).values(), color_places()):
+        for name, (slot, color) in zip((calendars() | {"own": say("Your events")}).values(), color_places()):
             if name and not color:
                 shows[slot % 4].append(name)
         # Colors picked before come back, and otherwise it starts from the theme in use.
@@ -375,8 +382,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "dark": palettes.themes(palette, "dark") if shade not in palettes.SHADES else None,  # to show beside the light ones
             "changed": chosen == "own" and shade in palettes.SHADES and start.shade != shade, "css": css_colors, "can_mix": palettes.can_mix(palette),
             "own": palettes.colors_of(start), "own_css": css_colors(start),
-            "labels": {"paper": "Background", "highlight": "Today"} | {
-                f"c{i}": ", ".join(names) or f"Spare color {i + 1}" for i, names in enumerate(shows)},
+            "labels": {"paper": say("Background"), "highlight": say("Today")} | {
+                f"c{i}": ", ".join(names) or say(f"Spare color {i + 1}") for i, names in enumerate(shows)},
             "only": {n: palettes.to_hex(c) for n, c in palettes.SIX_NAMES.items()} if palette == "color6" else None,
         }
 
@@ -394,6 +401,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     @app.before_request
     def check_request():
+        # Until it's known who this is: what they picked at the bottom of a page, or what their browser asks for.
+        asked_for = request.args.get("lang", "")
+        if asked_for in LANGUAGES and request.endpoint != "shared_countdown":  # which promises guests no cookies
+            g.language_cookie = asked_for
+        speak(asked_for if asked_for in LANGUAGES else request.cookies.get("language") or best(request.headers.get("Accept-Language", "")))
         # A form on some other website can't act as someone who's signed in here.
         if request.method == "POST" and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
             abort(403)
@@ -420,6 +432,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         response.headers["X-Frame-Options"] = "SAMEORIGIN" if request.endpoint == "live_page" else "DENY"
         if "screen_cookie" in g:
             keep_key(response, g.screen_cookie)
+        if "language_cookie" in g:
+            response.set_cookie("language", g.language_cookie, max_age=365 * 86400, secure=https, httponly=True, samesite="Lax")
         response.headers["X-Content-Type-Options"] = "nosniff"
         # Text gets a lot smaller, which slow connections notice. Not on the search page: it repeats what's in its address next to private things,
         # and then the size of the answer says something about those.
@@ -490,7 +504,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if twostep.from_app(given):
             return ""
         left = accounts.two_step.codes_left(key)
-        return f"That backup code is used up. You have {left} left." + (" Make new ones on the Account page." if left < 4 else "")
+        return say(f"That backup code is used up. You have {left} left.") + (" " + say("Make new ones on the Account page.") if left < 4 else "")
 
     def check_password() -> None:
         """For changes that take more than an open browser. Raises ValueError if the current password is wrong."""
@@ -550,10 +564,11 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         people = [a for a in accounts.with_email(address) if allow(mailed, a["id"], 5, 86400)]
         if not people:
             return
-        links = "\n\n".join(f"For {a['name']}:\n{mailer.site}/join/{accounts.make_link(a['id'], emailed=True)}" for a in people)
-        mailer.deliver(address, "Set a new password for Carpe Inkem", (
-            f"Someone, hopefully you, asked to set a new password on {mailer.host}. Open this to choose one:\n\n{links}\n\n"
-            f"It works once, within {EMAILED_HOURS} hour. If you didn't ask for it, you can ignore this email. Your password stays the same.\n"))
+        with speaking(accounts.store(people[0]).settings()["language"]):
+            links = "\n\n".join(say("For {name}:", name=a["name"]) + f"\n{mailer.site}/join/{accounts.make_link(a['id'], emailed=True)}" for a in people)
+            mailer.deliver(address, say("Set a new password for Carpe Inkem"), (
+                say(f"Someone, hopefully you, asked to set a new password on {mailer.host}. Open this to choose one:") + f"\n\n{links}\n\n"
+                + say(f"It works once, within {EMAILED_HOURS} hour. If you didn't ask for it, you can ignore this email. Your password stays the same.") + "\n"))
 
     @app.route("/forgot", methods=["GET", "POST"])
     def forgot():
@@ -572,9 +587,10 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         if not allow(mailed, account["id"], 5, 86400):
             raise ValueError("That's a lot of emails for one day. Try again tomorrow.")
         code = accounts.start_email(account["id"], address)
-        if mailer.deliver(address, "Your code for Carpe Inkem", (
-                f"Your code is {code}\n\nType it in on the Account page of {mailer.host} within {EMAILED_HOURS} hour, so {account['name']} can "
-                "reset a forgotten password with this address.\n\nIf you didn't ask for it, you can ignore this email.\n")):
+        if mailer.deliver(address, say("Your code for Carpe Inkem"), "\n\n".join((
+                say(f"Your code is {code}"),
+                say(f"Type it in on the Account page of {mailer.host} within {EMAILED_HOURS} hour, so {account['name']} can reset a forgotten password with this address."),
+                say("If you didn't ask for it, you can ignore this email."))) + "\n"):
             accounts.cancel_email(account["id"])
             raise ValueError("The email couldn't be sent. Check the address, or try again later.")
         flash(f"A code is on its way to {address}. Type it in below.")
@@ -597,6 +613,8 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 news = check_code(person, request.form.get("code", "")) if needs_code else ""
                 account = accounts.use_link(token, request.form.get("name", ""), request.form.get("password", ""))
                 start_session(account)
+                if not found["account"]:
+                    accounts.store(account).save_settings(language=current())
                 if news:
                     flash(news)
                 if address:
@@ -636,7 +654,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             # Phones cut the square ones to their own shape. Computers show the round ones as they are.
             "icons": [{"src": f"/icon-{'round-' if p == 'any' else ''}{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
                       for n in (192, 512) for p in ("any", "maskable")],
-            "shortcuts": [{"name": "Groceries", "url": url_for("groceries_page")}],
+            "shortcuts": [{"name": say("Groceries"), "url": url_for("groceries_page")}],
         })
         response.mimetype = "application/manifest+json"
         return response
@@ -690,7 +708,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def device() -> str:
         """What to call the device that a request comes from."""
         agent = request.headers.get("User-Agent", "")
-        return next((name for word, name in DEVICES.items() if word in agent), "Browser")
+        return next((name for word, name in DEVICES.items() if word in agent), say("Browser"))
 
     @app.get("/screen.png")
     def screen():
@@ -708,6 +726,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.get("/display")
     def live_page():
         """The page a tablet, monitor or TV keeps open. It holds nothing private until the screen is paired."""
+        screen = accounts.screens.find(request.cookies.get("screen", ""), screens.PAIRED)
+        if whose := accounts.get(screen["account"]) if screen else signed_in():
+            speak(accounts.store(whose).settings()["language"])
         return render_template("display.html")
 
     @app.post("/display/pair")
@@ -913,7 +934,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """What someone picked for printing, the themes to pick from, and the theme for the page.
         `more` has other things to pick, each with its choices and the usual one. All of it is remembered in the session."""
         s = g.store.settings()
-        themes = {k: t.name for k, t in palettes.themes("full").items()} | ({"own": "Your own"} if s["site_theme"] == "own" else {})
+        themes = {k: t.name for k, t in palettes.themes("full").items()} | ({"own": say("Your own")} if s["site_theme"] == "own" else {})
         _, name, own, shade = theme_settings("site_theme", s)
         # Letter is the paper of North America, and nearly everyone else has A4.
         usual = {"paper": "letter" if zone().key.startswith(("America/", "US/", "Canada/", "Pacific/Honolulu")) else "a4",
@@ -938,7 +959,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         start, end = days[0], days[-1] + timedelta(1)
         holiday = set(g.store.holiday_events(start, end))
         names = calendars()
-        groups = {"holidays" if key == "holidays" else str(i): ("Holidays" if key == "holidays" else name, i)
+        groups = {"holidays" if key == "holidays" else str(i): (say("Holidays") if key == "holidays" else name, i)
                   for i, (key, name) in enumerate(names.items()) if name}
         on = groups.keys() & request.args.getlist("show") if "some" in request.args else set(groups)
         events = [e for e, _ in all_events(start, end)
@@ -994,9 +1015,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """The quick add box as form fields, as an event if it's ready to save, and what's unclear if it isn't."""
         fields, problem = quick.read(request.form.get("text", ""), datetime.now(zone()).replace(tzinfo=None))
         try:
-            return fields, None if problem else read_event_form(fields), problem
+            return fields, None if problem else read_event_form(fields), say(problem)
         except ValueError as error:
-            return fields, None, str(error)
+            return fields, None, say(str(error))
 
     @app.post("/quick/read")
     def quick_read():
@@ -1062,7 +1083,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
 
     def when_words(event: dict, there: ZoneInfo, hours: int) -> str:
         when = quick.describe(event | {"location": ""}, datetime.now(there).date(), lambda t: templates.clock_words(t, hours))
-        return when + (f" ({there.key.split('/')[-1].replace('_', ' ')} time)" if event["start_time"] else "")
+        return when + (" " + say(f"({there.key.split('/')[-1].replace('_', ' ')} time)") if event["start_time"] else "")
 
     @app.route("/events/<int:event_id>/invite", methods=["GET", "POST"])
     def party_page(event_id):
@@ -1290,7 +1311,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
                 says = g.store.settings()["morning"]
                 summary = "morning" in request.form and says != "off"
                 result = push.send(accounts.push_key(), phone, morning.message(accounts, g.user["id"], datetime.now(zone()), says) if summary else {
-                    "title": "It works!", "body": "Your alerts will show up like this.", "tag": "test"})
+                    "title": say("It works!"), "body": say("Your alerts will show up like this."), "tag": "test"})
             finally:
                 testing.release()
             if result == "gone":
@@ -1472,7 +1493,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "moods.html", page="moods", today=now, day=day, days=days, names=moods.words(s), called=moods.called, longest=moods.LONGEST,
             picked=g.store.moods.between(days[0], days[-1]), started=g.store.moods.any(), mood_colors=mood_colors(),
-            chosen=s["mood_palette"], ready={"theme": ("Match the site", {k: hue_colors(saved_theme("site_theme"))[k] for k in moods.NAMES})} | moods.PALETTES,
+            chosen=s["mood_palette"], ready={"theme": (say("Match the site"), {k: hue_colors(saved_theme("site_theme"))[k] for k in moods.NAMES})} | moods.PALETTES,
             own=s["mood_colors"], earlier=first - timedelta(1) if first > date(YEARS[0], 1, 1) else None, later=(first + timedelta(31)).replace(day=1),
         )
 
@@ -1535,7 +1556,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         return render_template(
             "journal.html", page="journal", home=home, row=s["today_row"], today=now, day=day, one_day=timedelta(1), first=YEARS[0], line=line,
             typed=line if typed is None else typed, longest=journal.LONGEST, before=mine.before(day), lines=mine.year(day.year), years=mine.years(),
-            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.QUESTIONS, offer=s["questions"],
+            ask=mine.ask(day) if typed is None else ask, question=questions.question_for(day), questions=questions.every_question(), offer=s["questions"],
         )
 
     def back_to_journal(day: date, anchor: str | None = None):
@@ -1547,7 +1568,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     def save_line(day):
         day, line = written_day(day), " ".join(request.form.get("line", "").split())[:journal.LONGEST]
         ask = request.form.get("ask", "")
-        if ask not in questions.QUESTIONS and ask != g.store.journal.ask(day):  # one that was since reworded can stay
+        if ask not in questions.every_question() and ask != g.store.journal.ask(day):  # one that was since reworded can stay
             ask = ""
         if not line:
             flash("Write something first. To take a line away, use Remove.")
@@ -1636,7 +1657,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         pace, day = checkin_day()
         with telling():
             g.store.checkins.save(pace, day, request.form)
-            flash("Checked in. Thanks for asking yourself." if pace == "week" or day == today() else f"Saved for {day:%A}.")
+            flash("Checked in. Thanks for asking yourself." if pace == "week" or day == today() else say(f"Saved for {day:%A}."))
         return redirect(url_for("checkin_page", day=day if pace == "day" and day != today() else None))
 
     @app.post("/checkin/remove")
@@ -1760,7 +1781,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             "look.html", page="look", s=g.store.settings(), text_sizes=SITE_TEXT, fonts=lettering.FONTS, picker=theme_choices("site_theme"), backdrop=backdrop_choices("site_theme"), calendars=calendar_choices(),
             icons=decor.STICKERS, decor_version=started, longest_name=naming.LONGEST,
             hues=hues, hues_dark=hues_dark, styles=style.SETTINGS, emojis=emoji.EMOJI, show_time=show_time(), six=time(18, 30), amounts=showers.AMOUNTS,
-            falls=[{"name": n, "label": showers.SHOWERS[n][0] if n in showers.SHOWERS else "Confetti", "parts": shower_parts([n]),
+            falls=[{"name": n, "label": showers.SHOWERS[n][0] if n in showers.SHOWERS else say("Confetti"), "parts": shower_parts([n]),
                     "icon": url_for("shower_file", picture=showers.ICONS[n], v=started)} for n in showers.NAMES], **for_look_page(),
         )
 
@@ -1902,7 +1923,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
             flash("A calendar link starts with https:// or webcal://")
             return redirect(url_for("settings_page", _anchor="linked"))
         try:
-            link_id = g.store.add_link(name or "Calendar", url)
+            link_id = g.store.add_link(name or say("Calendar"), url)
         except ValueError as error:
             flash(str(error))
             return redirect(url_for("settings_page", _anchor="linked"))
@@ -1958,7 +1979,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         kind = request.form.get("kind")
         if kind not in (screens.EINK, screens.PI):
             abort(400)
-        name = request.form.get("name", "").strip() or ("E-ink screen" if kind == screens.EINK else "Raspberry Pi")
+        name = request.form.get("name", "").strip() or (say("E-ink screen") if kind == screens.EINK else "Raspberry Pi")
         try:
             key = accounts.screens.add(g.user["id"], kind, name)
         except ValueError as error:

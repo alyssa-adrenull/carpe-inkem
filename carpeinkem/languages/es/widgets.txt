@@ -1,0 +1,437 @@
++{x} more
+{x} más
+
+<a>Print this list</a> or <a2>go through what's unfinished</a2>.
+<a>Imprimir esta lista</a> o <a2>revisar lo que quedó sin terminar</a2>.
+
+A habit to keep up
+Un hábito que mantener
+
+A name, a place or anything else
+Un nombre, un lugar o cualquier otra cosa
+
+A nudge is an alert on your phone.
+Un empujoncito es una alerta en tu teléfono.
+
+Add a note
+Agregar una nota
+
+Add ingredients<span> for {meal}</span>
+Agregar ingredientes<span> de {meal}</span>
+
+Add photos
+Agregar fotos
+
+Adds an Open button.
+Agrega un botón Abrir.
+
+All done
+Todo listo
+
+All done!
+¡Todo listo!
+
+Another
+Otra
+
+App or website to open
+App o sitio web que abrir
+
+As your calendar fills up, moments from a year ago or a few months back show up here.
+A medida que tu calendario se llena, aquí aparecen momentos de hace un año o de hace unos meses.
+
+Check ingredients<span> for {meal}</span>
+Revisar ingredientes<span> de {meal}</span>
+
+Clear the ones that don't come back
+Borrar los que no vuelven
+
+Comes back
+Vuelve
+
+Coming up
+Lo que viene
+
+Done ({done})
+Hechos ({done})
+
+Done: {title}
+Hecho: {title}
+
+Duolingo, or a link
+Duolingo, o un enlace
+
+Each time it's checked off, it's the next person's turn.
+Cada vez que se marca, le toca a la siguiente persona.
+
+Emoji don't show on the display.
+Los emojis no se ven en la pantalla.
+
+Emoji don't show on the screen.
+Los emojis no se ven en la pantalla.
+
+Fold
+Plegar
+
+For a chore that comes back, write who takes turns, in order.
+Para una tarea que vuelve, escribe quiénes se turnan, en orden.
+
+Got everything!
+¡Ya está todo!
+
+Groceries
+Compras
+
+Habit
+Hábito
+
+Habits
+Hábitos
+
+Have it
+Lo quiero
+
+Have it: {title}, {when}
+Lo quiero: {title}, {when}
+
+Hidden ({past_hidden})
+Ocultos ({past_hidden})
+
+Hide
+Ocultar
+
+Hide anything you'd rather not see again.
+Oculta todo lo que prefieras no volver a ver.
+
+Hide {title}
+Ocultar {title}
+
+How about
+¿Qué tal
+
+How about {title}?
+¿Qué tal {title}?
+
+Just for fun.
+Solo por diversión.
+
+Keep it on your <a>someday list</a>.
+Guárdalo en tu <a>lista para algún día</a>.
+
+Kim, Sam, Leo
+Kim, Sam, Leo
+
+Linked calendars go back about a year.
+Los calendarios conectados llegan hasta hace más o menos un año.
+
+Moon
+Luna
+
+Moon and sun
+Luna y sol
+
+Never
+Nunca
+
+Never bring up
+No mencionar nunca
+
+Nights with nothing planned get a suggestion from your meal ideas.
+Las noches sin nada planeado reciben una sugerencia de tus ideas de comidas.
+
+No thanks, {when}
+No, gracias, {when}
+
+No thanks
+No, gracias
+
+Not anytime soon?
+¿No será pronto?
+
+Not done: {title}
+Sin hacer: {title}
+
+Note taken down.
+Nota quitada.
+
+Notes
+Notas
+
+Nothing for the coming week.
+Nada para la próxima semana.
+
+Nothing planned
+Nada planeado
+
+Nothing planned.
+Nada planeado.
+
+Nudge me if it isn't ticked yet
+Dame un empujoncito si todavía no está marcado
+
+On a page of its own
+En una página aparte
+
+On a phone, it opens the app if you have it and the app allows that, and otherwise the website.
+En un teléfono, abre la app si la tienes y la app lo permite, y si no, el sitio web.
+
+On this day
+Un día como hoy
+
+Only you can see this, so it never shows on your display.
+Solo tú puedes ver esto, así que nunca aparece en tu pantalla.
+
+Only you can see this, so it never shows on your e-ink screen.
+Solo tú puedes ver esto, así que nunca aparece en tu pantalla de tinta electrónica.
+
+Open
+Abrir
+
+Open an app, or get a nudge
+Abrir una app, o recibir un empujoncito
+
+Open in a window
+Abrir en una ventana
+
+Open {app_name}
+Abrir {app_name}
+
+Open {label} in a window
+Abrir {label!} en una ventana
+
+Open-Meteo.com
+Open-Meteo.com
+
+Other days and words
+Otros días y palabras
+
+Pets and plants
+Mascotas y plantas
+
+Photo of the day
+Foto del día
+
+Picked for today
+Elegido para hoy
+
+Print a page to tick by hand
+Imprimir una página para marcar a mano
+
+Print with groceries
+Imprimir con las compras
+
+Pun of the day
+Chiste del día
+
+Put back
+Devolver
+
+Put back: {body}
+Devolver: {body}
+
+Quote of the day
+Frase del día
+
+Read all of it
+Leer todo
+
+Read for ten minutes
+Leer diez minutos
+
+Reminders, routines and events marked private are always left out.
+Los recordatorios, las rutinas y los eventos marcados como privados siempre quedan fuera.
+
+Renewals and bills
+Renovaciones y cuentas
+
+Save dinners
+Guardar cenas
+
+Save the meals you like under Meal ideas, and nights with nothing planned get a suggestion.
+Guarda las comidas que te gustan en Ideas de comidas, y las noches sin nada planeado reciben una sugerencia.
+
+So is anything that sounds like health, a loss, legal trouble or money, but that only works for common English words, so have a look at the list above.
+También todo lo que suene a salud, una pérdida, problemas legales o dinero, pero eso solo funciona con palabras comunes en inglés y español, así que dale un vistazo a la lista de arriba.
+
+Sticky notes
+Notas adhesivas
+
+Stop hiding
+Dejar de ocultar
+
+Stop hiding {h}
+Dejar de ocultar {h}
+
+Another suggestion, {when}
+Otra sugerencia, {when}
+
+Suggestions for nights with nothing planned are off.
+Las sugerencias para noches sin nada planeado están desactivadas.
+
+Sun: {sun}
+Sol: {sun!}
+
+Sunrise {time}
+El sol sale a las {time}
+
+Sunset {time}
+El sol se pone a las {time}
+
+Take down
+Quitar
+
+Take down: {body}
+Quitar: {body}
+
+Take turns (optional)
+Turnarse (opcional)
+
+Taken down today.
+Quitadas hoy.
+
+The newest is on top.
+La más nueva está arriba.
+
+They're deleted after that.
+Después se eliminan.
+
+Tick the habit yourself when you're done: the site can't see what you do there.
+Marca tú el hábito cuando termines: el sitio no puede ver lo que haces ahí.
+
+To do
+Pendientes
+
+To share to-dos, dinners and groceries with the people you live with, <a>make a shared calendar</a>.
+Para compartir pendientes, cenas y compras con la gente con quien vives, <a>crea un calendario compartido</a>.
+
+To-dos
+Pendientes
+
+To-dos and chores
+Pendientes y tareas de la casa
+
+Today's
+La de hoy
+
+Tonight's dinner
+La cena de hoy
+
+Tonight: {dinners}
+Esta noche: {dinners}
+
+Turn on
+Activar
+
+Undo
+Deshacer
+
+Undo, put the note back up
+Deshacer y volver a poner la nota
+
+Unfold
+Desplegar
+
+Up to {photos}, and a different one shows each day.
+Hasta {photos}, y cada día se muestra una distinta.
+
+Water the plants
+Regar las plantas
+
+Weather
+Clima
+
+What's coming up.
+Lo que viene.
+
+Who sees it
+Quién lo ve
+
+Word of the day
+Palabra del día
+
+You don't have those on anywhere yet, so <a>turn on alerts</a> too.
+Todavía no las tienes activadas en ningún lado, así que también <a>activa las alertas</a>.
+
+Your screens show the day's photo to anyone who can see them.
+Tus pantallas muestran la foto del día a cualquiera que pueda verlas.
+
+Your stars today
+Tus astros de hoy
+
+at
+a las
+
+day until
+día para
+
+days until
+días para
+
+nudge at
+empujoncito a las
+
+{body}<span>Up until the end of today</span>
+{body}<span>Puesta hasta el final de hoy</span>
+
+{body}<span>Up until {%a,%b}{day}</span>
+{body}<span>Puesta hasta el {%a} {day} {%b}</span>
+
+{every}, back {%a,%b} {day}
+{every!}, vuelve el {%a} {day} {%b}
+
+{every}, back {%a,%b} {day}{on}
+{every!}, vuelve el {%a} {day} {%b}{on!}
+
+{habits} of {habits2} today
+{habits} de {habits2} hoy
+
+{label}<span> for {title}</span>
+{label!}<span> para {title}</span>
+
+{name}, today
+{name!}, hoy
+
+{streak} day
+{streak} día
+
+{streak} day in a row
+{streak} día seguido
+
+{streak} days
+{streak} días
+
+{streak} days in a row
+{streak} días seguidos
+
+{title}: let {turns} do it this time
+{title}: que esta vez lo haga {turns}
+
+{title}<span>Today · {when}</span>
+{title}<span>Hoy · {when!}</span>
+
+{who} is next
+Sigue {who}
+
+{who}'s turn
+Le toca a {who}
+
+{notes} up
+{notes} puestas
+
+{open} to do
+Quedan {open}
+
+{past} this week
+{past} esta semana
+
+{photos} photo
+{photos} foto
+
+{photos} photos
+{photos} fotos
+
+Time to sit down for one?
+¿Es hora de sentarte a hacer uno?
+
+Start a <a>focus timer</a>.
+Inicia un <a>temporizador de enfoque</a>.

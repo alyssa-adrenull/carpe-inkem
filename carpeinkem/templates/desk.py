@@ -1,6 +1,8 @@
 """The month, today beside it, and this week along the bottom."""
 from datetime import timedelta
 
+from carpeinkem.languages import say
+from carpeinkem.languages.dates import heading
 from carpeinkem.model import lay_out_row, month_grid
 from carpeinkem.palettes import text_on
 from carpeinkem.templates._decor import in_cell, row_shift, stickers, tapes
@@ -13,14 +15,14 @@ def month(c, v, x0, y0, x1, y1):
     u = c.u
     first = v.today.replace(day=1)
     start, weeks = month_grid(first, v.first_weekday)
-    c.text(x0, y0, f"{first:%B}", 26, "bold")
-    c.text(x0 + c.width(f"{first:%B} ", 26, "bold"), y0, first.year, 26)
+    c.text(x0, y0, heading(first, "%B"), 26, "bold")
+    c.text(x0 + c.width(heading(first, "%B "), 26, "bold"), y0, first.year, 26)
     names = y0 + u(35)
     top = names + u(17)
     col, row_h = (x1 - x0) / 7, (y1 - top) / weeks
     xs = [round(x0 + col * i) for i in range(8)]
     for i in range(7):
-        c.text(xs[i] + u(4), names, f"{start + timedelta(i):%a}", 11, "semibold")
+        c.text(xs[i] + u(4), names, heading(start + timedelta(i), "%a"), 11, "semibold")
     usual_h, usual_num_h = c.space(13), u(19)
     for w in range(weeks):
         a, b = round(top + row_h * w), round(top + row_h * (w + 1))
@@ -75,7 +77,7 @@ def month(c, v, x0, y0, x1, y1):
                 at += c.emoji(e.calendar, at, y + line_h / 2, 9, fill)
                 c.text(at, y + line_h / 2, e.title, 9.5, fill=fill, anchor="lm", max_px=end - at)
             if row.hidden[i]:
-                c.text(x + u(4), a + num_h + (slots - .5) * line_h, f"+{row.hidden[i]} more", 9, "semibold", anchor="lm")
+                c.text(x + u(4), a + num_h + (slots - .5) * line_h, say(f"+{row.hidden[i]} more"), 9, "semibold", anchor="lm")
             used = max([s + 1 for _, s, p, q in row.bars if p <= i <= q] + [s + 1 for _, s in row.timed[i]] + [slots if row.hidden[i] else 0])
             in_cell(c, v, inside[i], x, xs[i + offset + 1], a + num_h + used * line_h, b, mid, heads[inside[i]], xs[i + offset + 1] - u(3), 14 if tight else 16)
     if not c.rounded:
@@ -86,11 +88,11 @@ def today(c, v, x0, y0, x1, y1):
     u = c.u
     number = c.width(str(v.today.day), 72, "bold")
     c.text(x0, y0 + u(28), v.today.day, 72, "bold", c.strong, "lm")
-    c.text(x0 + number + u(12), y0 + u(12), "Today", 13, anchor="lm")
-    stickers(c, v, v.today, x1, y0 + u(12), x1 - x0 - number - u(18) - c.width("Today", 13), 24)
+    c.text(x0 + number + u(12), y0 + u(12), say("Today"), 13, anchor="lm")
+    stickers(c, v, v.today, x1, y0 + u(12), x1 - x0 - number - u(18) - c.width(say("Today"), 13), 24)
     room = x1 - x0 - number - u(12)
-    size = c.size_for(f"{v.today:%A}", 20, room, 10)
-    c.text(x0 + number + u(12), y0 + u(35), f"{v.today:%A}", size, "bold", anchor="lm", max_px=room)
+    size = c.size_for(heading(v.today, "%A"), 20, room, 10)
+    c.text(x0 + number + u(12), y0 + u(35), heading(v.today, "%A"), size, "bold", anchor="lm", max_px=room)
     y = y0 + u(66)
     c.ruled(x0, y, x1, y, 2)
     y += u(9)
@@ -105,13 +107,13 @@ def today(c, v, x0, y0, x1, y1):
     footer.draw(x0, y1)
     y1 -= footer.height()
     if not events:
-        c.text(x0, y, "Nothing planned", 15, "semibold")
+        c.text(x0, y, say("Nothing planned"), 15, "semibold")
     for i, (e, lines) in enumerate(zip(events, titles)):
         detail = when(e, v, v.today) + (f", {e.location}" if e.location else "")
         h = u(18) * len(lines) + u(16)
         left = len(events) - i
         if y + h + (u(18) if left > 1 else 0) > y1:
-            c.text(x0, y, f"+{left} more", 13, "semibold")
+            c.text(x0, y, say(f"+{left} more"), 13, "semibold")
             return
         x, end, fill = c.mark(x0, y + u(1), x1, y + h - u(1), c.accent(e.calendar), 4, x0 + u(10), y + u(9), u(2))
         x += c.emoji(e.calendar, x, y + u(9), 15, fill)
@@ -127,7 +129,7 @@ def week(c, v, x0, y0, x1, y1):
     col = (x1 - x0) / 7
     xs = [round(x0 + col * i) for i in range(8)]
     head = u(23)
-    names = [f"{day:%a} {day.day}" for day in days]
+    names = [heading(day, "%a %-d") for day in days]
     room = min(xs[i + 1] - xs[i] - c.width(name, 13, "bold") for i, name in enumerate(names)) - u(16)
     for i, day in enumerate(days):
         fill = {}
@@ -189,7 +191,7 @@ def week(c, v, x0, y0, x1, y1):
             c.text(at, y + line_h / 2, e.title, 11, fill=fill, anchor="lm", max_px=end - at)
             y += line_h
         if left:
-            c.text(x, y + line_h / 2, f"+{left} more", 11, "semibold", anchor="lm")
+            c.text(x, y + line_h / 2, say(f"+{left} more"), 11, "semibold", anchor="lm")
         else:
             in_cell(c, v, days[i], xs[i], xs[i + 1], y, y1, 0, 0, 0)
 

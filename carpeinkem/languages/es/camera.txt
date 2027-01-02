@@ -1,0 +1,35 @@
+A few words (optional)
+Unas palabras (opcional)
+
+Add today's photo
+Agregar la foto de hoy
+
+All your photos
+Todas tus fotos
+
+Cancel
+Cancelar
+
+Choose a photo
+Elegir una foto
+
+My photos
+Mis fotos
+
+Only you see this.
+Solo tú ves esto.
+
+Photo
+Foto
+
+Save
+Guardar
+
+Take a photo
+Tomar una foto
+
+Today's photo
+La foto de hoy
+
+Your photo
+Tu foto

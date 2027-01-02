@@ -28,11 +28,11 @@ main { padding-bottom: 60px; } h3 { font-size: 16px; margin: 26px 0 6px; }
 <p class="note">{% if simple %}You're in simple mode, so pages you haven't turned on are set to Hide. Pick Menu or More to turn one on.{% else %}Hidden pages are in a fold at the bottom of More, and the search still finds them.{% endif %}</p>
 {% set in_menu = picked|map(attribute='id')|list %}
 {% for title, pages in groups.items() %}
-<h3>{{ title }}</h3>
+<h3>{{ title|t }}</h3>
 <ul>
   {% for p in pages if p.id not in always %}{% set now = 'menu' if p.id in in_menu else 'hide' if p.id in out else 'more' %}
   <li id="at-{{ p.id }}"><span><b>{{ p.name }}</b><small>{{ p.about }}</small></span>
-    <span class="where" role="group" aria-label="{{ p.name }}">{% for way, words in (('menu', 'Menu'), ('more', 'More'), ('hide', 'Hide')) if way != 'hide' or p.id not in kept %}<button name="put" value="{{ way }} {{ p.id }}" aria-pressed="{{ 'true' if way == now else 'false' }}">{{ words }}</button>{% endfor %}</span></li>
+    <span class="where" role="group" aria-label="{{ p.name }}">{% for way, words in (('menu', 'Menu'), ('more', 'More'), ('hide', 'Hide')) if way != 'hide' or p.id not in kept %}<button name="put" value="{{ way }} {{ p.id }}" aria-pressed="{{ 'true' if way == now else 'false' }}">{{ words|t }}</button>{% endfor %}</span></li>
   {% endfor %}
 </ul>
 {% endfor %}

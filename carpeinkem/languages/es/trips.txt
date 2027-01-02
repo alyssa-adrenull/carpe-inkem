@@ -1,0 +1,50 @@
+An empty list
+Una lista vacía
+
+Bookings, plans and packing lists stay on the trip's own page.
+Las reservas, los planes y las listas de equipaje se quedan en la página del viaje.
+
+Give the travel time in minutes, up to {LONGEST} (a day).
+Escribe el tiempo de viaje en minutos, hasta {LONGEST} (un día).
+
+Lisbon
+Lisboa
+
+Plan another
+Planear otro
+
+Plan your first one
+Planea el primero
+
+Print an empty <a>trip plan</a> or <a2>packing list</a2>.
+Imprime un <a>plan de viaje</a> o una <a2>lista de equipaje</a2> vacíos.
+
+Start the packing list from (optional)
+Empezar la lista de equipaje con (opcional)
+
+The dates, what you're doing each day, your bookings and what to pack, all in one place.
+Las fechas, lo que harás cada día, tus reservas y qué empacar, todo en un solo lugar.
+
+To plan one together, <a>make a shared calendar</a> and invite the others.
+Para planear uno en grupo, <a>crea un calendario compartido</a> e invita a los demás.
+
+Trips
+Viajes
+
+Trips you've been on ({past})
+Viajes que ya hiciste ({past})
+
+Your calendar and screens only ever show a trip's name and dates.
+Tu calendario y tus pantallas solo muestran el nombre y las fechas de un viaje.
+
+{done} of {count} packed
+{done} de {count} cosas empacadas
+
+{done} of {count} packedShared on {name}
+{done} de {count} cosas empacadas. Compartido en {name}
+
+Going together?
+¿Van juntos?
+
+Send a countdown
+Manda una cuenta regresiva

@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo
 from flask import g, render_template, request, url_for
 
 from .family import busy_times
+from .languages import say
+from .languages.dates import write
 from .shared import moved
 
 UTC = ZoneInfo("UTC")
@@ -66,7 +68,7 @@ class Finder:
         for p in self.shared.people(calendar):
             key = f"a{p['id']}"
             shows = columns.pop(key, {}).get("shows", "")
-            why = "hasn't joined yet" if not p["joined"] else "" if shows in ("busy", "all") or p["id"] == asking else "hasn't turned on “when I'm busy”"
+            why = say("hasn't joined yet") if not p["joined"] else "" if shows in ("busy", "all") or p["id"] == asking else say("hasn't turned on “when I'm busy”")
             found.append({"key": key, "account": p["id"], "name": p["name"][:1].upper() + p["name"][1:], "why": why,
                           "agreed": shows in ("busy", "all"), "me": p["id"] == asking})
         return found + [{"key": k, "account": None, "name": p["name"], "why": "", "agreed": True, "me": False} for k, p in columns.items()]
@@ -130,9 +132,9 @@ def register(app, accounts, in_shared, today, zone, show_time):
         def words(s: datetime, e: datetime, day: date) -> str:
             """From when to when, with the day wherever it isn't clear from the heading or the start."""
             def named(t):
-                return f"{t:%A} {time_words(t)}" if abs(t.date() - day) < timedelta(7) else f"{t:%B} {t.day}, {time_words(t)}"
+                return f"{write(t, '%A')} {time_words(t)}" if abs(t.date() - day) < timedelta(7) else f"{write(t, '%B %-d')}, {time_words(t)}"
             same = (e - timedelta(microseconds=1)).date() == s.date()  # midnight ends the day before
-            return f"{time_words(s) if s.date() == day else named(s)} to {time_words(e) if same else named(e)}"
+            return f"{time_words(s) if s.date() == day else named(s)} {say('to')} {time_words(e) if same else named(e)}"
 
         # Marked for the ones picked, unless that's everyone who could be.
         whose = [p["key"] for p in picked] if len(picked) < len(able) else []
@@ -152,6 +154,6 @@ def register(app, accounts, in_shared, today, zone, show_time):
             by_day.setdefault(day, []).append({"when": words(*mine, day), "others": others, "add": add})
         return render_template(
             "find.html", page="calendar", calendar=calendar, people=people, picked=picked, by_day=by_day, today=today(),
-            left_out=[p for p in people if p not in picked], me=next(p for p in people if p["me"]),
+            left_out=[p for p in people if p not in picked], names=lambda some: ", ".join(say("you") if p["me"] else p["name"] for p in some), me=next(p for p in people if p["me"]),
             lengths=LENGTHS, spans=SPANS, kinds={k: name for k, (name, _) in DAYS.items()},
             form={"length": length, "days": days, "on": on, "day": first, "from": f"{start:%H:%M}", "until": f"{end:%H:%M}"})

@@ -1,0 +1,62 @@
+Change or remove
+Cambiar o quitar
+
+Check what you have.
+Marca lo que tienes.
+
+Do you have everything?
+¿Tienes todo?
+
+Ingredients
+Ingredientes
+
+No day yet, just the groceries
+Sin día todavía, solo las compras
+
+No meals here yet.
+Todavía no hay comidas aquí.
+
+One ingredient on each line, or all on one line with commas between.
+Un ingrediente en cada línea, o todos en una línea separados por comas.
+
+Remove this meal
+Quitar esta comida
+
+Remove this meal: {title}
+Quitar esta comida: {title}
+
+Save a dinner you like, and next time it's two taps to plan it and get what's in it.
+Guarda una cena que te guste, y la próxima vez son dos toques para planearla y comprar lo que lleva.
+
+Save meal
+Guardar comida
+
+Tacos
+Tacos
+
+The rest goes on the grocery list.
+Lo demás va a la lista de compras.
+
+Tonight (instead of {meal})
+Esta noche (en lugar de {meal})
+
+Tonight (planned)
+Esta noche (planeada)
+
+{%A} (instead of {meal})
+{%A} (en lugar de {meal})
+
+{%A} (planned)
+{%A} (planeada)
+
+{i} <span>On your list</span>
+{i} <span>En tu lista</span>
+
+{title} <span>{items} ingredient</span>
+{title} <span>{items} ingrediente</span>
+
+{title} <span>{items} ingredients</span>
+{title} <span>{items} ingredientes</span>
+
+Tortillas&#10;Black beans&#10;Salsa
+Tortillas&#10;Frijoles negros&#10;Salsa

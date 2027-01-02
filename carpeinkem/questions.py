@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .languages import say
+
 QUESTIONS = (
     "What made you smile?",
     "Who made your day a little easier?",
@@ -116,4 +118,9 @@ QUESTIONS = (
 
 
 def question_for(day: date) -> str:
-    return QUESTIONS[day.toordinal() % len(QUESTIONS)]
+    return say(QUESTIONS[day.toordinal() % len(QUESTIONS)])
+
+
+def every_question() -> list[str]:
+    """In the language of whoever is asking."""
+    return list(map(say, QUESTIONS))

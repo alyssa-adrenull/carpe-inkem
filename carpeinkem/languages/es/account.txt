@@ -1,0 +1,164 @@
+Account
+Cuenta
+
+Add your email address so you can reset your password if you forget it.
+Agrega tu correo para poder restablecer tu contraseña si la olvidas.
+
+Answer a few quick questions about sleep, energy and stress, every day or once a week, and see how your weeks compare.
+Contesta unas preguntas rápidas sobre sueño, energía y estrés, cada día o una vez a la semana, y compara tus semanas.
+
+App
+App
+
+Ask for a code from your phone as well as your password, so someone who learns your password still can't get in.
+Pide un código de tu teléfono además de tu contraseña, para que nadie pueda entrar aunque la descubra.
+
+Change password
+Cambiar contraseña
+
+Change user name
+Cambiar nombre de usuario
+
+Code sent to {pending}
+Código enviado a {pending}
+
+Confirm address
+Confirmar dirección
+
+Current password
+Contraseña actual
+
+Delete account
+Eliminar cuenta
+
+Delete my account
+Eliminar mi cuenta
+
+Download my data
+Descargar mis datos
+
+Email
+Correo
+
+Email address
+Correo electrónico
+
+Get the app
+Obtener la app
+
+If you forget your password, a link to set a new one can go to <b>{email}</b>.
+Si olvidas tu contraseña, podemos enviar un enlace para crear otra a <b>{email}</b>.
+
+It can take a minute, and may be in your spam folder.
+Puede tardar un minuto, y quizá esté en tu carpeta de spam.
+
+It isn't used for anything else.
+No se usa para nada más.
+
+It's off unless you turn it on.
+Está desactivado, a menos que lo actives.
+
+It's on, and only your passphrase opens it.
+Está activado, y solo tu frase de contraseña lo abre.
+
+It's on.
+Está activada.
+
+It's only asked when you sign in, not on every visit.
+Solo se pide al iniciar sesión, no en cada visita.
+
+Keep track of your period on a page only you can read, and see when to expect the next one.
+Lleva el registro de tu periodo en una página que solo tú puedes leer, y mira cuándo esperar el próximo.
+
+Make new backup codes
+Crear nuevos códigos de respaldo
+
+Make new codes
+Crear nuevos códigos
+
+New password again
+Otra vez la contraseña nueva
+
+New password, at least {shortest} characters
+Contraseña nueva, de al menos {shortest} caracteres
+
+Open check-ins
+Abrir chequeos
+
+Open period tracking
+Abrir registro del periodo
+
+Password
+Contraseña
+
+Period tracking
+Registro del periodo
+
+Put Carpe Inkem on your phone or computer with its own icon, so it opens full screen.
+Pon Carpe Inkem en tu teléfono o computadora con su propio ícono, para que se abra en pantalla completa.
+
+Remove my address
+Quitar mi dirección
+
+Save a copy of everything you've added, in files that open in other programs.
+Guarda una copia de todo lo que agregaste, en archivos que se abren en otros programas.
+
+See how it works
+Ver cómo funciona
+
+Send a code
+Enviar un código
+
+Set it up
+Configurar
+
+Shared calendars stay for the other people in them, including events you added.
+Los calendarios compartidos se quedan para las demás personas que están en ellos, con los eventos que agregaste.
+
+Sign out
+Cerrar sesión
+
+Sign out on this device
+Cerrar sesión en este dispositivo
+
+Signing in takes a code from your phone as well as your password.
+Para iniciar sesión se necesita un código de tu teléfono además de tu contraseña.
+
+They're on, every day.
+Están activados, todos los días.
+
+They're on, once a week.
+Están activados, una vez a la semana.
+
+This deletes your events, calendar links and settings for good.
+Esto elimina para siempre tus eventos, enlaces de calendarios y ajustes.
+
+To keep a copy, <a>download your data</a> first.
+Para quedarte con una copia, primero <a>descarga tus datos</a>.
+
+Turn it off
+Desactivar
+
+Two-step sign-in
+Verificación en dos pasos
+
+Use a different address
+Usar otra dirección
+
+Use a new phone
+Usar otro teléfono
+
+User name
+Nombre de usuario
+
+Wellbeing check-ins
+Chequeos de bienestar
+
+You have {codes_left} backup code left, for if you lose the phone.
+Te queda {codes_left} código de respaldo, por si pierdes el teléfono.
+
+You have {codes_left} backup codes left, for if you lose the phone.
+Te quedan {codes_left} códigos de respaldo, por si pierdes el teléfono.
+
+Your data
+Tus datos

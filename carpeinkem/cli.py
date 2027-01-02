@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from . import backdrops, lettering, looks, naming, puns, sources, templates, widgets
 from .canvas import Canvas
+from .languages import USUAL, speaking
 from .palettes import PALETTES, SHADES, for_calendars, pick_theme
 from .style import Style
 
@@ -24,6 +25,11 @@ def make_image(config: dict, base: Path, today: date | None = None, events=None)
 
 def draw(config: dict, base: Path, today: date | None = None, events=None):
     """The picture, and the layout of its widgets."""
+    with speaking(config.get("language", USUAL)):
+        return _draw(config, base, today, events)
+
+
+def _draw(config: dict, base: Path, today: date | None, events):
     screen, cal = config.get("screen", {}), config.get("calendar", {})
     tz = ZoneInfo(cal.get("timezone", "UTC"))
     today = today or datetime.now(tz).date()

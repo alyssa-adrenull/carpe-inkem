@@ -1,6 +1,8 @@
 """A plain list of what is coming up, day by day."""
 from datetime import timedelta
 
+from carpeinkem.languages import say
+from carpeinkem.languages.dates import heading, write
 from carpeinkem.templates._decor import stickers_after, tape_line
 from carpeinkem.templates._extras import corner, corner_width, day_weather, strip
 from carpeinkem.templates._parts import day_name, when
@@ -8,7 +10,7 @@ from carpeinkem.templates._parts import day_name, when
 
 def render(c, v):
     u, m = c.u, c.u(16)
-    title = f"{v.today:%A}, {v.today:%B} {v.today.day}"
+    title = heading(v.today, "%A, %B %-d")
     c.text(m, u(12), title, 26, "bold")
     left = m + c.width(title, 26, "bold")
     room = c.w - m - left - u(20)  # the stickers take what the weather and the rest leave
@@ -31,18 +33,18 @@ def render(c, v):
     days = [(d, v.on(d)) for d in days]
     days = [(d, es) for d, es in days if es]
     if not days:
-        c.text(m, top, "Nothing coming up", 18, "semibold")
+        c.text(m, top, say("Nothing coming up"), 18, "semibold")
     for day, events in days:
-        heading = True
+        named = True
         for e in events:
-            if y + (head_h if heading else 0) + line_h > bottom:
-                col, y, heading = col + 1, top, True
+            if y + (head_h if named else 0) + line_h > bottom:
+                col, y, named = col + 1, top, True
                 if col == n_cols:
                     return
             x = round(m + col * (col_w + gap))
-            if heading:
+            if named:
                 c.text(x, y, day_name(day, v.today), 15, "bold", c.strong if day == v.today else None)
-                label = f"{day:%b} {day.day}"
+                label = write(day, "%b %-d")
                 c.text(x + col_w, y, label, 13, anchor="ra")
                 used = c.width(label, 13) + u(12)
                 room = round(col_w) - used - c.width(day_name(day, v.today), 15, "bold") - u(12)
@@ -53,7 +55,7 @@ def render(c, v):
                 if day != v.today:
                     tape_line(c, v, day, x, round(x + col_w), y + u(21), 6)
                 y += head_h
-                heading = False
+                named = False
             at, end, fill = c.mark(x, y + u(1), x + round(col_w), y + u(16), c.accent(e.calendar), 3, x + u(9), y + u(8.5), u(1))
             c.text(at, y, when(e, v, day), 13, "semibold", fill)
             at += u(69)

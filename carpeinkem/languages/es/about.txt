@@ -1,0 +1,11 @@
+Carpe Inkem
+Carpe Inkem
+
+Only you see this: add your name and a contact email on the <a>People</a> page, so people know who runs this site.
+Solo tú ves esto: agrega tu nombre y un correo de contacto en la página <a>Personas</a>, para que se sepa quién administra este sitio.
+
+ask the person who invited you
+pregúntale a la persona que te invitó
+
+write to <a>{contact}</a>
+escribe a <a>{contact}</a>

@@ -1,0 +1,14 @@
+That one is already saved.
+Ese ya está guardado.
+
+That's the most big days one calendar can hold ({MAX_BIG_DAYS}).
+Es el máximo de fechas especiales que caben en un calendario ({MAX_BIG_DAYS}).
+
+That's the most events one calendar can hold ({MAX_EVENTS}).
+Es el máximo de eventos que caben en un calendario ({MAX_EVENTS}).
+
+That's the most travel times one calendar can hold ({MOST}).
+Es el máximo de tiempos de viaje que caben en un calendario ({MOST}).
+
+You can link up to {MAX_LINKS} calendars.
+Puedes conectar hasta {MAX_LINKS} calendarios.

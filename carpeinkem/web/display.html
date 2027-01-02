@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ language }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -189,7 +189,7 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
     switching = false;
     if (!pairBox.hidden) return;
     if (picture.hidden) say("Can't reach the calendar. Trying again every minute.");
-    else if (Date.now() - good > 10 * EVERY) say("Can't update. Showing the calendar from " + new Date(good).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + ".");
+    else if (Date.now() - good > 10 * EVERY) say("Can't update. Showing the calendar from " + new Date(good).toLocaleString(document.documentElement.lang, { weekday: "short", hour: "numeric", minute: "2-digit" }) + ".");
   }
 
   function update() {
@@ -445,8 +445,8 @@ button:focus-visible { outline: 3px solid #003cbe; outline-offset: 2px; }
       var week = add(habit, "div", "week");
       lists.days.forEach(function (day, i) {
         var p = day.split("-"), when = new Date(+p[0], p[1] - 1, +p[2]);
-        var b = button(week, "", r.week[i], { kind: "habit", day: day }, i === lists.today ? "Today" : when.toLocaleDateString("en-US", { weekday: "short" }));
-        b.setAttribute("aria-label", r.name + ", " + (i === lists.today ? "today" : when.toLocaleDateString("en-US", { weekday: "long" })));
+        var b = button(week, "", r.week[i], { kind: "habit", day: day }, i === lists.today ? "Today" : when.toLocaleDateString(document.documentElement.lang, { weekday: "short" }));
+        b.setAttribute("aria-label", r.name + ", " + (i === lists.today ? "today" : when.toLocaleDateString(document.documentElement.lang, { weekday: "long" })));
         b.disabled = i > lists.today;
       });
     });

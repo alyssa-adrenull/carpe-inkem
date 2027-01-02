@@ -1,0 +1,116 @@
+Add a booking
+Agregar una reserva
+
+Add a plan
+Agregar un plan
+
+Add a plan on {%B} {day}
+Agregar un plan el {day} de {%B}
+
+Add everything from another list
+Agregar todo lo de otra lista
+
+Add them
+Agregarlo
+
+Address or note
+Dirección o nota
+
+All trips
+Todos los viajes
+
+Bookings
+Reservas
+
+Change the dates, rename or remove this trip
+Cambiar las fechas, el nombre o quitar este viaje
+
+Change the dates, share, rename or remove this trip
+Cambiar las fechas, compartir, cambiar el nombre o quitar este viaje
+
+Code <code>{code2}</code>
+Código <code>{code2}</code>
+
+Confirmation code
+Código de confirmación
+
+Day by day
+Día por día
+
+Days
+Días
+
+Everyone on {name} can see and change all of it, bookings and codes too.
+Todos los que están en {name} pueden verlo y cambiarlo todo, también las reservas y los códigos.
+
+Last day
+Último día
+
+Not one of the trip's days
+No es uno de los días del viaje
+
+Notes (optional)
+Notas (opcional)
+
+On this page
+En esta página
+
+Only the name is needed.
+Solo hace falta el nombre.
+
+Packing
+Equipaje
+
+Pick one
+Elige una
+
+Please leave out passport and card numbers.
+Por favor, no pongas números de pasaporte ni de tarjeta.
+
+Print the packing list
+Imprimir la lista de equipaje
+
+Print the plan
+Imprimir el plan
+
+Remove this trip
+Quitar este viaje
+
+Removing it also removes its plans, bookings and packing list, for everyone.
+Al quitarlo también se quitan sus planes, reservas y lista de equipaje, para todos.
+
+Removing it also removes its plans, bookings and packing list.
+Al quitarlo también se quitan sus planes, reservas y lista de equipaje.
+
+Show it on the calendar, and count down the days
+Mostrarlo en el calendario, y contar los días que faltan
+
+Something to pack
+Algo para empacar
+
+Use the local time at each end.
+Usa la hora local de cada lugar.
+
+Where to?
+¿A dónde?
+
+{dates}, {length} days
+{dates}, {length} días
+
+{title} <small>{what} · <a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!} · <a>Reserva<span> de {title2}</span></a></small>
+
+{title} <small>{what}, {ends} {at} · <a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}, {ends!} {at} · <a>Reserva<span> de {title2}</span></a></small>
+
+{title} <small>{what}, {ends} {at}<a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}, {ends!} {at}<a>Reserva<span> de {title2}</span></a></small>
+
+{title} <small>{what}<a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}<a>Reserva<span> de {title2}</span></a></small>
+
+{title} <small>{what}Until {at} · <a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}Hasta las {at} · <a>Reserva<span> de {title2}</span></a></small>
+
+{title} <small>{what}Until {at}<a>Booking<span> for {title2}</span></a></small>
+{title} <small>{what!}Hasta las {at}<a>Reserva<span> de {title2}</span></a></small>

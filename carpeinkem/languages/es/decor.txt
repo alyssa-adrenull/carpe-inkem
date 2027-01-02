@@ -1,0 +1,26 @@
+Peel off
+Despegar
+
+Stickers
+Stickers
+
+Stickers and washi tape
+Stickers y cinta washi
+
+Tape color
+Color de la cinta
+
+Washi tape
+Cinta washi
+
+stickers
+stickers
+
+tape
+cinta
+
+{h} tape
+Cinta {h!}
+
+{name} tape
+Cinta {name!}

@@ -1,0 +1,220 @@
+# The names of holidays, for countries whose list isn't in Spanish already.
+
+{name} (estimated)
+{name!} (aproximado)
+
+Christmas Day
+Navidad
+
+Christmas Eve
+Nochebuena
+
+Second Day of Christmas
+Segundo día de Navidad
+
+Orthodox Christmas Day
+Navidad ortodoxa
+
+Columbus Day
+Día de la Raza
+
+Easter Sunday
+Domingo de Pascua
+
+Easter
+Pascua
+
+Easter Monday
+Lunes de Pascua
+
+Good Friday
+Viernes Santo
+
+Maundy Thursday
+Jueves Santo
+
+Holy Saturday
+Sábado Santo
+
+Pentecost
+Pentecostés
+
+Pentecost Monday
+Lunes de Pentecostés
+
+Ascension Day
+Día de la Ascensión
+
+Assumption Day
+Día de la Asunción
+
+Immaculate Conception
+Inmaculada Concepción
+
+Corpus Christi
+Corpus Christi
+
+Epiphany
+Día de Reyes
+
+All Saints' Day
+Día de Todos los Santos
+
+All Souls' Day
+Día de Muertos
+
+Saint Stephen's Day
+San Esteban
+
+Boxing Day
+Boxing Day
+
+Eid al-Adha
+Eid al-Adha
+
+Eid al-Fitr
+Eid al-Fitr
+
+Eid al-Adha Holiday
+Feriado de Eid al-Adha
+
+Eid al-Fitr Holiday
+Feriado de Eid al-Fitr
+
+Prophet's Birthday
+Nacimiento del Profeta
+
+Islamic New Year
+Año Nuevo islámico
+
+Father's Day
+Día del Padre
+
+Mother's Day
+Día de las Madres
+
+Children's Day
+Día del Niño
+
+Halloween
+Halloween
+
+Independence Day
+Día de la Independencia
+
+National Day
+Día Nacional
+
+Constitution Day
+Día de la Constitución
+
+Republic Day
+Día de la República
+
+Victory Day
+Día de la Victoria
+
+Liberation Day
+Día de la Liberación
+
+Revolution Day
+Día de la Revolución
+
+Unity Day
+Día de la Unidad
+
+Youth Day
+Día de la Juventud
+
+Family Day
+Día de la Familia
+
+Africa Day
+Día de África
+
+Armed Forces Day
+Día de las Fuerzas Armadas
+
+Martyrs' Day
+Día de los Mártires
+
+Emancipation Day
+Día de la Emancipación
+
+Abolition of Slavery
+Abolición de la esclavitud
+
+Armistice Day
+Día del Armisticio
+
+ANZAC Day
+Día de ANZAC
+
+International Women's Day
+Día Internacional de la Mujer
+
+Women's Day
+Día de la Mujer
+
+Juneteenth
+Juneteenth
+
+Labor Day
+Día del Trabajo
+
+International Labor Day
+Día Internacional del Trabajo
+
+International Workers' Day
+Día Internacional de los Trabajadores
+
+Workers' Day
+Día de los Trabajadores
+
+May Day
+Primero de Mayo
+
+King's Birthday
+Cumpleaños del Rey
+
+King's Day
+Día del Rey
+
+Lunar New Year
+Año Nuevo Lunar
+
+Chinese New Year
+Año Nuevo chino
+
+Martin Luther King Jr. Day
+Día de Martin Luther King Jr.
+
+Memorial Day
+Día de los Caídos
+
+New Year's Day
+Año Nuevo
+
+New Year's Eve
+Nochevieja
+
+Presidents' Day
+Día de los Presidentes
+
+Saint Patrick's Day
+Día de San Patricio
+
+Thanksgiving Day
+Día de Acción de Gracias
+
+Thanksgiving
+Acción de Gracias
+
+Valentine's Day
+Día de San Valentín
+
+Veterans Day
+Día de los Veteranos
+
+Diwali
+Diwali

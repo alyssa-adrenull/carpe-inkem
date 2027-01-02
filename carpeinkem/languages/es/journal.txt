@@ -1,0 +1,113 @@
+Add to your year in review
+Agregar a tu resumen del año
+
+Another day
+Otro día
+
+Another question
+Otra pregunta
+
+Answer this
+Contestar esta
+
+Change {date}
+Cambiar {date}
+
+Finished a book, a show or a movie?
+¿Terminaste un libro, una serie o una película?
+
+Goals
+Metas
+
+Hide the daily questions
+Ocultar las preguntas diarias
+
+Hide the journal on my calendar
+Ocultar el diario en mi calendario
+
+In your year in review
+En tu resumen del año
+
+Journal
+Diario
+
+Not sure what to write?
+¿No sabes qué escribir?
+
+Nothing written in {year}.
+No hay nada escrito en {year}.
+
+One line a day
+Una línea al día
+
+Pick a date to change its line.
+Elige una fecha para cambiar su línea.
+
+Print a week of questions
+Imprimir una semana de preguntas
+
+Put it on your shelf
+Ponlo en tu estante
+
+Set a goal
+Ponte una meta
+
+Shelf
+Estante
+
+Show a small question each day
+Mostrar una pequeña pregunta cada día
+
+Small wins
+Pequeños logros
+
+Star the lines you want in your <a>{year} in review</a>.
+Ponles estrella a las líneas que quieras en tu <a>{year} en resumen</a>.
+
+Star {date} for the year in review
+Poner estrella al {date} para el resumen del año
+
+The day after
+El día siguiente
+
+The day before
+El día anterior
+
+They only go on paper if you <a>print them yourself</a>.
+Solo van al papel si <a>tú las imprimes</a>.
+
+This day in earlier years
+Este día en años anteriores
+
+This page is only shown to you.
+Esta página solo se te muestra a ti.
+
+What went well?
+¿Qué salió bien?
+
+What would you love to do this year?
+¿Qué te encantaría hacer este año?
+
+Write in my journal from the calendar
+Escribir en mi diario desde el calendario
+
+Years
+Años
+
+Your lines never go on your screens, shared calendars, alerts or printed months.
+Tus líneas nunca van a tus pantallas, calendarios compartidos, alertas ni meses impresos.
+
+{steps} of {steps2} steps
+{steps} de {steps2} pasos
+
+{title} <span>Today</span>
+{title} <span>Hoy</span>
+
+{year}: {lines} line
+{year}: {lines} línea
+
+{year}: {lines} lines
+{year}: {lines} líneas
+
+{%a} {day}, change {date}
+{%a} {day}, cambiar {date}

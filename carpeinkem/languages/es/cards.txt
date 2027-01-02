@@ -1,0 +1,132 @@
+# The cards to print and fold: cards.html, card.html and cards.py. The puns are in own/cards.txt.
+Cards
+Tarjetas
+
+Birthday and other cards to print and fold, puns included.
+Tarjetas de cumpleaños y otras para imprimir y doblar, con chiste incluido.
+
+For birthdays and other big days, to fold and give
+Para cumpleaños y otras fechas especiales, para doblar y regalar
+
+Print a card on ordinary paper, fold it, and sign it with a pen.
+Imprime una tarjeta en papel común, dóblala y fírmala con pluma.
+
+Every card comes with a pun, and you can change any of the words.
+Cada tarjeta trae un chiste, y puedes cambiar todas las palabras.
+
+Make a card
+Hacer una tarjeta
+
+Nobody's under <a>Big days</a> yet.
+Todavía no hay nadie en <a>Fechas especiales</a>.
+
+Add someone there, and their card comes with their name on it.
+Agrega a alguien ahí, y su tarjeta ya trae su nombre.
+
+For someone else
+Para alguien más
+
+Congratulations
+Felicidades
+
+All cards
+Todas las tarjetas
+
+Pun
+Chiste
+
+Another pun
+Otro chiste
+
+On the front
+Al frente
+
+Inside, the rest of the pun
+Adentro, el resto del chiste
+
+Greeting
+Saludo
+
+Your message
+Tu mensaje
+
+Or leave this empty and write it by hand
+O deja esto vacío y escríbelo a mano
+
+Show their age ({years})
+Mostrar su edad ({years})
+
+Show how many years ({years})
+Mostrar cuántos años ({years})
+
+White front, to save ink
+Frente blanco, para ahorrar tinta
+
+What you write here stays in this tab and isn't saved, so print it before you leave.
+Lo que escribes aquí se queda en esta pestaña y no se guarda, así que imprímela antes de irte.
+
+Outside
+Por fuera
+
+Outside of the card
+La tarjeta por fuera
+
+Inside
+Adentro
+
+Inside of the card
+La tarjeta por dentro
+
+Made with Carpe Inkem
+Hecha con Carpe Inkem
+
+year of being you
+año de ser tú
+
+years of being you
+años de ser tú
+
+year and counting
+año y contando
+
+years and counting
+años y contando
+
+Fold
+Doblez
+
+In four
+En cuatro
+
+In half
+A la mitad
+
+Happy birthday, {}!
+¡Feliz cumpleaños, {}!
+
+Happy birthday!
+¡Feliz cumpleaños!
+
+Happy anniversary, {}!
+¡Feliz aniversario, {}!
+
+Happy anniversary!
+¡Feliz aniversario!
+
+Congratulations, {}!
+¡Felicidades, {}!
+
+Congratulations!
+¡Felicidades!
+
+Happy {}!
+¡Feliz {}!
+
+Carpe cakem
+Carpe pastelem
+
+Carpe kissem
+Carpe besum
+
+Carpe yayem
+Carpe fiestam

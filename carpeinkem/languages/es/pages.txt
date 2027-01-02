@@ -1,0 +1,6 @@
+# What pages.py says
+That page can't go there.
+Esa página no puede ir ahí.
+
+That page isn't there.
+Esa página no existe.

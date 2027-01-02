@@ -11,6 +11,8 @@ from typing import NamedTuple
 from flask import Response, abort, g, render_template, url_for
 
 from . import decor
+from .languages import own, say
+from .languages.dates import write
 from .palettes import HUES, WHITE, fitted, to_hex
 
 LATE = timedelta(14)  # how long after a big day there's still a card for that one, not for next year's
@@ -78,6 +80,15 @@ KINDS = {  # by the kinds in store.BIG_DAYS: the puns, the greeting with and wit
 }
 
 
+FOR = {"birthday": "birthday", "anniversary": "love", "wedding": "love"}  # which puns a kind gets besides the ones for anything, in languages/es/own/cards.txt
+
+
+def puns_for(kind: str) -> tuple[Pun, ...]:
+    """Puns rarely survive a translation, so another language has its own."""
+    mine = own("cards")
+    return tuple(Pun(*rest) for who, *rest in mine if who in (FOR.get(kind), "any")) or KINDS[kind][0]
+
+
 def coming(store, b: dict, today: date) -> date | None:
     """The day a card is for: the next one, or one that was less than two weeks ago. None if it's over."""
     return next((day for day, _ in store.big_day_dates(b, today - LATE, today + timedelta(366 * 25 if b["year"] else 367))), None)
@@ -85,11 +96,11 @@ def coming(store, b: dict, today: date) -> date | None:
 
 def when(day: date | None, today: date) -> str:
     if not day:
-        return "Over"
+        return say("Over")
     days = (day - today).days
     if abs(days) <= 1:
-        return ("Yesterday", "Today", "Tomorrow")[days + 1]
-    return f"{-days} days ago" if days < 0 else f"In {days} days" if days <= 60 else f"{day:%B} {day.day}"
+        return say(("Yesterday", "Today", "Tomorrow")[days + 1])
+    return say(f"{-days} days ago") if days < 0 else say(f"In {days} days") if days <= 60 else write(day, "%B %-d")
 
 
 def register(app, today, pick_paper, all_colors, papers, version):
@@ -110,11 +121,12 @@ def register(app, today, pick_paper, all_colors, papers, version):
             abort(404)
         now = today()
         day = coming(g.store, b, now) if b["id"] else None
-        puns, named, plain, motto = KINDS[b["kind"]]
+        puns, (_, named, plain, motto) = puns_for(b["kind"]), KINDS[b["kind"]]
+        named, plain = say(named), say(plain)
         picked, _, theme = pick_paper(fold=(FOLDS, "four"))
         hues = {h: fitted("full", theme, h) for h in HUES}
         return render_template(
-            "card.html", page="calendar", kind=b["kind"], title=b.get("title") or plain.rstrip("!"), when=when(day, now) if b["id"] else "", puns=[p._asdict() for p in puns],
+            "card.html", page="calendar", kind=b["kind"], title=b.get("title") or plain.strip("¡!"), when=when(day, now) if b["id"] else "", puns=[p._asdict() for p in puns],
             # A different one each year, so nobody gets the same card twice in a row.
             first=(b["id"] + (day or now).year) % len(puns), greeting=named.format(b["name"]) if b["name"] else plain, motto=motto,
             years=max(0, day.year - b["since"]) if b["since"] and day else 0, longest=LONGEST, pictures=decor.STICKERS,

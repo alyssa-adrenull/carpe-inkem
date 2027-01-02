@@ -1,0 +1,11 @@
+Set CARPEINKEM_GOOGLE_SECRET to the client secret from Google
+Pon en CARPEINKEM_GOOGLE_SECRET el secreto de cliente de Google
+
+Set CARPEINKEM_GOOGLE_SITE to the site's address, such as https://calendar.example.com
+Pon en CARPEINKEM_GOOGLE_SITE la dirección del sitio, por ejemplo https://calendar.example.com
+
+That Google calendar isn't connected anymore, so nothing was changed.
+Ese calendario de Google ya no está conectado, así que no se cambió nada.
+
+You can connect up to {MAX_ACCOUNTS} Google accounts.
+Puedes conectar hasta {MAX_ACCOUNTS} cuentas de Google.

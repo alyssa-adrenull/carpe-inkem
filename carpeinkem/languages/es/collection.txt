@@ -1,0 +1,68 @@
+Add something
+Agregar algo
+
+All collections
+Todas las colecciones
+
+Everyone on {name}
+Todos en {name}
+
+Everyone on {name} can see and change this one.
+Todos en {name} pueden ver y cambiar esta.
+
+Link
+Enlace
+
+Note
+Nota
+
+Nothing on it yet.
+Todavía no tiene nada.
+
+Pick one for me
+Elige una por mí
+
+Remove this collection
+Quitar esta colección
+
+Removing it also removes all {count} things on it, for everyone.
+Al quitarla también se quitan las {count} cosas que tiene, para todos.
+
+Removing it also removes all {count} things on it.
+Al quitarla también se quitan las {count} cosas que tiene.
+
+Removing it also removes all {count} things.
+Al quitarla también se quitan las {count} cosas.
+
+Removing it also removes nothing else, since it's empty.
+Al quitarla no se quita nada más, porque está vacía.
+
+Removing it also removes the one thing on it, for everyone.
+Al quitarla también se quita lo único que tiene, para todos.
+
+Removing it also removes the one thing on it.
+Al quitarla también se quita lo único que tiene.
+
+Removing it also removes the one thing.
+Al quitarla también se quita lo único que tiene.
+
+Rename, share or remove this collection
+Cambiar nombre, compartir o quitar esta colección
+
+Things on it can be checked off
+Se puede marcar lo que tiene
+
+This can't be undone.
+Esto no se puede deshacer.
+
+Uncheck everything
+Desmarcar todo
+
+What
+Qué
+
+With a note or link
+Con una nota o un enlace
+
+example.com
+ejemplo.com

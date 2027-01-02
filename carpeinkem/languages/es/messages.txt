@@ -1,0 +1,1009 @@
+# Sentences that are put together in the code: messages, alerts, emails, printed pages and pictures.
+
+and
+y
+
+to
+a
+
+until
+hasta
+
+yesterday
+ayer
+
+tomorrow
+mañana
+
+every day
+cada día
+
+every week
+cada semana
+
+every month
+cada mes
+
+every year
+cada año
+
+every other day
+cada dos días
+
+every other week
+cada dos semanas
+
+every other month
+cada dos meses
+
+every other year
+cada dos años
+
+every {n} days
+cada {n} días
+
+every {n} weeks
+cada {n} semanas
+
+every {n} months
+cada {n} meses
+
+every {n} years
+cada {n} años
+
+every weekday
+de lunes a viernes
+
+every weekend
+cada fin de semana
+
+{every} on {listed}
+{every!}, {listed}
+
+{every} on the {which} {%A}
+{every!}, el {which!} {%A}
+
+{every} on the {which} {%A} of {%B}
+{every!}, el {which!} {%A} de {%B}
+
+first
+primer
+
+second
+segundo
+
+third
+tercer
+
+fourth
+cuarto
+
+last
+último
+
+Backups have stopped
+Los respaldos se detuvieron
+
+The People page says when the last one worked.
+La página Personas dice cuándo funcionó el último.
+
+and {n} more
+y {n} más
+
+{n} reminders
+{n} recordatorios
+
+{title} due
+Vence: {title}
+
+{title} free trial ends
+Termina la prueba gratis: {title}
+
+{title} paid
+Pagado: {title}
+
+{title} renews
+Se renueva: {title}
+
+{verb} {when}
+{verb!}: {when}
+
+Done {done}
+Hecho {done}
+
+{when}: done {done}
+{when}: hecho {done}
+
+Since {near}
+Desde {near}
+
+on a screen
+en una pantalla
+
+someone who left
+alguien que ya no está
+
+{title} isn't checked off
+Falta marcar: {title}
+
+About the same as last week
+Más o menos como la semana pasada
+
+Down from {before} last week
+Bajó de {before} la semana pasada
+
+Up from {before} last week
+Subió de {before} la semana pasada
+
+Nothing yet this week
+Nada todavía esta semana
+
+(you manage it)
+(tú lo administras)
+
+All of it in one file, exactly as it's saved, settings too. Mostly useful to a program.
+Todo en un solo archivo, tal como está guardado, con los ajustes. Sirve sobre todo para un programa.
+
+Everything
+Todo
+
+Start here
+Empieza aquí
+
+The site's copy of {name}, from about a year back to two years ahead.
+La copia que tiene el sitio de {name}, desde hace un año más o menos hasta dos años adelante.
+
+Untitled
+Sin título
+
+What's on {name}, including what others put there.
+Lo que hay en {name}, también lo que pusieron los demás.
+
+Your account, screens and devices, and the calendars you share.
+Tu cuenta, tus pantallas y dispositivos, y los calendarios que compartes.
+
+Your events, reminders and big days, for a calendar program.
+Tus eventos, recordatorios y fechas especiales, para un programa de calendario.
+
+Your photos, at the size the site keeps them.
+Tus fotos, en el tamaño en que las guarda el sitio.
+
+Your travel times for {name}.
+Tus tiempos de viaje para {name}.
+
+Yours
+Lo tuyo
+
+Linked calendars
+Calendarios conectados
+
+Google calendars
+Calendarios de Google
+
+Everyone
+Todos
+
+A big day is two weeks away
+Faltan dos semanas para una fecha especial
+
+Tap to see what you saved.
+Toca para ver lo que guardaste.
+
+{n} big days are two weeks away
+Faltan dos semanas para {n} fechas especiales
+
+{title} is in two weeks
+Faltan dos semanas: {title}
+
+You did it! {title}
+¡Lo lograste! {title}
+
+A habit is waiting
+Te espera un hábito
+
+{n} habits are waiting
+Te esperan {n} hábitos
+
+Keep your {n} days in a row going.
+Sigue con tus {n} días seguidos.
+
+Still time to tick it off today.
+Todavía puedes marcarlo hoy.
+
+Still time to tick them off today.
+Todavía puedes marcarlos hoy.
+
+{short}: not ticked yet
+{short}: falta marcarlo
+
+{n} days ago
+hace {n} días
+
+{since} ago
+hace {since}
+
+{n} month
+{n} mes
+
+{n} months
+{n} meses
+
+{n} year
+{n} año
+
+{n} years
+{n} años
+
+{n} week
+{n} semana
+
+{n} weeks
+{n} semanas
+
+Everything's done. Nice work!
+Todo listo. ¡Buen trabajo!
+
+{name}: {n} days in a row!
+{name}: ¡{n} días seguidos!
+
+A year ago
+Hace un año
+
+{n} years ago
+Hace {n} años
+
+A year ago this week
+Hace un año, esta semana
+
+Six months ago
+Hace seis meses
+
+Three months ago
+Hace tres meses
+
+A month ago
+Hace un mes
+
+Color {n}
+Color {n}
+
+nothing picked
+nada elegido
+
+Dinner: {x}
+Cena: {x}
+
+Nothing planned today
+Nada planeado para hoy
+
+Nothing planned tomorrow
+Nada planeado para mañana
+
+Private event
+Evento privado
+
+{n}% chance of rain
+{n}% de probabilidad de lluvia
+
+{n}% chance of snow
+{n}% de probabilidad de nieve
+
+1 thing today
+1 cosa hoy
+
+{n} things today
+{n} cosas hoy
+
+1 thing today, at {time}
+1 cosa hoy, a las {time}
+
+{n} things today, the first at {time}
+{n} cosas hoy, la primera a las {time}
+
+All of them
+Todas
+
+All that are coming up
+Todos los que vienen
+
+Bringing or note
+Qué trae o nota
+
+Code {x}
+Código {x}
+
+Coming?
+¿Viene?
+
+Drop
+Soltar
+
+Each ball is
+Cada bola vale
+
+How many
+Cuántos
+
+Mark each day in your own way, such as a dot for light and a full square for heavy.
+Marca cada día a tu manera, por ejemplo un punto si es ligero y un cuadro lleno si es abundante.
+
+My focus for {%B}
+Mi enfoque para {%B}
+
+{%B}'s focus
+El enfoque de {%B}
+
+Focus for {%B} {year}
+Enfoque de {%B} de {year}
+
+My goals: what's next
+Mis metas: lo que sigue
+
+On a day
+En un día
+
+Paid
+Pagado
+
+Picked a day?
+¿Ya tiene día?
+
+Saving for
+Ahorro para
+
+Title, and who it's by
+Título y autor
+
+Unfinished
+Sin terminar
+
+What I'm letting go of
+Lo que voy a soltar
+
+What went well
+Lo que salió bien
+
+What's in it
+Qué lleva
+
+When, and how much
+Cuándo y cuánto
+
+Where
+Dónde
+
+Where to
+A dónde
+
+Who and what
+Quién y qué
+
+Who or when
+Quién o cuándo
+
+due {x}
+para el {x}
+
+for {year}
+de {year}
+
+to {x}
+al {x}
+
+{%B} to {x}
+{%B} a {x}
+
+{x} to {y}
+{x} a {y}
+
+{year} reset
+Repaso de {year}
+
+{name}: 1 is {low}, 5 is {high}.
+{name}: 1 es {low}, 5 es {high}.
+
+all day
+todo el día
+
+at {x}
+en {x}
+
+All set for {%B}!
+¡Todo listo para {%B}!
+
+All set for {%B}.
+Todo listo para {%B}.
+
+Saved: {said}. {n} still to go through, whenever you like.
+Guardado: {said}. Faltan {n} por revisar, cuando quieras.
+
+{n} on the calendar
+{n} en el calendario
+
+{n} dropped
+{n} que soltaste
+
+{n} moved to {%B}
+{n} para {%B}
+
+{n} goal step done
+{n} paso de una meta hecho
+
+{n} goal steps done
+{n} pasos de tus metas hechos
+
+{n} on your someday list
+{n} en tu lista de algún día
+
+Morning routine done!
+¡Rutina de la mañana lista!
+
+Evening routine done!
+¡Rutina de la noche lista!
+
+About {x} a day gets you there by {date}.
+Con unos {x} al día llegas para el {date}.
+
+About {x} a week gets you there by {date}.
+Con unos {x} a la semana llegas para el {date}.
+
+About {x} a month gets you there by {date}.
+Con unos {x} al mes llegas para el {date}.
+
+Your jar is full: {title}!
+Tu frasco está lleno: ¡{title}!
+
+A step of {title}
+Un paso de {title}
+
+Dinner on {on}
+Cena del {on}
+
+For {name}
+Para {name}
+
+Holiday
+Día festivo
+
+Meal idea
+Idea para la cena
+
+On {name}
+En {name}
+
+({x} time)
+(hora de {x})
+
+Browser
+Navegador
+
+For {name}:
+Para {name}:
+
+Holidays ({x})
+Días festivos ({x})
+
+If you didn't ask for it, you can ignore this email.
+Si no lo pediste, puedes ignorar este correo.
+
+It works once, within {n} hour. If you didn't ask for it, you can ignore this email. Your password stays the same.
+Funciona una sola vez, durante {n} hora. Si no lo pediste, puedes ignorar este correo. Tu contraseña sigue siendo la misma.
+
+It works!
+¡Funciona!
+
+Your alerts will show up like this.
+Así se verán tus alertas.
+
+Make new ones on the Account page.
+Haz otros nuevos en la página Cuenta.
+
+That backup code is used up. You have {n} left.
+Ese código de respaldo ya se usó. Te quedan {n}.
+
+Match the site
+Igual que el sitio
+
+My calendar
+Mi calendario
+
+Your events
+Tus eventos
+
+Set a new password for Carpe Inkem
+Elige una contraseña nueva para Carpe Inkem
+
+Someone, hopefully you, asked to set a new password on {host}. Open this to choose one:
+Alguien, ojalá tú, pidió una contraseña nueva en {host}. Abre esto para elegirla:
+
+Your code for Carpe Inkem
+Tu código para Carpe Inkem
+
+Your code is {x}
+Tu código es {x}
+
+Type it in on the Account page of {host} within {n} hour, so {name} can reset a forgotten password with this address.
+Escríbelo en la página Cuenta de {host} antes de {n} hora, para que {name} pueda recuperar una contraseña olvidada con esta dirección.
+
+Spare color {n}
+Color de reserva {n}
+
+{name} turns {n}
+{name} cumple {n}
+
+{name}'s {n}{ending} anniversary
+Aniversario {n} de {name}
+
+{}'s birthday
+Cumpleaños de {}
+
+{}'s anniversary
+Aniversario de {}
+
+{}'s wedding
+Boda de {}
+
+{n} day until {title}
+Falta {n} día: {title}
+
+{n} days until {title}
+Faltan {n} días: {title}
+
+day until
+día para
+
+days until
+días para
+
+Nothing coming up
+No viene nada
+
++{n} more
++{n} más
+
++{n} more today
++{n} más hoy
+
++{n} more person
++{n} persona más
+
++{n} more people
++{n} personas más
+
++{n} to do
++{n} por hacer
+
+to {time}
+hasta {time}
+
+Today!
+¡Hoy!
+
+Tomorrow!
+¡Mañana!
+
+{n} days to go
+Faltan {n} días
+
+Day {n} of {n2}
+Día {n} de {n2}
+
+Time to leave for {title}
+Hora de salir: {title}
+
+To be there at {time}
+Para llegar a las {time}
+
+1 minute away
+A 1 minuto
+
+{n} minutes away
+A {n} minutos
+
+Your place
+Tu lugar
+
+Chili at the cabin
+Chili en la cabaña
+
+Dinner at Jo's
+Cena en casa de Jo
+
+Read a chapter
+Leer un capítulo
+
+Stretch
+Estirarse
+
+Taco 'bout tasty
+Tacos, ¡qué ricos!
+
+The cat has been fed. Don't believe the cat.
+El gato ya comió. No le creas al gato.
+
+Water the plants
+Regar las plantas
+
+Return library books
+Devolver los libros
+
+Buy more ink
+Comprar más tinta
+
+You have everything for {title}
+Ya tienes todo para {title}
+
+you have everything for it
+ya tienes todo lo necesario
+
+{n} ingredient on the grocery list
+{n} ingrediente en la lista de compras
+
+{n} ingredients on the grocery list
+{n} ingredientes en la lista de compras
+
+{title} planned for tonight
+{title} para hoy en la noche
+
+{title} planned for {%A}
+{title} para el {%A}
+
+{title} planned for tonight instead of {old}
+{title} para hoy en la noche en vez de {old}
+
+{title} planned for {%A} instead of {old}
+{title} para el {%A} en vez de {old}
+
+(no words)
+(sin texto)
+
+Nothing planned. How about
+Nada planeado. ¿Qué tal
+
+{x}?
+{x}?
+
+Sun: {x}
+Sol: {x!}
+
+up all day
+arriba todo el día
+
+down all day
+abajo todo el día
+
+Up all day
+Arriba todo el día
+
+Down all day
+Abajo todo el día
+
+a photo
+una foto
+
+finished {x}
+terminaste {x}
+
+nothing
+nada
+
+not the readings for that day
+no eran las lecturas de ese día
+
+Week of : no check-in
+Semana del : sin chequeo
+
+you
+tú
+
+could not connect
+no se pudo conectar
+
+that calendar took too long
+ese calendario tardó demasiado
+
+that link points to a private address
+ese enlace lleva a una dirección privada
+
+that link leads to an address without https
+ese enlace lleva a una dirección sin https
+
+error {x}
+error {x}
+
+no answer
+no hubo respuesta
+
+sign in again
+vuelve a iniciar sesión
+
+(no title)
+(sin título)
+
+Team check-in
+Reunión del equipo
+
+Video call
+Videollamada
+
+Lunch with Sam
+Almuerzo con Sam
+
+Corner Café
+Café de la esquina
+
+Project review
+Revisión del proyecto
+
+Room 4
+Sala 4
+
+Main Street
+Calle Mayor
+
+Cabin weekend
+Fin de semana en la cabaña
+
+Pack the car
+Cargar el auto
+
+Planning
+Planeación
+
+Call the bank
+Llamar al banco
+
+Rent due
+Pagar la renta
+
+Haircut
+Corte de pelo
+
+Mum's birthday
+Cumpleaños de mamá
+
+One-to-one
+Uno a uno
+
+Morning run
+Salir a correr
+
+Workshop
+Taller
+
+Conference
+Congreso
+
+Library books
+Libros de la biblioteca
+
+Film night
+Noche de cine
+
+Robin & Kai's wedding
+Boda de Robin y Kai
+
+The day you picked was {date}. You can pick a later one, or none at all.
+El día que elegiste era el {date}. Puedes elegir otro más adelante, o ninguno.
+
+You wanted to have it by {date}.
+Querías tenerlo para el {date}.
+
+Included: {names}.
+Incluye a: {names}.
+
+<b>Not included:</b> {names}, who might be busy at these times.
+<b>No incluye a:</b> {names}, que pueden tener algo a esas horas.
+
+tonight
+hoy en la noche
+
+desk
+escritorio
+
+week
+semana
+
+month
+mes
+
+agenda
+agenda
+
+family
+familia
+
+{n} goal
+{n} meta
+
+{n} goals
+{n} metas
+
+Due
+Vence
+
+Was due
+Venció
+
+Renews
+Se renueva
+
+Free trial ends
+Termina la prueba gratis
+
+Booking
+Reserva
+
+Plan
+Plan
+
+To pack
+Para la maleta
+
+Joined
+Se unió
+
+User name
+Nombre de usuario
+
+Email
+Correo
+
+Time zone
+Zona horaria
+
+Shared calendar
+Calendario compartido
+
+Gets alerts
+Recibe alertas
+
+Invited to
+Invitación a
+
+Your birthday
+Tu cumpleaños
+
+Place for the weather
+Lugar para el clima
+
+Two-step sign-in
+Verificación en dos pasos
+
+hasn't joined yet
+todavía no se une
+
+hasn't turned on “when I'm busy”
+no activó “cuándo tengo algo”
+
+Library books due
+Devolver libros
+
+Week of {%B} {day}: no check-in
+Semana del {day} de {%B}: sin chequeo
+
+Week of {%B} {day}: {x}
+Semana del {day} de {%B}: {x}
+
+{%A}, {%B} {day}, done
+{%A} {day} de {%B}, hecho
+
+Your data from Carpe Inkem, saved on {day}\n\nThis is a copy. Nothing on the site changed, and nothing here updates by itself.\nIt isn't locked, so keep it somewhere only you can open.\n\nWHAT'S HERE\n\n{files}\n\nThe .ics files open in Google Calendar, Apple Calendar, Outlook and most other calendar programs. The .csv files open in\nany spreadsheet program. Text that starts with =, +, - or @ has a ' in front there, so a program can't take it for a formula.\n\nWHAT ISN'T HERE\n\n- Passwords, keys, sign-in codes, and the addresses of your screens, invites and linked calendars. Each of those opens\n  something, so they shouldn't be lying around in a file.\n- Period tracking, if you use it. The site can't read those dates. To save them, open that page, unlock it, and choose\n  "Save a copy of my dates".\n- {shared}\n
+Tus datos de Carpe Inkem, guardados el {day}\n\nEsto es una copia. Nada cambió en el sitio, y nada de lo que hay aquí se actualiza solo.\nNo está cerrada con llave, así que guárdala donde solo tú puedas abrirla.\n\nLO QUE HAY AQUÍ\n\n{files}\n\nLos archivos .ics se abren en Google Calendar, Apple Calendar, Outlook y casi todos los programas de calendario. Los .csv\nse abren en cualquier hoja de cálculo. El texto que empieza con =, +, - o @ lleva un ' delante, para que ningún programa\nlo tome por una fórmula.\n\nLO QUE NO HAY AQUÍ\n\n- Contraseñas, claves, códigos para entrar y las direcciones de tus pantallas, invitaciones y calendarios conectados. Cada\n  una abre algo, así que no deben andar sueltas en un archivo.\n- El registro del periodo, si lo usas. El sitio no puede leer esas fechas. Para guardarlas, abre esa página, desbloquéala\n  y elige "Guardar una copia de mis fechas".\n- {shared}\n
+
+At home
+En casa
+
+Anniversary
+Aniversario
+
+Birthday
+Cumpleaños
+
+Wedding
+Boda
+
+Other, every year
+Otra, cada año
+
+Other, once
+Otra, una sola vez
+
+Who it's for, or how the year was
+Para quién es, o cómo fue el año
+
+Back at 6. Soup's in the fridge.
+Vuelvo a las 6. Hay sopa en el refri.
+
+One on each line. You can add more later.
+Uno en cada línea. Puedes agregar más después.
+
+What do you want to remember about this day?
+¿Qué quieres recordar de este día?
+
+Boxes
+Cuadros
+
+Spacing
+Espacio
+
+Celebrate with a full shower
+Celebrar a lo grande
+
+Celebrate just a little
+Celebrar solo un poco
+
+Don't celebrate
+No celebrar
+
+Empty, to write on
+Vacía, para escribir
+
+What I've saved
+Con lo que guardé
+
+Bring a snack to share
+Trae algo de comer para compartir
+
+Allergic to chicken. Hides under the bed.
+Alergia al pollo. Se esconde debajo de la cama.
+
+Pick a day
+Elegir un día
+
+A plain list of what is coming up, day by day.
+Una lista sencilla de lo que viene, día por día.
+
+The month, today beside it, and this week along the bottom.
+El mes, con el día de hoy al lado y esta semana abajo.
+
+One column per person, so everyone can see their own day. Set it up with a shared calendar.
+Una columna por persona, para que cada quien vea su día. Se prepara con un calendario compartido.
+
+The whole month in a grid, with events in each day.
+El mes completo en una cuadrícula, con los eventos de cada día.
+
+Today in large type, with a small month and what is coming up.
+Hoy en letras grandes, con un mes pequeño y lo que viene.
+
+Seven days side by side on an hour timeline, showing busy and free time.
+Siete días lado a lado, hora por hora, con el tiempo ocupado y el libre.
+
+7 days
+7 días
+
+14 days
+14 días
+
+30 days
+30 días
+
+day
+día
+
+quarter
+trimestre
+
+year
+año
+
+days
+días
+
+weeks
+semanas
+
+months
+meses
+
+years
+años
+
+Dentist
+Dentista
+
+Brunch
+Brunch
+
+Yoga
+Yoga

@@ -55,7 +55,7 @@ document.getElementById('copy').onclick = async e => {
 <p class="note">These are off. If this server broke, everyone's calendars would be lost. The <a href="https://github.com/alyssa-adrenull/carpeinkem/blob/main/docs/server.md#backups">server guide</a> shows how to turn on daily backups.</p>
 {% else %}
 <p>{% if backups.worked %}Last backup: <b>{{ when(backups.worked) }}</b>{% else %}No backup has worked yet.{% endif %}</p>
-{% if backups.error %}<p class="flash">The last try, {{ when(backups.tried) }}, failed while {{ backups.error }}. It tries again every night. To see why, run <code>sudo journalctl -u carpeinkem-backup -n 30</code> on the server.</p>
+{% if backups.error %}<p class="flash">The last try, {{ when(backups.tried) }}, failed while {{ backups.error|t }}. It tries again every night. To see why, run <code>sudo journalctl -u carpeinkem-backup -n 30</code> on the server.</p>
 {% elif backups_stopped %}<p class="flash">Nothing has run since then. To try one now, run <code>sudo carpeinkem-backup now</code> on the server.</p>{% endif %}
 <p class="note">{% if backups.tested %}A test restore worked on {{ when(backups.tested) }}. {% endif %}Backups run every night and are kept for 30 days.</p>
 {% endif %}

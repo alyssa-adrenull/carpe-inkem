@@ -11,6 +11,7 @@ from datetime import date
 from flask import g, redirect, render_template, request, session, url_for
 
 from .forms import telling
+from .languages import say
 
 TABLES = """
     CREATE TABLE IF NOT EXISTS shelf (  -- who is the author or maker, stars is 0 for none, and note is what they thought
@@ -62,8 +63,8 @@ class Shelf:
 def counted(things: list[dict]) -> str:
     """Such as "12 books, 1 show and 4 movies"."""
     counts = Counter(t["kind"] for t in things)
-    parts = [f"{counts[k]:,} {name.lower()}{'' if counts[k] == 1 else 's'}" for k, name in KINDS.items() if counts[k]]
-    return " and ".join(([", ".join(parts[:-1])] if len(parts) > 1 else []) + parts[-1:])
+    parts = [say(f"{counts[k]:,} {name.lower()}{'' if counts[k] == 1 else 's'}") for k, name in KINDS.items() if counts[k]]
+    return f" {say('and')} ".join(([", ".join(parts[:-1])] if len(parts) > 1 else []) + parts[-1:])
 
 
 def register(app, today, first_year: int):

@@ -63,7 +63,7 @@ function placeStickers(day, number, most = 56) {
 <section id="tray" aria-label="Stickers and washi tape" hidden>
   <div class="tray-top"><p role="status" id="tray-says"></p><button type="button" id="peel" aria-pressed="false">Peel off</button><button type="button" class="main" id="tray-done">Done</button></div>
   <div class="pieces" role="group" aria-label="Stickers">{% for k, name in stickers.items() %}<button type="button" data-sticker="{{ k }}" aria-pressed="false" aria-label="{{ name }}" title="{{ name }}"><img data-src="{{ k }}" alt=""></button>{% endfor %}</div>
-  <div class="rolls"><div class="inks" role="group" aria-label="Tape color">{% for h in hues %}<button type="button" data-hue="{{ h }}" style="--h:var(--h-{{ h }})" aria-pressed="false" aria-label="{{ h|capitalize }} tape" title="{{ h|capitalize }}"></button>{% endfor %}</div>
+  <div class="rolls"><div class="inks" role="group" aria-label="Tape color">{% for h in hues %}<button type="button" data-hue="{{ h }}" style="--h:var(--h-{{ h }})" aria-pressed="false" aria-label="{{ h|capitalize|t }} tape" title="{{ h|capitalize|t }}"></button>{% endfor %}</div>
   <div class="patterns" role="group" aria-label="Washi tape">{% for k, (name, _) in tapes.items() %}<button type="button" data-pattern="{{ k }}" aria-pressed="false" aria-label="{{ name }} tape" title="{{ name }}"><i class="tape" style="--l:3px;--r:3px"></i></button>{% endfor %}</div></div>
 </section>
 {% endmacro %}

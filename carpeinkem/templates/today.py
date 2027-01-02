@@ -1,6 +1,8 @@
 """Today in large type, with a small month and what is coming up."""
 from datetime import timedelta
 
+from carpeinkem.languages import say
+from carpeinkem.languages.dates import heading
 from carpeinkem.model import month_grid
 from carpeinkem.templates._decor import stickers, stickers_after, tape_line
 from carpeinkem.templates._extras import Footer, day_weather, strip, today_weather
@@ -37,9 +39,9 @@ def beside_events(c, v, x, room):
     size = min(c.size_for(str(v.today.day), 130, room, 40, 2), 130 - over / (.87 * c.scale))
     if size >= 80:
         up = 130 - size
-        c.text(middle, u(34), f"{v.today:%A}", 24, "semibold", anchor="mm")
+        c.text(middle, u(34), heading(v.today, "%A"), 24, "semibold", anchor="mm")
         c.text(middle, u(118 - up * .51), v.today.day, size, "bold", c.strong, "mm")
-        c.text(middle, u(200 - up * .87), f"{v.today:%B %Y}", 18, anchor="mm")
+        c.text(middle, u(200 - up * .87), heading(v.today, "%B %Y"), 18, anchor="mm")
         y, day_h, rows = u(222 - up * .87), 17, 7
     else:
         # The number with the words next to it, as in the desk template.
@@ -48,8 +50,8 @@ def beside_events(c, v, x, room):
         number = c.width(str(v.today.day), big, "bold") + u(10)
         words = room - number
         c.text(x, u(38), v.today.day, big, "bold", c.strong, "lm")
-        for at, line, most, weight in ((27, f"{v.today:%a}" if tight else f"{v.today:%A}", 20, "bold"),
-                                       (49, f"{v.today:%b}" if tight else f"{v.today:%b %Y}", 14, "regular")):
+        for at, line, most, weight in ((27, heading(v.today, "%a") if tight else heading(v.today, "%A"), 20, "bold"),
+                                       (49, heading(v.today, "%b") if tight else heading(v.today, "%b %Y"), 14, "regular")):
             c.text(x + number, u(at), line, c.size_for(line, most, words, 9), weight, anchor="lm", max_px=words)
         y, rows = u(68), month_grid(v.today.replace(day=1), v.first_weekday)[1] + 1
         day_h = min(17, (bottom - y - forecast) / rows / c.scale)
@@ -80,11 +82,11 @@ def render(c, v):
     else:
         size = c.size_for(str(v.today.day), 130, c.w * .5 - m - u(12), 40, 2)
         c.text(m, u(88), v.today.day, size, "bold", c.strong, "lm")
-        c.text(m, u(160), f"{v.today:%A}", 24, "semibold")
+        c.text(m, u(160), heading(v.today, "%A"), 24, "semibold")
         mini_month(c, v, c.w * .5, m, c.w * .5 - m, 21)
-        c.text(c.w * .75, u(176), f"{v.today:%B %Y}", 14, anchor="mm")
-        named = m + c.width(f"{v.today:%A}", 24, "semibold") + u(10)
-        stickers_after(c, v, v.today, named, u(176), c.w * .75 - c.width(f"{v.today:%B %Y}", 14) / 2 - u(6) - named, 28)
+        c.text(c.w * .75, u(176), heading(v.today, "%B %Y"), 14, anchor="mm")
+        named = m + c.width(heading(v.today, "%A"), 24, "semibold") + u(10)
+        stickers_after(c, v, v.today, named, u(176), c.w * .75 - c.width(heading(v.today, "%B %Y"), 14) / 2 - u(6) - named, 28)
         c.ruled(m, u(202), c.w - m, u(202))
         x, y = m, u(218)
         used = today_weather(c, v, x, y - u(6), c.w - 2 * m)
@@ -98,13 +100,13 @@ def render(c, v):
     # Today gets most of the space; the days ahead get at least a few lines.
     limit = bottom - (u(110) if any(v.on(v.today + timedelta(i)) for i in range(1, 8)) else 0)
     if not todays:
-        c.text(x, y, "Nothing planned today", 20, "semibold")
+        c.text(x, y, say("Nothing planned today"), 20, "semibold")
         y += u(40)
     for i, e in enumerate(todays):
         need = row_height(c, e, 20)
         left = len(todays) - i
         if y + need + (u(18) if left > 1 else 0) > limit:
-            c.text(x + u(12), y, f"+{left} more today", 14, "semibold")
+            c.text(x + u(12), y, say(f"+{left} more today"), 14, "semibold")
             y += u(24)
             break
         y += event_row(c, v, e, v.today, x, y, right, 20)
@@ -125,7 +127,7 @@ def render(c, v):
         for i, e in enumerate(events):
             left = len(events) - i
             if y + line_h * (2 if left > 1 else 1) > bottom:
-                c.text(x + u(10), y, f"+{left} more", 13, "semibold")
+                c.text(x + u(10), y, say(f"+{left} more"), 13, "semibold")
                 y += line_h
                 break
             at, end, fill = c.mark(x, y + u(1), right, y + u(15), c.accent(e.calendar), 3, x + u(10), y + u(8), u(1))

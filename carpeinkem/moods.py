@@ -7,6 +7,9 @@ import re
 from collections import Counter
 from datetime import date
 
+from .languages import say, shown as in_words
+from .languages.dates import write
+
 TABLES = """
     CREATE TABLE IF NOT EXISTS moods (day TEXT PRIMARY KEY, color TEXT NOT NULL);  -- one of NAMES
 """
@@ -46,7 +49,7 @@ def clean_colors(form) -> dict[str, str]:
 
 def called(color: str, names: dict[str, str]) -> str:
     """A color's word. Days keep a color that lost its word, so those go by its place in the list."""
-    return names[color] or f"Color {list(NAMES).index(color) + 1}"
+    return in_words(names[color]) or say(f"Color {list(NAMES).index(color) + 1}")
 
 
 def in_color(year: int, today: date, days: dict[date, str], names: dict[str, str]) -> dict:
@@ -58,8 +61,8 @@ def in_color(year: int, today: date, days: dict[date, str], names: dict[str, str
     for m in range(1, 13):
         month = [date(year, m, n) for n in range(1, calendar.monthrange(year, m)[1] + 1)]
         summary = ", ".join(f"{name} {n}" for _, name, n in counts(days[d] for d in month if d in days))
-        months.append({"name": calendar.month_name[m], "says": summary or "nothing picked", "days": [
-            {"color": days.get(d), "ahead": d > today, "says": f"{d:%B} {d.day}: {called(days[d], names) if d in days else 'nothing picked'}"} for d in month]})
+        months.append({"name": write(date(year, m, 1), "%B"), "says": summary or say("nothing picked"), "days": [
+            {"color": days.get(d), "ahead": d > today, "says": f"{write(d, '%B %-d')}: {called(days[d], names) if d in days else say('nothing picked')}"} for d in month]})
     picked = [c for d, c in days.items() if d.year == year]
     return {"months": months, "counts": counts(picked), "total": len(picked)}
 

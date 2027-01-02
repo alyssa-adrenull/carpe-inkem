@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from .languages import own
+
 # Word, what kind of word, and what it means in our own words.
 WORDS = (
     ("procrastinate", "verb", "To put off until later, from the Latin for tomorrow."),
@@ -203,8 +205,10 @@ QUOTES = (
 
 
 def word_for(day: date) -> tuple[str, str, str]:
-    return WORDS[day.toordinal() % len(WORDS)]
+    some = own("words") or WORDS
+    return some[day.toordinal() % len(some)]
 
 
 def quote_for(day: date) -> tuple[str, str]:
-    return QUOTES[day.toordinal() % len(QUOTES)]
+    some = own("quotes") or QUOTES
+    return some[day.toordinal() % len(some)]

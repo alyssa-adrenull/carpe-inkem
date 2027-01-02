@@ -1,0 +1,50 @@
+6-digit code
+Código de 6 dígitos
+
+Add it here
+Agregarlo aquí
+
+Any of them works, such as Google Authenticator, or Passwords on an iPhone.
+Cualquiera sirve, como Google Authenticator, o Contraseñas en un iPhone.
+
+Codes from your old phone work until you finish this.
+Los códigos de tu teléfono anterior funcionan hasta que termines esto.
+
+On this phone?
+¿Está en este teléfono?
+
+Open an authenticator app on your phone.
+Abre una app de autenticación en tu teléfono.
+
+QR code for your authenticator app
+Código QR para tu app de autenticación
+
+Scan this with it.
+Escanea esto con ella.
+
+The name is Carpe Inkem, and the key is <span>{secret}</span>
+El nombre es Carpe Inkem, y la llave es <span>{secret}</span>
+
+This signs you out on your other devices.
+Esto cierra tu sesión en tus otros dispositivos.
+
+Turn it on
+Activar
+
+Type it in instead
+Mejor escribirla
+
+Type the code the app shows.
+Escribe el código que muestra la app.
+
+Use this phone
+Usar este teléfono
+
+When you sign in, the site will ask for a code from your phone as well as your password.
+Cuando inicies sesión, el sitio te pedirá un código de tu teléfono además de tu contraseña.
+
+You'll also get new backup codes.
+También recibirás nuevos códigos de respaldo.
+
+Your screens keep working.
+Tus pantallas siguen funcionando.

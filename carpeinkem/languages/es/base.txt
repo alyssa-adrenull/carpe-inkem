@@ -1,0 +1,80 @@
+Backups have stopped working.
+Los respaldos dejaron de funcionar.
+
+Calendars and dates
+Calendarios y fechas
+
+Credits
+Créditos
+
+Have a look
+Échale un vistazo
+
+Look
+Aspecto
+
+Menu
+Menú
+
+More
+Más
+
+Nothing you change here is kept, and the real site isn't affected.
+Nada de lo que cambies aquí se guarda, y el sitio de verdad no se afecta.
+
+Paper pages
+Páginas de papel
+
+People
+Personas
+
+Privacy
+Privacidad
+
+Quick tour
+Recorrido rápido
+
+Search
+Buscar
+
+See when the last one worked
+Ver cuándo funcionó el último
+
+Settings
+Ajustes
+
+Terms
+Términos
+
+This is a practice copy, made from a backup.
+Esta es una copia de práctica, hecha con un respaldo.
+
+{person} sent you a look: {name}.
+{person} te envió un aspecto: {name}.
+
+<b>{name}</b> isn't turned on yet.
+La página <b>{name!}</b> todavía no está activada.
+
+You can look around, and keep it if you like it.
+Puedes echarle un vistazo y quedártela si te gusta.
+
+Turn it on
+Activar
+
+Skip to content
+Saltar al contenido
+
+Page not found
+Página no encontrada
+
+There's nothing here
+Aquí no hay nada
+
+That page doesn't exist, or it was deleted.
+Esa página no existe, o se eliminó.
+
+Go to your calendar
+Ir a tu calendario
+
+Go to the front page
+Ir a la portada

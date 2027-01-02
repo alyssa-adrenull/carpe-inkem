@@ -1,0 +1,29 @@
+Back to sign in
+Volver a iniciar sesión
+
+Check your email
+Revisa tu correo
+
+Forgot password
+Olvidé mi contraseña
+
+If that address is on an account here, a link to set a new password is on its way.
+Si esa dirección está en una cuenta de aquí, ya va en camino un enlace para crear una contraseña nueva.
+
+If you never added an address, ask the person who runs this site for a new password link.
+Si nunca agregaste una dirección, pídele un enlace nuevo a la persona que administra este sitio.
+
+It works once, within {hours} hour.
+Funciona una vez, durante {hours} hora.
+
+Look in your spam folder, and check that it's the address you added on the Account page.
+Mira en tu carpeta de spam, y revisa que sea la dirección que agregaste en la página Cuenta.
+
+Nothing after a few minutes?
+¿Nada después de unos minutos?
+
+Send the link
+Enviar el enlace
+
+Type the email address on your account, and you'll get a link to set a new password.
+Escribe el correo de tu cuenta, y te llegará un enlace para crear una contraseña nueva.

@@ -1,0 +1,134 @@
+A widget with nothing to show yet takes up no room.
+Un widget que todavía no tiene nada que mostrar no ocupa espacio.
+
+Back to widgets
+Volver a widgets
+
+City or postal code
+Ciudad o código postal
+
+Day you were born
+Día en que naciste
+
+E-ink screen
+Pantalla de tinta electrónica
+
+Each type of display has its own picks.
+Cada tipo de pantalla tiene los suyos.
+
+Find place
+Buscar lugar
+
+For the weather, sunrise and sunset, and for a display that turns dark at sunset.
+Para el clima, el amanecer y el atardecer, y para una pantalla que se oscurece cuando se pone el sol.
+
+It shows up by itself, usually within 15 minutes.
+Aparece solo, normalmente en 15 minutos.
+
+Month you were born
+Mes en que naciste
+
+Move {widgets} down
+Bajar {widgets!}
+
+Move {widgets} up
+Subir {widgets!}
+
+No place yet.
+Todavía no hay un lugar.
+
+On a tall or small display, the left and right sides move to the bottom.
+En una pantalla alta o pequeña, los lados izquierdo y derecho pasan abajo.
+
+Ones tucked into the calendar are left out on a full day, because your events come first.
+Los que van metidos en el calendario se dejan fuera en un día lleno, porque tus eventos van primero.
+
+Remove the place
+Quitar el lugar
+
+Save temperature
+Guardar temperatura
+
+Save widgets
+Guardar widgets
+
+Size of {widgets}
+Tamaño de {widgets!}
+
+Sunrise, sunset and the moon are worked out on this server.
+El amanecer, el atardecer y la luna se calculan en este servidor.
+
+Tablet, monitor or TV
+Tableta, monitor o tele
+
+Temperature
+Temperatura
+
+The forecast isn't here yet.
+El pronóstico todavía no llega.
+
+The ones higher in this list come first, on the left, on the right and along the bottom.
+Los que están más arriba en esta lista van primero, a la izquierda, a la derecha y abajo.
+
+Their size only counts on the Calendar page.
+Su tamaño solo cuenta en la página Calendario.
+
+They're sent the place, to within about a kilometer, and nothing about you or your calendar.
+Se les envía el lugar, con un kilómetro de margen más o menos, y nada sobre ti ni tu calendario.
+
+This stops when the weather is off on both types of display and the <a>morning summary</a> is off too.
+Esto se detiene cuando el clima está desactivado en los dos tipos de pantalla y el <a>resumen de la mañana</a> también.
+
+To save battery, the e-ink screen gets a new forecast at most twice a day.
+Para ahorrar batería, la pantalla de tinta electrónica recibe un pronóstico nuevo dos veces al día como máximo.
+
+Use this
+Usar este
+
+Use {name}
+Usar {name}
+
+Weather by <a>Open-Meteo.com</a> (<a2>CC BY 4.0</a2>, rounded).
+Clima de <a>Open-Meteo.com</a> (<a2>CC BY 4.0</a2>, redondeado).
+
+Where {widgets} goes
+Dónde va {widgets!}
+
+Which one?
+¿Cuál?
+
+You can also <a>drag them around on your calendar</a>.
+También puedes <a>arrastrarlos en tu calendario</a>.
+
+Your birthday
+Tu cumpleaños
+
+Your birthday (you're a {sign})
+Tu cumpleaños (tu signo es {sign!})
+
+Your birthday (you're an {sign})
+Tu cumpleaños (tu signo es {sign!})
+
+Your calendar with these widgets
+Tu calendario con estos widgets
+
+Your place is <b>{name}</b>
+Tu lugar es <b>{name}</b>
+
+{widgets} <a>Fill it in</a>
+{widgets!} <a>Llénalo</a>
+
+{widgets} <a>Pick a place</a>
+{widgets!} <a>Elige un lugar</a>
+
+{widgets} <a>See what's coming up</a>
+{widgets!} <a>Mira lo que viene</a>
+
+{widgets} <a>Your big days</a> and <a2>trips</a2>
+{widgets!} <a>Tus fechas especiales</a> y <a2>viajes</a2>
+
+{widgets} <a>Your renewals and bills</a>
+{widgets!} <a>Tus renovaciones y cuentas</a>
+
+{widgets} <a>Fill it in<span>: {widgets2}</span></a>
+{widgets} <a>Llénalo<span>: {widgets2}</span></a>

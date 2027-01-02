@@ -1,0 +1,32 @@
+Add another word to narrow it down.
+Agrega otra palabra para encontrar menos.
+
+Dentist, lasagna, that book about whales
+Dentista, lasaña, ese libro sobre ballenas
+
+Finds events, lists, journal lines, meals, gift ideas and anything else you've saved here, along with what's on your shared calendars.
+Encuentra eventos, listas, líneas del diario, comidas, ideas de regalo y todo lo demás que has guardado aquí, además de lo que hay en tus calendarios compartidos.
+
+Nothing found for “{typed}”.
+No se encontró nada para “{typed}”.
+
+Only you see what it finds.
+Solo tú ves lo que encuentra.
+
+Show {rest} more
+Mostrar {rest} más
+
+These are the first {most}.
+Estos son los primeros {most}.
+
+Try fewer words, or only the start of one.
+Prueba con menos palabras, o solo con el principio de una.
+
+Type a bit more to search.
+Escribe un poco más para buscar.
+
+What are you looking for?
+¿Qué buscas?
+
+{format} found
+Resultados: {format}

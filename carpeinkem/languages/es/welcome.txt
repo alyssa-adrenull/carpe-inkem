@@ -1,0 +1,170 @@
+<a>What happens with your Google data</a>.
+<a>Qué pasa con tus datos de Google</a>.
+
+A calendar for your wall, on an e-ink screen, a tablet or a TV. Add things from your phone and they show up there.
+Un calendario para tu pared, en una pantalla de tinta electrónica, una tableta o una tele. Agrega cosas desde tu teléfono y aparecen ahí.
+
+A garland goes up for holidays and birthdays, and finished to-dos get confetti, or balloons, snow or fireworks when the day calls for it.
+En fiestas y cumpleaños se cuelga una guirnalda, y los pendientes terminados traen confeti, o globos, nieve o fuegos artificiales cuando el día lo pide.
+
+A gentle reminder
+Un recordatorio amable
+
+A sample calendar: this month, today's events beside it, this week along the bottom, and a column with to-dos, dinner and habits.
+Un calendario de muestra: este mes, los eventos de hoy al lado, esta semana abajo, y una columna con pendientes, la cena y hábitos.
+
+A sample, with made-up plans.
+Una muestra, con planes inventados.
+
+A year well seized
+Un año bien aprovechado
+
+Add things from your phone, and they show up where everyone can see them.
+Agrega cosas desde tu teléfono, y aparecen donde todos pueden verlas.
+
+Already have an invite?
+¿Ya tienes una invitación?
+
+Any resemblance to your own Tuesday is a coincidence.
+Cualquier parecido con tu propio martes es pura coincidencia.
+
+Ask for an invite
+Pedir una invitación
+
+Better together
+Mejor en compañía
+
+Birthdays come back every year with the right age, and your phone can speak up when something is due.
+Los cumpleaños vuelven cada año con la edad correcta, y tu teléfono puede avisarte cuando toca algo.
+
+Bring your own dates
+Trae tus propias fechas
+
+Carpe Inkem is a calendar for your wall, on an e-ink screen, a tablet or a TV.
+Carpe Inkem es un calendario para tu pared, en una pantalla de tinta electrónica, una tableta o una tele.
+
+Carpe Inkem is free and open source, so you can <a>run your own</a>.
+Carpe Inkem es gratis y de código abierto, así que puedes <a>tener el tuyo</a>.
+
+Connect Google Calendar to see and change your events from here, link an Apple or Outlook calendar, or start fresh.
+Conecta Google Calendar para ver y cambiar tus eventos desde aquí, conecta un calendario de Apple u Outlook, o empieza de cero.
+
+Dressed for the date
+De punta en blanco para cada fecha
+
+E-ink looks like print and only uses power when it changes.
+La tinta electrónica se ve como papel impreso y solo gasta energía cuando cambia.
+
+Everyone can add to it, and your own events stay yours.
+Todos pueden agregar cosas, y tus propios eventos siguen siendo tuyos.
+
+Good to-do business with you
+Nada queda pendiente
+
+Good with computers?
+¿Se te dan bien las computadoras?
+
+If you know the person who runs it, ask them for one.
+Si conoces a la persona que lo administra, pídele una.
+
+If you know {name}, ask them for one.
+Si conoces a {name}, pídele una.
+
+If you share it, someone else can remember the eggs.
+Si la compartes, otra persona puede acordarse de los huevos.
+
+If you'd rather use a pen, print journal pages, habit trackers and lists to fill in by hand.
+Si prefieres la pluma, imprime páginas de diario, registros de hábitos y listas para llenar a mano.
+
+Jot down gift ideas all year, and get them back two weeks before the day.
+Anota ideas de regalo todo el año, y te las recordamos dos semanas antes del día.
+
+Link your Google, Apple or Outlook calendar, or add events here.
+Conecta tu calendario de Google, Apple u Outlook, o agrega eventos aquí.
+
+Look back on any year: a color for how each day felt, your busiest month, your best habit streaks and the big days you celebrated.
+Mira cualquier año hacia atrás: un color para cómo se sintió cada día, tu mes más lleno, tus mejores rachas de hábitos y las fechas especiales que celebraste.
+
+Milk it
+Sácale la leche
+
+No ads, no tracking
+Sin anuncios ni rastreo
+
+On a touch screen, tap things to check them off.
+En una pantalla táctil, toca las cosas para marcarlas.
+
+Open the link you were sent.
+Abre el enlace que te enviaron.
+
+Paper, but smarter
+Papel, pero con más luces
+
+Party on, calendar
+Que siga la fiesta
+
+Pencil yourself in
+Hazte un espacio
+
+Pick a color theme, light or dark, or mix your own.
+Elige un tema de color, claro u oscuro, o mezcla el tuyo.
+
+Save the dinners you love, and their ingredients go on the list for you.
+Guarda las cenas que te encantan, y sus ingredientes van solos a la lista.
+
+Seize the page
+Aprovecha la página
+
+Seize the page.
+Aprovecha la página.
+
+Send friends a link to an event, and they can say if they're coming.
+Envía a tus amistades el enlace de un evento, y pueden decir si vienen.
+
+Share a calendar with your household, with its own to-dos, dinners and chores that take turns.
+Comparte un calendario con los de tu casa, con sus propios pendientes, cenas y tareas por turnos.
+
+Tablets, monitors and TVs get full color, and can dim themselves at night.
+En tabletas, monitores y teles se ve a todo color, y pueden bajar el brillo solos en la noche.
+
+The <a>privacy page</a> says who can see what, in plain English.
+La <a>página de privacidad</a> dice quién puede ver qué, en palabras sencillas.
+
+The grocery list is on the wall while you cook and on your phone at the store.
+La lista de compras está en la pared mientras cocinas y en tu teléfono cuando estás en la tienda.
+
+They don't need an account.
+No necesitan una cuenta.
+
+This site is by invitation.
+Este sitio es por invitación.
+
+To ask for one, write to <a>{contact}</a> and say hello.
+Para pedir una, escribe a <a>{contact}</a> y saluda.
+
+To-dos, tonight's dinner, habit streaks, sticky notes, the weather and a photo of the day can sit beside your calendar.
+Los pendientes, la cena de esta noche, las rachas de hábitos, las notas adhesivas, el clima y una foto del día pueden estar junto a tu calendario.
+
+Try another look
+Probar otro aspecto
+
+Type “dentist Tuesday 3pm” and it lands on the right day.
+Escribe “dentista martes 3pm” y queda en el día correcto.
+
+What you save is encrypted on the server.
+Lo que guardas se cifra en el servidor.
+
+Write an email
+Escribir un correo
+
+Your calendar can also remind you what you did a year ago today.
+Tu calendario también puede recordarte qué hiciste un día como hoy hace un año.
+
+Or send them a page that counts down to the wedding.
+O mándales una página que cuente los días para la boda.
+
+They don't need an account for either.
+Para ninguna de las dos cosas necesitan cuenta.
+
+E-ink
+Tinta electrónica

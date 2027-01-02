@@ -1,0 +1,2215 @@
+# The words in the tables of the code, such as kinds and colors. "weather: Clear" is only for the one in weather.py.
+
+That link has been used or has expired.
+Ese enlace ya se usó o venció.
+
+Dot grid
+Puntos
+
+Graph paper
+Cuadrícula
+
+Ruled lines
+Renglones
+
+Paper texture
+Textura de papel
+
+Gingham
+Cuadros vichy
+
+Stars
+Estrellas
+
+Hearts
+Corazones
+
+Flowers
+Flores
+
+Leaves
+Hojas
+
+Paw prints
+Huellas
+
+Soft
+Suave
+
+backdrops: Clear
+Nítido
+
+Subscription
+Suscripción
+
+Free trial
+Prueba gratis
+
+Bill to pay
+Cuenta por pagar
+
+Just once
+Solo una vez
+
+Weekly
+Cada semana
+
+Monthly
+Cada mes
+
+Yearly
+Cada año
+
+Daily
+Cada día
+
+On the day
+El mismo día
+
+1 day before
+1 día antes
+
+3 days before
+3 días antes
+
+1 week before
+1 semana antes
+
+2 weeks before
+2 semanas antes
+
+30 days before
+30 días antes
+
+That one isn't there anymore, so nothing was changed.
+Eso ya no está, así que no se cambió nada.
+
+Every line
+Todas las líneas
+
+Only starred lines
+Solo las líneas con estrella
+
+Leave out
+No incluir
+
+With my words
+Con mis palabras
+
+Only the photos
+Solo las fotos
+
+Colors and words
+Colores y palabras
+
+Only colors
+Solo los colores
+
+With my notes
+Con mis notas
+
+Titles and stars
+Títulos y estrellas
+
+Both sides
+Por los dos lados
+
+One side
+Por un lado
+
+Cat
+Gato
+
+Dog
+Perro
+
+Other pet
+Otra mascota
+
+Plant
+Planta
+
+No alert
+Sin alerta
+
+When it's time
+Cuando sea la hora
+
+If it's not done 30 minutes later
+Si no está hecho 30 minutos después
+
+If it's not done 1 hour later
+Si no está hecho 1 hora después
+
+If it's not done 2 hours later
+Si no está hecho 2 horas después
+
+Water
+Agua
+
+care: Food
+Comida
+
+care: Water
+Agua
+
+care: Plant food
+Abono
+
+care: Mist
+Rociar
+
+care: Turn
+Girar
+
+care: Repot
+Cambiar de maceta
+
+care: Walk
+Paseo
+
+care: Medicine
+Medicina
+
+care: Flea treatment
+Antipulgas
+
+care: Litter box
+Arenero
+
+care: Brush
+Cepillar
+
+care: Nail trim
+Cortar uñas
+
+That isn't there anymore, so nothing was changed.
+Eso ya no está, así que no se cambió nada.
+
+Every day
+Todos los días
+
+Once a week
+Una vez por semana
+
+Sleep
+Sueño
+
+How did you sleep last night?
+¿Cómo dormiste anoche?
+
+How did you sleep?
+¿Cómo dormiste?
+
+Badly
+Mal
+
+Really well
+Muy bien
+
+Energy
+Energía
+
+How much energy did you have?
+¿Cuánta energía tuviste?
+
+Running on empty
+Sin nada de energía
+
+Plenty
+De sobra
+
+Calm
+Calma
+
+moods: Calm
+Con calma
+
+How calm did you feel?
+¿Cuánta calma sentiste?
+
+Very stressed
+Mucho estrés
+
+Very calm
+Mucha calma
+
+Body
+Cuerpo
+
+How did your body feel?
+¿Cómo se sintió tu cuerpo?
+
+Rough
+Fatal
+
+Great
+Genial
+
+Moving
+Movimiento
+
+Did you move as much as you'd like?
+¿Te moviste tanto como querías?
+
+Not at all
+Para nada
+
+Yes, plenty
+Sí, de sobra
+
+checkins: People
+Gente
+
+How connected did you feel to others?
+¿Cuánta conexión sentiste con los demás?
+
+Alone
+En soledad
+
+Very connected
+Mucha conexión
+
+Time for you
+Tiempo para ti
+
+Did you get time for yourself?
+¿Tuviste tiempo para ti?
+
+checkins: None
+Nada
+
+Light
+Claro
+
+Dark
+Oscuro
+
+That collection isn't there anymore, so nothing was changed.
+Esa colección ya no está, así que no se cambió nada.
+
+Places to go
+Lugares para visitar
+
+Restaurants to try
+Restaurantes por probar
+
+Packing list
+Lista de equipaje
+
+Things I've lent out
+Cosas que presté
+
+Favorite quotes
+Frases favoritas
+
+Wines I liked
+Vinos que me gustaron
+
+Heart
+Corazón
+
+Star
+Estrella
+
+Smiley
+Carita feliz
+
+Flower
+Flor
+
+Sun
+Sol
+
+Rainbow
+Arcoíris
+
+Rain
+Lluvia
+
+Important
+Importante
+
+Coffee
+Café
+
+Pizza
+Pizza
+
+Ice cream
+Helado
+
+Avocado
+Aguacate
+
+Cake
+Pastel
+
+Present
+Regalo
+
+Balloon
+Globo
+
+Fireworks
+Fuegos artificiales
+
+Music
+Música
+
+Movie
+Película
+
+Book
+Libro
+
+shelf: Show
+Serie
+
+Camera
+Cámara
+
+Trip
+Viaje
+
+Suitcase
+Maleta
+
+Car
+Auto
+
+Home
+Casa
+
+decor: Home
+Casa
+
+Shopping
+Compras
+
+Cleaning
+Limpieza
+
+Paw
+Huella
+
+Workout
+Ejercicio
+
+Medicine
+Medicina
+
+Tooth
+Diente
+
+Payday
+Día de pago
+
+Rest
+Descanso
+
+Leaf
+Hoja
+
+Pumpkin
+Calabaza
+
+Bat
+Murciélago
+
+Christmas tree
+Árbol de Navidad
+
+Ornament
+Esfera navideña
+
+Lantern
+Farolito
+
+Oil lamp
+Lámpara de aceite
+
+Easter egg
+Huevo de Pascua
+
+Shamrock
+Trébol
+
+Stripes
+Rayas
+
+Dots
+Lunares
+
+Zigzag
+Zigzag
+
+decor: Gingham
+Cuadros
+
+Meeting
+Reunión
+
+Medication
+Medicina
+
+Doctor visit
+Visita al médico
+
+Vet visit
+Visita al veterinario
+
+Other
+Otro
+
+opens something, like a password
+abre algo, como una contraseña
+
+only a number the site uses
+solo es un número que usa el sitio
+
+only for the site's own upkeep
+solo es para el mantenimiento del sitio
+
+Events
+Eventos
+
+Your events and reminders. They're also in Calendar.ics.
+Tus eventos y recordatorios. También están en Calendar.ics.
+
+Event
+Evento
+
+Reminder
+Recordatorio
+
+Birthdays, anniversaries and other big days. They're also in Calendar.ics.
+Cumpleaños, aniversarios y otras fechas especiales. También están en Calendar.ics.
+
+Year, if it's only once
+Año, si es una sola vez
+
+First year
+Primer año
+
+What you saved for big days.
+Lo que guardaste para fechas especiales.
+
+Big day
+Fecha especial
+
+Got it for
+Conseguido para
+
+Invites
+Invitaciones
+
+The events you invited people to, and what the invite says.
+Los eventos a los que invitaste gente, y lo que dice la invitación.
+
+is the invite's link, and anyone who has it can open the invite
+es el enlace de la invitación, y quien lo tenga puede abrirla
+
+Guests
+Invitados
+
+Replies to your invites.
+Respuestas a tus invitaciones.
+
+Coming
+Viene
+
+Message
+Mensaje
+
+Replied
+Respondió
+
+Travel times
+Tiempos de viaje
+
+How many minutes away you said an event is.
+A cuántos minutos dijiste que está un evento.
+
+Minutes
+Minutos
+
+Subscriptions, free trials and bills.
+Suscripciones, pruebas gratis y cuentas.
+
+Price
+Precio
+
+Currency
+Moneda
+
+Last paid
+Último pago
+
+Your pets and plants. Vet visits are with your events.
+Tus mascotas y plantas. Las visitas al veterinario están con tus eventos.
+
+Pet and plant care
+Cuidado de mascotas y plantas
+
+What each pet and plant needs, and when.
+Lo que necesita cada mascota y planta, y cuándo.
+
+How much
+Cuánto
+
+Due, or the first day
+Cuándo toca, o el primer día
+
+Pet and plant care done
+Cuidados hechos
+
+Each time something was checked off. It doesn't say by whom.
+Cada vez que se marcó algo. No dice quién lo marcó.
+
+Checked off
+Marcado
+
+To-dos and chores.
+Pendientes y tareas de la casa.
+
+To-do
+Pendiente
+
+Every so many days
+Cada cuántos días
+
+Last done
+Hecho por última vez
+
+Whose turn, next one first
+A quién le toca, primero la siguiente persona
+
+Your grocery list.
+Tu lista de compras.
+
+Item
+Cosa
+
+Got it on
+Comprado el
+
+The notes beside your calendar.
+Las notas junto a tu calendario.
+
+Up until
+Puesta hasta
+
+Taken down
+Quitada
+
+Dinners
+Cenas
+
+What's for dinner, for the days the site still has.
+Las cenas de los días que el sitio todavía guarda.
+
+Dinners you like and what goes in them.
+Cenas que te gustan y lo que llevan.
+
+Meal
+Comida
+
+Last had
+Última vez
+
+Your habits, the app each one opens, and when it nudges you.
+Tus hábitos, la app que abre cada uno y cuándo te da un empujoncito.
+
+Opens
+Abre
+
+Nudge at
+Empujoncito a las
+
+Habit days
+Días de hábitos
+
+A line for each day you ticked a habit.
+Una línea por cada día en que marcaste un hábito.
+
+The steps of your morning and evening routines.
+Los pasos de tus rutinas de la mañana y de la noche.
+
+Step
+Paso
+
+Your journal, one line a day.
+Tu diario, una línea al día.
+
+Line
+Línea
+
+Starred
+Con estrella
+
+The question it answers
+La pregunta que contesta
+
+The color you gave each day.
+El color que le diste a cada día.
+
+Photo a day
+Una foto al día
+
+The words with each day's photo. The photos themselves are in the Photos folder.
+Las palabras de la foto de cada día. Las fotos mismas están en la carpeta Photos.
+
+Words
+Palabras
+
+How you decorated each day.
+Cómo decoraste cada día.
+
+Tape
+Cinta
+
+Your small wins.
+Tus pequeños logros.
+
+Win
+Logro
+
+Things to do that don't have a day yet.
+Cosas por hacer que todavía no tienen día.
+
+Your goals for each year.
+Tus metas de cada año.
+
+Why
+Por qué
+
+Reached
+Cumplida
+
+Goal steps
+Pasos de las metas
+
+The steps of each goal.
+Los pasos de cada meta.
+
+Monthly resets
+Repasos del mes
+
+The focus you picked for each month.
+El enfoque que elegiste para cada mes.
+
+What you've finished, with your stars.
+Lo que terminaste, con tus estrellas.
+
+By
+De
+
+Finished
+Terminado
+
+What you thought
+Qué te pareció
+
+What you wrote at the front of each year's book.
+Lo que escribiste al principio del libro de cada año.
+
+Name on the cover
+Nombre en la portada
+
+Opening words
+Palabras de apertura
+
+What you're saving for.
+Para qué estás ahorrando.
+
+Amount
+Cantidad
+
+Savings, in and out
+Ahorros, lo que entra y sale
+
+What you put in each jar. Less than 0 is what you took out.
+Lo que metiste en cada frasco. Menos de 0 es lo que sacaste.
+
+Your answers, from 1 to 5. More is always better.
+Tus respuestas, de 1 a 5. Más siempre es mejor.
+
+About
+Sobre
+
+Answer
+Respuesta
+
+Your own lists, with everything on them.
+Tus propias listas, con todo lo que tienen.
+
+Collection
+Colección
+
+Thing
+Cosa
+
+Your trips and their dates.
+Tus viajes y sus fechas.
+
+Trip plans
+Planes de viaje
+
+What you planned for each day of a trip.
+Lo que planeaste para cada día de un viaje.
+
+Plan
+Plan
+
+Place or note
+Lugar o nota
+
+Trip bookings
+Reservas de viaje
+
+Your bookings, with their confirmation codes.
+Tus reservas, con sus códigos de confirmación.
+
+Starts on
+Empieza el
+
+Starts at
+Empieza a las
+
+Ends on
+Termina el
+
+Ends at
+Termina a las
+
+Trip packing
+Equipaje
+
+What to pack for each trip.
+Qué empacar para cada viaje.
+
+Packed
+Empacado
+
+Last time I
+La última vez que
+
+The days you did each thing.
+Los días en que hiciste cada cosa.
+
+is private, and anyone who has it can read that calendar
+es privado, y quien lo tenga puede leer ese calendario
+
+are in a calendar file of their own
+están en su propio archivo de calendario
+
+is under “settings” in Everything.json
+está en “settings” en Everything.json
+
+is locked, and its own page has a button that saves the dates once they're unlocked
+está cerrado con llave, y su propia página tiene un botón que guarda las fechas cuando están abiertas
+
+has links that open an account
+tiene enlaces que abren una cuenta
+
+has the links of invites
+tiene los enlaces de las invitaciones
+
+is about the site, not a person
+es sobre el sitio, no sobre una persona
+
+belongs to everyone on a shared calendar
+es de todos los que están en un calendario compartido
+
+What's on calendars you share, apart from your own travel times. It belongs to everyone on them. You can add it when you download.
+Lo que está en calendarios que compartes, aparte de tus propios tiempos de viaje. Es de todos los que están en ellos. Puedes agregarlo al descargar.
+
+On calendars you share: other people's travel times, and guests' replies to invites. Those are theirs.
+En calendarios que compartes: los tiempos de viaje de otras personas, y las respuestas de los invitados. Eso es de ellos.
+
+Pin
+Chincheta
+
+Bell
+Campana
+
+Alarm clock
+Despertador
+
+Baby
+Bebé
+
+Child
+Infancia
+
+Party
+Fiesta
+
+Gift
+Regalo
+
+Ring
+Anillo
+
+Paws
+Huellas
+
+Work
+Trabajo
+
+Books
+Libros
+
+Pencil
+Lápiz
+
+Graduation
+Graduación
+
+School
+Escuela
+
+Phone
+Teléfono
+
+Money
+Dinero
+
+Doctor
+Médico
+
+Exercise
+Ejercicio
+
+Yoga
+Yoga
+
+Running
+Correr
+
+Soccer
+Fútbol
+
+Basketball
+Baloncesto
+
+Football
+Fútbol americano
+
+Baseball
+Béisbol
+
+Tennis
+Tenis
+
+Swimming
+Natación
+
+Bike
+Bicicleta
+
+Video games
+Videojuegos
+
+Games
+Juegos
+
+Art
+Arte
+
+Movies
+Películas
+
+Yarn
+Tejido
+
+Wine
+Vino
+
+Airplane
+Avión
+
+Bus
+Autobús
+
+Beach
+Playa
+
+Camping
+Acampar
+
+World
+Mundo
+
+Blossom
+Flor de cerezo
+
+Snow
+Nieve
+
+Fire
+Fuego
+
+Repairs
+Reparaciones
+
+Trash day
+Día de la basura
+
+No column for me
+Sin columna para mí
+
+Only events marked for me
+Solo los eventos marcados para mí
+
+Those, and when I'm busy
+Esos, y cuándo tengo algo
+
+Those, and my own calendar
+Esos, y mi propio calendario
+
+Any day
+Cualquier día
+
+Monday to Friday
+De lunes a viernes
+
+Weekends
+Fines de semana
+
+That time zone isn't one I know. Use a name like America/New_York.
+No conozco esa zona horaria. Usa un nombre como America/Mexico_City.
+
+That goal isn't there anymore, so nothing was changed.
+Esa meta ya no está, así que no se cambió nada.
+
+That event isn't in Google Calendar anymore, so nothing was changed.
+Ese evento ya no está en Google Calendar, así que no se cambió nada.
+
+That event was changed in Google since you opened it, so nothing was saved. Here's how it looks now.
+Ese evento cambió en Google desde que lo abriste, así que no se guardó nada. Así está ahora.
+
+Google wants you to sign in again. Connect your account again in Settings.
+Google quiere que vuelvas a iniciar sesión. Conecta tu cuenta otra vez en Ajustes.
+
+Google didn't answer. Look at your calendar before you try again, in case it went through.
+Google no respondió. Mira tu calendario antes de intentar de nuevo, por si sí se guardó.
+
+To {}, open the event in Google Calendar.
+Para hacer eso, abre el evento en Google Calendar.
+
+Regular
+Normal
+
+Clean and simple
+Limpia y sencilla
+
+Round and friendly
+Redonda y simpática
+
+Made to be easy to read
+Hecha para leerse fácil
+
+Like a good book
+Como un buen libro
+
+Old-fashioned, with curls
+A la antigua, con rizos
+
+Neat handwriting
+Escrita a mano, con cuidado
+
+Quick handwriting
+Escrita a mano, con prisa
+
+Every week
+Cada semana
+
+Every 2 weeks
+Cada 2 semanas
+
+Every month
+Cada mes
+
+Until I take it down
+Hasta que la quite
+
+Just today
+Solo hoy
+
+For a week
+Por una semana
+
+Happy New Year's Eve!
+¡Feliz Nochevieja!
+
+Happy New Year!
+¡Feliz Año Nuevo!
+
+Happy Lunar New Year!
+¡Feliz Año Nuevo Lunar!
+
+Happy St. Patrick's Day!
+¡Feliz Día de San Patricio!
+
+Happy Easter!
+¡Felices Pascuas!
+
+Happy Mother's Day!
+¡Feliz Día de las Madres!
+
+Happy Father's Day!
+¡Feliz Día del Padre!
+
+Happy Juneteenth!
+¡Feliz Juneteenth!
+
+Eid Mubarak!
+¡Eid Mubarak!
+
+Happy Thanksgiving!
+¡Feliz Día de Acción de Gracias!
+
+Merry Christmas!
+¡Feliz Navidad!
+
+Happy Halloween!
+¡Feliz Halloween!
+
+Happy Valentine's Day!
+¡Feliz San Valentín!
+
+Happy {x}!
+¡Feliz {x!}!
+
+Happy birthday
+Feliz cumpleaños
+
+Happy anniversary
+Feliz aniversario
+
+Happy wedding day
+Feliz día de la boda
+
+Happy birthday, {name}!
+¡Feliz cumpleaños, {name}!
+
+Happy anniversary, {name}!
+¡Feliz aniversario, {name}!
+
+Happy wedding day, {name}!
+¡Feliz día de la boda, {name}!
+
+Happy
+Feliz
+
+Excited
+Con emoción
+
+Loved
+Con amor
+
+Tired
+Con cansancio
+
+Sad
+Triste
+
+Anxious
+Con ansiedad
+
+Angry
+Con enojo
+
+Pastel
+Pastel
+
+Bright
+Vivos
+
+Earthy
+Tierra
+
+Jewel
+Joya
+
+Easier to tell apart
+Más fáciles de distinguir
+
+Find anything you've saved, on any page.
+Encuentra todo lo que guardaste, en cualquier página.
+
+The month, and everything on it.
+El mes, y todo lo que tiene.
+
+Decorate the days on your calendar.
+Decora los días de tu calendario.
+
+Birthdays, anniversaries and weddings, several at a time.
+Cumpleaños, aniversarios y bodas, varios a la vez.
+
+Days, bookings and packing, with a countdown.
+Días, reservas y equipaje, con cuenta regresiva.
+
+Saved on birthdays and other big days, only for you.
+Guardadas en cumpleaños y otras fechas especiales, solo para ti.
+
+Gifts
+Regalos
+
+Meetings, medication and doctor visits, with alerts.
+Reuniones, medicinas y visitas al médico, con alertas.
+
+Subscriptions, free trials and bills, before they're due.
+Suscripciones, pruebas gratis y cuentas, antes de que venzan.
+
+Bills
+Cuentas
+
+Your own lists: places to go, restaurants to try, anything.
+Tus propias listas: lugares para visitar, restaurantes por probar, lo que sea.
+
+One sheet of paper for the fridge.
+Una hoja de papel para el refrigerador.
+
+Everything else to print, filled in or empty.
+Todo lo demás para imprimir, lleno o vacío.
+
+Check them off here or on your screen.
+Márcalos aquí o en tu pantalla.
+
+Made for a phone at the store.
+Hecha para el teléfono en la tienda.
+
+What's for dinner this week.
+Qué hay de cenar esta semana.
+
+Dinners you like, and what you can make now.
+Cenas que te gustan, y lo que puedes preparar ahora.
+
+Meals
+Comidas
+
+Feeding, watering, medicine and vet visits, and who did what.
+Comida, riego, medicina y visitas al veterinario, y quién hizo qué.
+
+Pets
+Mascotas
+
+A few words beside the calendar.
+Unas palabras junto al calendario.
+
+One column per person.
+Una columna por persona.
+
+Plan together with your household or friends.
+Planea con los de tu casa o con tus amistades.
+
+Shared
+Compartidos
+
+One line a day, with a small question if you're stuck.
+Una línea al día, con una pequeña pregunta si no sabes qué poner.
+
+The good things, however small.
+Las cosas buenas, por pequeñas que sean.
+
+A few for the year, in small steps.
+Unas cuantas para el año, en pasos pequeños.
+
+A color for each day.
+Un color para cada día.
+
+One picture a day, and your year as a grid.
+Una imagen al día, y tu año en una cuadrícula.
+
+What you've finished, with stars.
+Lo que terminaste, con estrellas.
+
+Jars that fill up as you save.
+Frascos que se llenan mientras ahorras.
+
+Savings
+Ahorros
+
+Sleep, energy and stress, if you turn it on.
+Sueño, energía y estrés, si lo activas.
+
+Go through what's unfinished and pick a focus.
+Revisa lo que quedó sin terminar y elige un enfoque.
+
+Morning and evening steps that start fresh each day.
+Pasos de la mañana y la noche que empiezan de cero cada día.
+
+Keep a streak going.
+Mantén una racha.
+
+How long it's been since you did something.
+Cuánto hace que hiciste algo.
+
+One month, day by day.
+Un mes, día por día.
+
+The days you seized.
+Los días que aprovechaste.
+
+Journal, photos, moods, wins and shelf, to print and keep.
+Diario, fotos, estados de ánimo, logros y estante, para imprimir y guardar.
+
+Year book
+Libro del año
+
+Setup list
+Lista para empezar
+
+What's done, and what you could still do.
+Lo que ya está, y lo que todavía podrías hacer.
+
+Linked calendars, time zone, clock and holidays.
+Calendarios conectados, zona horaria, reloj, días festivos e idioma.
+
+Put your calendar on a tablet, TV or e-ink screen.
+Pon tu calendario en una tableta, una tele o una pantalla de tinta electrónica.
+
+Choose what shows beside your calendar.
+Elige qué se ve junto a tu calendario.
+
+Phone alerts
+Alertas en el teléfono
+
+Reminders, time to leave and a morning summary.
+Recordatorios, hora de salir y un resumen de la mañana.
+
+Pick what's in the menu, and hide what you never use.
+Elige qué hay en el menú, y oculta lo que nunca usas.
+
+Your own title at the top, with a little icon.
+Tu propio título arriba, con un iconito.
+
+Colors, background, font, text size and calendar style.
+Colores, fondo, letra, tamaño del texto y estilo del calendario.
+
+Switch in one click or by season, and send one to someone.
+Cambia con un clic o por estación, y envíale uno a alguien.
+
+Password, two-step sign-in and signing out.
+Contraseña, verificación en dos pasos y cerrar sesión.
+
+Save a copy of everything you've added.
+Guarda una copia de todo lo que agregaste.
+
+My data
+Mis datos
+
+Its own icon on your phone or computer.
+Su propio ícono en tu teléfono o computadora.
+
+Invite people, and see how backups are doing.
+Invita gente, y mira cómo van los respaldos.
+
+Classic
+Clásico
+
+Ocean
+Océano
+
+Garden
+Jardín
+
+Sunny
+Soleado
+
+Rose
+Rosa
+
+Lavender
+Lavanda
+
+Old paper
+Papel antiguo
+
+Blueprint
+Plano azul
+
+Black
+Negro
+
+White
+Blanco
+
+Red
+Rojo
+
+Orange
+Naranja
+
+Yellow
+Amarillo
+
+Green
+Verde
+
+Teal
+Verde azulado
+
+Blue
+Azul
+
+Purple
+Morado
+
+Pink
+Rosado
+
+Brown
+Café
+
+Gray
+Gris
+
+Gold
+Dorado
+
+Morning routine
+Rutina de la mañana
+
+Evening routine
+Rutina de la noche
+
+Flight
+Vuelo
+
+Arrives
+Llega
+
+trip_plans: Leaves
+Sale
+
+paper: Leaves
+Sale
+
+Train, bus or boat
+Tren, autobús o barco
+
+Place to stay
+Alojamiento
+
+trip_plans: Check in
+Entrada
+
+trip_plans: Check out
+Salida
+
+Check out
+Salida
+
+Pick up
+Recoger
+
+Bring back
+Devolver
+
+Ticket or table
+Entrada o mesa
+
+Something else
+Otra cosa
+
+Normal
+Normal
+
+Room for holes
+Espacio para perforar
+
+Yes
+Sí
+
+Maybe
+Tal vez
+
+No
+No
+
+Lines
+Líneas
+
+To write in
+Para escribir
+
+How you're doing
+Cómo estás
+
+Around the house
+En la casa
+
+Daily page
+Página del día
+
+Plans, to-dos, dinner and room to write
+Planes, pendientes, cena y espacio para escribir
+
+Weekly page
+Página de la semana
+
+Seven days and space for notes
+Siete días y espacio para notas
+
+What's unfinished, what to do with it, and a focus
+Lo que quedó sin terminar, qué hacer con eso, y un enfoque
+
+A month of short journal lines
+Un mes de líneas cortas de diario
+
+A question a day
+Una pregunta al día
+
+Small things to be grateful for, a week at a time
+Cositas por las que dar gracias, una semana a la vez
+
+Goals for the year
+Metas para el año
+
+A few big ones, broken into steps
+Unas cuantas grandes, divididas en pasos
+
+Lined page
+Página con renglones
+
+For longer entries
+Para escribir más largo
+
+For drawing your own layouts
+Para dibujar tus propios diseños
+
+Year in color
+El año en colores
+
+A square to color in for every day
+Un cuadrito para colorear por cada día
+
+The little things that went well
+Las cositas que salieron bien
+
+What you finished, with stars to color in
+Lo que terminaste, con estrellas para colorear
+
+A spine to name and color for each one you finish
+Un lomo para nombrar y colorear por cada uno que termines
+
+Wellbeing check-in
+Chequeo de bienestar
+
+A few answers from 1 to 5, every day
+Unas respuestas del 1 al 5, todos los días
+
+A month of boxes to tick
+Un mes de casillas para marcar
+
+Morning and evening routines
+Rutinas de la mañana y de la noche
+
+A week of boxes for each step
+Una semana de casillas para cada paso
+
+Period calendar
+Calendario del periodo
+
+A year to mark by hand
+Un año para marcar a mano
+
+A list with boxes to tick
+Una lista con casillas para marcar
+
+What you do now and then, and the days you did it
+Lo que haces de vez en cuando, y los días que lo hiciste
+
+Things to do that don't have a day yet
+Cosas por hacer que todavía no tienen día
+
+A week of feeding, watering and medicine to tick off
+Una semana de comida, riego y medicina para marcar
+
+Dinners and groceries
+Cenas y compras
+
+The week's meals and a shopping list
+Las comidas de la semana y una lista de compras
+
+Dinners to make again, with what's in them
+Cenas para repetir, con lo que llevan
+
+Appointments, medication and more
+Citas, medicinas y más
+
+Birthdays and anniversaries, month by month
+Cumpleaños y aniversarios, mes por mes
+
+Who it's for, the idea, and whether you got it
+Para quién es, la idea, y si ya la conseguiste
+
+Guest list
+Lista de invitados
+
+Who's invited, who's coming, and what they bring
+Quién tiene invitación, quién viene, y qué trae
+
+What's due, when, and what it costs
+Qué vence, cuándo, y cuánto cuesta
+
+Savings jar
+Frasco de ahorros
+
+A jar to color in as you save
+Un frasco para colorear mientras ahorras
+
+Trip plan
+Plan de viaje
+
+What to do each day, and what's booked
+Qué hacer cada día, y qué está reservado
+
+Boxes to tick before you go
+Casillas para marcar antes de salir
+
+A list of your own, such as places to go
+Una lista tuya, como lugares para visitar
+
+That event isn't there anymore, so nothing was changed.
+Ese evento ya no está, así que no se cambió nada.
+
+I'm coming
+Voy
+
+Can't make it
+No puedo
+
+This invite can't take any more replies. Tell whoever sent it to you.
+Esta invitación ya no puede recibir más respuestas. Avísale a quien te la envió.
+
+There's already another photo for this day, maybe from another device. It's shown here. To replace it, pick yours again.
+Ya hay otra foto para este día, tal vez de otro dispositivo. Es la que se ve aquí. Para reemplazarla, elige la tuya otra vez.
+
+There's already another photo for today, maybe from another device. Save again to replace it with this one.
+Ya hay otra foto para hoy, tal vez de otro dispositivo. Guarda otra vez para reemplazarla con esta.
+
+That photo isn't there anymore, so nothing was changed.
+Esa foto ya no está, así que no se cambió nada.
+
+Monday
+lunes
+
+Tuesday
+martes
+
+Wednesday
+miércoles
+
+Thursday
+jueves
+
+Friday
+viernes
+
+Saturday
+sábado
+
+Sunday
+domingo
+
+January
+enero
+
+February
+febrero
+
+March
+marzo
+
+April
+abril
+
+May
+mayo
+
+June
+junio
+
+July
+julio
+
+August
+agosto
+
+September
+septiembre
+
+October
+octubre
+
+November
+noviembre
+
+December
+diciembre
+
+Colors of this site
+Colores de este sitio
+
+Colors on your wall
+Colores en tu pared
+
+Calendar colors and emoji
+Colores y emojis de los calendarios
+
+Calendar and event style
+Estilo del calendario y los eventos
+
+Garland and celebrations
+Guirnalda y celebraciones
+
+Winter
+Invierno
+
+Spring
+Primavera
+
+Summer
+Verano
+
+Fall
+Otoño
+
+That look isn't there anymore, so nothing was changed.
+Ese aspecto ya no está, así que no se cambió nada.
+
+Liquid
+Líquido
+
+Balls
+Bolitas
+
+That jar isn't there anymore, so nothing was changed.
+Ese frasco ya no está, así que no se cambió nada.
+
+Dinners and meal ideas
+Cenas e ideas de comidas
+
+Pages
+Páginas
+
+At the time
+A la hora
+
+10 minutes before
+10 minutos antes
+
+30 minutes before
+30 minutos antes
+
+1 hour before
+1 hora antes
+
+2 hours before
+2 horas antes
+
+13.3 inch color, wide (reTerminal E1004)
+13.3 pulgadas a color, ancha (reTerminal E1004)
+
+13.3 inch color, tall (reTerminal E1004)
+13.3 pulgadas a color, alta (reTerminal E1004)
+
+13.3 inch, black and white only, wide
+13.3 pulgadas, solo blanco y negro, ancha
+
+10.3 inch gray, wide (reTerminal E1003)
+10.3 pulgadas en grises, ancha (reTerminal E1003)
+
+10.3 inch gray, tall (reTerminal E1003)
+10.3 pulgadas en grises, alta (reTerminal E1003)
+
+7.5 inch gray (reTerminal E1001)
+7.5 pulgadas en grises (reTerminal E1001)
+
+7.3 inch color (reTerminal E1002)
+7.3 pulgadas a color (reTerminal E1002)
+
+Downloads a picture, then sleeps to save its battery.
+Descarga una imagen y luego duerme para ahorrar batería.
+
+Keeps a web page open, in full color.
+Mantiene abierta una página web, a todo color.
+
+Match my device
+Como mi dispositivo
+
+Dark at sunset
+Oscuro al atardecer
+
+Stay bright
+Seguir con brillo
+
+Dim
+Bajar el brillo
+
+Very dim
+Muy poco brillo
+
+Go black
+Apagarse en negro
+
+Letter
+Carta
+
+Half letter
+Media carta
+
+Wide
+Ancha
+
+Tall
+Alta
+
+Fahrenheit (°F)
+Fahrenheit (°F)
+
+Celsius (°C)
+Celsius (°C)
+
+Square
+Rectas
+
+Rounded
+Redondeadas
+
+Thin
+Finas
+
+Medium
+Medianas
+
+widgets: Medium
+Mediano
+
+Bold
+Gruesas
+
+Compact
+Compacto
+
+Roomy
+Amplio
+
+Stripe
+Franja
+
+Filled
+Relleno
+
+Dot
+Punto
+
+Outline
+Contorno
+
+Large
+Grande
+
+Largest
+El más grande
+
+Small
+Pequeño
+
+Windows computer
+Computadora con Windows
+
+Linux computer
+Computadora con Linux
+
+Petals
+Pétalos
+
+Cats
+Gatos
+
+Dogs
+Perros
+
+Butterflies
+Mariposas
+
+Bubbles
+Burbujas
+
+Ink drops
+Gotas de tinta
+
+Shamrocks
+Tréboles
+
+Easter eggs
+Huevos de Pascua
+
+Ties
+Corbatas
+
+Moons and stars
+Lunas y estrellas
+
+Lanterns
+Farolitos
+
+Bats
+Murciélagos
+
+Fall leaves
+Hojas de otoño
+
+Balloons
+Globos
+
+Confetti
+Confeti
+
+New moon
+Luna nueva
+
+First quarter
+Cuarto creciente
+
+Full moon
+Luna llena
+
+Last quarter
+Cuarto menguante
+
+Waxing crescent
+Luna creciente
+
+Waxing gibbous
+Gibosa creciente
+
+Waning gibbous
+Gibosa menguante
+
+Waning crescent
+Luna menguante
+
+That isn't on your someday list anymore, so nothing was changed.
+Eso ya no está en tu lista para algún día, así que no se cambió nada.
+
+That trip isn't there anymore, so nothing was changed.
+Ese viaje ya no está, así que no se cambió nada.
+
+weather: Clear
+Despejado
+
+Mostly clear
+Casi despejado
+
+Partly cloudy
+Algo nublado
+
+Cloudy
+Nublado
+
+Fog
+Niebla
+
+Freezing fog
+Niebla helada
+
+Drizzle
+Llovizna
+
+Freezing drizzle
+Llovizna helada
+
+Light rain
+Lluvia ligera
+
+Heavy rain
+Lluvia fuerte
+
+Freezing rain
+Lluvia helada
+
+Light snow
+Nieve ligera
+
+Heavy snow
+Nieve fuerte
+
+Showers
+Chubascos
+
+Heavy showers
+Chubascos fuertes
+
+Snow showers
+Chubascos de nieve
+
+Thunderstorms
+Tormentas
+
+Things to do, and chores that come back.
+Cosas por hacer, y tareas que vuelven.
+
+What to get, to tick off at the store.
+Qué comprar, para marcar en la tienda.
+
+Write one on your phone and it shows up here.
+Escribe una en tu teléfono y aparece aquí.
+
+From the meals you fill in for the week.
+De las comidas que planeas para la semana.
+
+Who's been fed and watered today, and by whom.
+Quién ya comió y bebió hoy, y quién se encargó.
+
+Habit streaks
+Rachas de hábitos
+
+This week, and how long you've kept it up.
+Esta semana, y cuánto tiempo llevas.
+
+Your morning or evening steps, fresh each day.
+Tus pasos de la mañana o de la noche, de cero cada día.
+
+A different one of your photos each day.
+Una de tus fotos, distinta cada día.
+
+Today and the days ahead.
+Hoy y los próximos días.
+
+The moon's phase, sunrise and sunset.
+La fase de la luna, el amanecer y el atardecer.
+
+Countdowns
+Cuentas regresivas
+
+Days until your next big days and trips.
+Los días que faltan para tus próximas fechas especiales y viajes.
+
+What's about to renew or come due, without the amounts.
+Lo que está por renovarse o vencer, sin las cantidades.
+
+Something you did a year ago, or a few months back.
+Algo que hiciste hace un año, o hace unos meses.
+
+A good word and what it means.
+Una buena palabra y lo que significa.
+
+A line from a classic book or play.
+Un refrán para cada día.
+
+Daily zodiac
+Zodiaco del día
+
+A reading for your sign, from your birthday.
+Una lectura para tu signo, según tu cumpleaños.
+
+Sorry in advance.
+Perdón por adelantado.
+
+On the left
+A la izquierda
+
+On the right
+A la derecha
+
+Tucked into the calendar
+Dentro del calendario
+
+Capricorn
+Capricornio
+
+Aquarius
+Acuario
+
+Pisces
+Piscis
+
+Aries
+Aries
+
+Taurus
+Tauro
+
+Gemini
+Géminis
+
+Cancer
+Cáncer
+
+Leo
+Leo
+
+Virgo
+Virgo
+
+Libra
+Libra
+
+Scorpio
+Escorpio
+
+Sagittarius
+Sagitario
+
+Check your dates and times
+Revisa tus fechas y horas
+
+So today is really today, and the right holidays show.
+Para que hoy sea de verdad hoy, y se vean los días festivos correctos.
+
+Bring in the calendar you already use
+Trae el calendario que ya usas
+
+Link Google, Apple or Outlook, and its events show up here too.
+Conecta Google, Apple u Outlook, y sus eventos también aparecen aquí.
+
+Put it on your phone
+Ponlo en tu teléfono
+
+Open this site on your phone to add its icon there and get alerts for reminders.
+Abre este sitio en tu teléfono para agregar su ícono y recibir alertas de tus recordatorios.
+
+Put it on a screen
+Ponlo en una pantalla
+
+Which kind do you have? You can use both, and it's fine to have none.
+¿De qué tipo tienes? Puedes usar los dos, y no pasa nada si no tienes ninguna.
+
+Share with the people you live with
+Comparte con la gente con quien vives
+
+One calendar that everyone in it can change, with to-dos and groceries. Your own stays private.
+Un calendario que todos pueden cambiar, con pendientes y compras. El tuyo sigue siendo privado.
+
+Say who runs this site
+Di quién administra este sitio
+
+Your name and an email address, for the terms, privacy and welcome pages.
+Tu nombre y un correo electrónico, para las páginas de términos, privacidad y bienvenida.
+
+Turn on backups
+Activa los respaldos
+
+If the server breaks, everyone's calendars go with it. The server guide has the steps.
+Si el servidor se daña, se pierden los calendarios de todos. La guía del servidor tiene los pasos.
+
+Invite people
+Invita gente
+
+Send someone a link, and they get a private calendar of their own.
+Envíale un enlace a alguien, y recibe su propio calendario privado.
+
+Link a calendar
+Conectar un calendario
+
+Turn on alerts
+Activar las alertas
+
+Open the guide
+Abrir la guía
+
+Make an invite
+Crear una invitación
+
+For running this site
+Para administrar este sitio
+
+{n} day
+{n} día
+
+{n} days
+{n} días
+
+{n} event
+{n} evento
+
+{n} events
+{n} eventos
+
+{n} photo
+{n} foto
+
+{n} photos
+{n} fotos
+
+{n} line
+{n} línea
+
+{n} lines
+{n} líneas
+
+{n} win
+{n} logro
+
+{n} wins
+{n} logros
+
+{n} small win
+{n} pequeño logro
+
+{n} small wins
+{n} pequeños logros
+
+{n} habit
+{n} hábito
+
+{n} habits
+{n} hábitos
+
+{n} big day
+{n} fecha especial
+
+{n} big days
+{n} fechas especiales
+
+{n} book
+{n} libro
+
+{n} books
+{n} libros
+
+{n} show
+{n} serie
+
+{n} shows
+{n} series
+
+{n} movie
+{n} película
+
+{n} movies
+{n} películas
+
+Weeks
+Semanas
+
+Months
+Meses
+
+The one thing
+La única cosa
+
+book: Put in
+Incluir
+
+decor: Plain
+Lisa
+
+start: Add them
+Agregarlos
+
+book: Leave out
+No incluir
+
+habits: Calm
+Calm
+
+Routine
+Rutina

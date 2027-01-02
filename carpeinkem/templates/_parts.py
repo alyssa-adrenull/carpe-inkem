@@ -1,6 +1,8 @@
 """Pieces shared by several templates."""
 from datetime import timedelta
 
+from carpeinkem.languages import say
+from carpeinkem.languages.dates import heading
 from carpeinkem.model import month_grid, week_start
 from carpeinkem.palettes import text_on
 
@@ -11,7 +13,7 @@ def mini_month(c, v, x, y, width, day_h=17):
     start, weeks = month_grid(first, v.first_weekday)
     step, h = width / 7, u(day_h)
     for i in range(7):
-        c.text(x + step * (i + .5), y + h / 2, f"{start + timedelta(i):%a}"[0], 10, "semibold", anchor="mm")
+        c.text(x + step * (i + .5), y + h / 2, heading(start + timedelta(i), "%a")[0], 10, "semibold", anchor="mm")
     for n in range(weeks * 7):
         day = start + timedelta(n)
         if day.month != first.month:
@@ -32,13 +34,13 @@ def week_days(v):
 
 
 def day_name(day, today):
-    return {0: "Today", 1: "Tomorrow"}.get((day - today).days, f"{day:%A}")
+    return {0: say("Today"), 1: say("Tomorrow")}.get((day - today).days, heading(day, "%A"))
 
 
 def when(e, v, day):
     """The time to show for an event on one particular day."""
     if e.all_day:
-        return "All day"
+        return say("All day")
     if e.first_day < day:
-        return "All day" if e.last_day > day else f"to {v.time(e.end)}"
+        return say("All day") if e.last_day > day else say("to {time}", time=v.time(e.end))
     return v.time(e.start)

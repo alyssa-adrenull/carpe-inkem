@@ -1,0 +1,1019 @@
+<a>Open-Meteo</a> gets the words you type to find a place, and then the place itself, rounded to about a kilometer.
+<a>Open-Meteo</a> recibe las palabras que escribes para buscar un lugar, y luego el lugar mismo, redondeado a un kilómetro más o menos.
+
+<a>Postmark</a> delivers the messages with your code or your link to a new password.
+<a>Postmark</a> entrega los mensajes con tu código o tu enlace para una contraseña nueva.
+
+<b>A photo a day,</b> if you add any: one picture for a day, and the few words you write with it.
+<b>Una foto al día,</b> si agregas alguna: una imagen por día, y las pocas palabras que escribas con ella.
+
+<b>Alerts:</b> for each device you turn them on for, the address and keys its browser gives for alerts, the kind of device, such as “iPhone”, and when you added it.
+<b>Alertas:</b> por cada dispositivo donde las actives, la dirección y las llaves que da su navegador para las alertas, el tipo de dispositivo, como “iPhone”, y cuándo lo agregaste.
+
+<b>Alerts:</b> these pass through the company behind your browser, such as Apple, Google, Mozilla or Microsoft.
+<b>Alertas:</b> pasan por la empresa detrás de tu navegador, como Apple, Google, Mozilla o Microsoft.
+
+<b>Background photos,</b> if you put your own behind the calendar: up to six.
+<b>Fotos de fondo,</b> si pones las tuyas detrás del calendario: hasta seis.
+
+<b>Collections:</b> the name you give each list, and what you put on it, with any note, link and check mark.
+<b>Colecciones:</b> el nombre que le das a cada lista, y lo que pones en ella, con sus notas, enlaces y marcas.
+
+<b>Gift ideas:</b> what you jot down for a big day, and which ones you got and for which date.
+<b>Ideas de regalo:</b> lo que anotas para una fecha especial, y cuáles conseguiste y para qué fecha.
+
+<b>Google Calendar,</b> only if you connect your account: your Google address, the keys Google gives this site for your calendars, the names of your calendars, and a copy of the events in the ones you pick, from about a year back to two years ahead.
+<b>Google Calendar,</b> solo si conectas tu cuenta: tu dirección de Google, las llaves que Google le da a este sitio para tus calendarios, los nombres de tus calendarios y una copia de los eventos de los que elijas, desde hace un año más o menos hasta dentro de dos años.
+
+<b>Google Calendar:</b> you connect your account on Google's own page, so Google knows that you use this site, and this site never sees your Google password.
+<b>Google Calendar:</b> conectas tu cuenta en la propia página de Google, así que Google sabe que usas este sitio, y este sitio nunca ve tu contraseña de Google.
+
+<b>Invites:</b> for an event you invite people to, who you say it's from, your note, the link, and your guests' replies.
+<b>Invitaciones:</b> para un evento al que invitas gente, de quién dices que es, tu nota, el enlace y las respuestas de tus invitados.
+
+<b>Last time I…,</b> if you use it: what each thing is and the days you did it.
+<b>La última vez que…,</b> si la usas: qué es cada cosa y los días que la hiciste.
+
+<b>Linked calendars:</b> the private link, and a copy of the events from about a year back to two years ahead: names, times and places, and whether they're marked private.
+<b>Calendarios conectados:</b> el enlace privado, y una copia de los eventos desde hace un año más o menos hasta dentro de dos años: nombres, horas y lugares, y si están marcados como privados.
+
+<b>Linked calendars:</b> the server asks Google, Apple, Microsoft or whoever hosts the calendar for a new copy every few minutes, using your link.
+<b>Calendarios conectados:</b> el servidor le pide a Google, Apple, Microsoft o quien aloje el calendario una copia nueva cada pocos minutos, usando tu enlace.
+
+<b>Moods,</b> only if you pick any: the color you gave each day, and the palette and words you chose.
+<b>Estados de ánimo,</b> solo si eliges alguno: el color que le diste a cada día, y la paleta y las palabras que elegiste.
+
+<b>Paper pages</b> are empty unless you pick “What I've saved”.
+<b>Las páginas de papel</b> salen vacías a menos que elijas “Lo que guardé”.
+
+<b>Period tracking,</b> only if you turn it on: the first and last day of each period you add, locked so that only you can read them.
+<b>Registro del periodo,</b> solo si lo activas: el primer y el último día de cada periodo que agregas, cerrados con llave para que solo tú puedas leerlos.
+
+<b>Pets and plants,</b> if you add any: each one's name, what kind it is and your note, what care it gets and when, the vet visits you add, and who checked each thing off and at what time.
+<b>Mascotas y plantas,</b> si agregas alguna: el nombre de cada una, de qué tipo es y tu nota, qué cuidados recibe y cuándo, las visitas al veterinario que agregas, y quién marcó cada cosa y a qué hora.
+
+<b>Renewals and bills:</b> the name, price, dates and heads-up you pick for each, and the last one you marked as paid.
+<b>Renovaciones y cuentas:</b> el nombre, el precio, las fechas y el aviso que eliges para cada una, y la última que marcaste como pagada.
+
+<b>Saved looks,</b> if you keep any: the name of each, with the colors, background, font, text size and other settings in it, and which season it goes with.
+<b>Aspectos guardados,</b> si guardas alguno: el nombre de cada uno, con sus colores, fondo, letra, tamaño del texto y demás ajustes, y con qué estación va.
+
+<b>Savings goals,</b> if you add any: what each is for, how much you need, the day you want it by if you pick one, how its jar looks, and what you put in or took out and when.
+<b>Metas de ahorro,</b> si agregas alguna: para qué es cada una, cuánto necesitas, para qué día la quieres si eliges uno, cómo se ve su frasco, y qué metiste o sacaste y cuándo.
+
+<b>Search</b> finds what you've saved on every page, journal lines, small wins, goals and gift ideas included, along with what's on shared calendars you're in.
+<b>La búsqueda</b> encuentra lo que guardaste en todas las páginas, incluidas las líneas del diario, los pequeños logros, las metas y las ideas de regalo, además de lo que hay en los calendarios compartidos en los que estás.
+
+<b>Settings:</b> whether you still have the quick tour to see, your language, your time zone, whether and when you get a morning summary, whose holidays you see, the name and icon you give your calendar, colors, background, the style of your calendar, screen, night mode hours, widgets, the month and day of your birthday if you add it for the zodiac (the calendar also wishes you a happy birthday that day, unless you turn that off) and, if you pick one for the weather, sunrise and sunset, a place.
+<b>Ajustes:</b> si todavía te falta ver el recorrido rápido, tu idioma, tu zona horaria, si recibes un resumen de la mañana y a qué hora, de qué país son los días festivos que ves, el nombre y el ícono que le das a tu calendario, los colores, el fondo, el estilo de tu calendario, la pantalla, las horas del modo nocturno, los widgets, el mes y el día de tu cumpleaños si lo agregas para el zodiaco (el calendario también te felicita ese día, a menos que lo desactives) y, si eliges uno para el clima, el amanecer y el atardecer, un lugar.
+
+<b>Shared calendars:</b> who is in them or invited, their events, and their renewals and bills, pets and plants, to-dos, groceries, dinners, meal ideas and any collections, trips, shifts and timetables put there.
+<b>Calendarios compartidos:</b> quién está en ellos o tiene invitación, sus eventos, y sus renovaciones y cuentas, mascotas y plantas, pendientes, compras, cenas, ideas de comidas y las colecciones, viajes, turnos y horarios que se pongan ahí.
+
+<b>Stickers and washi tape,</b> if you decorate any days: which ones are on which day.
+<b>Stickers y cinta washi,</b> si decoras algún día: cuáles hay en cada día.
+
+<b>Travel times:</b> how many minutes away an event is, if you add that.
+<b>Tiempos de viaje:</b> a cuántos minutos está un evento, si lo agregas.
+
+<b>Trips,</b> if you plan any: the name, dates and notes, your plans for each day, what you pack, and your bookings with their dates, confirmation codes, links and notes.
+<b>Viajes,</b> si planeas alguno: el nombre, las fechas y las notas, tus planes de cada día, lo que empacas y tus reservas con sus fechas, códigos de confirmación, enlaces y notas.
+
+<b>Two-step sign-in,</b> only if you turn it on: the key your authenticator app uses to make codes, and your backup codes in a scrambled form that can't be read back.
+<b>Verificación en dos pasos,</b> solo si la activas: la llave que usa tu app de autenticación para crear códigos, y tus códigos de respaldo en una forma revuelta que no se puede volver a leer.
+
+<b>Wellbeing check-ins,</b> only if you turn them on: how often you want one, which questions you picked, and your answers, from 1 to 5, with their dates.
+<b>Chequeos de bienestar,</b> solo si los activas: cada cuánto quieres uno, qué preguntas elegiste, y tus respuestas, de 1 a 5, con sus fechas.
+
+<b>What you add:</b> events, reminders and big days, with their names, dates, times and places.
+<b>Lo que agregas:</b> eventos, recordatorios y fechas especiales, con sus nombres, fechas, horas y lugares.
+
+<b>Your account:</b> your user name, the day you joined, and your password in a scrambled form (a hash) that can't be read back.
+<b>Tu cuenta:</b> tu nombre de usuario, el día en que te uniste, y tu contraseña en una forma revuelta (un hash) que no se puede volver a leer.
+
+<b>Your email address,</b> only if you add one.
+<b>Tu correo electrónico,</b> solo si agregas uno.
+
+<b>Your goals,</b> if you set any: what each says, why it matters to you if you add that, its year and steps, and the days you finished them.
+<b>Tus metas,</b> si te pones alguna: lo que dice cada una, por qué te importa si lo agregas, su año y sus pasos, y los días en que los terminaste.
+
+<b>Your journal,</b> if you write in it: each line, its day, whether you starred it, and the daily question it answers, if you picked one.
+<b>Tu diario,</b> si escribes en él: cada línea, su día, si le pusiste estrella, y la pregunta del día que contesta, si elegiste una.
+
+<b>Your menu,</b> if you change it: which pages are in it, and which you hid.
+<b>Tu menú,</b> si lo cambias: qué páginas están en él, y cuáles ocultaste.
+
+<b>Your monthly resets,</b> if you do any: the focus you write for a month, which months you skipped, and which month each unfinished to-do was moved to and how often.
+<b>Tus repasos del mes,</b> si haces alguno: el enfoque que escribes para un mes, qué meses te saltaste, y a qué mes se pasó cada pendiente sin terminar y cuántas veces.
+
+<b>Your routines,</b> if you make any: the steps, and the last day you checked each one off.
+<b>Tus rutinas,</b> si creas alguna: los pasos, y el último día en que marcaste cada uno.
+
+<b>Your screens:</b> what each is called, which starts as the kind of device, such as “iPad”, when you added it, about when it last showed your calendar, and its key in a scrambled form that can't be read back.
+<b>Tus pantallas:</b> cómo se llama cada una, que al principio es el tipo de dispositivo, como “iPad”, cuándo la agregaste, más o menos cuándo mostró tu calendario por última vez, y su llave en una forma revuelta que no se puede volver a leer.
+
+<b>Your shelf,</b> if you put anything on it: each book, show or movie, who it's by, the day you finished it, your stars and what you thought.
+<b>Tu estante,</b> si pones algo en él: cada libro, serie o película, de quién es, el día en que lo terminaste, tus estrellas y lo que pensaste.
+
+<b>Your small wins,</b> if you write any down: what each says and its day.
+<b>Tus pequeños logros,</b> si anotas alguno: lo que dice cada uno y su día.
+
+<b>Your someday list,</b> if you use it: what you'd like to do.
+<b>Tu lista para algún día,</b> si la usas: lo que te gustaría hacer.
+
+<b>Your widgets:</b> to-dos and when you did them, the names you write for who takes turns with a chore, groceries, sticky notes, the coming week's dinners, meal ideas with their ingredients and when you last had them, which suggested dinners you turned down, habits with the days you ticked, the app or website each one opens and when to nudge you, if you add those, photos, which widgets you've folded away, and the words you hide from “On this day”.
+<b>Tus widgets:</b> los pendientes y cuándo los hiciste, los nombres que escribes para quienes se turnan con una tarea de la casa, las compras, las notas adhesivas, las cenas de la próxima semana, las ideas de comidas con sus ingredientes y cuándo las comiste por última vez, qué cenas sugeridas rechazaste, los hábitos con los días que marcaste, la app o el sitio web que abre cada uno y cuándo darte un empujoncito, si los agregas, las fotos, qué widgets plegaste, y las palabras que ocultas de “Un día como hoy”.
+
+<b>Your year as a book,</b> if you change one: the title, name and opening words you write for it, and which journal lines, small wins and things from your shelf you left out.
+<b>Tu año en un libro,</b> si cambias uno: el título, el nombre y las palabras de apertura que le escribes, y qué líneas del diario, pequeños logros y cosas de tu estante dejaste fuera.
+
+<b>Your year as a book</b> puts your journal, photos, moods, small wins and shelf on pages to print.
+<b>Tu año en un libro</b> pone tu diario, fotos, estados de ánimo, pequeños logros y estante en páginas para imprimir.
+
+<b>guest</b> is only set if you reply to an invite.
+<b>guest</b> solo se pone si respondes a una invitación.
+
+<b>phone</b> is only set if you turn on alerts.
+<b>phone</b> solo se pone si activas las alertas.
+
+<b>screen</b> is only set on a tablet, monitor or TV that you open the display page on.
+<b>screen</b> solo se pone en una tableta, un monitor o una tele donde abras la página de la pantalla.
+
+<b>session</b> keeps you signed in, for up to 90 days after your last visit.
+<b>session</b> mantiene tu sesión abierta, hasta 90 días después de tu última visita.
+
+A <b>trip</b> shows on your calendar by its name and dates, like an event, so those also go wherever your calendar does, such as your screens, countdowns, morning summary and printed months.
+Un <b>viaje</b> aparece en tu calendario con su nombre y sus fechas, como un evento, así que también va a donde vaya tu calendario, como tus pantallas, cuentas regresivas, resumen de la mañana y meses impresos.
+
+A habit nudge, if you turn one on, only says that a habit is waiting, unless you choose to have alerts say everything.
+Un empujoncito de un hábito, si lo activas, solo dice que hay un hábito esperando, a menos que elijas que las alertas lo digan todo.
+
+A habit's Open button is an ordinary link.
+El botón Abrir de un hábito es un enlace común.
+
+A new password for your account doesn't open them.
+Una contraseña nueva para tu cuenta no las abre.
+
+A setup you don't finish is deleted after about an hour.
+Una configuración que no termines se elimina después de más o menos una hora.
+
+A sticky note with an end date is deleted soon after it, the next time your display or the Widgets page loads it.
+Una nota adhesiva con fecha de fin se elimina poco después de esa fecha, la próxima vez que la carguen tu pantalla o la página Widgets.
+
+After that, the server asks Google for your calendars and events every few minutes, and sends Google what you add, change or delete here.
+Después, el servidor le pide a Google tus calendarios y eventos cada pocos minutos, y le envía a Google lo que agregas, cambias o eliminas aquí.
+
+All of these are shown only to you, when you're signed in.
+Todo esto solo se te muestra a ti, con tu sesión iniciada.
+
+An event, reminder, big day, renewal or bill, pet or plant with its care, journal line, photo, background photo, small win, focus time, someday idea, savings goal, goal, monthly focus, shift schedule or timetable, collection or trip or anything on it, anything under “Last time I…”, linked calendar, place or anything in a widget you remove is taken off the site right away.
+Un evento, recordatorio, fecha especial, renovación o cuenta, mascota o planta con sus cuidados, línea del diario, foto, foto de fondo, pequeño logro, tiempo de enfoque, idea para algún día, meta de ahorro, meta, enfoque del mes, turnos u horario, colección o viaje o algo que esté en ellos, algo de “La última vez que…”, calendario conectado, lugar o cualquier cosa en un widget, cuando lo quitas, desaparece del sitio de inmediato.
+
+Anyone here you send a look to.
+Cualquier persona de aquí a la que le envíes un aspecto.
+
+Anyone on a shared calendar can do that, and it then includes what you put there.
+Cualquiera en un calendario compartido puede hacerlo, y entonces incluye lo que pusiste ahí.
+
+Anyone who can see or use one of your screens.
+Cualquiera que pueda ver o usar una de tus pantallas.
+
+Anyone who has the link to an invite you made.
+Cualquiera que tenga el enlace de una invitación que creaste.
+
+Apart from period tracking, it isn't hidden from the server itself, which has to read your events to draw your screen, update linked calendars and send alerts.
+Aparte del registro del periodo, no está oculto para el servidor mismo, que tiene que leer tus eventos para dibujar tu pantalla, actualizar los calendarios conectados y enviar alertas.
+
+Apart from that, nobody else who uses this site can see your calendar.
+Aparte de eso, nadie más que use este sitio puede ver tu calendario.
+
+As with paper pages, anyone who finds the book can read it.
+Como con las páginas de papel, quien encuentre el libro puede leerlo.
+
+Cookies
+Cookies
+
+Copies made before the site started encrypting, if there are any, aren't encrypted.
+Las copias hechas antes de que el sitio empezara a cifrar, si las hay, no están cifradas.
+
+Deleting things
+Eliminar cosas
+
+Deleting your account removes your calendar, links, invites with their replies, countdowns, Google connection, pets and plants, collections, trips, shifts and timetables, journal, small wins, routines, focus timers, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, background photos, stickers and washi tape, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in.
+Eliminar tu cuenta quita tu calendario, enlaces, invitaciones con sus respuestas, cuentas regresivas, conexión con Google, mascotas y plantas, colecciones, viajes, turnos y horarios, diario, pequeños logros, rutinas, temporizadores de enfoque, lista para algún día, metas de ahorro, estante, metas, repasos del mes, “La última vez que…”, widgets, fotos, fotos de fondo, stickers y cinta washi, estados de ánimo, chequeos de bienestar, registro del periodo, ajustes, pantallas, dispositivos, correo electrónico y verificación en dos pasos.
+
+Deleting your account removes your calendar, links, invites with their replies, countdowns, pets and plants, collections, trips, shifts and timetables, journal, small wins, routines, focus timers, someday list, savings goals, shelf, goals, monthly resets, “Last time I…”, widgets, photos, background photos, stickers and washi tape, moods, wellbeing check-ins, period tracking, settings, screens, devices, email address and two-step sign-in.
+Eliminar tu cuenta quita tu calendario, enlaces, invitaciones con sus respuestas, cuentas regresivas, mascotas y plantas, colecciones, viajes, turnos y horarios, diario, pequeños logros, rutinas, temporizadores de enfoque, lista para algún día, metas de ahorro, estante, metas, repasos del mes, “La última vez que…”, widgets, fotos, fotos de fondo, stickers y cinta washi, estados de ánimo, chequeos de bienestar, registro del periodo, ajustes, pantallas, dispositivos, correo electrónico y verificación en dos pasos.
+
+Dinners that are over, and suggestions you turned down for those days, are deleted when you save new ones.
+Las cenas que ya pasaron, y las sugerencias que rechazaste para esos días, se eliminan cuando guardas otras nuevas.
+
+E-ink screens and Raspberry Pis have an address, and anyone who gets hold of it sees the same.
+Las pantallas de tinta electrónica y las Raspberry Pi tienen una dirección, y quien la consiga ve lo mismo.
+
+Each backup is removed after about 30 days.
+Cada respaldo se elimina después de unos 30 días.
+
+Each is a file of its own, encrypted like everything else.
+Cada una es un archivo aparte, cifrado como todo lo demás.
+
+Either one also lets them find a time when you're free, which can show them what time it is where you are.
+Cualquiera de las dos opciones también les permite buscar una hora en que estés libre, lo que puede mostrarles qué hora es donde estás.
+
+Email:
+Correo electrónico:
+
+Events are in a calendar file, photos are pictures, and the rest are spreadsheets, so they open in other programs.
+Los eventos están en un archivo de calendario, las fotos son imágenes y lo demás son hojas de cálculo, así que se abren en otros programas.
+
+Events, invites, renewals, bills, pets, plants, to-dos, groceries, dinners, meal ideas, collections, trips, shifts and timetables you added to a shared calendar stay for the others.
+Los eventos, invitaciones, renovaciones, cuentas, mascotas, plantas, pendientes, compras, cenas, ideas de comidas, colecciones, viajes, turnos y horarios que agregaste a un calendario compartido se quedan para los demás.
+
+Every night, a copy of everything the site has saved goes to <a>Backblaze</a>, a storage company.
+Cada noche, una copia de todo lo que el sitio ha guardado va a <a>Backblaze</a>, una empresa de almacenamiento.
+
+Everything under “What's saved”, and guests' replies to invites, is encrypted where it's saved, and the key is kept in a separate place on the server.
+Todo lo que está en “Qué se guarda”, y las respuestas de los invitados, se cifra donde se guarda, y la llave está en otro lugar del servidor.
+
+For each event that's its name, times and place, whether it repeats, whether it's marked private, and whether it has guests, but not who they are or the description.
+De cada evento son el nombre, las horas y el lugar, si se repite, si está marcado como privado y si tiene invitados, pero no quiénes son ni la descripción.
+
+For the family view, also the names you add for people without an account, who each event is for, and how much of your own calendar you chose to show.
+Para la vista en familia, también los nombres que agregas de personas sin cuenta, para quién es cada evento, y cuánto de tu propio calendario elegiste mostrar.
+
+From somewhere else, ask the person who invited you to remove it.
+Desde otro lugar, pídele a quien te invitó que la quite.
+
+Getting a copy
+Obtener una copia
+
+Gift ideas stay folded until you open them, in case someone is looking along.
+Las ideas de regalo quedan plegadas hasta que las abres, por si alguien está mirando.
+
+Groceries you've checked off are deleted a day or two later, the next time a list with them is loaded.
+Las compras que ya marcaste se eliminan uno o dos días después, la próxima vez que se cargue una lista con ellas.
+
+Holidays, quick add, the moon and sun, words, quotes, puns, the garlands, the stickers and the lettering all come from this server.
+Los días festivos, el agregar rápido, la luna y el sol, las palabras, frases, chistes, guirnaldas, stickers y letras vienen todos de este servidor.
+
+How it's protected
+Cómo se protege
+
+If anyone here uses them, the server downloads all twelve signs about once a day.
+Si alguien de aquí las usa, el servidor descarga los doce signos más o menos una vez al día.
+
+If nobody else has joined it, it's deleted too.
+Si nadie más se ha unido, también se elimina.
+
+If someone types a wrong password or code, asks for a link to reset a password, replies to an invite, or opens the display page on a screen that isn't connected, the site remembers their internet address for about 15 minutes to stop guessing, flooding and unwanted email.
+Si alguien escribe mal una contraseña o un código, pide un enlace para restablecer una contraseña, responde a una invitación o abre la página de la pantalla en un dispositivo que no está conectado, el sitio recuerda su dirección de internet unos 15 minutos, para frenar los intentos de adivinar, los abusos y los correos no deseados.
+
+If the event is on a shared calendar, so does everyone on that calendar, including people who join it later.
+Si el evento está en un calendario compartido, también lo ven todos en ese calendario, incluso quienes se unan después.
+
+If the person who runs this server keeps backups, deleted things can stay in those for a while.
+Si la persona que administra este servidor hace respaldos, lo eliminado puede quedarse en ellos un tiempo.
+
+If the person who runs this server keeps backups, locked copies can stay in those for a while.
+Si la persona que administra este servidor hace respaldos, las copias cerradas con llave pueden quedarse en ellos un tiempo.
+
+If the server's key is ever lost, nobody can open what was saved, and it can't be brought back.
+Si alguna vez se pierde la llave del servidor, nadie puede abrir lo que se guardó, y no se puede recuperar.
+
+If the site has to be brought back from a backup, things deleted since it was made can come back, and you'd have to delete them again.
+Si hay que recuperar el sitio desde un respaldo, puede volver lo que se eliminó después de hacerlo, y tendrías que eliminarlo otra vez.
+
+If this page changes, so does the date at the top.
+Si esta página cambia, también cambia la fecha de arriba.
+
+If you connect Google Calendar, the site can see your list of calendars, and see and change the events on them.
+Si conectas Google Calendar, el sitio puede ver tu lista de calendarios, y ver y cambiar los eventos que tienen.
+
+If you follow one, that website knows you visited, but not from which page.
+Si abres uno, ese sitio web sabe que lo visitaste, pero no desde qué página.
+
+If you forget your passphrase, the recovery code you got at the start sets a new one.
+Si olvidas tu frase de contraseña, el código de recuperación que recibiste al principio sirve para poner otra.
+
+If you leave a shared calendar, what you checked off for its pets and plants stays, without your name.
+Si dejas un calendario compartido, lo que marcaste de sus mascotas y plantas se queda, sin tu nombre.
+
+If you put the trip on a shared calendar, the people on it can read and change all of it.
+Si pones el viaje en un calendario compartido, quienes están en él pueden leerlo y cambiarlo todo.
+
+If you reply, the site saves your name, whether you're coming, how many of you there are, your message if you write one, and when you replied.
+Si respondes, el sitio guarda tu nombre, si vienes, cuántos son, tu mensaje si escribes uno, y cuándo respondiste.
+
+If you save gift ideas for a big day, an alert two weeks before says that a big day is coming, but never what you saved.
+Si guardas ideas de regalo para una fecha especial, una alerta dos semanas antes dice que se acerca una fecha especial, pero nunca lo que guardaste.
+
+If you send one to someone, a copy waits for them until they keep it, say no or you take it back.
+Si le envías uno a alguien, una copia queda esperando hasta que la acepte, diga que no o la retires.
+
+If you switch views on a tablet, monitor or TV, its browser remembers which one and tells the site when it asks for the picture.
+Si cambias de vista en una tableta, un monitor o una tele, su navegador recuerda cuál y se lo dice al sitio cuando pide la imagen.
+
+If you tap it, that app or website knows you visited, but not from which page.
+Si lo tocas, esa app o ese sitio web sabe que lo visitaste, pero no desde qué página.
+
+If you tick “Email the guests”, Google emails them about it.
+Si marcas “Avisar a los invitados por correo”, Google les escribe sobre el cambio.
+
+If you turn off keyboard shortcuts, your browser remembers that by itself.
+Si desactivas los atajos de teclado, tu navegador lo recuerda por su cuenta.
+
+If you write to ask for an invite, that's an ordinary email: it goes to the person who runs the site, and isn't saved here.
+Si escribes para pedir una invitación, es un correo común: le llega a la persona que administra el sitio, y no se guarda aquí.
+
+If you're invited to an event
+Si te invitan a un evento
+
+If you're only visiting
+Si solo estás de visita
+
+It also carries short messages from one page to the next, and remembers the paper, margin and colors you last printed with.
+También lleva mensajes cortos de una página a la siguiente, y recuerda el papel, el margen y los colores con los que imprimiste la última vez.
+
+It asks for your password again, and a code if you use two-step sign-in, because it's everything at once.
+Vuelve a pedir tu contraseña, y un código si usas la verificación en dos pasos, porque es todo de una vez.
+
+It can see when backups are made and how big they are.
+Puede ver cuándo se hacen los respaldos y qué tan grandes son.
+
+It can't be read by the person who runs the server, by someone who breaks in and copies it, or by anyone who makes us hand it over.
+No puede leerlo la persona que administra el servidor, ni alguien que entre a la fuerza y lo copie, ni nadie que nos obligue a entregarlo.
+
+It doesn't ask for your email address or phone number.
+No pide tu correo electrónico ni tu número de teléfono.
+
+It doesn't keep its own record of visits, but the web server or hosting company it runs on may log internet addresses and the pages asked for.
+No lleva su propio registro de visitas, pero el servidor web o la empresa de alojamiento que lo ejecuta puede registrar las direcciones de internet y las páginas pedidas.
+
+It doesn't look at moods or check-in answers, and it can't find anything in period tracking, which the server can't read.
+No mira los estados de ánimo ni las respuestas de los chequeos, y no puede encontrar nada del registro del periodo, que el servidor no puede leer.
+
+It doesn't show them your calendar, but they have the key to what's saved (see below), so they could read everything except your password and what you keep in <a>period tracking</a>.
+No les muestra tu calendario, pero tienen la llave de lo guardado (mira más abajo), así que podrían leer todo menos tu contraseña y lo que guardas en el <a>registro del periodo</a>.
+
+It gets your address, your user name and the message, and normally keeps them for 45 days.
+Recibe tu dirección, tu nombre de usuario y el mensaje, y normalmente los guarda 45 días.
+
+It has no ads and no tracking, and it doesn't sell or give away what you add.
+No tiene anuncios ni rastreo, y no vende ni regala lo que agregas.
+
+It isn't given to anyone else, unless you choose to show your calendar to the people on a shared calendar with you, in its family view, and apart from the encrypted backups below.
+No se le da a nadie más, a menos que elijas mostrar tu calendario a quienes están contigo en un calendario compartido, en su vista en familia, y aparte de los respaldos cifrados de más abajo.
+
+It isn't given to anyone else, unless you choose to show your calendar to the people on a shared calendar with you, in its family view.
+No se le da a nadie más, a menos que elijas mostrar tu calendario a quienes están contigo en un calendario compartido, en su vista en familia.
+
+It isn't sent to any other company, except as a locked copy inside the encrypted backups.
+No se envía a ninguna otra empresa, salvo como copia cerrada con llave dentro de los respaldos cifrados.
+
+It isn't sent to any other company.
+No se envía a ninguna otra empresa.
+
+It isn't sent to the site.
+No se envía al sitio.
+
+It leaves out everyone else's travel times, and guests' replies to invites there.
+Deja fuera los tiempos de viaje de los demás, y las respuestas de los invitados a las invitaciones de ahí.
+
+It lets the site recognize that device, for up to 400 days.
+Permite que el sitio reconozca ese dispositivo, hasta por 400 días.
+
+It lets the site recognize that screen, for up to 400 days after it was last on.
+Permite que el sitio reconozca esa pantalla, hasta 400 días después de la última vez que estuvo encendida.
+
+It lets you change your reply later, until 30 days after the event, and is only sent to that invite's page.
+Te permite cambiar tu respuesta después, hasta 30 días después del evento, y solo se envía a la página de esa invitación.
+
+It never has period dates, check-in answers or gift ideas.
+Nunca incluye fechas del periodo, respuestas de chequeos ni ideas de regalo.
+
+It only shows to you, and you can leave out any of these, or single lines and photos.
+Solo se te muestra a ti, y puedes dejar fuera cualquiera de estas cosas, o líneas y fotos sueltas.
+
+It only shows to you, on its own page, when you search and, if you ask for it, on a paper page.
+Solo se te muestra a ti, en su propia página, cuando buscas y, si lo pides, en una página de papel.
+
+It shows only to you, on its own page, when you search and, if you ask for it, on a paper page, and never on screens, shared calendars, alerts or printed months.
+Solo se te muestra a ti, en su propia página, cuando buscas y, si lo pides, en una página de papel, y nunca en pantallas, calendarios compartidos, alertas ni meses impresos.
+
+It shows your calendar with the widgets you put there, including the photo of the day, a background photo if you pick one for your display, the names of your renewals and bills but not what they cost, the names and dates of your trips unless you hide them, and, if you turn on “On this day”, names of past events.
+Muestra tu calendario con los widgets que pusiste ahí, incluidos la foto del día, una foto de fondo si eliges una para tu pantalla, los nombres de tus renovaciones y cuentas pero no lo que cuestan, los nombres y las fechas de tus viajes a menos que los ocultes y, si activas “Un día como hoy”, nombres de eventos pasados.
+
+It stays off those same places, and titles aren't looked up anywhere, so no other site learns what you read or watch.
+No aparece en esos mismos lugares, y los títulos no se buscan en ninguna parte, así que ningún otro sitio se entera de lo que lees o ves.
+
+It uses that only to show the calendars you pick, here and on your own screens, and to make the changes you ask for.
+Solo usa eso para mostrar los calendarios que eliges, aquí y en tus propias pantallas, y para hacer los cambios que pides.
+
+It's encrypted on this server first, and Backblaze doesn't have the key, so it can't read any of it.
+Primero se cifra en este servidor, y Backblaze no tiene la llave, así que no puede leer nada.
+
+It's run by {name}.
+Lo administra {name}.
+
+It's used for resetting your password and nothing else, and other people on the site can't see it.
+Solo se usa para restablecer tu contraseña, y las demás personas del sitio no pueden verlo.
+
+It's used only to show who's coming.
+Solo se usa para mostrar quién viene.
+
+It's yours, so you can take it with you.
+Es tuyo, así que puedes llevártelo.
+
+Last changed January 1, 2027
+Último cambio: 1 de enero de 2027
+
+Locked copies in the backups are gone after up to about five weeks.
+Las copias cerradas con llave en los respaldos desaparecen después de unas cinco semanas como máximo.
+
+Logs
+Registros
+
+No company is involved, and the site learns nothing about your phone.
+No participa ninguna empresa, y el sitio no se entera de nada sobre tu teléfono.
+
+No other history is kept, and the next check mark replaces it.
+No se guarda más historial, y la próxima marca la reemplaza.
+
+Nobody watches the answers or gets told about a low one.
+Nadie vigila las respuestas ni recibe aviso de una baja.
+
+Nothing about you, your birthday or your sign is sent.
+No se envía nada sobre ti, tu cumpleaños ni tu signo.
+
+Nothing from your calendar is sent, and the messages don't track whether you open them.
+No se envía nada de tu calendario, y los mensajes no rastrean si los abres.
+
+Nothing from your calendar is sent.
+No se envía nada de tu calendario.
+
+On a holiday or a birthday, your browser remembers that it already showed you the day's fireworks, balloons or snow, so they don't start again on every visit.
+En un día festivo o un cumpleaños, tu navegador recuerda que ya te mostró los fuegos artificiales, los globos o la nieve del día, para que no empiecen de nuevo en cada visita.
+
+On a tablet, monitor or TV, they can also see all of your to-dos, groceries, habits, the current routine and what your pets and plants need today, and check them off, if you put those widgets there.
+En una tableta, un monitor o una tele, también pueden ver todos tus pendientes, compras, hábitos, la rutina del momento y lo que tus mascotas y plantas necesitan hoy, y marcarlos, si pones ahí esos widgets.
+
+On the Account page, “Download my data” gives you a file with everything you've put in, whenever you like and without asking anyone.
+En la página Cuenta, “Descargar mis datos” te da un archivo con todo lo que has puesto, cuando quieras y sin pedírselo a nadie.
+
+Once it's unlocked, you can save a copy of your dates.
+Cuando está abierta, puedes guardar una copia de tus fechas.
+
+Once they keep it, the copy is theirs.
+Cuando la acepta, la copia es suya.
+
+Once you put something on a day, it's an event, and anyone who can see that calendar can see it.
+Cuando pones algo en un día, es un evento, y cualquiera que pueda ver ese calendario puede verlo.
+
+One more thing goes out if you add an email address:
+Sale una cosa más si agregas un correo electrónico:
+
+One you never confirm is deleted after about an hour.
+Uno que nunca confirmes se elimina después de más o menos una hora.
+
+One you take down on the calendar or a display is kept until the end of that day, so you can put it back, and then deleted the same way.
+Una que quites en el calendario o en una pantalla se guarda hasta el final de ese día, para que puedas devolverla, y luego se elimina igual.
+
+Only you see them, unless you put the Routines widget on a screen.
+Solo tú las ves, a menos que pongas el widget Rutinas en una pantalla.
+
+Only you see what it finds, when you're signed in, and nobody on a shared calendar can find your own things.
+Solo tú ves lo que encuentra, con tu sesión iniciada, y nadie en un calendario compartido puede encontrar tus propias cosas.
+
+Only you see yours, also on a shared calendar.
+Solo tú ves los tuyos, también en un calendario compartido.
+
+Opening the invite saves nothing about you apart from what's under Logs below.
+Abrir la invitación no guarda nada sobre ti, aparte de lo que se explica en Registros, más abajo.
+
+Other guests don't see it.
+Los demás invitados no la ven.
+
+Otherwise that happens by itself within a few hours, once 30 days have passed since the event.
+Si no, eso pasa solo en unas horas, cuando ya pasaron 30 días desde el evento.
+
+Passwords, keys and codes aren't in it, and neither are the addresses of your screens, invites, countdowns and linked calendars, since those open things.
+No incluye contraseñas, llaves ni códigos, y tampoco las direcciones de tus pantallas, invitaciones, cuentas regresivas y calendarios conectados, porque con ellas se abren cosas.
+
+People on a shared calendar with you.
+Las personas que están contigo en un calendario compartido.
+
+Photos are made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.
+Las fotos se hacen más pequeñas, y lo que los teléfonos les agregan, como dónde se tomaron, se quita antes de guardarlas.
+
+Questions and changes
+Preguntas y cambios
+
+Reminders and birthdays can say a lot about you and others, such as which medication someone takes.
+Los recordatorios y cumpleaños pueden decir mucho de ti y de otros, como qué medicina toma alguien.
+
+Removing a big day also deletes the gift ideas you saved for it.
+Quitar una fecha especial también elimina las ideas de regalo que guardaste para ella.
+
+Removing a screen deletes what's saved about it.
+Quitar una pantalla elimina lo que se guardó de ella.
+
+Replies are deleted with the event, when its invite is turned off, or 30 days after the event, whichever comes first.
+Las respuestas se eliminan con el evento, cuando se desactiva su invitación, o 30 días después del evento, lo que pase primero.
+
+See <a>Period tracking</a>.
+Mira <a>Registro del periodo</a>.
+
+See <a>Wellbeing check-ins</a>.
+Mira <a>Chequeos de bienestar</a>.
+
+Signing out or turning alerts off removes that device.
+Cerrar sesión o desactivar las alertas quita ese dispositivo.
+
+So do the month and year in review, which are counted from what's already saved each time you open them, and “On this day”, which picks from the events already saved.
+También los resúmenes del mes y del año, que se cuentan con lo ya guardado cada vez que los abres, y “Un día como hoy”, que elige entre los eventos ya guardados.
+
+So does the focus of your monthly reset, which is only on the reset page and your own Calendar page and, if you ask for it, on a paper page.
+También el enfoque de tu repaso del mes, que solo está en la página del repaso y en tu propia página Calendario y, si lo pides, en una página de papel.
+
+So it doesn't protect against the person who runs the server, or someone who breaks into it or gets a copy of the whole machine, key included.
+Así que no protege frente a la persona que administra el servidor, ni frente a alguien que entre en él o consiga una copia de toda la máquina, con la llave incluida.
+
+So where this page says something is only on its own page, you can also find it there.
+Así que donde esta página dice que algo solo está en su propia página, también puedes encontrarlo ahí.
+
+So you're still trusting us, and anyone who might break in, not to swap that page for one that copies your passphrase as you type it.
+Así que aún confías en que nosotros, y cualquiera que lograra entrar, no cambiemos esa página por una que copie tu frase de contraseña mientras la escribes.
+
+Someone who gets hold of the saved files alone, such as from a stray copy, can't read them.
+Quien consiga solo los archivos guardados, por ejemplo de una copia perdida, no puede leerlos.
+
+Someone with an account here can send you a link to an event, and you can reply without an account.
+Alguien con una cuenta aquí puede enviarte el enlace de un evento, y puedes responder sin tener cuenta.
+
+Stickers and tape you peel off a day are deleted right away.
+Los stickers y la cinta que despegas de un día se eliminan de inmediato.
+
+That deletes the keys and the copy of your events from the site, and tells Google to stop letting it in.
+Eso elimina del sitio las llaves y la copia de tus eventos, y le dice a Google que deje de darle acceso.
+
+That goes for people who join later and for everyone's screens too.
+Eso vale también para quienes se unan después y para las pantallas de todos.
+
+That goes for the ones on your shared calendars too, with the user name of whoever fed the cat.
+Eso vale también para las de tus calendarios compartidos, con el nombre de usuario de quien le dio de comer al gato.
+
+That page has its own button for a copy.
+Esa página tiene su propio botón para una copia.
+
+The book itself isn't saved.
+El libro en sí no se guarda.
+
+The code and link stop working after an hour.
+El código y el enlace dejan de funcionar después de una hora.
+
+The code is <a>open for anyone to check</a>.
+El código está <a>abierto para que cualquiera lo revise</a>.
+
+The events themselves stay in Google Calendar.
+Los eventos mismos se quedan en Google Calendar.
+
+The file itself isn't locked, so keep it somewhere safe.
+El archivo en sí no está cerrado con llave, así que guárdalo en un lugar seguro.
+
+The ingredients you check under “What can I make?” stay in that browser tab until you close it, and aren't sent to the site.
+Los ingredientes que marcas en “¿Qué puedo preparar?” se quedan en esa pestaña del navegador hasta que la cierras, y no se envían al sitio.
+
+The link works until 30 days after the event, unless you turn the invite off or delete the event first.
+El enlace funciona hasta 30 días después del evento, a menos que antes desactives la invitación o elimines el evento.
+
+The locking is done by this site's own page.
+La propia página de este sitio es la que cierra con llave.
+
+The morning summary, if you turn it on, shows how many plans you have, the weather and dinner, and the names of your plans only if you choose that.
+El resumen de la mañana, si lo activas, muestra cuántos planes tienes, el clima y la cena, y los nombres de tus planes solo si eliges eso.
+
+The one exception is the family view, and only if you turn it on there: you can show them when you're busy, or everything on your own calendar, linked and Google calendars included.
+La única excepción es la vista en familia, y solo si la activas ahí: puedes mostrarles cuándo tienes algo, o todo lo de tu propio calendario, incluidos los calendarios conectados y los de Google.
+
+The one exception is the family view, and only if you turn it on there: you can show them when you're busy, or everything on your own calendar, linked calendars included.
+La única excepción es la vista en familia, y solo si la activas ahí: puedes mostrarles cuándo tienes algo, o todo lo de tu propio calendario, incluidos los calendarios conectados.
+
+The one way into that copy is guessing the passphrase, so pick one that's hard to guess.
+La única forma de entrar en esa copia es adivinar la frase de contraseña, así que elige una difícil de adivinar.
+
+The passphrase lock below is only for period tracking.
+La frase de contraseña de más abajo es solo para el registro del periodo.
+
+The period calendar you can print is always empty.
+El calendario del periodo que puedes imprimir siempre sale vacío.
+
+The person who invited you sees your reply.
+La persona que te invitó ve tu respuesta.
+
+The person who runs this server could read it too, like everything else here (see below).
+La persona que administra este servidor también podría leerlo, como todo lo demás aquí (mira más abajo).
+
+The person who runs this server could read it with the key.
+La persona que administra este servidor podría leerlo con la llave.
+
+The person who runs this server could still read your lines and captions, look at your photos, and read your wins, shelf, goals and focus with the key, and your savings goals too.
+La persona que administra este servidor aún podría leer tus líneas y tus textos de fotos, mirar tus fotos, y leer tus logros, estante, metas y enfoque con la llave, y también tus metas de ahorro.
+
+The person who runs this server.
+La persona que administra este servidor.
+
+The questions are the same for everyone, and nothing is saved when you skip one.
+Las preguntas son las mismas para todos, y no se guarda nada cuando te saltas una.
+
+The site asks first.
+El sitio pregunta primero.
+
+The site doesn't connect to your bank or pay anything, and doesn't need card or account numbers.
+El sitio no se conecta a tu banco ni paga nada, y no necesita números de tarjeta ni de cuenta.
+
+The site doesn't connect to your bank, and doesn't need to know where you keep the money.
+El sitio no se conecta a tu banco, y no necesita saber dónde guardas el dinero.
+
+The site doesn't keep a copy of it, or a record that you made one.
+El sitio no guarda una copia, ni un registro de que la hiciste.
+
+The site doesn't look up or contact anyone about a booking, never opens the links itself, and doesn't need passport or card numbers.
+El sitio no busca ni contacta a nadie por una reserva, nunca abre los enlaces por su cuenta, y no necesita números de pasaporte ni de tarjeta.
+
+The site doesn't save it.
+El sitio no lo guarda.
+
+The site doesn't save what you print, but anyone who finds the paper can read it, and a shared computer or printer may keep a copy.
+El sitio no guarda lo que imprimes, pero quien encuentre el papel puede leerlo, y una computadora o impresora compartida puede quedarse con una copia.
+
+The site doesn't show them to the person who runs the server, but that person has the key and could read them.
+El sitio no se los muestra a la persona que administra el servidor, pero esa persona tiene la llave y podría leerlos.
+
+The site never opens the links itself.
+El sitio nunca abre los enlaces por su cuenta.
+
+The site never puts any of it on your calendar, screens, shared calendars, family view, “Find a time”, search, alerts, morning summary, printed months, paper pages, or month or year in review.
+El sitio nunca pone nada de esto en tu calendario, pantallas, calendarios compartidos, vista en familia, “Buscar una hora”, búsqueda, alertas, resumen de la mañana, meses impresos, páginas de papel ni resumen del mes o del año.
+
+The site never puts them on your calendar, screens, shared calendars, family view, alerts, morning summary, printed months, or month or year in review.
+El sitio nunca las pone en tu calendario, pantallas, calendarios compartidos, vista en familia, alertas, resumen de la mañana, meses impresos ni resumen del mes o del año.
+
+The site never puts your lines on your screens, shared calendars, family view, alerts, morning summary or printed months, and they're only on a paper page if you ask for that.
+El sitio nunca pone tus líneas en tus pantallas, calendarios compartidos, vista en familia, alertas, resumen de la mañana ni meses impresos, y solo están en una página de papel si lo pides.
+
+The only cookie it sets then is for the language, if you change it, and the site saves nothing about you apart from what's under Logs below.
+En ese caso el sitio solo pone la cookie del idioma, si lo cambias, y no guarda nada sobre ti aparte de lo que se explica en Registros, más abajo.
+
+The site shows them your user name, the day you joined and whether you use two-step sign-in.
+El sitio les muestra tu nombre de usuario, el día en que te uniste y si usas la verificación en dos pasos.
+
+The words are encrypted, so it can't read them.
+Las palabras van cifradas, así que no puede leerlas.
+
+Their <a>terms</a> say they delete their logs after 90 days.
+Sus <a>términos</a> dicen que eliminan sus registros después de 90 días.
+
+Then the people on it can read and change it, and it still stays off screens and printed months.
+Entonces quienes están en él pueden leerla y cambiarla, y sigue sin aparecer en pantallas ni meses impresos.
+
+Then what's on them, which can be your collections, routines, shifts, timetables, trips with their booking codes, journal, small wins, shelf, goals, monthly focus, moods, check-in answers or savings goals, only shows to you, on your own page to print.
+Entonces lo que llevan, que pueden ser tus colecciones, rutinas, turnos, horarios, viajes con sus códigos de reserva, diario, pequeños logros, estante, metas, enfoque del mes, estados de ánimo, respuestas de chequeos o metas de ahorro, solo se te muestra a ti, en tu propia página para imprimir.
+
+There are five, and all are only for running the site:
+Hay cinco, y todas son solo para que el sitio funcione:
+
+These are off unless you turn them on.
+Están desactivados a menos que los actives.
+
+These only happen if you use the feature.
+Esto solo pasa si usas la función.
+
+They aren't locked the way period tracking is, so the person who runs this server could read them.
+No están cerradas con llave como el registro del periodo, así que la persona que administra este servidor podría leerlas.
+
+They aren't sold, or sent to any other company, except inside the encrypted backups.
+No se venden ni se envían a ninguna otra empresa, salvo dentro de los respaldos cifrados.
+
+They aren't sold, or sent to any other company.
+No se venden ni se envían a ninguna otra empresa.
+
+They can also make a link that sets a new password for your account, and turn off two-step sign-in for it.
+También puede crear un enlace que pone una contraseña nueva en tu cuenta, y desactivarle la verificación en dos pasos.
+
+They do show on your device, and unless you choose otherwise, ones for reminders, renewals, bills, pets, plants, shifts and school only say the time or day.
+Sí se muestran en tu dispositivo y, a menos que elijas otra cosa, las de recordatorios, renovaciones, cuentas, mascotas, plantas, turnos y escuela solo dicen la hora o el día.
+
+They don't see the replies or anything else on your calendar.
+No ven las respuestas ni nada más de tu calendario.
+
+They don't see your own calendar or lists.
+No ven tu propio calendario ni tus listas.
+
+They never go on those other places or in your month or year in review.
+Nunca van a esos otros lugares ni a tu resumen del mes o del año.
+
+They never show on a shared calendar.
+Nunca aparecen en un calendario compartido.
+
+They see its events, renewals and bills with their prices, to-dos, groceries, dinners, meal ideas, the collections, shifts, timetables and trips put there, bookings and codes included, and the pets and plants there with who did what and when, and the user names of everyone in it or invited to it.
+Ven sus eventos, renovaciones y cuentas con sus precios, pendientes, compras, cenas, ideas de comidas, las colecciones, turnos, horarios y viajes que se pongan ahí, con reservas y códigos, y las mascotas y plantas de ahí con quién hizo qué y cuándo, y los nombres de usuario de todos los que están en él o tienen invitación.
+
+They see that event's name, dates, times, place and time zone, who you say it's from, and your note.
+Ven el nombre, las fechas, las horas, el lugar y la zona horaria de ese evento, de quién dices que es, y tu nota.
+
+They see your user name, the name of the look and the settings you ticked, and nothing on your calendar.
+Ven tu nombre de usuario, el nombre del aspecto y los ajustes que marcaste, y nada de tu calendario.
+
+They show on your own Calendar page, your screens and the months you print, so anyone who can see those sees them.
+Aparecen en tu propia página Calendario, tus pantallas y los meses que imprimes, así que los ve quien pueda ver eso.
+
+They show only to you, on the Moods, Journal, Widgets and Calendar pages, in your month and year in review, in <a>your year as a book</a> and, if you ask for it, on a paper page, and never on screens, shared calendars, alerts or printed months.
+Solo se te muestran a ti, en las páginas Estados de ánimo, Diario, Widgets y Calendario, en tu resumen del mes y del año, en <a>tu año en un libro</a> y, si lo pides, en una página de papel, y nunca en pantallas, calendarios compartidos, alertas ni meses impresos.
+
+They stay off the same places, unless you ask for them on a paper page.
+No aparecen en los mismos lugares, a menos que los pidas en una página de papel.
+
+They stay off those same places too.
+Tampoco aparecen en esos mismos lugares.
+
+They stay off those same places, unless you press “Also show on my screens” for one: that puts a copy in your photo of the day, and anyone who can see your screen can see it.
+No aparecen en esos mismos lugares, a menos que toques “Mostrarla también en mis pantallas” en alguna: eso pone una copia en tu foto del día, y quien pueda ver tu pantalla puede verla.
+
+They're made smaller, and what phones add to them, such as where they were taken, is removed before they're saved.
+Se hacen más pequeñas, y lo que los teléfonos les agregan, como dónde se tomaron, se quita antes de guardarlas.
+
+They're made smaller, where they were taken is removed, and they're encrypted files, like a photo a day.
+Se hacen más pequeñas, se les quita dónde se tomaron, y son archivos cifrados, como la foto al día.
+
+They're only used to work out when to alert you, and nothing looks up where you are or the way there.
+Solo se usan para calcular cuándo avisarte, y nada busca dónde estás ni cómo llegar.
+
+Things you delete stay in the encrypted backups for up to about five weeks, and then they're gone from there too.
+Lo que eliminas se queda en los respaldos cifrados unas cinco semanas como máximo, y luego desaparece también de ahí.
+
+This is for people with an account.
+Esto es para quienes tienen una cuenta.
+
+This is off unless you turn it on, on the Account page.
+Está desactivada a menos que la actives, en la página Cuenta.
+
+This site doesn't connect to it, and can't see what you do there.
+Este sitio no se conecta a ella, y no puede ver lo que haces ahí.
+
+This site keeps what it needs to show your calendar.
+Este sitio guarda lo que necesita para mostrar tu calendario.
+
+This site's use and transfer of information received from Google APIs follows the <a>Google API Services User Data Policy</a>, including the Limited Use requirements.
+El uso y la transferencia que hace este sitio de la información recibida de las API de Google siguen la <a>Política de datos del usuario de los servicios de las API de Google</a>, incluidos los requisitos de uso limitado.
+
+To ask anything about what's saved about you,
+Para preguntar cualquier cosa sobre lo que se guarda de ti,
+
+Turning alerts on makes your browser register with that company, which can then tell which device gets an alert, when, and from which site.
+Al activar las alertas, tu navegador se registra con esa empresa, que entonces puede saber qué dispositivo recibe una alerta, cuándo y de qué sitio.
+
+Turning off an invite deletes it with all its replies right away, and so does deleting its event.
+Desactivar una invitación la elimina de inmediato con todas sus respuestas, y lo mismo pasa al eliminar su evento.
+
+Turning off two-step sign-in deletes its key and backup codes.
+Desactivar la verificación en dos pasos elimina su llave y los códigos de respaldo.
+
+Turning off wellbeing check-ins deletes every answer, and turning off period tracking deletes everything on its page.
+Desactivar los chequeos de bienestar elimina todas las respuestas, y desactivar el registro del periodo elimina todo lo de su página.
+
+Turning them off deletes every answer.
+Desactivarlos elimina todas las respuestas.
+
+Unless it says otherwise, the server makes the requests, so they don't carry your user name or your own internet address.
+A menos que diga otra cosa, las consultas las hace el servidor, así que no llevan tu nombre de usuario ni tu propia dirección de internet.
+
+Unlike period tracking, they aren't locked with a passphrase of your own.
+A diferencia del registro del periodo, no están cerrados con una frase de contraseña tuya.
+
+Until you connect the screen, it isn't tied to anyone.
+Hasta que conectes la pantalla, no está ligada a nadie.
+
+Until you delete them, things stay saved.
+Las cosas se quedan guardadas hasta que las elimines.
+
+Vet visits stay on the calendar when you remove a pet, and you can delete them there.
+Las visitas al veterinario se quedan en el calendario cuando quitas una mascota, y puedes eliminarlas ahí.
+
+We also can't read what's saved: your dates are locked in your browser with a passphrase that's never sent to this site.
+Nosotros tampoco podemos leer lo guardado: tus fechas se cierran con llave en tu navegador, con una frase de contraseña que nunca se envía a este sitio.
+
+We at Carpe Inkem don't look at it, and we don't sell it.
+En Carpe Inkem no lo miramos, y no lo vendemos.
+
+We don't have a copy of either.
+No tenemos una copia de ninguno de los dos.
+
+We won't.
+No lo haremos.
+
+Weather:
+Clima:
+
+What goes to other companies
+Qué llega a otras empresas
+
+What isn't hidden: the site doesn't show the person who runs the server who uses this, but they could find out from the saved files that you turned it on, and from logs, if they keep them, when you opened it.
+Lo que no está oculto: el sitio no le muestra a la persona que administra el servidor quién usa esto, pero podría averiguar por los archivos guardados que lo activaste, y por los registros, si los guarda, cuándo lo abriste.
+
+What this site does with your Google data
+Qué hace este sitio con tus datos de Google
+
+What you search for isn't saved by the site.
+El sitio no guarda lo que buscas.
+
+What you write yourself in an event, reminder or note isn't part of this, and shows wherever those do.
+Lo que tú escribas en un evento, recordatorio o nota no es parte de esto, y se muestra donde se muestren esas cosas.
+
+What's done every day is remembered for about 13 months, and the rest until you remove it.
+Lo que se hace todos los días se recuerda unos 13 meses, y lo demás hasta que lo quites.
+
+What's on a shared calendar belongs to everyone on it, so it's only added if you ask for it.
+Lo que está en un calendario compartido es de todos los que están en él, así que solo se agrega si lo pides.
+
+What's saved
+Qué se guarda
+
+What's saved here is a locked copy.
+Lo que se guarda aquí es una copia cerrada con llave.
+
+When one is due, your own Calendar page shows a “Check in” button, and that's all it shows.
+Cuando toca uno, tu propia página Calendario muestra un botón “Chequeo”, y eso es todo lo que muestra.
+
+Without both, nobody can open your dates, and all you can do is delete them and start over.
+Sin ninguno de los dos, nadie puede abrir tus fechas, y solo queda eliminarlas y empezar de nuevo.
+
+You can also do that at Google, under <a>third-party connections</a>.
+También puedes hacerlo en Google, en <a>conexiones de terceros</a>.
+
+You can change or delete your reply by opening the link again in the same browser.
+Puedes cambiar o eliminar tu respuesta abriendo el enlace otra vez en el mismo navegador.
+
+You can disconnect at any time in Settings.
+Puedes desconectarlo cuando quieras en Ajustes.
+
+You can look at the front page and these pages without an account.
+Puedes mirar la portada y estas páginas sin tener cuenta.
+
+You can remove any check-in from the last week.
+Puedes quitar cualquier chequeo de la última semana.
+
+You can remove any of it, or turn it off, which deletes all of it from the site right away.
+Puedes quitar cualquier parte, o desactivarlo, lo que lo elimina todo del sitio de inmediato.
+
+You can remove any screen on the Screen page.
+Puedes quitar cualquier pantalla en la página Pantalla.
+
+You can take the color off one day, or delete all of your moods at once, on the Moods page.
+Puedes quitarle el color a un día, o eliminar todos tus estados de ánimo a la vez, en la página Estados de ánimo.
+
+You can turn it off at any time.
+Puedes desactivarlo cuando quieras.
+
+You can turn that off for each one.
+Puedes desactivar eso en cada una.
+
+You decide what to write, and “Morning pills” works as well as the real name.
+Tú decides qué escribir, y “Pastillas de la mañana” funciona tan bien como el nombre real.
+
+Your Calendar page and your month and year in review count them without saying what they are.
+Tu página Calendario y tus resúmenes del mes y del año los cuentan sin decir cuáles son.
+
+Your Google data isn't sold, used for ads, or used to train AI, and nobody reads it, except if you ask for help with it, for security, or if the law requires it.
+Tus datos de Google no se venden, no se usan para anuncios ni para entrenar IA, y nadie los lee, salvo si pides ayuda con ellos, por seguridad o si la ley lo exige.
+
+Your answers say something about your health, so they only show to you: on the check-in page and, if you ask for it, on the check-in paper page you can print.
+Tus respuestas dicen algo sobre tu salud, así que solo se te muestran a ti: en la página de chequeos y, si lo pides, en la página de papel de chequeos que puedes imprimir.
+
+Your bookings, codes, plans, packing list and notes for a trip are only on its own page, in your own searches and, if you ask for it, on a paper page.
+Tus reservas, códigos, planes, lista de equipaje y notas de un viaje solo están en su propia página, en tus propias búsquedas y, si lo pides, en una página de papel.
+
+Your browser keeps it with that tab's history, so that going back shows the same search.
+Tu navegador la guarda en el historial de esa pestaña, para que al volver atrás aparezca la misma búsqueda.
+
+Your browser makes that file, so it doesn't pass through this site, and it isn't locked.
+Ese archivo lo crea tu navegador, así que no pasa por este sitio, y no está cerrado con llave.
+
+Your collections never do either, unless you put one on a shared calendar yourself.
+Tus colecciones tampoco, a menos que tú pongas una en un calendario compartido.
+
+Your email address goes when you remove it on the Account page.
+Tu correo electrónico desaparece cuando lo quitas en la página Cuenta.
+
+Your gift ideas never go on a screen, a shared calendar or a printed month, whatever you turn on.
+Tus ideas de regalo nunca van a una pantalla, un calendario compartido ni un mes impreso, actives lo que actives.
+
+Your goals are only on their own page, on your Journal page, in your monthly reset, on a paper page if you ask for it and, once you reach them, in your month and year in review.
+Tus metas solo están en su propia página, en tu página Diario, en tu repaso del mes, en una página de papel si lo pides y, cuando las cumples, en tus resúmenes del mes y del año.
+
+Your journal is only on its own page, in your own searches, on your own Calendar page unless you hide it there, in your year as a book and, for the lines you star, in your month and year in review.
+Tu diario solo está en su propia página, en tus propias búsquedas, en tu propia página Calendario a menos que lo ocultes ahí, en tu año en un libro y, las líneas con estrella, en tus resúmenes del mes y del año.
+
+Your own background photo never goes along.
+Tu propia foto de fondo nunca va incluida.
+
+Your own reminders, big days, trips, gift ideas, renewals and bills are never part of it.
+Tus propios recordatorios, fechas especiales, viajes, ideas de regalo, renovaciones y cuentas nunca son parte de esto.
+
+Your period tracking dates aren't in it, because this site can't read them.
+Las fechas del registro del periodo no están incluidas, porque este sitio no puede leerlas.
+
+Your photos for each day are only on the Photos page, for today's on your own Calendar page unless you hide that row, in your own searches, which look at the words you wrote with them, in your year as a book and in your month and year in review.
+Tus fotos de cada día solo están en la página Fotos, la de hoy en tu propia página Calendario a menos que ocultes esa fila, en tus propias búsquedas, que miran las palabras que escribiste con ellas, en tu año en un libro y en tus resúmenes del mes y del año.
+
+Your savings goals and their amounts are only on their own page and, if you ask for it, on a paper page.
+Tus metas de ahorro y sus cantidades solo están en su propia página y, si lo pides, en una página de papel.
+
+Your shelf of books, shows and movies is only on its own page, on your Journal page, in your month and year in review, in your year as a book and, if you ask for it, on a paper page.
+Tu estante de libros, series y películas solo está en su propia página, en tu página Diario, en tus resúmenes del mes y del año, en tu año en un libro y, si lo pides, en una página de papel.
+
+Your small wins are only on their own page, your Journal page and in your year as a book.
+Tus pequeños logros solo están en su propia página, en tu página Diario y en tu año en un libro.
+
+Zodiac readings come from <a>FreeHoroscopeAPI</a>.
+Las lecturas del zodiaco vienen de <a>FreeHoroscopeAPI</a>.
+
+<b>language</b> is only set if you pick a language at the bottom of a page without being signed in.
+<b>language</b> solo se guarda si eliges un idioma al final de una página sin haber iniciado sesión.
+
+It remembers which one, for up to a year.
+Recuerda cuál es, hasta por un año.
+
+If someone sends you a countdown
+Si alguien te manda una cuenta regresiva
+
+You can open it without an account.
+Puedes abrirla sin tener cuenta.
+
+It sets no cookie, and saves nothing about you apart from what's under Logs below.
+No pone ninguna cookie, y no guarda nada de ti aparte de lo que dice más abajo en Registros.
+
+<b>Your focus timers,</b> if you start any: what you worked on, on which day and for how long, which to-do it was, and the length and sound you picked last.
+<b>Tus temporizadores de enfoque,</b> si inicias alguno: en qué trabajaste, qué día y cuánto tiempo, qué pendiente era, y la duración y el sonido que elegiste la última vez.
+
+They show only to you, on their own page and when you search, and never on screens, shared calendars, printed months or paper pages, also when the to-do itself is on a shared calendar.
+Solo los ves tú, en su propia página y cuando buscas, y nunca salen en pantallas, calendarios compartidos, meses impresos ni páginas de papel, aunque el pendiente esté en un calendario compartido.
+
+The person who runs this server could read them with the key.
+La persona que administra este servidor podría leerlos con la llave.
+
+<b>Countdowns to share,</b> if you make any: the name, day, time, time zone, picture, colors and note you fill in, who you say it's from, and the link.
+<b>Cuentas regresivas para compartir,</b> si haces alguna: el nombre, el día, la hora, la zona horaria, el dibujo, los colores y la nota que pones, de parte de quién es, y el enlace.
+
+Anyone who has the link to a countdown you made.
+Cualquiera que tenga el enlace de una cuenta regresiva que hiciste.
+
+They see what you filled in for it, and nothing else on your calendar.
+Ve lo que pusiste en ella, y nada más de tu calendario.
+
+The link works until 30 days after the day, unless you delete the countdown first.
+El enlace funciona hasta 30 días después de la fecha, a menos que elimines antes la cuenta regresiva.
+
+<b>Cards</b> you make for a big day take the name and, if you show it, the age from there.
+Las <b>tarjetas</b> que haces para una fecha especial toman de ahí el nombre y, si la muestras, la edad.
+
+What you write on one stays in your browser: it isn't sent to the site or saved.
+Lo que escribes en una se queda en tu navegador: no se manda al sitio ni se guarda.
+
+<b>Badges</b> only count: how many journal lines, small wins, photos, moods and finished goals you've saved, how much is on your shelf, and your longest run with a habit.
+Las <b>insignias</b> solo cuentan: cuántas líneas del diario, pequeños logros, fotos, estados de ánimo y metas cumplidas guardaste, cuánto hay en tu estante, y tu racha más larga con un hábito.
+
+They never look at what you wrote or which colors you picked.
+Nunca miran lo que escribiste ni los colores que elegiste.
+
+They only show to you, on the Badges page and as a short message when you earn one, and never on screens, shared calendars, alerts or printed months.
+Solo las ves tú, en la página Insignias y como un mensaje corto cuando ganas una, y nunca salen en pantallas, calendarios compartidos, alertas ni meses impresos.
+
+Nothing is saved for them except whether you turned them off.
+No se guarda nada para ellas, salvo si las desactivaste.
+
+The same goes for a focus timer that runs out while its page is closed: the alert only says how long it was.
+Lo mismo pasa con un temporizador de enfoque que termina con su página cerrada: la alerta solo dice cuánto duró.
+
+A countdown you delete is gone right away, and its link stops working.
+Una cuenta regresiva que eliminas desaparece de inmediato, y su enlace deja de funcionar.
+
+Otherwise that happens by itself within a few hours, once 30 days have passed since its day.
+Si no, eso pasa solo en unas horas, cuando ya pasaron 30 días desde su fecha.
+
+<b>Shifts and timetables</b> show on your calendar like events, so they also go wherever your calendar does, such as your screens, morning summary and printed months.
+Los <b>turnos y horarios</b> salen en tu calendario como los eventos, así que también van a donde va tu calendario, como tus pantallas, el resumen de la mañana y los meses impresos.
+
+<b>Work shifts and school timetables,</b> if you add any: the name, first and last day, times, places and pattern of each, its lessons or kinds of shift, and your days off, breaks and swaps with their notes.
+<b>Turnos de trabajo y horarios escolares,</b> si agregas alguno: el nombre, el primer y el último día, las horas, los lugares y el patrón de cada uno, sus clases o tipos de turno, y tus días libres, vacaciones y cambios con sus notas.
+
+The name of a school or workplace isn't needed, and “School” works as well.
+No hace falta el nombre de la escuela o del trabajo: “Escuela” también sirve.
+
+The notes on days off and swaps are only on that page and in searches.
+Las notas de los días libres y los cambios solo están en esa página y en las búsquedas.
+
+You can keep each one to its own page instead, where only you see it, or everyone on the shared calendar if you put it on one.
+También puedes dejar cada uno solo en su propia página, donde lo ves solo tú, o todos los del calendario compartido si lo pusiste en uno.
+
+Your own shifts and school days count as part of that calendar, unless you keep them off it.
+Tus propios turnos y días de escuela cuentan como parte de ese calendario, a menos que los dejes fuera.

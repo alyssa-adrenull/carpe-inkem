@@ -9,7 +9,7 @@
 
 {# Which list a page shows, for someone who shares any: `field` is where its number goes in the address. #}
 {% macro which(endpoint, field, chosen, shared, anchor=None) %}
-{% if shared %}<nav class="which" aria-label="Whose list">{% for c in [{'id': '', 'name': 'Only you'}] + shared %}<a class="button" href="{{ url_for(endpoint, _anchor=anchor, **{field: c.id}) }}"{% if c.id == (chosen.id or '') %} aria-current="true"{% endif %}>{{ c.name }}</a>{% endfor %}</nav>
+{% if shared %}<nav class="which" aria-label="Whose list">{% for c in [{'id': '', 'name': 'Only you'|t}] + shared %}<a class="button" href="{{ url_for(endpoint, _anchor=anchor, **{field: c.id}) }}"{% if c.id == (chosen.id or '') %} aria-current="true"{% endif %}>{{ c.name }}</a>{% endfor %}</nav>
 <p class="note" style="margin:0 0 12px">{% if not chosen.id %}Only you can see this one.{% elif chosen.people %}Shared with {{ chosen.people|join(', ') }}.{% else %}Nobody else has joined {{ chosen.name }} yet.{% endif %}</p>{% endif %}
 {% endmacro %}
 {% macro which_style() %}.which { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; } .which a { overflow-wrap: anywhere; } .which [aria-current] { background: var(--ink); color: var(--paper); }{% endmacro %}
@@ -19,7 +19,7 @@
 <label>Repeats <select name="repeat">{{ options(repeats, form.repeat) }}</select></label>
 <label id="step"><span>Every</span> <span class="step"><input type="number" name="step" min="1" max="99" value="{{ form.step or 1 }}" required> <span id="unit"></span></span></label>
 <label id="when">On <select id="when-pick"></select></label>
-<fieldset id="weekdays" class="wide"><legend>On</legend>{% for i in range(7) %}{% set d = (week_start + i) % 7 %}<label><input type="checkbox" value="{{ d }}"><span>{{ ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d] }}</span></label>{% endfor %}</fieldset>
+<fieldset id="weekdays" class="wide"><legend>On</legend>{% for i in range(7) %}{% set d = (week_start + i) % 7 %}<label><input type="checkbox" value="{{ d }}"><span>{{ (['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d]|t)[:3] }}</span></label>{% endfor %}</fieldset>
 <input type="hidden" name="pattern" value="{{ form.pattern or '' }}">
 <label id="until">Until (optional) <input type="date" name="until" value="{{ form.until or '' }}"></label>
 {% endmacro %}
@@ -32,7 +32,7 @@
 {% endmacro %}
 {% macro repeating_script() %}
 const boxes = [...document.querySelectorAll('#weekdays input')], pick = document.getElementById('when-pick');
-const dated = () => f.first_day.value ? new Date(f.first_day.value + 'T00:00Z') : null, said = (d, options) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...options });
+const dated = () => f.first_day.value ? new Date(f.first_day.value + 'T00:00Z') : null, said = (d, options) => d.toLocaleDateString(document.documentElement.lang, { timeZone: 'UTC', ...options });
 const weekdayOf = d => String((d.getUTCDay() + 6) % 7);
 let startsOn = null;  // the weekday of the first day, to notice when it changes
 function showRepeat() {
@@ -82,9 +82,10 @@ function showZone(calendar) {
 {% endmacro %}
 {# The person's time zone, week, clock and holidays, for the Settings page and the setup list. #}
 {% macro dates(s, countries, weekdays, zones) %}
+<label>Language <select name="language">{{ options(LANGUAGES, s.language) }}</select></label>
 <label>Time zone <input name="timezone" value="{{ s.timezone }}" list="zones" placeholder="America/New_York" autocomplete="off" spellcheck="false"></label>
 <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
 <label>Clock <select name="clock"><option value="12">12 hour</option><option value="24" {% if s.clock == 24 %}selected{% endif %}>24 hour</option></select></label>
-<label>Week starts <select name="week_starts">{% for d in weekdays %}<option value="{{ d }}" {% if d == s.week_starts %}selected{% endif %}>{{ d|capitalize }}</option>{% endfor %}</select></label>
+<label>Week starts <select name="week_starts">{% for d in weekdays %}<option value="{{ d }}" {% if d == s.week_starts %}selected{% endif %}>{{ d|capitalize|t }}</option>{% endfor %}</select></label>
 <label>Holidays <select name="holidays"><option value="">None</option>{{ options(countries, s.holidays) }}</select></label>
 {% endmacro %}

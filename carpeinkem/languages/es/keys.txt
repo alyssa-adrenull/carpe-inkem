@@ -1,0 +1,50 @@
+<kbd>g</kbd> then <kbd2>{key}</kbd2>
+<kbd>g</kbd> y luego <kbd2>{key}</kbd2>
+
+Calendar in full screen
+Calendario en pantalla completa
+
+Close
+Cerrar
+
+Close a window, or leave a box
+Cerrar una ventana o salir de un cuadro
+
+Do something
+Hacer algo
+
+Earlier or later
+Antes o después
+
+Esc
+Esc
+
+Go somewhere
+Ir a algún lugar
+
+Keyboard shortcuts
+Atajos de teclado
+
+New event, filled in with what you typed
+Evento nuevo, con lo que escribiste
+
+Show or hide this list
+Mostrar u ocultar esta lista
+
+Today
+Hoy
+
+Type an event, or on pages with a list of their own, something for that
+Escribir un evento o, en las páginas con su propia lista, algo para ella
+
+Use shortcuts in this browser
+Usar atajos en este navegador
+
+f
+f
+
+n
+n
+
+t
+t

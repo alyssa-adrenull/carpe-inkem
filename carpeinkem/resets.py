@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 from flask import flash, g, redirect, render_template, request, session, url_for
 
+from .languages import say
 from .small_wins import month_after
 
 TABLES = """
@@ -134,16 +135,16 @@ def register(app, store_for, today, last_year: int):
             return page(form)
         g.store.resets.save(month, " ".join(form.get("focus", "").split())[:LONGEST])
         said = ", ".join(words for words in (
-            count["move"] and f"{count['move']} moved to {month:%B}", count["day"] and f"{count['day']} on the calendar", count["someday"] and f"{count['someday']} on your someday list",
-            count["drop"] and f"{count['drop']} dropped",
-            steps and f"{len(steps)} goal step{'' if len(steps) == 1 else 's'} done") if words)
+            count["move"] and say(f"{count['move']} moved to {month:%B}"), count["day"] and say(f"{count['day']} on the calendar"),
+            count["someday"] and say(f"{count['someday']} on your someday list"), count["drop"] and say(f"{count['drop']} dropped"),
+            steps and say(f"{len(steps)} goal step{'' if len(steps) == 1 else 's'} done")) if words)
         left = len(waiting(g.together, now))
         if left:
-            flash(f"Saved{': ' + said if said else ''}. {left} still to go through, whenever you like.")
+            flash(f"Saved: {said}. {left} still to go through, whenever you like." if said else f"Saved. {left} still to go through, whenever you like.")
         elif g.store.settings()["confetti"]:
-            session["won"] = f"All set for {month:%B}! {said + '.' if said else ''}".strip()
+            session["won"] = " ".join(filter(None, (say(f"All set for {month:%B}!"), said and f"{said}.")))
         else:
-            flash(f"All set for {month:%B}. {said + '.' if said else ''}".strip())
+            flash(" ".join(filter(None, (say(f"All set for {month:%B}."), said and f"{said}."))))
         return redirect(url_for("reset_page"))
 
     @app.post("/reset/skip")

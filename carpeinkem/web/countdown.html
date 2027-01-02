@@ -23,7 +23,7 @@ main a { color: inherit; } .icon { font-size: 64px; line-height: 1.2; margin: 0 
 {% elif now.state == 'over' %}
 <p class="count"><span>That was {{ 'yesterday' if now.days == 1 else now.days ~ ' days ago' }}.</span></p>
 {% elif now.timed %}
-<div class="clock" role="timer">{% for name, n in parts.items() %}<div><b data-part="{{ name }}">{{ n }}</b><span>{{ name[:-1] if n == 1 else name }}</span></div>{% endfor %}</div>
+<div class="clock" role="timer">{% for name, n in parts.items() %}<div><b data-part="{{ name }}" data-one="{{ name[:-1]|t }}" data-more="{{ name|t }}">{{ n }}</b><span>{{ (name[:-1] if n == 1 else name)|t }}</span></div>{% endfor %}</div>
 {% else %}
 <p class="count"><b class="big">{{ now.days }}</b><span>{{ 'day' if now.days == 1 else 'days' }} to go</span></p>
 {% endif %}
@@ -43,12 +43,12 @@ confetti();
     for (const box of boxes) {
       const name = box.dataset.part;
       box.textContent = now[name];
-      box.nextElementSibling.textContent = now[name] === 1 ? name.slice(0, -1) : name;
+      box.nextElementSibling.textContent = now[name] === 1 ? box.dataset.one : box.dataset.more;
     }
   };
   const ticking = setInterval(tick, 1000);
   {% if now.timed %}
-  const at = new Date({{ now.at * 1000 }}), says = zone => at.toLocaleString([], { timeZone: zone, weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  const at = new Date({{ now.at * 1000 }}), says = zone => at.toLocaleString(document.documentElement.lang, { timeZone: zone, weekday: 'long', hour: 'numeric', minute: '2-digit' });
   try { if (says({{ row.zone|tojson }}) !== says()) document.getElementById('yours').textContent = `That's ${says()} where you are.`; } catch { }  // an old browser without that zone
   {% endif %}
 }

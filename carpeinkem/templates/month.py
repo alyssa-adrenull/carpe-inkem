@@ -1,6 +1,8 @@
 """The whole month in a grid, with events in each day."""
 from datetime import timedelta
 
+from carpeinkem.languages import say
+from carpeinkem.languages.dates import heading, write
 from carpeinkem.model import lay_out_row, month_grid
 from carpeinkem.palettes import text_on
 from carpeinkem.templates._decor import in_cell, row_shift, tapes
@@ -12,15 +14,15 @@ def render(c, v):
     first = v.today.replace(day=1)
     start, weeks = month_grid(first, v.first_weekday)
 
-    c.text(m, u(8), f"{first:%B}", 28, "bold")
-    c.text(m + c.width(f"{first:%B} ", 28, "bold"), u(8), first.year, 28)
-    shown = corner(c, v, m + c.width(f"{first:%B} {first.year}", 28, "bold") + u(20), c.w - m, u(6), u(34))
+    c.text(m, u(8), heading(first, "%B"), 28, "bold")
+    c.text(m + c.width(heading(first, "%B "), 28, "bold"), u(8), first.year, 28)
+    shown = corner(c, v, m + c.width(heading(first, "%B %Y"), 28, "bold") + u(20), c.w - m, u(6), u(34))
 
     top, names_h = u(46), u(18)
     col = (c.w - 2 * m) / 7
     xs = [round(m + col * i) for i in range(8)]
     for i in range(7):
-        c.text(xs[i] + u(4), top, f"{start + timedelta(i):%a}", 12, "semibold")
+        c.text(xs[i] + u(4), top, heading(start + timedelta(i), "%a"), 12, "semibold")
     grid_top = top + names_h
     bottom = c.h - m - (0 if shown else strip(c, v, m, c.w - m, c.h - m))
     row_h = (bottom - grid_top) / weeks
@@ -43,7 +45,7 @@ def render(c, v):
         for i, day in enumerate(days):
             if i and not c.rounded:
                 c.ruled(xs[i], y0, xs[i], y1, 0)
-            label = f"{day:%b} {day.day}" if day.day == 1 and w else str(day.day)
+            label = write(day, "%b %-d") if day.day == 1 and w else str(day.day)
             sky = day_weather(c, v, day, xs[i + 1] - u(5), mid, round(col) - c.width("May 1", 13, "bold") - u(22), 10, low=False)
             if day == v.today:
                 width = c.width(label, 13, "bold") + u(12)
@@ -73,7 +75,7 @@ def render(c, v):
                 x += c.width(time, 10, "semibold") + u(3)
                 c.text(x, middle, e.title, 11, fill=fill, anchor="lm", max_px=end - x)
             if row.hidden[i]:
-                c.text(xs[i] + u(5), slot_y(slots - 1) + line_h / 2 - u(1), f"+{row.hidden[i]} more", 10, "semibold", anchor="lm")
+                c.text(xs[i] + u(5), slot_y(slots - 1) + line_h / 2 - u(1), say(f"+{row.hidden[i]} more"), 10, "semibold", anchor="lm")
             used = max([s + 1 for _, s, a, b in row.bars if a <= i <= b] + [s + 1 for _, s in row.timed[i]] + [slots if row.hidden[i] else 0])
             in_cell(c, v, days[i], xs[i], xs[i + 1], slot_y(used), y1, mid, heads[i][1] - heads[i][0], heads[i][1], 14 if tight else 16)
     if not c.rounded:

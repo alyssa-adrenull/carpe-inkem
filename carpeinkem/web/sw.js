@@ -29,15 +29,21 @@ self.addEventListener('pushsubscriptionchange', event => {
 
 // Without a connection, the app would open to a browser's error. This is all it shows instead, and nothing from
 // anyone's calendar is ever saved here. A form that's being sent is left to the browser, which can send it again.
+const WORDS = {
+  en: ['No connection', 'Carpe later', "Your calendar can't be reached right now. Check your connection. This page tries again every minute.", 'Try again'],
+  es: ['Sin conexión', 'Carpe más tarde', 'No se puede llegar a tu calendario en este momento. Revisa tu conexión. Esta página lo intenta de nuevo cada minuto.', 'Intentar de nuevo'],
+};
+const spoken = navigator.language.slice(0, 2) in WORDS ? navigator.language.slice(0, 2) : 'en';  // the phone's, since the site can't be asked
+const [GONE, LATER, WHY, AGAIN] = WORDS[spoken];
 const OFFLINE = `<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>No connection · Carpe Inkem</title>
+<html lang="${spoken}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${GONE} · Carpe Inkem</title>
 <style>
 :root { color-scheme: light dark; } body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; text-align: center; font: 17px/1.45 system-ui, sans-serif; padding: 24px; box-sizing: border-box; }
 h1 { font-size: 30px; margin: 0; } p { max-width: 34ch; margin: 12px 0 20px; } button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 18px; }
 </style>
-<h1>Carpe later</h1>
-<p>Your calendar can't be reached right now. Check your connection. This page tries again every minute.</p>
-<button onclick="location.reload()">Try again</button>
+<h1>${LATER}</h1>
+<p>${WHY}</p>
+<button onclick="location.reload()">${AGAIN}</button>
 <script>addEventListener('online', () => location.reload()); setTimeout(() => location.reload(), 60000);</script>
 </html>`;
 

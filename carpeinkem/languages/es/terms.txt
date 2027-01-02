@@ -1,0 +1,128 @@
+Anyone who has one can see your calendar, and on a tablet, monitor or TV they can also check things off.
+Quien tenga una puede ver tu calendario, y en una tableta, un monitor o una tele también puede marcar cosas.
+
+Anyone with the link to an invite can open it, so only put things in it that everyone you send it to may see.
+Quien tenga el enlace de una invitación puede abrirla, así que pon en ella solo lo que puedan ver todas las personas a quienes la envías.
+
+As far as the law allows, we aren't responsible for losses that come from using it or not being able to.
+Hasta donde la ley lo permite, no somos responsables de las pérdidas que vengan de usarlo o de no poder usarlo.
+
+Be fair to others
+Trata bien a los demás
+
+By using it, you agree to what's here.
+Al usarlo, aceptas lo que dice aquí.
+
+Changes and questions
+Cambios y preguntas
+
+Don't rely on it alone
+No dependas solo de él
+
+Don't try to break it or get into other people's calendars.
+No intentes dañarlo ni entrar en los calendarios de otras personas.
+
+Don't use the site for anything illegal or to harm anyone.
+No uses el sitio para nada ilegal ni para hacerle daño a nadie.
+
+For questions,
+Si tienes preguntas,
+
+If you connect Google Calendar, what you change or delete here changes in Google too, for everyone who shares that calendar.
+Si conectas Google Calendar, lo que cambias o eliminas aquí también cambia en Google, para todos los que comparten ese calendario.
+
+If you keep using the site after that, the new ones apply.
+Si sigues usando el sitio después de eso, valen los nuevos.
+
+If you're a guest, reply for yourself and the people coming with you.
+Si eres un invitado, responde por ti y por quienes vienen contigo.
+
+It's run by {name}, who is “we” on this page.
+Lo administra {name}, que es “nosotros” en esta página.
+
+Keep another plan for medication, medical visits and anything else you can't miss.
+Ten otro plan para medicinas, visitas al médico y cualquier otra cosa que no puedas perderte.
+
+Keep your own copy of anything important.
+Guarda tu propia copia de todo lo importante.
+
+Keep your password to yourself.
+No compartas tu contraseña.
+
+Last changed January 2, 2027
+Último cambio: 2 de enero de 2027
+
+Nothing here takes away rights the law gives you.
+Nada de lo que dice aquí te quita derechos que te da la ley.
+
+On a shared calendar, everyone can add, change and delete events, to-dos, groceries, dinners and meal ideas.
+En un calendario compartido, todos pueden agregar, cambiar y eliminar eventos, pendientes, compras, cenas e ideas de comidas.
+
+Only connect or link calendars and add photos you're allowed to use.
+Conecta calendarios y agrega fotos solo si tienes permiso para usarlos.
+
+Only have Google email an event's guests about changes they'd want to hear about.
+Haz que Google les escriba a los invitados de un evento solo por cambios que querrían saber.
+
+Only link calendars and add photos you're allowed to use.
+Conecta calendarios y agrega fotos solo si tienes permiso para usarlos.
+
+Put things there that you're happy for all of them to see.
+Pon ahí lo que no te importe que todos ellos vean.
+
+Reminders and alerts can be late, wrong or missing.
+Los recordatorios y las alertas pueden llegar tarde, estar mal o no llegar.
+
+The same goes for an e-ink screen's or Raspberry Pi's address, and only connect screens you trust.
+Lo mismo vale para la dirección de una pantalla de tinta electrónica o una Raspberry Pi, y conecta solo pantallas en las que confíes.
+
+The site can be down, change or close, and things saved on it can be lost.
+El sitio puede fallar, cambiar o cerrar, y lo guardado en él puede perderse.
+
+The site is provided as it is, without warranties.
+El sitio se ofrece tal como es, sin garantías.
+
+The software is separate from this site: anyone can run their own copy under its <a>open source license</a>.
+El programa es aparte de este sitio: cualquiera puede tener su propia copia con su <a>licencia de código abierto</a>.
+
+These terms can change, and the date at the top changes with them.
+Estos términos pueden cambiar, y la fecha de arriba cambia con ellos.
+
+This is a calendar site for people who were invited to it, and for their guests who reply to an event.
+Este es un sitio de calendarios para personas que recibieron una invitación, y para sus invitados que responden a un evento.
+
+This site can't undo it.
+Este sitio no puede deshacerlo.
+
+This site isn't a medical service.
+Este sitio no es un servicio médico.
+
+We can remove an account that breaks these terms or puts the site at risk.
+Podemos quitar una cuenta que no cumpla estos términos o ponga en riesgo el sitio.
+
+We only use it to run the site for you, as the <a>privacy page</a> describes.
+Solo lo usamos para que el sitio funcione para ti, como explica la <a>página de privacidad</a>.
+
+Weather, holidays and the days period tracking expects can be wrong too, and the zodiac readings are just for fun.
+El clima, los días festivos y los días que espera el registro del periodo también pueden estar mal, y las lecturas del zodiaco son solo por diversión.
+
+Wellbeing check-ins are your own notes, not a medical test, and nobody watches the answers.
+Los chequeos de bienestar son tus propias notas, no una prueba médica, y nadie vigila las respuestas.
+
+What we can't promise
+Lo que no podemos prometer
+
+What you add stays yours.
+Lo que agregas sigue siendo tuyo.
+
+You can stop at any time by deleting your account on the Account page.
+Puedes dejarlo cuando quieras, eliminando tu cuenta en la página Cuenta.
+
+Your account
+Tu cuenta
+
+“We” on this page is the person who runs it.
+En esta página, “nosotros” es la persona que lo administra.
+
+In another language, this page is a translation to help you read it, and the English one counts if they differ.
+En español, esta página es una traducción para que la leas con facilidad. Si dice algo distinto de la versión en inglés, cuenta la versión en inglés.

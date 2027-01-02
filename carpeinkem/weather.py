@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urlencode
 
+from .languages import say
 from .sources import download
 
 FORECAST = "https://api.open-meteo.com/v1/forecast?"
@@ -68,7 +69,7 @@ def clean_place(name, latitude, longitude) -> dict:
     lat, lon = float(latitude), float(longitude)
     if not (math.isfinite(lat) and math.isfinite(lon) and abs(lat) <= 90 and abs(lon) <= 180):
         raise ValueError("That isn't a place on Earth.")
-    return {"name": " ".join(str(name).split())[:120] or "Your place", "lat": round(lat, 2), "lon": round(lon, 2)}
+    return {"name": " ".join(str(name).split())[:120] or say("Your place"), "lat": round(lat, 2), "lon": round(lon, 2)}
 
 
 def fetch(place: dict) -> dict[str, list]:

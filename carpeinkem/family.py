@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from .forms import telling
+from .languages import say
 from .lists import read_turns
 from .model import Event, sort_events
 from .shared import moved
@@ -43,7 +44,7 @@ def busy_times(events: list[Event], color: int) -> list[Event]:
         if found and e.start <= found[-1].end:
             found[-1] = replace(found[-1], end=max(found[-1].end, e.end))
         else:
-            found.append(Event("Busy", e.start, e.end, calendar=color))
+            found.append(Event(say("Busy"), e.start, e.end, calendar=color))
     return found
 
 
@@ -108,7 +109,7 @@ class Family:
         """Everyone's column first, then one per person: their events in [start, end) with the shared rows they came from, and chores
         that are their turn today."""
         people = self.people(calendar)
-        found = [{"key": "", "name": "Everyone", "items": [(replace(e, calendar=0), None) for e in holidays], "chores": []}]
+        found = [{"key": "", "name": say("Everyone"), "items": [(replace(e, calendar=0), None) for e in holidays], "chores": []}]
         found += [p | {"items": [], "chores": []} for p in people]
         for event, row in self.accounts.shared.events(calendar, start, end, zone):
             marked = json.loads(row["who"] or "[]")

@@ -1,0 +1,122 @@
+Answer a few quick questions every day or once a week, and see how your weeks compare.
+Contesta unas preguntas rápidas cada día o una vez a la semana, y compara tus semanas.
+
+Answers you already gave are kept.
+Las respuestas que ya diste se guardan.
+
+Change how often, or what it asks
+Cambiar cada cuánto o qué pregunta
+
+Check-in
+Chequeo
+
+Each bar is one week's average, from 1 to 5.
+Cada barra es el promedio de una semana, de 1 a 5.
+
+Higher is better for all of them.
+En todas, más alto es mejor.
+
+How are you, really?
+¿Cómo estás, de verdad?
+
+How often
+Cada cuánto
+
+How was today?
+¿Qué tal estuvo hoy?
+
+How was your week?
+¿Qué tal estuvo tu semana?
+
+How was {%A}?
+¿Qué tal estuvo el {%A}?
+
+If things feel heavy, a doctor or someone you trust is a good person to tell.
+Si las cosas se sienten pesadas, conviene contárselo a un médico o a alguien de confianza.
+
+In the US you can call or text 988 any time, for yourself or someone else.
+En Estados Unidos puedes llamar o escribir al 988 a cualquier hora, por ti o por otra persona (para español, presiona 2).
+
+It stays on this page.
+Se queda en esta página.
+
+Looking back
+Mirando atrás
+
+No streaks and no score.
+Sin rachas ni puntajes.
+
+Nothing happens.
+No pasa nada.
+
+Paper version
+Versión en papel
+
+Remove this check-in
+Quitar este chequeo
+
+Save changes
+Guardar cambios
+
+See the numbers
+Ver los números
+
+Skip a question, a day or a whole month.
+Puedes saltarte una pregunta, un día o un mes entero.
+
+The <a>privacy page</a> has the details.
+La <a>página de privacidad</a> tiene los detalles.
+
+The last seven days
+Los últimos siete días
+
+The person who runs this site isn't shown your answers, but they aren't locked away from the server like period tracking is.
+A quien administra este sitio no se le muestran tus respuestas, pero no están cerradas con llave para el servidor como sí lo está el registro del periodo.
+
+These are your own notes, not a medical test.
+Son tus propias notas, no una prueba médica.
+
+They only go on paper if you print them yourself.
+Solo van al papel si tú las imprimes.
+
+Think of the last seven days.
+Piensa en los últimos siete días.
+
+This deletes every answer for good.
+Esto elimina todas las respuestas para siempre.
+
+This week
+Esta semana
+
+Turn off and delete my answers
+Desactivar y eliminar mis respuestas
+
+Turn off check-ins
+Desactivar chequeos
+
+Turn on check-ins
+Activar chequeos
+
+Turning it off deletes every answer.
+Al desactivarlos se eliminan todas las respuestas.
+
+Week of
+Semana del
+
+What to ask
+Qué preguntar
+
+You can change your mind.
+Puedes cambiar de opinión.
+
+You can still change it.
+Todavía puedes cambiarlo.
+
+You checked in on {%A}.
+Hiciste el chequeo el {%A}.
+
+Your answers never go on your calendar, screens, shared calendars, alerts or year in review.
+Tus respuestas nunca aparecen en tu calendario, pantallas, calendarios compartidos, alertas ni resumen del año.
+
+Your weeks show up here after your first check-in.
+Tus semanas aparecen aquí después de tu primer chequeo.

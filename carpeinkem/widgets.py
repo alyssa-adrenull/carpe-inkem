@@ -17,6 +17,8 @@ from PIL import Image, ImageDraw
 
 from .bills import Due
 from .care import Task
+from .languages import say, shown
+from .languages.dates import heading
 from .memories import Memory
 from .palettes import BLACK, contrast
 from .sky import Sky
@@ -195,7 +197,7 @@ class Block:
         else:
             i = len(self.rows)
         if self.count and (left := len(self.rows) - i + self.beyond):
-            c.text(x, y + c.u(MORE) / 2, f"+{left} more", 11, "semibold", anchor="lm")
+            c.text(x, y + c.u(MORE) / 2, say(f"+{left} more"), 11, "semibold", anchor="lm")
 
 
 def words(c, w: int, text: str, size: float, weight: str = "regular", most: int = 20, line: float = 1.3, fill=None):
@@ -220,7 +222,7 @@ def _checklist(c, items: list[Todo], w, kind: str):
     """A row with a box for each. The first ones only, which is more than there's room for."""
     def row(todo):
         box, left = c.u(10), c.u(17)
-        lines = words(c, w - left, todo.title, 12.5, most=2) or words(c, w - left, "(no words)", 12.5)
+        lines = words(c, w - left, todo.title, 12.5, most=2) or words(c, w - left, say("(no words)"), 12.5)
 
         def draw(x, y):
             c.rect(x, y + c.u(2), x + box, y + c.u(2) + box, outline=c.ink, width=c.u(1), radius=c.u(2))
@@ -235,18 +237,18 @@ def _checklist(c, items: list[Todo], w, kind: str):
 
 def todos(c, v, items: list[Todo], w):
     parts = _checklist(c, items, w, "todo")
-    return Block("To do", **parts | {"rows": parts["rows"] or words(c, w, "All done!", 13, "semibold")})
+    return Block(say("To do"), **parts | {"rows": parts["rows"] or words(c, w, say("All done!"), 13, "semibold")})
 
 
 def groceries(c, v, items: list[Todo], w):
-    return Block("Groceries", **_checklist(c, items, w, "item")) if items else None
+    return Block(say("Groceries"), **_checklist(c, items, w, "item")) if items else None
 
 
 def routines(c, v, now: Routine | None, w):
     if not now:
         return None
     parts = _checklist(c, list(now.left), w, "step")
-    return Block(now.name, **parts | {"rows": parts["rows"] or words(c, w, "All done!", 13, "semibold")})
+    return Block(now.name, **parts | {"rows": parts["rows"] or words(c, w, say("All done!"), 13, "semibold")})
 
 
 def care(c, v, items: list[Task], w):
@@ -265,7 +267,7 @@ def care(c, v, items: list[Task], w):
         high = join(lines)[0] + c.u(5)
         return high, draw
 
-    return Block("Pets and plants", [row(t) for t in items[:MOST_ROWS]], 1, beyond=len(items[MOST_ROWS:]), opens="cares") if items else None
+    return Block(say("Pets and plants"), [row(t) for t in items[:MOST_ROWS]], 1, beyond=len(items[MOST_ROWS:]), opens="cares") if items else None
 
 
 def notes(c, v, items: list[str], w):
@@ -284,7 +286,7 @@ def notes(c, v, items: list[str], w):
 
         return inside[0] + c.u(19), draw
 
-    return Block("Notes", [row(t) for t in items], 1, opens="notes") if items else None
+    return Block(say("Notes"), [row(t) for t in items], 1, opens="notes") if items else None
 
 
 def dinner(c, v, data: Dinners | None, w):
@@ -293,20 +295,20 @@ def dinner(c, v, data: Dinners | None, w):
     days = data.planned
     coming = sorted(d for d in days if d > v.today)
     if data.idea and v.today not in days:  # in lighter letters than a plan, and as a question
-        tonight = words(c, w, "Nothing planned. How about", 11.5, most=2) + words(c, w, f"{data.idea.title}?", 16, most=3)
+        tonight = words(c, w, say("Nothing planned. How about"), 11.5, most=2) + words(c, w, say("{x}?", x=data.idea.title), 16, most=3)
     else:
-        tonight = words(c, w, days.get(v.today) or "Nothing planned", 16, "bold", most=3)
+        tonight = words(c, w, days.get(v.today) or say("Nothing planned"), 16, "bold", most=3)
     rows = [join(tonight, c.u(5))]
     for day in coming[:2]:
-        name = f"{day:%a}: "
+        name = heading(day, "%a: ")
         rows.append(join(words(c, w, name + days[day], 11.5, most=1)))
-    return Block("Tonight's dinner", rows, 1, count=False)
+    return Block(say("Tonight's dinner"), rows, 1, count=False)
 
 
 def habits(c, v, items: list[Habit], w):
     def row(habit):
         def draw(x, y):
-            streak = f"{habit.streak} day{'' if habit.streak == 1 else 's'}" if habit.streak else ""
+            streak = say(f"{habit.streak} day{'' if habit.streak == 1 else 's'}") if habit.streak else ""
             c.text(x + w, y, streak, 11, "bold", c.strong, "ra")
             c.text(x, y, habit.name, 12.5, "semibold", max_px=w - c.width(streak, 11, "bold") - c.u(8))
             size, step = c.u(11), c.u(16)
@@ -325,7 +327,7 @@ def habits(c, v, items: list[Habit], w):
 
         return c.u(37), draw
 
-    return Block("Habits", [row(h) for h in items], 1, opens="habits") if items else None
+    return Block(say("Habits"), [row(h) for h in items], 1, opens="habits") if items else None
 
 
 def photo(c, v, one: Photo | None, w):
@@ -342,16 +344,16 @@ def weather(c, v, days, w):
         left = x + c.u(42)
         c.text(left, y + c.u(9), f"{now.high}° / {now.low}°", 17, "bold", anchor="lm", max_px=w - c.u(42))
         wet = f", {now.chance}%" if now.chance >= 20 else ""
-        c.text(left, y + c.u(27), now.words + wet, 11.5, anchor="lm", max_px=w - c.u(42))
+        c.text(left, y + c.u(27), shown(now.words) + wet, 11.5, anchor="lm", max_px=w - c.u(42))
 
     def row(day, x, y):
         one = days[day]
-        c.text(x, y + c.u(9), f"{day:%a}", 12, "semibold", anchor="lm")
+        c.text(x, y + c.u(9), heading(day, "%a"), 12, "semibold", anchor="lm")
         icon(c, one.kind, x + c.u(42), y + c.u(9), 17)
         c.text(x + w, y + c.u(9), f"{one.high}° / {one.low}°", 12, anchor="rm")
 
     ahead = sorted(d for d in days if d > v.today)[:4]
-    return Block("Weather", [(c.u(42), today)] + [(c.u(19), partial(row, d)) for d in ahead], 1, CREDIT, False)
+    return Block(say("Weather"), [(c.u(42), today)] + [(c.u(19), partial(row, d)) for d in ahead], 1, CREDIT, False)
 
 
 @lru_cache(maxsize=16)
@@ -382,16 +384,16 @@ def sky(c, v, now: Sky, w):
         c.draw.ellipse((x, y, x + px, y + px), outline=c.ink, width=c.u(1.3))
         left, room = x + px + c.u(9), w - px - c.u(9)
         if now.sunrise:
-            lines = [f"Sunrise {v.time(now.sunrise)}", f"Sunset {v.time(now.sunset)}"]
+            lines = [say(f"Sunrise {v.time(now.sunrise)}"), say(f"Sunset {v.time(now.sunset)}")]
         else:
-            lines = [f"Sun: {now.sun.lower()}"] if now.sun else []
+            lines = [say("Sun: {x}", x=now.sun.lower())] if now.sun else []
         size = c.size_for(now.phase, 13.5, room, 9, .5)
         y += (c.u(38) - c.u(16) - c.u(14) * len(lines)) / 2
         c.text(left, y, now.phase, size, "bold", max_px=room)
         for i, line in enumerate(lines):
             c.text(left, y + c.u(17) + i * c.u(14), line, 11, max_px=room)
 
-    return Block("Moon and sun" if now.sunrise or now.sun else "Moon", [(c.u(42), draw)])
+    return Block(say("Moon and sun") if now.sunrise or now.sun else say("Moon"), [(c.u(42), draw)])
 
 
 def countdowns(c, v, items: list[tuple[str, int]], w):
@@ -406,32 +408,32 @@ def countdowns(c, v, items: list[tuple[str, int]], w):
 
         return c.u(20) + join(lines)[0], draw
 
-    return Block("Coming up", [row(*i) for i in items], 1, count=False) if items else None
+    return Block(say("Coming up"), [row(*i) for i in items], 1, count=False) if items else None
 
 
 def bills(c, v, items: list[Due], w):
     def row(one):
         return join(words(c, w, one.title, 13, "semibold", most=2) + words(c, w, one.when, 11), c.u(5))
 
-    return Block("Renewals and bills", [row(i) for i in items], 1) if items else None
+    return Block(say("Renewals and bills"), [row(i) for i in items], 1) if items else None
 
 
 def past(c, v, items: list[Memory], w):
     def row(one):
         return join(words(c, w, one.when, 10.5) + words(c, w, one.title, 13, "semibold", most=3), c.u(5))
 
-    return Block("On this day", [row(i) for i in items], 1, count=False) if items else None
+    return Block(say("On this day"), [row(i) for i in items], 1, count=False) if items else None
 
 
 def word(c, v, today: tuple[str, str, str], w):
     name, kind, meaning = today
     size = c.size_for(name, 17, w, 9, .5)
-    return Block("Word of the day", words(c, w, name, size, "bold", most=1) + words(c, w, kind, 10.5, line=1.5) + words(c, w, meaning, 12))
+    return Block(say("Word of the day"), words(c, w, name, size, "bold", most=1) + words(c, w, kind, 10.5, line=1.5) + words(c, w, meaning, 12))
 
 
 def quote(c, v, today: tuple[str, str], w):
     text, who = today
-    return Block("Quote of the day", [join(words(c, w, f"“{text}”", 12.5), c.u(3))] + words(c, w, who, 10, "semibold"))
+    return Block(say("Quote of the day"), [join(words(c, w, f"“{text}”", 12.5), c.u(3))] + words(c, w, who, 10, "semibold"))
 
 
 def zodiac(c, v, today: Reading | None, w):
@@ -440,11 +442,11 @@ def zodiac(c, v, today: Reading | None, w):
     # The first sentence always shows, and the others when there's room for all of one.
     parts = [join(words(c, w, part, 12), c.u(4)) for part in today.parts]
     first = join(words(c, w, today.sign, 16, "bold", most=1) + [parts[0]])
-    return Block("Your stars today", [first, *parts[1:]], 1, count=False)
+    return Block(say("Your stars today"), [first, *parts[1:]], 1, count=False)
 
 
 def pun(c, v, text: str, w):
-    return Block("Pun of the day", words(c, w, text, 12.5)) if text else None
+    return Block(say("Pun of the day"), words(c, w, text, 12.5)) if text else None
 
 
 BUILD = {"todos": todos, "groceries": groceries, "care": care, "notes": notes, "dinner": dinner, "habits": habits, "routines": routines, "photo": photo, "weather": weather, "sky": sky,

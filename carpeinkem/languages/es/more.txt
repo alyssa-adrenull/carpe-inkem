@@ -1,0 +1,35 @@
+Also in your menu
+También en tu menú
+
+Change your menu
+Cambiar tu menú
+
+Hidden pages ({out})
+Páginas ocultas ({out})
+
+These still work, and nothing on them was deleted.
+Todavía funcionan, y no se eliminó nada de ellas.
+
+To put one back, go to <a>Menu</a>.
+Para devolver una, ve a <a>Menú</a>.
+
+Turn on more
+Activar más
+
+Turn on
+Activar
+
+Turn on {name}
+Activar {name!}
+
+You're in simple mode: just the calendar and a few pages to start with.
+Estás en el modo sencillo: solo el calendario y unas pocas páginas para empezar.
+
+Open a page to try it, and turn on the ones you like, whenever you like.
+Abre una página para probarla, y activa las que te gusten, cuando quieras.
+
+{title} <small>{pages} and {x} more</small>
+{title} <small>{pages} y {x} más</small>
+
+Set up
+Configurar

@@ -1,0 +1,17 @@
+Give your collection a name, such as Places to go.
+Ponle un nombre a tu colección, como Lugares para visitar.
+
+That collection isn't there anymore.
+Esa colección ya no está.
+
+That link doesn't look right. Copy it from your browser's address bar, such as https://example.com.
+Ese enlace no parece correcto. Cópialo de la barra de direcciones de tu navegador, por ejemplo https://example.com.
+
+That's more than one collection can hold ({n}).
+Eso es más de lo que cabe en una colección ({n!}).
+
+That's the most collections one calendar can hold ({MOST}).
+Es el máximo de colecciones que caben en un calendario ({MOST}).
+
+Write down what to add.
+Escribe qué agregar.

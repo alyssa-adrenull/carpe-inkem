@@ -1,0 +1,177 @@
+# The focus timer: focus.html and focus.py
+Time one thing, and see where your week went.
+Mide el tiempo de una cosa y mira en qué se fue tu semana.
+
+Pick one thing, start the timer, and see where your time went.
+Elige una cosa, inicia el temporizador y mira en qué se fue tu tiempo.
+
+How long?
+¿Cuánto tiempo?
+
+No end
+Sin límite
+
+min
+min
+
+{n} min
+{n} min
+
+What are you working on?
+¿En qué vas a trabajar?
+
+Taxes
+Impuestos
+
+Or pick a to-do
+O elige un pendiente
+
+Start on {title}
+Empezar con {title}
+
+Your <a>to-dos</a> show up here too, once you have any.
+Tus <a>pendientes</a> también aparecen aquí, cuando tengas alguno.
+
+Play a sound when the time is up
+Tocar un sonido cuando se acabe el tiempo
+
+The sound only plays while this page is open.
+El sonido solo suena mientras esta página está abierta.
+
+If it's closed, your phone alerts tell you, up to a minute late.
+Si está cerrada, te avisan las alertas de tu teléfono, hasta con un minuto de retraso.
+
+To hear about it when it's closed or your phone is locked, <a>turn on phone alerts</a>.
+Para enterarte cuando está cerrada o tu teléfono está bloqueado, <a>activa las alertas en el teléfono</a>.
+
+Paused.
+En pausa.
+
+Pause
+Pausar
+
+Carry on
+Seguir
+
+Finish now
+Terminar ahora
+
+Don't count this
+No contar esto
+
+{length} in all.
+{length} en total.
+
+Counting up.
+Contando hacia arriba.
+
+It stops by itself after {length}, in case you forget it.
+Se detiene solo después de {length}, por si se te olvida.
+
+You can close this page, and the timer keeps going.
+Puedes cerrar esta página, y el temporizador sigue.
+
+Time's up!
+¡Se acabó el tiempo!
+
+Time's up
+Se acabó el tiempo
+
+Nicely done.
+¡Bien hecho!
+
+{length} on {title}.
+{length} en {title}.
+
+{done} on {title}.
+{done} en {title}.
+
+Your {done} timer is done.
+Tu temporizador de {done} terminó.
+
+Check it off
+Marcarlo como hecho
+
+Checked off ✓
+Hecho ✓
+
+5 more minutes
+5 minutos más
+
+Another {length}
+Otros {length}
+
+Your week so far
+Tu semana hasta ahora
+
+Where your time went
+En qué se fue tu tiempo
+
+The week before
+La semana anterior
+
+The week after
+La semana siguiente
+
+{%B} {day} to {%B2} {day2}
+{day} de {%B} al {day2} de {%B2}
+
+{%B} {day} to {day2}
+{day} al {day2} de {%B}
+
+{length} <span>in {times} timer</span>
+{length} <span>en {times} temporizador</span>
+
+{length} <span>in {times} timers</span>
+{length} <span>en {times} temporizadores</span>
+
+{title}: {length} in {times} timer
+{title}: {length} en {times} temporizador
+
+{title}: {length} in {times} timers
+{title}: {length} en {times} temporizadores
+
+Time for each thing
+Tiempo de cada cosa
+
+Time for each day
+Tiempo de cada día
+
+Nothing
+Nada
+
+Nothing that week.
+Nada esa semana.
+
+Each timer you finish adds up here.
+Cada temporizador que terminas se suma aquí.
+
+Change or remove a time
+Cambiar o quitar un tiempo
+
+Save {title}
+Guardar {title}
+
+This page is only shown to you, even when the to-do is on a shared calendar.
+Solo tú ves esta página, aunque el pendiente esté en un calendario compartido.
+
+It never goes on your screens, shared calendars, printed months or paper pages.
+Nunca sale en tus pantallas, calendarios compartidos, meses impresos ni páginas de papel.
+
+Pick between 1 and {LONGEST} minutes.
+Elige entre 1 y {LONGEST} minutos.
+
+That to-do isn't open anymore.
+Ese pendiente ya no está abierto.
+
+That was less than a minute, so it isn't counted.
+Fue menos de un minuto, así que no se cuenta.
+
+There's no room for more. Remove some old ones first.
+Ya no caben más. Primero quita algunos viejos.
+
+Write what you're working on, or pick a to-do.
+Escribe en qué vas a trabajar, o elige un pendiente.
+
+That timer isn't there anymore, so nothing was changed.
+Ese temporizador ya no está, así que no se cambió nada.

@@ -23,7 +23,7 @@ def add(store, kind, name, day, since=0, year=0):
 
 
 def said(page, what):
-    return re.search(rf'data-say="{what}">([^<]*)<', page)[1]
+    return re.search(rf'data-field="{what}">([^<]*)<', page)[1]
 
 
 def test_a_card_for_a_big_day(app, client):  # noqa: F811

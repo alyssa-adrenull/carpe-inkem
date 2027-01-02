@@ -1,0 +1,47 @@
+Add a photo
+Agregar una foto
+
+Anyone who can see the display sees the photo too.
+Cualquiera que vea la pantalla también ve la foto.
+
+How strong the background is
+Qué tan fuerte es el fondo
+
+Photo {index}
+Foto {index}
+
+Pick a photo first.
+Elige una foto primero.
+
+Plain
+Liso
+
+Remove
+Quitar
+
+Remove one to add another.
+Quita una para agregar otra.
+
+Remove photo {index}
+Quitar la foto {index}
+
+Removed.
+Eliminada.
+
+That photo is too big. Try a smaller copy.
+Esa foto es muy grande. Prueba con una copia más pequeña.
+
+This site is running out of room for photos, so it wasn't saved. Tell the person who runs it.
+A este sitio se le está acabando el espacio para fotos, así que no se guardó. Avísale a la persona que lo administra.
+
+Use this photo
+Usar esta foto
+
+You can keep {MOST} background photos. Remove one first.
+Puedes guardar {MOST} fotos de fondo. Quita una primero.
+
+You have {most} photos here, which is the most there's room for.
+Tienes {most} fotos aquí, que es lo máximo que cabe.
+
+Your own photo
+Tu propia foto

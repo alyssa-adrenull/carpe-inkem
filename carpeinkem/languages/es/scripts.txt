@@ -1,0 +1,557 @@
+ Expect the next one around {expected}.
+ Espera el próximo alrededor del {expected}.
+
+ To get it, <a href="{url_for}" style="color:inherit">turn on alerts</a> first.
+ Para recibirla, primero <a href="{url_for}" style="color:inherit">activa las alertas</a>.
+
+ the day before
+ del día anterior
+
+, and between {low} and {high} lately
+, y entre {low} y {high} últimamente
+
+, next one {i} later
+, el siguiente {i} después
+
+: not done
+: sin hacer
+
+<iframe src="{url_for}" title="Your calendar, full screen" allow="screen-wake-lock"></iframe>
+<iframe src="{url_for}" title="Tu calendario, en pantalla completa" allow="screen-wake-lock"></iframe>
+
+Add event
+Agregar evento
+
+Add one more, now or when it comes, and this page can guess the next.
+Agrega uno más, ahora o cuando llegue, y esta página podrá calcular el próximo.
+
+Add to your year in review
+Agregar a tu resumen del año
+
+Add your last period, and an earlier one if you remember it. With two, this page can guess the next.
+Agrega tu último periodo, y uno anterior si lo recuerdas. Con dos, esta página puede calcular el próximo.
+
+Adding…
+Agregando…
+
+Alerts are blocked on this device. Allow notifications for this site in your phone's or browser's settings, then come back.
+Las alertas están bloqueadas en este dispositivo. Permite las notificaciones de este sitio en los ajustes de tu teléfono o navegador, y luego vuelve.
+
+Alerts are off on this device.
+Las alertas están desactivadas en este dispositivo.
+
+Alerts are still off. Tap the button again, then Allow.
+Las alertas siguen desactivadas. Toca el botón otra vez, y luego Permitir.
+
+Alerts couldn't start in this browser. Reload the page to try again.
+No se pudieron iniciar las alertas en este navegador. Recarga la página para intentar de nuevo.
+
+Alerts need a secure address, one that starts with https://.
+Las alertas necesitan una dirección segura, que empiece con https://.
+
+All groceries
+Todas las compras
+
+All habits
+Todos los hábitos
+
+All notes
+Todas las notas
+
+All pet and plant care
+Todo el cuidado de mascotas y plantas
+
+All steps of the routine
+Todos los pasos de la rutina
+
+All to-dos
+Todos los pendientes
+
+Amount
+Cantidad
+
+Answer this
+Responder esta
+
+Around
+Alrededor del
+
+Back to my calendar
+Volver a mi calendario
+
+Born
+Nació en
+
+Can't reach the calendar. Trying again every minute.
+No se puede llegar al calendario. Se intenta otra vez cada minuto.
+
+Can't update. Showing the calendar from 
+No se puede actualizar. Se muestra el calendario de las 
+
+Copied
+Copiado
+
+Copy
+Copiar
+
+Couldn't save that. Check your connection and try again.
+No se pudo guardar. Revisa tu conexión e intenta de nuevo.
+
+Couldn't save that. Try again in a moment.
+No se pudo guardar. Intenta de nuevo en un momento.
+
+Couldn't switch yet. Trying again every minute.
+Todavía no se pudo cambiar. Se intenta otra vez cada minuto.
+
+Day {day}
+Día {day}
+
+Decorate
+Decorar
+
+Delete
+Eliminar
+
+Did it end?
+¿Ya terminó?
+
+Doctor visit
+Visita al médico
+
+Done: 
+Hecho: 
+
+Due
+Vence
+
+Edit event
+Cambiar evento
+
+Expected in {left}
+Se espera en {left}
+
+Expected today
+Se espera hoy
+
+First day 
+Primer día 
+
+Fold
+Plegar
+
+Fold everything
+Plegar todo
+
+For anything that gets paid by itself, such as streaming, a gym or bills on autopay.
+Para todo lo que se paga solo, como streaming, un gimnasio o cuentas con pago automático.
+
+For anything you pay yourself. Mark it as paid here, or you get a second alert on the day.
+Para todo lo que pagas tú. Márcalo aquí como pagado, o recibirás una segunda alerta ese día.
+
+Full screen
+Pantalla completa
+
+Groceries
+Compras
+
+Habits
+Hábitos
+
+If it repeats, it counts for every repeat.
+Si se repite, vale para todas las repeticiones.
+
+In your year in review
+En tu resumen del año
+
+Installed! Look for the Carpe Inkem icon with your other apps.
+¡Instalada! Busca el ícono de Carpe Inkem con tus otras apps.
+
+Invite people
+Invitar gente
+
+It counts as a subscription once the trial is over. If you cancel, remove it here too.
+Cuenta como suscripción cuando termine la prueba. Si cancelas, quítala también de aquí.
+
+It counts for every event with this name and place on that calendar.
+Vale para todos los eventos con este nombre y lugar en ese calendario.
+
+It started today
+Empezó hoy
+
+It started {last}.{expected}
+Empezó el {last}.{expected}
+
+It was expected around
+Se esperaba alrededor del
+
+Last day 
+Último día 
+
+Later
+Más tarde
+
+Leave at {leave}{before}. Only you get the alert.
+Sal a las {leave}{before}. Solo tú recibes la alerta.
+
+Leave full screen
+Salir de pantalla completa
+
+Medication
+Medicina
+
+Meeting
+Reunión
+
+Move {w}
+Mover {w}
+
+New event
+Nuevo evento
+
+Next
+Siguiente
+
+Next renewal
+Próxima renovación
+
+No last day yet
+Todavía sin último día
+
+Not done: 
+Sin hacer: 
+
+Note 
+Nota 
+
+Notes
+Notas
+
+Nothing here yet
+Todavía no hay nada aquí
+
+Nothing here.
+No hay nada aquí.
+
+Nothing on the calendar.
+No hay nada en el calendario.
+
+Open everything
+Desplegar todo
+
+Page {number}
+Página {number}
+
+Pets and plants
+Mascotas y plantas
+
+Pick a sticker or a tape first.
+Elige primero un sticker o una cinta.
+
+Pick a sticker or a tape.
+Elige un sticker o una cinta.
+
+Press a day, or drag across several.
+Toca un día, o arrastra por varios.
+
+Press a sticker to peel it off, or a day to clear it.
+Toca un sticker para despegarlo, o un día para limpiarlo.
+
+Press again to delete
+Toca otra vez para eliminar
+
+Press again to delete every repeat
+Toca otra vez para eliminar todas las repeticiones
+
+Press again to remove
+Toca otra vez para quitar
+
+Press the days the tape goes on. Press again to take it off.
+Toca los días donde va la cinta. Toca otra vez para quitarla.
+
+Price
+Precio
+
+Price after that
+Precio después de eso
+
+Put back
+Devolver
+
+Remove
+Quitar
+
+Rent
+Alquiler
+
+Retake
+Repetir
+
+Routine
+Rutina
+
+Sam & Jo
+Sam y Jo
+
+Save
+Guardar
+
+Saved
+Guardado
+
+Saving…
+Guardando…
+
+See replies ({coming} coming)
+Ver respuestas ({coming} vienen)
+
+See the invite
+Ver la invitación
+
+Show me
+Mostrarme
+
+Since
+Desde
+
+Size of {w}
+Tamaño de {w}
+
+Starts
+Empieza
+
+Take a new one
+Tomar otra
+
+Take a photo
+Tomar una foto
+
+Take down
+Quitar
+
+That app you forgot about
+Esa app que olvidaste
+
+That day is full. Peel one off first.
+Ese día está lleno. Despega uno primero.
+
+That didn't save. Check your connection and try again.
+No se guardó. Revisa tu conexión e intenta de nuevo.
+
+That didn't save. Try again.
+No se guardó. Intenta otra vez.
+
+That didn't work. Check your connection and try again.
+Eso no funcionó. Revisa tu conexión e intenta de nuevo.
+
+That didn't work. Check your connection and try again. (
+Eso no funcionó. Revisa tu conexión e intenta de nuevo. (
+
+That file can't be read as a photo. Use a JPEG, PNG or WebP.
+Ese archivo no se puede leer como foto. Usa un JPEG, PNG o WebP.
+
+That passphrase isn't right.
+Esa frase de contraseña no es correcta.
+
+That recovery code isn't right.
+Ese código de recuperación no es correcto.
+
+That wasn't saved, because this page changed on another device. Load it again to see the latest.
+No se guardó, porque esta página cambió en otro dispositivo. Cárgala otra vez para ver lo más reciente.
+
+That wasn't saved. Check your connection and try again.
+No se guardó. Revisa tu conexión e intenta de nuevo.
+
+That wasn't saved. Load this page again. You may have been signed out.
+No se guardó. Carga esta página otra vez. Puede que se haya cerrado tu sesión.
+
+That's much longer than usual for you, so there's no guess for the next one. If one is missing below, add it.
+Eso es mucho más de lo normal para ti, así que no hay cálculo para el próximo. Si falta uno abajo, agrégalo.
+
+The one that started on {open} has no last day yet. Add it under “Your periods” below.
+El que empezó el {open} todavía no tiene último día. Agrégalo en “Tus periodos”, abajo.
+
+The two passphrases don't match.
+Las dos frases de contraseña no coinciden.
+
+There's no room for: {missing}. Turn something off, or move it somewhere else.
+No caben: {missing}. Desactiva algo, o muévelo a otro lugar.
+
+This browser can't get alerts. Try Chrome, Edge, Firefox or Safari.
+Este navegador no puede recibir alertas. Prueba con Chrome, Edge, Firefox o Safari.
+
+This device is set to show less motion, so showers stay off on it.
+Este dispositivo está configurado para mostrar menos movimiento, así que aquí no hay lluvias.
+
+This page only works over a secure connection, with an address that starts with https.
+Esta página solo funciona con una conexión segura, con una dirección que empiece con https.
+
+Times on this calendar are in the {at} time zone.
+Las horas de este calendario están en la zona horaria {at}.
+
+To do
+Pendientes
+
+Today
+Hoy
+
+Today is the last day
+Hoy es el último día
+
+Trial ends
+Termina la prueba
+
+Turn on period tracking
+Activar el registro del periodo
+
+Unfold
+Desplegar
+
+Use at least 12 characters.
+Usa al menos 12 caracteres.
+
+Use this code
+Usar este código
+
+Usually {cycle} from one start to the next{lately}.
+Normalmente {cycle} de un comienzo al siguiente{lately}.
+
+Vet visit
+Visita al veterinario
+
+What do you want to remember about this day?
+¿Qué quieres recordar de este día?
+
+What do you want to remember about today?
+¿Qué quieres recordar de hoy?
+
+What is it?
+¿Qué es?
+
+Write without it
+Escribir sin ella
+
+Year
+Año
+
+You have everything!
+¡Tienes todo!
+
+You still need: 
+Todavía necesitas: 
+
+Your answer
+Tu respuesta
+
+Your display has no room for: {missing}.
+En tu pantalla no caben: {missing}.
+
+Your passphrase is changed.
+Tu frase de contraseña cambió.
+
+Your passphrase is changed. Your recovery code still works, so keep it.
+Tu frase de contraseña cambió. Tu código de recuperación todavía funciona, así que guárdalo.
+
+Your title
+Tu título
+
+left side
+lado izquierdo
+
+pet and plant care
+cuidado de mascotas y plantas
+
+put back up
+puesta otra vez
+
+right side
+lado derecho
+
+taken down
+quitada
+
+the last {name}{month}
+el último {name}{month}
+
+{around} {expected}, going by your last few.
+{around} {expected}, según tus últimos periodos.
+
+{left} later than expected
+{left} más tarde de lo esperado
+
+{length} pages, on {papers} sheets of paper.
+{length} páginas, en {papers} hojas de papel.
+
+{now} since the last one started
+{now} desde que empezó el último
+
+{n} left to get
+faltan {n}
+
+{out} in, {out2} left out
+{out} dentro, {out2} fuera
+
+{out} left out
+{out} fuera
+
+{sticker}: press the days it goes on. Press again to take it off.
+{sticker}: toca los días donde va. Toca otra vez para quitarlo.
+
+{value} (year, optional)
+{value} (año, opcional)
+
+{fit} meal uses these.
+{fit} comida usa esto.
+
+{fit} meals use these.
+{fit} comidas usan esto.
+
+ You have everything for {full}.
+ Tienes todo para {full}.
+
+Check the dates.
+Revisa las fechas.
+
+Check the year.
+Revisa el año.
+
+First day,Last day
+Primer día,Último día
+
+That's more than {LONGEST} days. Check the months.
+Son más de {LONGEST} días. Revisa los meses.
+
+That's the most this page can hold. Remove an old one first.
+Es lo más que cabe en esta página. Quita uno viejo primero.
+
+The last day is before the first one.
+El último día es antes del primero.
+
+The one before has no last day yet. Add that first.
+El anterior todavía no tiene último día. Agrégalo primero.
+
+There's a later one already, so this one needs a last day.
+Ya hay uno más reciente, así que este necesita un último día.
+
+Those days overlap with one that's already here. Change that one instead.
+Esos días se cruzan con uno que ya está aquí. Cambia ese.
+
+Use days up to today. The ones ahead are worked out for you.
+Usa días hasta hoy. Los que vienen se calculan solos.
+
+Print it at 100% on both sides, flipped on the short edge. Then fold it in the middle, with the picture on the front.
+Imprímela al 100% por los dos lados, volteando por el borde corto. Luego dóblala a la mitad, con el dibujo al frente.
+
+Print it at 100% on one side. Fold the top half behind the bottom half, then the left half behind the right.
+Imprímela al 100% por un solo lado. Dobla la mitad de arriba detrás de la de abajo, y luego la mitad izquierda detrás de la derecha.
+
+That's {says} where you are.
+Donde estás, es el {says}.
+
+Day {length}
+Día {length}
+
+{left} more on {label}
+{left} más: {label}
+
+Your screen has no room for: {missing}.
+En tu pantalla no caben: {missing}.

@@ -23,15 +23,15 @@ summary { display: inline-block; padding: 12px 0; font-size: 14px; color: var(--
 <div class="both" id="lists">
 {% for part, steps in routines %}{% set done = steps|selectattr('done')|list|length %}
 <section id="{{ part }}">
-  <h2>{{ names[part] }}{% if steps %}<span>{{ 'All done' if done == steps|length else '%d of %d done' % (done, steps|length) }}</span>{% endif %}</h2>
+  <h2>{{ names[part] }}{% if steps %}<span>{{ 'All done' if done == steps|length else done ~ ' of ' ~ steps|length ~ ' done' }}</span>{% endif %}</h2>
   {% if steps %}<ul class="steps">{% for s in steps %}
     <li><form class="tick" method="post" action="{{ url_for('mark_step', step=s.id) }}"><button class="step" name="done" value="{{ 0 if s.done else 1 }}" aria-pressed="{{ 'true' if s.done else 'false' }}" data-key="{{ s.id }}"><span class="box" aria-hidden="true">✓</span><span class="what">{{ s.title }}</span></button></form></li>{% endfor %}
   </ul>{% endif %}
   <form class="add" method="post" action="{{ url_for('add_steps', part=part) }}">
-    <label>{{ 'Add steps' if steps else 'What are the steps?' }}<span class="sr"> in the {{ names[part]|lower }}</span> <input name="steps" {% if loop.first %}data-type {% endif %}required maxlength="1000" autocomplete="off" enterkeyhint="done" placeholder="{{ 'Meds, water, stretch' if part == 'morning' else 'Dishes, brush teeth, phone away' }}"></label>
-    <button class="main" aria-label="Add to the {{ names[part]|lower }}">Add</button>
+    <label>{{ 'Add steps' if steps else 'What are the steps?' }}<span class="sr"> in the {{ names[part]|t|lower }}</span> <input name="steps" {% if loop.first %}data-type {% endif %}required maxlength="1000" autocomplete="off" enterkeyhint="done" placeholder="{{ 'Meds, water, stretch' if part == 'morning' else 'Dishes, brush teeth, phone away' }}"></label>
+    <button class="main" aria-label="Add to the {{ names[part]|t|lower }}">Add</button>
   </form>
-  {% if steps %}<details{% if changing == part %} open{% endif %}><summary>Change or reorder<span class="sr"> the {{ names[part]|lower }}</span></summary>
+  {% if steps %}<details{% if changing == part %} open{% endif %}><summary>Change or reorder<span class="sr"> the {{ names[part]|t|lower }}</span></summary>
     <form class="change" method="post" action="{{ url_for('change_steps', part=part) }}">
       <button class="first" tabindex="-1" aria-hidden="true">Save</button>{# what Enter in a box presses, not the first arrow #}
       {% for s in steps %}<div><input type="hidden" name="step" value="{{ s.id }}"><input name="title" value="{{ s.title }}" maxlength="{{ longest }}" autocomplete="off" aria-label="Step {{ loop.index }}">

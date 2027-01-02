@@ -11,6 +11,7 @@ from flask import abort, flash, g, redirect, render_template, request, session, 
 
 from . import widgets
 from .forms import telling
+from .languages import say
 from .lists import read_groceries
 
 TABLES = """
@@ -46,7 +47,7 @@ class Routines:
 
     def wins(self, day: date) -> dict[str, str]:
         """The routines that are finished, in words, as in lists.Together.wins."""
-        return {f"routine-{part}": f"{PARTS[part]} done!" for part, steps in self.all(day).items() if steps and all(s["done"] for s in steps)}
+        return {f"routine-{part}": say(f"{PARTS[part]} done!") for part, steps in self.all(day).items() if steps and all(s["done"] for s in steps)}
 
     def add(self, part: str, titles: list[str]) -> None:
         """At the end. One that's already in this routine isn't added twice."""

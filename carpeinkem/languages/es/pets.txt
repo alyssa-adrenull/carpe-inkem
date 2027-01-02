@@ -1,0 +1,218 @@
+1 thing left today
+Queda 1 cosa para hoy
+
+<b>Done</b> {done}
+<b>Hecho</b> {done!}
+
+<b>{title}</b>, {words} <a>Change<span> {title2}</span></a>
+<b>{title}</b>, {words!} <a>Cambiar<span> {title2}</span></a>
+
+A small cup
+Una tacita
+
+Add a vet visit<span> for {name}</span>
+Agregar una visita al veterinario<span> para {name}</span>
+
+Add another pet or plant
+Agregar otra mascota o planta
+
+Add care<span> for {name}</span>
+Agregar cuidado<span> para {name}</span>
+
+And at
+Y a las
+
+At
+A las
+
+Change {name}
+Cambiar {name}
+
+Change<span> {name}, {title}</span>
+Cambiar<span> {name}, {title}</span>
+
+Check off who's been fed and watered, and everyone you share with sees it, with who did it and when.
+Marca quién ya comió y bebió, y todos con quienes compartes lo ven, con quién lo hizo y cuándo.
+
+Date
+Fecha
+
+Days, weeks, months or years
+Días, semanas, meses o años
+
+Done today
+Hecho hoy
+
+Every how many
+Cada cuántos
+
+Everyone is taken care of today.
+Hoy ya están todos atendidos.
+
+For things around the house that come back, there are <a>chores</a>.
+Para lo de la casa que se repite, están las <a>tareas de la casa</a>.
+
+Get alerts on your phone
+Recibir alertas en tu teléfono
+
+Good to know <small>(optional)</small>
+Bueno saberlo <small>(opcional)</small>
+
+Half a can
+Media lata
+
+How much <small>(optional)</small>
+Cuánto <small>(opcional)</small>
+
+It goes on the calendar, and with your reminders.
+Va al calendario, y con tus recordatorios.
+
+It goes on the {name} calendar, and with your reminders.
+Va al calendario {name}, y con tus recordatorios.
+
+It goes on the {name}, and with your reminders.
+Va a {name}, y con tus recordatorios.
+
+It was done on
+Se hizo el
+
+Last day <small>(optional)</small>
+Último día <small>(opcional)</small>
+
+Last vet visit: {visited}
+Última visita al veterinario: {visited!}
+
+Last: {last}
+La última: {last!}
+
+Miso
+Miso
+
+Next time
+La próxima vez
+
+Next {due}
+Próxima: {due!}
+
+Phone alert
+Alerta en el teléfono
+
+Print a week for the fridge
+Imprimir una semana para el refrigerador
+
+Print an empty page
+Imprimir una página vacía
+
+Remove {name}, with all care and what was done
+Quitar a {name}, con todos sus cuidados y lo que se hizo
+
+Remove {title} and when it was done
+Quitar {title} y cuándo se hizo
+
+So nobody gets two breakfasts.
+Así nadie desayuna dos veces.
+
+Starts {due}
+Empieza: {due!}
+
+Then pick it under “Who can see it”.
+Luego elígelo en “Quién puede verlo”.
+
+This doesn't show beside your calendar and on your screen yet.
+Esto todavía no aparece junto a tu calendario ni en tu pantalla.
+
+This has more: several times a day, and who did it.
+Esto tiene más: varias veces al día, y quién lo hizo.
+
+Times are in {zone}
+Las horas son de {zone}
+
+To share this with the people you live with, <a>make a shared calendar</a> and invite them.
+Para compartir esto con la gente con quien vives, <a>crea un calendario compartido</a> e invítalos.
+
+Undo {name}, {title} {at}
+Deshacer {name}, {title} {at}
+
+Vet visits
+Visitas al veterinario
+
+Was due {due}
+Tocaba: {due!}
+
+What for <small>(optional)</small>
+Para qué <small>(opcional)</small>
+
+What is it?
+¿Qué es?
+
+What's been done<span> for {name}</span>
+Lo que se hizo<span> para {name}</span>
+
+Where <small>(optional)</small>
+Dónde <small>(opcional)</small>
+
+Who can see it
+Quién puede verlo
+
+Yearly checkup
+Revisión anual
+
+{at}, not done yet
+{at}, sin hacer todavía
+
+{at}: <b>Done</b> {done}
+{at}: <b>Hecho</b> {done!}
+
+{how}{how2} at {at}
+{how!}{how2} a las {at}
+
+{how}{how2} at {at} until {%b} {day}
+{how!}{how2} a las {at} hasta el {day} {%b}
+
+{how}{how2} until {%b} {day}
+{how!}{how2} hasta el {day} {%b}
+
+{left} things left today
+Quedan {left} cosas para hoy
+
+{location} <a>Change<span> {title}</span></a>
+{location} <a>Cambiar<span> {title}</span></a>
+
+{name}, {title} {at}: done
+{name}, {title} {at}: hecho
+
+{name}, {title}: done today
+{name}, {title}: hecho hoy
+
+{note} <span>{how}{how2} at {at} until {%b} {day} · Last: {last}</span>
+{note} <span>{how!}{how2} a las {at} hasta el {day} {%b} · La última: {last!}</span>
+
+{note} <span>{how}{how2} at {at} until {%b} {day}</span>
+{note} <span>{how!}{how2} a las {at} hasta el {day} {%b}</span>
+
+{note} <span>{how}{how2} at {at} · Last: {last}</span>
+{note} <span>{how!}{how2} a las {at} · La última: {last!}</span>
+
+{note} <span>{how}{how2} at {at} · Over · Last: {last}</span>
+{note} <span>{how!}{how2} a las {at} · Terminado · La última: {last!}</span>
+
+{note} <span>{how}{how2} at {at} · Over</span>
+{note} <span>{how!}{how2} a las {at} · Terminado</span>
+
+{note} <span>{how}{how2} at {at}</span>
+{note} <span>{how!}{how2} a las {at}</span>
+
+{note} <span>{how}{how2} until {%b} {day} · Last: {last}</span>
+{note} <span>{how!}{how2} hasta el {day} {%b} · La última: {last!}</span>
+
+{note} <span>{how}{how2} until {%b} {day}</span>
+{note} <span>{how!}{how2} hasta el {day} {%b}</span>
+
+{note} <span>{how}{how2} · Last: {last}</span>
+{note} <span>{how!}{how2} · La última: {last!}</span>
+
+{note} <span>{how}{how2} · Over · Last: {last}</span>
+{note} <span>{how!}{how2} · Terminado · La última: {last!}</span>
+
+{note} <span>{how}{how2} · Over</span>
+{note} <span>{how!}{how2} · Terminado</span>

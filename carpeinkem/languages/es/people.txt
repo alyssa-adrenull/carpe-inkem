@@ -1,0 +1,128 @@
+, failed while {error}.
+, falló durante: {error}.
+
+A test restore worked on
+Una restauración de prueba funcionó el
+
+Backups
+Respaldos
+
+Backups run every night and are kept for 30 days.
+Los respaldos se hacen cada noche y se guardan 30 días.
+
+Cancel it
+Cancelarla
+
+Cancel them all
+Cancelarlas todas
+
+Contact email
+Correo de contacto
+
+Everyone gets a private calendar, with their own linked calendars and screen.
+Cada quien recibe un calendario privado, con sus propios calendarios conectados y su pantalla.
+
+For when they've lost both their phone and their backup codes.
+Para cuando perdió su teléfono y también sus códigos de respaldo.
+
+If this server broke, everyone's calendars would be lost.
+Si este servidor se dañara, se perderían los calendarios de todos.
+
+It sets a new password, works once and lasts a day.
+Sirve para poner una contraseña nueva, funciona una vez y dura un día.
+
+It tries again every night.
+Lo intenta otra vez cada noche.
+
+It won't be shown again.
+No se vuelve a mostrar.
+
+It works once and lasts {days} days.
+Funciona una vez y dura {days} días.
+
+Joined {%b%d,%Y}
+Se unió el {%d} {%b} {%Y}
+
+Last backup:
+Último respaldo:
+
+Make an invite link
+Crear un enlace de invitación
+
+Make sure it's really them asking, since their password is enough to get in after this.
+Asegúrate de que de verdad sea esa persona quien lo pide, porque después de esto su contraseña basta para entrar.
+
+New password link
+Enlace para contraseña nueva
+
+No backup has worked yet.
+Todavía no ha funcionado ningún respaldo.
+
+Nothing has run since then.
+No se ha hecho nada desde entonces.
+
+Once someone joins, signing in asks for a user name too.
+Cuando alguien se una, al iniciar sesión también se pedirá un nombre de usuario.
+
+Owner
+Dueño del sitio
+
+Read the terms and privacy pages, so you know what they say in your name.
+Lee las páginas de términos y privacidad, para saber lo que dicen en tu nombre.
+
+Send this to one person.
+Envía esto a una sola persona.
+
+Send this to {name}.
+Envía esto a {name}.
+
+The <a>server guide</a> shows how to turn on daily backups.
+La <a>guía del servidor</a> explica cómo activar respaldos diarios.
+
+The last try,
+El último intento,
+
+The welcome page gives the email to people who want an invite.
+La página de bienvenida da el correo a quienes quieren una invitación.
+
+These are off.
+Están desactivados.
+
+They can set it up again on their Account page.
+Puede configurarla otra vez en su página Cuenta.
+
+This deletes their calendar for good.
+Esto elimina su calendario para siempre.
+
+This shows on the <a>terms</a> and <a2>privacy</a2> pages and the welcome page, which anyone can open without signing in.
+Esto aparece en las páginas de <a>términos</a> y <a2>privacidad</a2> y en la de bienvenida, que cualquiera puede abrir sin iniciar sesión.
+
+To see why, run <code>sudo journalctl -u carpeinkem-backup -n 30</code> on the server.
+Para ver por qué, ejecuta <code>sudo journalctl -u carpeinkem-backup -n 30</code> en el servidor.
+
+To try one now, run <code>sudo carpeinkem-backup now</code> on the server.
+Para probar uno ahora, ejecuta <code>sudo carpeinkem-backup now</code> en el servidor.
+
+Turn off two-step sign-in for {name}
+Desactivar la verificación en dos pasos de {name}
+
+Type {name} to confirm.
+Escribe {name} para confirmar.
+
+Who runs this site
+Quién administra este sitio
+
+You can't see each other's events, except on a calendar you <a>share</a>.
+No pueden ver los eventos de los demás, salvo en un calendario que <a>compartan</a>.
+
+Yours is <b>{name}</b>, and you can change it under Account.
+El tuyo es <b>{name}</b>, y puedes cambiarlo en Cuenta.
+
+{%b} {day}, {year} at {clock}
+{day} {%b} {year} a las {clock}
+
+{invites} unused invite.
+{invites} invitación sin usar.
+
+{invites} unused invites.
+{invites} invitaciones sin usar.

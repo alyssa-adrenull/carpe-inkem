@@ -1,0 +1,83 @@
+<b>{x}</b> {host} can see your reply for {people} people.
+<b>{x!}</b> {host} puede ver tu respuesta para {people} personas.
+
+<b>{x}</b> {host} can see your reply.
+<b>{x!}</b> {host} puede ver tu respuesta.
+
+A message, if you like
+Un mensaje, si quieres
+
+Add it to my calendar
+Agregarlo a mi calendario
+
+Are you coming?
+¿Vas a venir?
+
+Change your reply
+Cambiar tu respuesta
+
+Check the link, or ask whoever sent it to you.
+Revisa el enlace, o pregunta a quien te lo envió.
+
+Delete my reply
+Eliminar mi respuesta
+
+How many of you, counting yourself
+Cuántos van, contándote a ti
+
+If your plans change, open this link again in this browser.
+Si cambian tus planes, abre este enlace otra vez en este navegador.
+
+It may have been turned off, or the event is long over.
+Quizá la desactivaron, o el evento pasó hace mucho.
+
+It's deleted {kept} days after the event.
+Se elimina {kept} días después del evento.
+
+Made with <a>Carpe Inkem</a>, a calendar for your wall.
+Hecho con <a>Carpe Inkem</a>, un calendario para tu pared.
+
+More about privacy
+Más sobre privacidad
+
+Save my reply
+Guardar mi respuesta
+
+Send my reply
+Enviar mi respuesta
+
+This event is over, so it doesn't take replies anymore.
+Este evento ya pasó, así que no acepta más respuestas.
+
+This invite is gone
+Esta invitación ya no está
+
+You don't need an account.
+No necesitas una cuenta.
+
+You're invited
+Tienes una invitación
+
+Your answer
+Tu respuesta
+
+Your name
+Tu nombre
+
+{host} and the people they share this calendar with can see your reply, and other guests can't.
+{host} y las personas con quienes comparte este calendario pueden ver tu respuesta, y los demás invitados no.
+
+{host} can see your reply, and other guests can't.
+{host} puede ver tu respuesta, y los demás invitados no.
+
+{host} invites you to
+{host} te invita a
+
+See you there!
+¡Nos vemos ahí!
+
+Sorry you can't make it.
+Qué lástima que no puedas ir.
+
+You're penciled in.
+Te anotamos con lápiz.

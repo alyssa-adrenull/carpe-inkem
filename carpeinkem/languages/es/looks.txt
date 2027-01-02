@@ -1,0 +1,104 @@
+<b>{name}</b> to {person}
+<b>{name}</b> para {person}
+
+<b>{person}</b> sent you a look: <b2>{name}</b2>
+<b>{person}</b> te envió un aspecto: <b2>{name}</b2>
+
+Change or delete
+Cambiar o eliminar
+
+Cozy winter
+Invierno acogedor
+
+Delete {name}
+Eliminar {name}
+
+Don't change
+No cambiar
+
+Go back to how it was
+Volver a como estaba
+
+In use ✓
+En uso ✓
+
+It's {season} now.
+Ahora es {season!}.
+
+Keep how everything looks under a name, and switch in one click.
+Guarda con un nombre cómo se ve todo, y cambia con un clic.
+
+Looks by season
+Aspectos por estación
+
+North of the equator
+Al norte del ecuador
+
+Nothing on your calendar goes along, and nothing changes for them until they switch to it.
+No va nada de tu calendario, y a esa persona no le cambia nada hasta que lo ponga en uso.
+
+Once you've saved one, you can also send it to someone here, or have your looks change with the seasons.
+Cuando hayas guardado uno, también puedes enviárselo a alguien de aquí, o hacer que tus aspectos cambien con las estaciones.
+
+Replace
+Reemplazar
+
+Replace it with how things look now
+Reemplazarlo con cómo se ve todo ahora
+
+Save how it looks now
+Guardar cómo se ve ahora
+
+Save look
+Guardar aspecto
+
+Save seasons
+Guardar estaciones
+
+Send
+Enviar
+
+Send it to someone
+Enviárselo a alguien
+
+Sent, not answered yet
+Enviado, sin respuesta todavía
+
+South of the equator
+Al sur del ecuador
+
+Switch to it
+Ponerlo en uso
+
+Take back {name} from {person}
+Retirar {name} de {person}
+
+Take it back
+Retirarlo
+
+Their user name
+Su nombre de usuario
+
+They get a copy, with this look's name and your user name.
+Recibe una copia, con el nombre de este aspecto y tu nombre de usuario.
+
+To change the colors themselves, go to <a>Look</a>.
+Para cambiar los colores en sí, ve a <a>Aspecto</a>.
+
+What goes in it
+Qué incluye
+
+What to send
+Qué enviar
+
+Where you are
+Dónde estás
+
+You can still change anything in between, and it stays that way until the next season.
+Puedes cambiar lo que quieras entre una y otra, y así se queda hasta la próxima estación.
+
+Your look switches by itself on the first day of each of these, here and on your wall.
+Tu aspecto cambia solo el primer día de cada una de estas, aquí y en tu pared.
+
+{name}, from {month} 1
+{name!}, desde el 1 de {month!}

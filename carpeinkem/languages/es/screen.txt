@@ -1,0 +1,254 @@
+<a>Add your city</a> to follow the real sunset.
+<a>Agrega tu ciudad</a> para seguir el atardecer real.
+
+<a>Choose who's in the family view</a>, and what shows in your own column.
+<a>Elige quién está en la vista en familia</a>, y qué se ve en tu propia columna.
+
+<a>Make one</a>, and add everyone's names there.
+<a>Crea uno</a>, y agrega ahí los nombres de todos.
+
+<a>See how</a>.
+<a>Mira cómo</a>.
+
+A touch, a key or the mouse brightens it for a minute.
+Un toque, una tecla o el mouse la iluminan por un minuto.
+
+Added
+Agregada
+
+All your screens used to share one address, and it still works for anyone who has it.
+Antes todas tus pantallas compartían una dirección, y todavía funciona para quien la tenga.
+
+Anyone who has it can see your calendar.
+Quien la tenga puede ver tu calendario.
+
+At night
+De noche
+
+Change the place
+Cambiar el lugar
+
+Code on the screen
+Código en la pantalla
+
+Connect
+Conectar
+
+Connect a Raspberry Pi
+Conectar una Raspberry Pi
+
+Connect a tablet, monitor or TV
+Conectar una tableta, un monitor o una tele
+
+Connect an e-ink screen
+Conectar una pantalla de tinta electrónica
+
+Copy address
+Copiar dirección
+
+Desk
+Escritorio
+
+Don't recognize one?
+¿No reconoces alguna?
+
+Each calendar can have <a>a color of its own</a>.
+Cada calendario puede tener <a>su propio color</a>.
+
+Each type keeps its own template and settings, and you can use both at once.
+Cada tipo guarda su propio diseño y ajustes, y puedes usar los dos a la vez.
+
+For a plain monitor, a small Raspberry Pi can show the calendar without a browser.
+En un monitor común, una Raspberry Pi pequeña puede mostrar el calendario sin navegador.
+
+For the display.
+Para la pantalla.
+
+For the screen.
+Para la pantalla.
+
+Hasn't shown your calendar yet.
+Todavía no ha mostrado tu calendario.
+
+If a tablet or TV doesn't show a code, reload its page.
+Si una tableta o una tele no muestra un código, recarga su página.
+
+It also dresses up for holidays and birthdays, which you can <a>turn off</a>.
+También se viste de gala en fiestas y cumpleaños, y eso lo puedes <a>desactivar</a>.
+
+It can show your calendar after that, and check off the to-dos, groceries, habits and routine on it, but not change anything else.
+Después puede mostrar tu calendario y marcar los pendientes, compras, hábitos y rutina que tenga, pero no cambiar nada más.
+
+It downloads its picture from an address of its own, which you make here and paste into the screen's setup page.
+Descarga su imagen desde una dirección propia, que creas aquí y pegas en la página de configuración de la pantalla.
+
+It fits itself to the shape of yours.
+Se ajusta a la forma de la tuya.
+
+It keeps clear of everything written there.
+No tapa nada de lo que está escrito ahí.
+
+It needs an address, which you make here.
+Necesita una dirección, que creas aquí.
+
+It shows a code.
+Muestra un código.
+
+It works with any colors, light or dark, and goes by the clock.
+Funciona con cualquier color, claro u oscuro, y va según el reloj.
+
+It's only for this one screen, and won't be shown again.
+Es solo para esta pantalla, y no se volverá a mostrar.
+
+Kitchen
+Cocina
+
+Last there
+Última vez ahí
+
+Light while the sun is up, dark once it sets, and the picture above shows how it looks right now.
+Claro mientras hay sol, oscuro cuando se pone, y la imagen de arriba muestra cómo se ve ahora mismo.
+
+Make its address
+Crear su dirección
+
+Name, if you like
+Nombre, si quieres
+
+Night mode
+Modo nocturno
+
+On now, or within the last hour.
+Encendida ahora, o en la última hora.
+
+On the display
+En la pantalla
+
+On the display now
+En la pantalla ahora
+
+On the screen now
+En la pantalla ahora
+
+Only type a code from a screen in front of you.
+Escribe solo el código de una pantalla que tengas enfrente.
+
+Open <b>{split}</b> in its browser.
+Abre <b>{split}</b> en su navegador.
+
+Paste it where the screen asks for it.
+Pégala donde la pantalla la pida.
+
+Photos can only go on a tablet, monitor or TV, because e-ink has too few shades to keep words on a photo easy to read.
+Las fotos solo pueden ir en una tableta, un monitor o una tele, porque la tinta electrónica tiene muy pocos tonos para que las palabras sobre una foto se lean bien.
+
+Pick a color screen under “Which one is it?”, or a tablet, monitor or TV above, and more colors show up here.
+Elige una pantalla a color en “¿Cuál es?”, o una tableta, un monitor o una tele arriba, y aquí aparecen más colores.
+
+Pick the kind you have.
+Elige el tipo que tienes.
+
+Remove it, and it stops showing your calendar.
+Quítala, y deja de mostrar tu calendario.
+
+Save night mode
+Guardar modo nocturno
+
+Save text size
+Guardar tamaño del texto
+
+Screen
+Pantalla
+
+Screens you set up with it aren't in a list here.
+Las pantallas que configuras con ella no están en una lista aquí.
+
+Show on this device
+Mostrar en este dispositivo
+
+Template
+Diseño
+
+That's only for that one display, until you pick a template here.
+Eso es solo para esa pantalla, hasta que elijas un diseño aquí.
+
+The <a>font</a> is the one you pick for the site.
+La <a>letra</a> es la que elegiste para el sitio.
+
+The address for “{name}”.
+La dirección de “{name}”.
+
+The family view needs a shared calendar.
+La vista en familia necesita un calendario compartido.
+
+The old shared address
+La antigua dirección compartida
+
+The screen you picked doesn't show color.
+La pantalla que elegiste no muestra colores.
+
+The sun is {sun} today in {name}.
+Hoy el sol está {sun!} en {name}.
+
+The sun rises at {show_time} and sets at {show_time2} today in {name}.
+Hoy el sol sale a las {show_time} y se pone a las {show_time2} en {name}.
+
+The time zone, clock, holidays and linked calendars are in <a>Settings</a>.
+La zona horaria, el reloj, los días festivos y los calendarios conectados están en <a>Ajustes</a>.
+
+This is how it looks on a wide display.
+Así se ve en una pantalla ancha.
+
+This site has its own, on the <a>Look</a> page.
+Este sitio tiene los suyos, en la página <a>Aspecto</a>.
+
+To change how this site looks, go to <a>Look</a>.
+Para cambiar cómo se ve este sitio, ve a <a>Aspecto</a>.
+
+To switch to dark colors when the sun sets, pick "Dark at sunset" under Colors.
+Para pasar a colores oscuros cuando se pone el sol, elige "Oscuro al atardecer" en Colores.
+
+To-dos, sticky notes, the weather, photos and more, beside your calendar.
+Pendientes, notas adhesivas, el clima, fotos y más, junto a tu calendario.
+
+Turn it off, then connect each of them again.
+Desactívala, y luego conecta cada una otra vez.
+
+Turn off the old address
+Desactivar la dirección antigua
+
+Turns the display down in the evening and back up in the morning.
+Baja el brillo de la pantalla en la noche y lo vuelve a subir en la mañana.
+
+Type that here:
+Escríbelo aquí:
+
+Until
+Hasta
+
+What the display shows
+Qué muestra la pantalla
+
+What the e-ink screen shows
+Qué muestra la pantalla de tinta electrónica
+
+What's behind the calendar on your display.
+Lo que hay detrás del calendario en tu pantalla.
+
+What's behind the calendar on your screen.
+Lo que hay detrás del calendario en tu pantalla.
+
+Which one is it?
+¿Cuál es?
+
+Widgets
+Widgets
+
+Without a place, it's dark from {show_time} to {show_time2}.
+Sin un lugar, está oscuro de {show_time} a {show_time2}.
+
+You can also switch on the display itself: touch it or move the mouse, and buttons for each view show up for a few seconds.
+También puedes cambiar en la pantalla misma: tócala o mueve el mouse, y aparecen por unos segundos los botones de cada vista.
+
+Your screens
+Tus pantallas

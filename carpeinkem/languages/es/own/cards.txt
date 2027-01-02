@@ -1,0 +1,38 @@
+# The puns on cards, see cards.py: who they're for, the front (60 letters at most), the inside (120), a picture from decor.py and a color.
+birthday | Eres la cereza del pastel. | Pero guárdame una rebanada. | cake | pink
+birthday | Tu presencia es el mejor presente. | Aun así, aquí va una tarjeta, por si acaso. | present | purple
+birthday | No me derrito por cualquiera. | Pero es que cada año eres más dulce. | icecream | pink
+birthday | ¿Un pedacito de cumpleaños? | Ni hablar: hoy la pizza entera es tuya. | pizza | orange
+birthday | Estás en tu punto. | Y a diferencia del aguacate, a ti te dura. | avocado | green
+birthday | ¡Que tengas un cumpleaños miau-ravilloso! | Solo de pensar en el pastel, ronroneo. | cat | orange
+birthday | Dejas huella. | Que hoy te consientan como mereces. | paw | brown
+birthday | Eres la crema y nata. | Sin ti, la vida sería mucho más amarga. | coffee | brown
+birthday | Me encanta verte crecer. | Sigue así, que te queda muy bien. | plant | green
+birthday | ¡Otra vuelta al sol! | Con razón brillas tanto. | sun | yellow
+birthday | Tomé nota de tu cumpleaños. | Que este año te suene a pura alegría. | music | purple
+birthday | Empieza un nuevo capítulo. | Muero por saber cómo sigue. | book | blue
+birthday | ¡Luces, cámara, cumpleaños! | Y otra vez te robas la escena. | movie | yellow
+birthday | Sonríe: | hoy todo el día está enfocado en ti. | camera | blue
+birthday | ¿Cómo se festeja en el espacio? | Con un cumpleaños de otro planeta. | moon | purple
+birthday | Otro año con más fuerza. | Cumplir años es tu mejor ejercicio. | dumbbell | blue
+birthday | Hoy, pastel con todo y muelas. | Nadie está contando las rebanadas. | tooth | teal
+birthday | Vales oro. | Y con los años te cotizas más. | money | green
+birthday | Precaución: velas encendidas. | Favor de soplar con responsabilidad. | alert | yellow
+birthday | Hoy rompes el cascarón. | Que sea el estreno de un gran año. | egg | teal
+birthday | Por ti no pasan los años. | Y si pasan, se los lleva el viento como a las hojas. | leaf | orange
+love | Dos corazones, un mismo latido. | Y siguen llevando el compás. | heart | red
+love | Como el café con leche: | todo sabe mejor en pareja. | coffee | brown
+love | Lo suyo es pan comido. | Bueno, pastel comido. ¿Me guardan una rebanada? | cake | pink
+love | Miren cómo ha crecido su amor. | Se nota que tiene buenas raíces. | plant | green
+love | Ustedes sí que viven en armonía. | Que vengan muchos duetos más. | music | purple
+love | ¡Qué pareja tan miau-ravillosa! | De solo verlos, ronroneo. | cat | orange
+love | Se llevan una rebanada de mi corazón. | Con extra queso, claro. | pizza | red
+love | Su historia de amor es mi favorita. | Se nota que van en la misma página. | book | blue
+love | Ni media naranja ni nada: | ustedes son las dos mitades del mismo aguacate. | avocado | green
+love | Donde están ustedes, sale el sol. | Con razón todo el mundo se les acerca. | sun | yellow
+any | No hay mejor momento que el presente. | Así que a celebrar ahora mismo. | present | purple
+any | Todo va para arriba. | Y tú nos levantas a todos. | balloon | blue
+any | Eres una estrella. | Brilla, que hoy el cielo es tuyo. | star | yellow
+any | ¡Que sea la bomba! | Te ganaste cada chispa. | burst | red
+any | ¡Qué suerte la mía! | De todas las personas del mundo, me tocaste tú. | shamrock | green
+any | ¡Bien hecho! | Esto se merece un visto bueno, y de los grandes. | check | green

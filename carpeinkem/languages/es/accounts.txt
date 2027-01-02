@@ -1,0 +1,23 @@
+A user name is 2 to 30 letters, numbers, dots, dashes or underscores.
+Un nombre de usuario tiene de 2 a 30 letras, números, puntos, guiones o guiones bajos.
+
+Alerts can go to up to {MAX_PHONES} devices. Turn one off first.
+Las alertas pueden llegar hasta a {MAX_PHONES} dispositivos. Desactiva uno primero.
+
+Set CARPEINKEM_PASSWORD to the first account's password
+Pon en CARPEINKEM_PASSWORD la contraseña de la primera cuenta
+
+That code isn't right, or it's too old.
+Ese código no es correcto, o ya es muy viejo.
+
+That code no longer works. Add the address again to get a new one.
+Ese código ya no funciona. Agrega la dirección otra vez para recibir uno nuevo.
+
+That user name is taken.
+Ese nombre de usuario ya está en uso.
+
+The owner's account can't be deleted.
+La cuenta de quien administra el sitio no se puede eliminar.
+
+Use a password of at least {MIN_PASSWORD} characters.
+Usa una contraseña de al menos {MIN_PASSWORD} caracteres.

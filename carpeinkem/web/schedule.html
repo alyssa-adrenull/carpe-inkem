@@ -40,7 +40,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { font-weigh
 <div class="weeks-nav"><h2>The weeks</h2><a class="button" href="{{ to('schedule_page', **{'from': earlier}) }}" aria-label="Four weeks earlier" data-press="ArrowLeft">←</a><a class="button" href="{{ to('schedule_page') }}" data-press="t">Now</a><a class="button" href="{{ to('schedule_page', **{'from': later}) }}" aria-label="Four weeks later" data-press="ArrowRight">→</a></div>
 <table class="weeks"><thead><tr>{% for day, _ in weeks[0] %}<th scope="col">{{ day.strftime('%a') }}</th>{% endfor %}</tr></thead>
 {% for week in weeks %}<tr>{% for day, d in week %}{% set p = d.parts[0] if d and d.parts %}
-  <td class="{{ 'now' if day == today }}{{ ' none' if not d }}">{% if d %}<a{% if p %} class="on" style="{{ color(p.id) }}"{% endif %} href="{{ to('schedule_page', day=day, _anchor='changes', **{'from': begin}) }}" title="Change this day"><small>{{ day.strftime('%b') }} {{ day.day }}</small>{% if p %}<b>{{ p.title }}</b><span class="hours">{{ hours(p) }}</span>{% else %}{{ d.change.note or 'Off' if d.change else 'Off' }}{% endif %}</a>{% endif %}</td>{% endfor %}</tr>
+  <td class="{{ 'now' if day == today }}{{ ' none' if not d }}">{% if d %}<a{% if p %} class="on" style="{{ color(p.id) }}"{% endif %} href="{{ to('schedule_page', day=day, _anchor='changes', **{'from': begin}) }}" title="Change this day"><small>{{ day.strftime('%b') }} {{ day.day }}</small>{% if p %}<b>{{ p.title }}</b><span class="hours">{{ hours(p) }}</span>{% else %}{{ d.change.note if d.change and d.change.note else off }}{% endif %}</a>{% endif %}</td>{% endfor %}</tr>
 {% endfor %}</table>
 <div class="sides">
 <section id="parts"><h2>Kinds of shift</h2>
@@ -50,7 +50,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { font-weigh
 <section id="pattern"><h2>The pattern</h2>
 <form method="post" action="{{ to('save_pattern') }}" id="pattern-form">
   <label class="long">Starts over after this many days <input type="number" name="length" min="1" max="{{ longest_pattern }}" value="{{ s.length }}" required></label>
-  <div id="days">{% for id in s.pattern %}<label><span>{{ spot_name({'turns': 0, 'length': 7}, (s.first_day.weekday() + loop.index0) % 7, True) if s.length == 7 else 'Day %d' % loop.index }}</span> <select name="shift"><option value="0">Off</option>{% for p in s.parts %}<option value="{{ p.id }}"{% if p.id == id %} selected{% endif %}>{{ p.title }}</option>{% endfor %}</select></label>{% endfor %}</div>
+  <div id="days">{% for id in s.pattern %}<label><span>{{ spot_name({'turns': 0, 'length': 7}, (s.first_day.weekday() + loop.index0) % 7, True) if s.length == 7 else 'Day ' ~ loop.index }}</span> <select name="shift"><option value="0">{{ off }}</option>{% for p in s.parts %}<option value="{{ p.id }}"{% if p.id == id %} selected{% endif %}>{{ p.title }}</option>{% endfor %}</select></label>{% endfor %}</div>
   <p class="note">Day 1 is {{ s.first_day.strftime('%A, %B') }} {{ s.first_day.day }}, {{ s.first_day.year }}. To move the whole pattern, change that under <a href="#settings">Settings</a>.</p>
   <button class="main">Save the pattern</button>
 </form></section>
@@ -72,11 +72,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { font-weigh
 <form class="edit" method="post" action="{{ to('add_schedule_change') }}">
   <label class="half">From <input type="date" name="first_day" value="{{ f.first_day or picked or '' }}" max="{{ last }}" required></label>
   <label class="half">To (optional) <input type="date" name="last_day" value="{{ f.last_day or '' }}" max="{{ last }}"></label>
-  {% if s.kind == 'shifts' %}<label>Instead <select name="part"><option value="0">Off</option>{% for p in s.parts %}<option value="{{ p.id }}"{% if p.id|string == f.part %} selected{% endif %}>{{ p.title }}, {{ hours(p) }}</option>{% endfor %}</select></label>{% endif %}
+  {% if s.kind == 'shifts' %}<label>Instead <select name="part"><option value="0">{{ off }}</option>{% for p in s.parts %}<option value="{{ p.id }}"{% if p.id|string == f.part %} selected{% endif %}>{{ p.title }}, {{ hours(p) }}</option>{% endfor %}</select></label>{% endif %}
   <label>Note (optional) <input name="note" value="{{ f.note or '' }}" maxlength="{{ longest.note }}" autocomplete="off" placeholder="{{ 'Vacation' if s.kind == 'shifts' else 'Winter break' }}"></label>
   <button class="main">Add</button>
 </form>
-{% macro listed(some) %}<ul class="rows">{% for c in some %}<li class="line-of"><div class="line"><div><b>{{ near(c.first_day) }}{% if c.last_day > c.first_day %} to {{ near(c.last_day) }}{% endif %}</b><small>{% set p = s.parts|selectattr('id', 'equalto', c.part)|first %}{{ p.title if p else 'Off' }}{% if c.note %} · {{ c.note }}{% endif %}</small></div><form method="post" action="{{ to('remove_schedule_change', change_id=c.id) }}"><button class="plain" aria-label="Remove the change from {{ near(c.first_day) }}">Remove</button></form></div></li>{% endfor %}</ul>{% endmacro %}
+{% macro listed(some) %}<ul class="rows">{% for c in some %}<li class="line-of"><div class="line"><div><b>{{ near(c.first_day) }}{% if c.last_day > c.first_day %} to {{ near(c.last_day) }}{% endif %}</b><small>{% set p = s.parts|selectattr('id', 'equalto', c.part)|first %}{{ p.title if p else off }}{% if c.note %} · {{ c.note }}{% endif %}</small></div><form method="post" action="{{ to('remove_schedule_change', change_id=c.id) }}"><button class="plain" aria-label="Remove the change from {{ near(c.first_day) }}">Remove</button></form></div></li>{% endfor %}</ul>{% endmacro %}
 {{ listed(changes) if changes }}
 {% if past %}<details><summary>Earlier ones ({{ past|length }})</summary>{{ listed(past) }}</details>{% endif %}
 </section>

@@ -1,0 +1,8 @@
+Pick an answer first. You can skip the others.
+Elige una respuesta primero. Puedes saltarte las demás.
+
+Pick at least one question.
+Elige al menos una pregunta.
+
+Pick every day or once a week.
+Elige todos los días o una vez por semana.

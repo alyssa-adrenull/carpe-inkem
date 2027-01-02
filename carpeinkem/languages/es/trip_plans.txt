@@ -1,0 +1,56 @@
+A trip can last up to {MOST_DAYS} days here.
+Aquí un viaje puede durar hasta {MOST_DAYS} días.
+
+Check the dates.
+Revisa las fechas.
+
+Check the times.
+Revisa las horas.
+
+Everything on that list is already on this one.
+Todo lo de esa lista ya está en esta.
+
+Give the booking a name, such as the airline or hotel.
+Ponle un nombre a la reserva, como la aerolínea o el hotel.
+
+Give your trip a name, such as Lisbon.
+Ponle un nombre a tu viaje, como Lisboa.
+
+Pick the day it starts. A guess is fine, since you can change it.
+Elige el día en que empieza. Puede ser aproximado, porque después lo puedes cambiar.
+
+Pick the day the booking starts too.
+Elige también el día en que empieza la reserva.
+
+Pick what kind of booking it is.
+Elige qué tipo de reserva es.
+
+Pick which day it's on.
+Elige qué día es.
+
+Saved. Your day plans moved along with the trip. Bookings keep their own dates, so check those.
+Listo. Tus planes de cada día se movieron con el viaje. Las reservas conservan sus propias fechas, así que revísalas.
+
+That list isn't there anymore.
+Esa lista ya no está.
+
+That trip isn't there anymore.
+Ese viaje ya no está.
+
+That's more than one trip can hold ({MOST_THINGS}).
+Eso es más de lo que cabe en un viaje ({MOST_THINGS}).
+
+That's the most trips one calendar can hold ({MOST}).
+Es el máximo de viajes que caben en un calendario ({MOST}).
+
+The booking ends before it starts.
+La reserva termina antes de empezar.
+
+The trip ends before it starts.
+El viaje termina antes de empezar.
+
+Write down what the plan is.
+Escribe cuál es el plan.
+
+Write down what to pack.
+Escribe qué empacar.

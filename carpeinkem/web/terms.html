@@ -5,7 +5,7 @@
 {% block body %}
 {{ parts.top() }}
 <h1>Terms</h1>
-<p class="note">Last changed December 31, 2026</p>
+<p class="note">Last changed January 2, 2027</p>
 <p>This is a calendar site for people who were invited to it, and for their guests who reply to an event. {% if about.name %}It's run by {{ about.name }}, who is “we” on this page.{% else %}“We” on this page is the person who runs it.{% endif %} By using it, you agree to what's here.</p>
 
 <h2>Your account</h2>
@@ -37,6 +37,6 @@
 </ul>
 
 <h2>Changes and questions</h2>
-<p>These terms can change, and the date at the top changes with them. If you keep using the site after that, the new ones apply. For questions, {{ parts.contact() }}.</p>
+<p>These terms can change, and the date at the top changes with them. If you keep using the site after that, the new ones apply. In another language, this page is a translation to help you read it, and the English one counts if they differ. For questions, {{ parts.contact() }}.</p>
 <p>The software is separate from this site: anyone can run their own copy under its <a href="{{ url_for('credits') }}">open source license</a>.</p>
 {% endblock %}

@@ -1,0 +1,251 @@
+<b>Added {title}</b>{added_when}
+<b>Agregado: {title}</b>{added_when}
+
+<b>Focus:</b> {focus}
+<b>Enfoque:</b> {focus}
+
+Add a <a>birthday or other big day</a>.
+Agrega <a>un cumpleaños u otra fecha especial</a>.
+
+Add a <a>birthday or other big day</a>, or a <a2>{name}</a2>.
+Agrega <a>un cumpleaños u otra fecha especial</a> o <a2>{name!}</a2>.
+
+Add a <a>birthday or other big day</a>, a <a2>{name}</a2>, or a <a3>{name2}</a3>.
+Agrega <a>un cumpleaños u otra fecha especial</a>, <a2>{name!}</a2> o <a3>{name2!}</a3>.
+
+Add a <a>birthday or other big day</a>, a <a2>{name}</a2>, a <a3>{name2}</a3>, or a <a4>{name3}</a4>.
+Agrega <a>un cumpleaños u otra fecha especial</a>, <a2>{name!}</a2>, <a3>{name2!}</a3> o <a4>{name3!}</a4>.
+
+Add an event
+Agregar un evento
+
+Add an event on {%B} {day}
+Agregar un evento el {day} de {%B}
+
+Add event
+Agregar evento
+
+All day
+Todo el día
+
+Along the bottom
+Abajo
+
+Arrange
+Acomodar
+
+Change every repeat
+Cambiar todas las repeticiones
+
+Change only this one
+Cambiar solo este
+
+Change the name
+Cambiar el nombre
+
+Changes apply to every repeat of this event.
+Los cambios se aplican a todas las repeticiones de este evento.
+
+Check in
+Chequeo
+
+Colors and style
+Colores y estilo
+
+Connect it again
+Conectarlo otra vez
+
+Decorate
+Decorar
+
+Delete
+Eliminar
+
+Email the guests about it
+Enviar un correo a los invitados
+
+Ends
+Termina
+
+Enter saves it now
+Enter lo guarda ya
+
+Everyone in the calendar can still see it.
+Todos los del calendario pueden verlo de todos modos.
+
+Family
+Familia
+
+Full screen
+Pantalla completa
+
+Google wants you to sign in again, so your Google calendar isn't updating.
+Google quiere que inicies sesión otra vez, así que tu calendario de Google no se está actualizando.
+
+Hide this
+Ocultar esto
+
+Keep going
+Seguir
+
+Keep it up
+Dejarla puesta
+
+Linked calendars only show here from about a year back to two years ahead.
+Los calendarios conectados solo se muestran aquí desde hace más o menos un año hasta dentro de dos años.
+
+Next month
+Mes siguiente
+
+Nobody ticked means everyone.
+Si no marcas a nadie, es para todos.
+
+Not this month
+Este mes no
+
+Open {%B} {day}
+Abrir el {day} de {%B}
+
+Or pick something from your <a>someday list</a>.
+O elige algo de tu <a>lista para algún día</a>.
+
+Place
+Lugar
+
+Previous month
+Mes anterior
+
+Print month
+Imprimir mes
+
+Same as on your display.
+Igual que en tu pantalla.
+
+Same as on your e-ink screen.
+Igual que en tu pantalla de tinta electrónica.
+
+See the invitation
+Ver la invitación
+
+See what you saved
+Ver lo que guardaste
+
+See who's coming
+Ver quién viene
+
+Set up your calendar.
+Prepara tu calendario.
+
+Something else?
+¿Otra cosa?
+
+Start
+Empezar
+
+Starts
+Empieza
+
+Stick it up
+Pegarla
+
+This also turns on the Notes widget, here and on your screen.
+Esto también activa el widget de notas, aquí y en tu pantalla.
+
+This event is from a calendar that can't be changed here, but you can still get an alert when it's time to leave.
+Este evento es de un calendario que no se puede cambiar aquí, pero sí puedes recibir una alerta cuando sea hora de salir.
+
+This event is in Google Calendar, and changes there too.
+Este evento está en Google Calendar, y allá también cambia.
+
+This event repeats
+Este evento se repite
+
+This is for the <a>family view</a>.
+Esto es para la <a>vista familiar</a>.
+
+Time
+Hora
+
+Time for your {%B} reset.
+Es hora de tu repaso de {%B}.
+
+Title
+Título
+
+Today's mood
+Ánimo de hoy
+
+Travel time in minutes
+Tiempo de viaje en minutos
+
+Travel time in minutes (optional)
+Tiempo de viaje en minutos (opcional)
+
+Try: dentist Tuesday 3pm
+Ej.: dentista martes 3pm
+
+Type an event with its day and time
+Escribe un evento con su día y hora
+
+Who it's for
+Para quién es
+
+Widget
+Widget
+
+Widgets on the {side}
+Widgets: {side!}
+
+Write a note
+Escribe una nota
+
+You're invited to a shared calendar.
+Te invitaron a un calendario compartido.
+
+{%B} in review
+{%B} en resumen
+
+{left} unfinished to-do to go through.
+{left} pendiente sin terminar por revisar.
+
+{left} unfinished to-dos to go through.
+{left} pendientes sin terminar por revisar.
+
+{new} new replies to {title}.
+{new} respuestas nuevas para {title}.
+
+{new} new reply to {title}.
+{new} respuesta nueva para {title}.
+
+{setup} of {setup2} done.
+{setup} de {setup2} listos.
+
+{side} side
+{side!}
+
+{title} is today.
+{title} es hoy.
+
+{title} is tomorrow.
+{title} es mañana.
+
+{title} is {x}.
+{title} es {x!}.
+
+{title} is in {days} days.
+{title} es en {days} días.
+
+reminder
+un recordatorio
+
+renewal or bill
+una renovación o cuenta
+
+trip
+un viaje
+
+Add a <a>birthday or other big day</a>, a <a2>{name}</a2>.
+Agrega <a>un cumpleaños u otra fecha especial</a> o <a2>{name!}</a2>.
+
+{%A,%B} {day}, today
+{%A} {day} de {%B}, hoy

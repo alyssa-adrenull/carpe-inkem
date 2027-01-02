@@ -32,7 +32,7 @@ main { {{ vars(light) }}} {% if dark %}@media (prefers-color-scheme: dark) { mai
 {% set mixed = color == 'own' or color.startswith('#') %}{% set now = own or (color if color.startswith('#') else light.blue) %}
 <fieldset class="look wide"><legend>Color</legend>
   <label class="auto"><input type="radio" name="color" value="" {% if not color %}checked{% endif %} style="--c:var(--c0)">Automatic</label>
-  {% for hue in hues %}<input type="radio" name="color" value="{{ hue }}" {% if color == hue %}checked{% endif %} style="--c:var(--{{ hue }})" aria-label="{{ hue|capitalize }}" title="{{ hue|capitalize }}">
+  {% for hue in hues %}<input type="radio" name="color" value="{{ hue }}" {% if color == hue %}checked{% endif %} style="--c:var(--{{ hue }})" aria-label="{{ hue|capitalize|t }}" title="{{ hue|capitalize|t }}">
   {% endfor %}
   <label><input type="radio" name="color" value="own" {% if mixed %}checked{% endif %} style="--c:{{ now }}">Your own<input type="color" name="own" value="{{ now }}" aria-label="Your own color"></label>
 </fieldset>

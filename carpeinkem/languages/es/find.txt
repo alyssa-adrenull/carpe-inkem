@@ -1,0 +1,122 @@
+Add an event on {%A}, {when}
+Agregar un evento el {%A}, {when!}
+
+All-day events, reminders and other shared calendars don't count, so it's worth asking before you book.
+Los eventos de todo el día, los recordatorios y otros calendarios compartidos no cuentan, así que conviene preguntar antes de apartar la hora.
+
+Back to the family view
+Volver a la vista familiar
+
+Events with a time on {name}, and on the own calendars of the people included.
+Los eventos con hora en {name}, y en los calendarios propios de las personas incluidas.
+
+How long
+Cuánto tiempo
+
+If you turn it on, they can, which can show them what time it is where you are.
+Si lo activas, podrán, lo que puede mostrarles qué hora es donde estás.
+
+It never shows what anyone is doing.
+Nunca muestra lo que hace nadie.
+
+Let others include you
+Dejar que los demás te incluyan
+
+Look through
+Buscar en
+
+Not after
+No después de
+
+Not before
+No antes de
+
+Only they can turn that on.
+Solo esas personas pueden activarlo.
+
+Others in {name} can't include you yet.
+Los demás en {name} todavía no pueden incluirte.
+
+Pick someone first.
+Primero elige a alguien.
+
+See when people in {name} are all free.
+Mira cuándo están libres todas las personas de {name}.
+
+Show others when I'm busy
+Mostrar a los demás cuándo estoy ocupado
+
+Someone who isn't included can open the family view for {name} and pick “when I'm busy” under “Your own column”.
+Quien no esté incluido puede abrir la vista familiar de {name} y elegir “cuando estoy ocupado” en “Tu propia columna”.
+
+Starting
+Desde
+
+The hours are on everyone's own clock.
+Las horas son en el reloj de cada quien.
+
+There's no time that long when everyone is free.
+No hay un rato tan largo en que todos estén libres.
+
+They also see when you're busy in the family view and on their screens, without names or places.
+También ven cuándo estás ocupado en la vista familiar y en sus pantallas, sin nombres ni lugares.
+
+Try a shorter time, more days, or other hours.
+Prueba con menos tiempo, más días u otras horas.
+
+What counts
+Qué cuenta
+
+When everyone picked is free
+Cuándo están libres todos los elegidos
+
+When you're free
+Cuándo estás libre
+
+Which days
+Qué días
+
+Who
+Quién
+
+You can turn it off there.
+Puedes desactivarlo ahí.
+
+Your own times count here because only you see this page.
+Tus propios horarios cuentan aquí porque solo tú ves esta página.
+
+{name} (you)
+{name} (tú)
+
+{name} (you): {why}
+{name} (tú): {why!}
+
+{when} for {names}
+{when!} para {names}
+
+15 minutes
+15 minutos
+
+30 minutes
+30 minutos
+
+1 hour
+1 hora
+
+1½ hours
+1 hora y media
+
+2 hours
+2 horas
+
+3 hours
+3 horas
+
+4 hours
+4 horas
+
+8 hours
+8 horas
+
+Add event on {%A}, {when}
+Agregar evento el {%A}, {when}

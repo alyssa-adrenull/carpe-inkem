@@ -1,0 +1,38 @@
+A copy is in your Photo of the day now. You can take it out on the Widgets page.
+Ya hay una copia en tu Foto del día. Puedes quitarla en la página Widgets.
+
+Also show on my screens
+Mostrarla también en mis pantallas
+
+It doesn't have to be a good one: breakfast counts.
+No tiene que ser una buena foto: el desayuno cuenta.
+
+No photos from {year} yet.
+Todavía no hay fotos de {year}.
+
+Only you can see these: here, today's on your Calendar page, and the year in your <a>year in review</a> or <a2>book</a2>.
+Solo tú puedes verlas: aquí, la de hoy en tu página Calendario, y las del año en tu <a>resumen del año</a> o <a2>libro</a2>.
+
+Photo from {date}
+Foto del {date!}
+
+Photos
+Fotos
+
+The person who runs this site has the key to what's saved, so they could still look at them.
+Quien administra este sitio tiene la llave de lo guardado, así que podría verlas.
+
+They're saved smaller, without the place or anything else your phone adds.
+Se guardan más pequeñas, sin el lugar ni nada más que tu teléfono agregue.
+
+Use a different photo
+Usar otra foto
+
+{year}: {photos} photo
+{year}: {photos} foto
+
+{year}: {photos} photos
+{year}: {photos} fotos
+
+“Also show on my screens” puts a copy in your <a>Photo of the day</a>, which anyone near your screen can see.
+“Mostrarla también en mis pantallas” pone una copia en tu <a>Foto del día</a>, que puede ver cualquiera cerca de tu pantalla.

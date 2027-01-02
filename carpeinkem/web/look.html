@@ -103,7 +103,7 @@ document.querySelector('.naming').oninput = e => {
 <form method="post" action="{{ url_for('save_settings') }}" class="sizes">
   <input type="hidden" name="back" value="look">
   {% for size, scale in text_sizes.items() %}
-  <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize }}</button>
+  <button name="site_text" value="{{ size }}" aria-pressed="{{ 'true' if size == s.site_text else 'false' }}" style="font-size:{{ (16 * scale / zoom)|round(1) }}px">{{ size|capitalize|t }}</button>
   {% endfor %}
 </form>
 
@@ -115,7 +115,7 @@ document.querySelector('.naming').oninput = e => {
   <fieldset>
     <legend style="--c:var(--cal{{ c.place }})">{{ c.name }}</legend>
     <label class="auto"><input type="radio" name="{{ c.key }}" value="" {% if not c.color %}checked{% endif %} style="--c:{{ c.usual }}"><span>Automatic</span></label>
-    {% for hue in hues %}<input type="radio" name="{{ c.key }}" value="{{ hue }}" {% if c.color == hue %}checked{% endif %} style="--c:var(--{{ hue }})" aria-label="{{ hue|capitalize }}" title="{{ hue|capitalize }}">
+    {% for hue in hues %}<input type="radio" name="{{ c.key }}" value="{{ hue }}" {% if c.color == hue %}checked{% endif %} style="--c:var(--{{ hue }})" aria-label="{{ hue|capitalize|t }}" title="{{ hue|capitalize|t }}">
     {% endfor %}
     <label class="mine"><input type="radio" name="{{ c.key }}" value="own" {% if mixed %}checked{% endif %} style="--c:{{ c.now }}"><span>Your own</span><input type="color" name="{{ c.key }}-own" value="{{ c.now }}" aria-label="Your own color for {{ c.name }}"></label>
     <label class="front">Emoji <select name="{{ c.key }}-emoji" aria-label="Emoji for {{ c.name }}"><option value="">None</option>{% for e, name in emojis.items() %}<option value="{{ e }}" {% if e == c.emoji %}selected{% endif %}>{{ e }} {{ name }}</option>{% endfor %}</select></label>
@@ -142,7 +142,7 @@ document.querySelector('.cals').oninput = e => {
   <input type="hidden" name="back" value="style">
   <div>
     {% for name, label in (('calendar_boxes', 'Boxes'), ('calendar_lines', 'Lines'), ('calendar_spacing', 'Spacing'), ('event_style', 'Events')) %}
-    <fieldset><legend>{{ label }}</legend>
+    <fieldset><legend>{{ label|t }}</legend>
       {% for key, says in styles[name].items() %}<label><input type="radio" name="{{ name }}" value="{{ key }}" {% if s[name] == key %}checked{% endif %}>{{ says }}</label>{% endfor %}
     </fieldset>
     {% endfor %}
@@ -153,7 +153,7 @@ document.querySelector('.cals').oninput = e => {
     {% for some in made_up %}
     <div class="day{{ ' now' if loop.index0 == 1 }}{{ ' end' if loop.index0 == 3 }}"><b>{{ loop.index + 13 }}</b>
       {% for which, time, title in some %}{% set c = calendars[which % calendars|length] %}
-      <div class="event" style="--c:var(--cal{{ c.place }});--t:var(--on-cal{{ c.place }})"><span class="emoji" data-for="{{ c.key }}">{{ c.emoji ~ ' ' if c.emoji }}</span>{% if time %}<b>{{ time }}</b> {% endif %}{{ title }}</div>{% endfor %}
+      <div class="event" style="--c:var(--cal{{ c.place }});--t:var(--on-cal{{ c.place }})"><span class="emoji" data-for="{{ c.key }}">{{ c.emoji ~ ' ' if c.emoji }}</span>{% if time %}<b>{{ time }}</b> {% endif %}{{ title|t }}</div>{% endfor %}
     </div>
     {% endfor %}
   </div></div>
@@ -174,7 +174,7 @@ document.querySelector('.cals').oninput = e => {
   <label>Dress up for holidays and birthdays <select name="dress_up"><option value="1">Yes, hang up a garland</option><option value="0" {% if not s.dress_up %}selected{% endif %}>No, keep it plain</option></select></label>
   <label>When you finish to-dos and habits <select name="shower_amount" id="amount">
     {% for value, label in (("full", "Celebrate with a full shower"), ("little", "Celebrate just a little"), ("off", "Don't celebrate")) %}
-    <option value="{{ value }}" data-share="{{ amounts[value] or 0 }}" {% if value == (s.shower_amount if s.confetti else "off") %}selected{% endif %}>{{ label }}</option>
+    <option value="{{ value }}" data-share="{{ amounts[value] or 0 }}" {% if value == (s.shower_amount if s.confetti else "off") %}selected{% endif %}>{{ label|t }}</option>
     {% endfor %}
   </select></label>
   <fieldset class="falls" id="falls" {% if not s.confetti %}hidden{% endif %}>

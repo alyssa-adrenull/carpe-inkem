@@ -1,0 +1,104 @@
+<b>Apple:</b> at <a>icloud.com/calendar</a>, open the calendar's information button, turn on "Public Calendar" and copy the link.
+<b>Apple:</b> en <a>icloud.com/calendar</a>, abre el botón de información del calendario, activa "Calendario público" y copia el enlace.
+
+<b>Google:</b> on a computer, open <a>Google Calendar settings</a>, pick the calendar under "Settings for my calendars", then "Integrate calendar".
+<b>Google:</b> en una computadora, abre los <a>ajustes de Google Calendar</a>, elige el calendario en "Configuración de mis calendarios" y luego "Integrar el calendario".
+
+<b>Outlook:</b> in calendar settings, open "Shared calendars", publish the calendar and copy the ICS link.
+<b>Outlook:</b> en la configuración del calendario, abre "Calendarios compartidos", publica el calendario y copia el enlace ICS.
+
+Calendar link
+Enlace del calendario
+
+Connect Google Calendar
+Conectar Google Calendar
+
+Connect again, or add another account
+Conectar otra vez, o agregar otra cuenta
+
+Connect your account to see your Google events here and on the screen, and to add, change and delete them from this site.
+Conecta tu cuenta para ver tus eventos de Google aquí y en la pantalla, y para agregarlos, cambiarlos y eliminarlos desde este sitio.
+
+Copy the "Secret address in iCal format".
+Copia la "Dirección secreta en formato iCal".
+
+Couldn't update ({error}).
+No se pudo actualizar ({error!}).
+
+Dates and times
+Fechas y horas
+
+Disconnect
+Desconectar
+
+Each link lets anyone who has it read that calendar, so treat it like a password.
+Cada enlace permite que quien lo tenga lea ese calendario, así que cuídalo como una contraseña.
+
+Events from these show here and on the screen.
+Sus eventos aparecen aquí y en la pantalla.
+
+For Google, you can connect your account above instead.
+Para Google, puedes conectar tu cuenta arriba.
+
+For this site, your screens and your alerts.
+Para este sitio, tus pantallas y tus alertas.
+
+Google
+Google
+
+Google wants you to sign in again.
+Google quiere que vuelvas a iniciar sesión.
+
+Link calendar
+Conectar calendario
+
+Linked calendars
+Calendarios conectados
+
+Loading.
+Cargando.
+
+Save dates and times
+Guardar fechas y horas
+
+Show these
+Mostrar estos
+
+Showing the copy from {%b%d,%H:%M}.
+Se muestra la copia del {%d} {%b}, {%H}:{%M}.
+
+This can take a minute.
+Esto puede tardar un minuto.
+
+To change them, use the calendar app they come from.
+Para cambiarlos, usa la app de calendario de donde vienen.
+
+Until then, this shows the last copy.
+Hasta entonces, esto muestra la última copia.
+
+Updated {%b%d,%H:%M}
+Actualizado el {%d} {%b}, {%H}:{%M}
+
+Where to find the link
+Dónde encontrar el enlace
+
+Work accounts may have this turned off.
+En cuentas del trabajo puede estar desactivado.
+
+You can remove the link.
+Puedes quitar el enlace.
+
+https://…
+https://…
+
+{name} <span>(can't be changed from here)</span>
+{name} <span>(no se puede cambiar desde aquí)</span>
+
+{name}<span>Couldn't update ({error}). Showing the copy from {%b%d,%H:%M}.</span>
+{name}<span>No se pudo actualizar ({error!}). Se muestra la copia del {%d} {%b}, {%H}:{%M}.</span>
+
+{name}<span>Couldn't update ({error}).</span>
+{name}<span>No se pudo actualizar ({error!}).</span>
+
+“{name}” below is a private link to a calendar that also shows from your Google account, so its events are there twice.
+“{name}”, abajo, es un enlace privado a un calendario que también se ve desde tu cuenta de Google, así que sus eventos están ahí dos veces.

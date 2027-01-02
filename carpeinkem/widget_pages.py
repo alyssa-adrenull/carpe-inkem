@@ -19,6 +19,7 @@ from . import daily, habits, lists, memories, moods, puns, routines, sky, weathe
 from .care import SCREEN
 from .cli import WEEKDAYS
 from .forms import telling
+from .languages import say
 from .lists import Lists
 from .model import week_start
 from .templates._extras import _mask
@@ -140,7 +141,7 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
 
     def pick_list(kind: str, asked: str | None, has) -> dict:
         """Which list a page opens: the one asked for, or changed last, or the first with something on it, shared ones first."""
-        every = [{"id": None, "name": "Only you", "lists": g.store.lists}]
+        every = [{"id": None, "name": say("Only you"), "lists": g.store.lists}]
         every = [c | {"lists": one} for c, one in g.together.each() if c["id"]] + every
         for c in every:
             c["people"] = [p["name"] for p in accounts.shared.people(c) if p["joined"] and p["id"] != g.user["id"]] if c["id"] else []
@@ -425,19 +426,19 @@ def register(app, accounts, store_for, today, zone, scene, draw, png, loading, u
             have = request.form.getlist("have")
             items = [i for i in meal["items"] if i not in have]
             if not items and meal["items"]:
-                done.append("you have everything for it" if day else f"You have everything for {meal['title']}")
+                done.append(say("you have everything for it") if day else say(f"You have everything for {meal['title']}"))
             elif not day and not items:
                 raise ValueError(f"Pick a day for {meal['title']}, or add its ingredients first.")
             if items:  # first, since the list can be full
                 mine.add_groceries(items)
                 remember("groceries")
-                done.append(f"{len(items)} ingredient{'' if len(items) == 1 else 's'} on the grocery list")
+                done.append(say(f"{len(items)} ingredient{'' if len(items) == 1 else 's'} on the grocery list"))
             if day:
                 old = mine.dinners().get(day)
                 plan_dinners({day: meal["title"]})
-                done.insert(0, f"{meal['title']} planned for {'tonight' if day == now else day.strftime('%A')}"
-                               + (f" instead of {old}" if old and old != meal["title"] else ""))
-            flash(", and ".join(done) + ".")
+                planned = f"{meal['title']} planned for {'tonight' if day == now else day.strftime('%A')}"
+                done.insert(0, say(f"{planned} instead of {old}" if old and old != meal["title"] else planned))
+            flash(f", {say('and')} ".join(done) + ".")
         return back("meals")
 
     # Groceries have a page of their own, made for a phone at the store
