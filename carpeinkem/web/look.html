@@ -142,7 +142,7 @@ document.querySelector('.cals').oninput = e => {
   <input type="hidden" name="back" value="style">
   <div>
     {% for name, label in (('calendar_boxes', 'Boxes'), ('calendar_lines', 'Lines'), ('calendar_spacing', 'Spacing'), ('event_style', 'Events')) %}
-    <fieldset><legend>{{ label }}</legend>
+    <fieldset><legend>{{ label|t }}</legend>
       {% for key, says in styles[name].items() %}<label><input type="radio" name="{{ name }}" value="{{ key }}" {% if s[name] == key %}checked{% endif %}>{{ says }}</label>{% endfor %}
     </fieldset>
     {% endfor %}
@@ -174,7 +174,7 @@ document.querySelector('.cals').oninput = e => {
   <label>Dress up for holidays and birthdays <select name="dress_up"><option value="1">Yes, hang up a garland</option><option value="0" {% if not s.dress_up %}selected{% endif %}>No, keep it plain</option></select></label>
   <label>When you finish to-dos and habits <select name="shower_amount" id="amount">
     {% for value, label in (("full", "Celebrate with a full shower"), ("little", "Celebrate just a little"), ("off", "Don't celebrate")) %}
-    <option value="{{ value }}" data-share="{{ amounts[value] or 0 }}" {% if value == (s.shower_amount if s.confetti else "off") %}selected{% endif %}>{{ label }}</option>
+    <option value="{{ value }}" data-share="{{ amounts[value] or 0 }}" {% if value == (s.shower_amount if s.confetti else "off") %}selected{% endif %}>{{ label|t }}</option>
     {% endfor %}
   </select></label>
   <fieldset class="falls" id="falls" {% if not s.confetti %}hidden{% endif %}>

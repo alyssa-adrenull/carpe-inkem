@@ -173,7 +173,7 @@ Travel time in minutes (optional)
 Tiempo de viaje en minutos (opcional)
 
 Try: dentist Tuesday 3pm
-Prueba: dentista martes 3pm
+Ej.: dentista martes 3pm
 
 Type an event with its day and time
 Escribe un evento con su día y hora
@@ -222,3 +222,6 @@ Te invitaron a un calendario compartido.
 
 {title} is {x}.
 {title} es {x!}.
+
+{title} is in {days} days.
+{title} es en {days} días.

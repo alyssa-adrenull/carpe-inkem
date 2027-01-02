@@ -685,6 +685,9 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     @app.get("/display")
     def live_page():
         """The page a tablet, monitor or TV keeps open. It holds nothing private until the screen is paired."""
+        screen = accounts.screens.find(request.cookies.get("screen", ""), screens.PAIRED)
+        if whose := accounts.get(screen["account"]) if screen else signed_in():
+            speak(accounts.store(whose).settings()["language"])
         return render_template("display.html")
 
     @app.post("/display/pair")

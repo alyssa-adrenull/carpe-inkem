@@ -414,3 +414,18 @@ Sigue {who}
 
 {who}'s turn
 Le toca a {who}
+
+{notes} up
+{notes} puestas
+
+{open} to do
+Quedan {open}
+
+{past} this week
+{past} esta semana
+
+{photos} photo
+{photos} foto
+
+{photos} photos
+{photos} fotos

@@ -69,7 +69,7 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 
 {% set open = todos|selectattr('open')|list %}{% set done = todos|rejectattr('open')|list %}
 <details class="part" id="todos"{% if 'todos' in unfolded %} open{% endif %}>
-<summary><h2>To-dos and chores</h2><span>{{ '%d to do' % open|length if open else 'All done' if done }}</span></summary>
+<summary><h2>To-dos and chores</h2><span>{{ open|length ~ ' to do' if open else 'All done' if done }}</span></summary>
 <p class="note"><a href="{{ url_for('paper_sheet', name='todos', fill=1) }}">Print this list</a> or <a href="{{ url_for('reset_page') }}">go through what's unfinished</a>. Not anytime soon? Keep it on your <a href="{{ url_for('someday_page') }}">someday list</a>.</p>
 {{ off('todos') }}
 {% macro item(t) %}
@@ -100,7 +100,7 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 <a class="part" href="{{ url_for('groceries_page') }}"><h2>Groceries</h2><span>On a page of its own</span></a>
 
 <details class="part" id="notes"{% if 'notes' in unfolded %} open{% endif %}>
-<summary><h2>Sticky notes</h2><span>{{ '%d up' % notes|length if notes }}</span></summary>
+<summary><h2>Sticky notes</h2><span>{{ notes|length ~ ' up' if notes }}</span></summary>
 {{ off('notes') }}
 {% if notes %}<ul class="list">{% for n in notes %}
 <li><div class="what">{{ n.body }}{% if n.until %}<span class="note">Up until {{ 'the end of today' if n.until == today else n.until.strftime('%a, %b ') ~ n.until.day }}</span>{% endif %}</div>{{ remove('notes', n.id, 'note') }}</li>
@@ -186,7 +186,7 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 {% endif %}
 
 <details class="part" id="past"{% if 'past' in unfolded %} open{% endif %}>
-<summary><h2>On this day</h2><span>{{ '%d this week' % past|length if past }}</span></summary>
+<summary><h2>On this day</h2><span>{{ past|length ~ ' this week' if past }}</span></summary>
 {{ off('past') }}
 {% if past %}
 <p class="note">What's coming up. Hide anything you'd rather not see again.</p>
@@ -207,7 +207,7 @@ details:not(.part) { margin: 0 0 14px; } summary { cursor: pointer; min-height: 
 </details>
 
 <details class="part" id="photo"{% if 'photo' in unfolded %} open{% endif %}>
-<summary><h2>Photos</h2><span>{{ '%d photo%s' % (photos|length, '' if photos|length == 1 else 's') if photos }}</span></summary>
+<summary><h2>Photos</h2><span>{{ photos|length ~ (' photo' if photos|length == 1 else ' photos') if photos }}</span></summary>
 {{ off('photo') }}
 {% if photos %}<ul class="photos">{% for id in photos %}
 <li><img src="{{ url_for('photo', photo_id=id) }}" alt="Photo {{ loop.index }}" loading="lazy"><div class="row">{% if id == photo_today %}<b>Today's</b>{% endif %}{{ remove('photos', id, 'photo ' ~ loop.index) }}</div></li>

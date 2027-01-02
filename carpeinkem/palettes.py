@@ -153,6 +153,7 @@ COLOR6 = {
     },
 }
 SIX_NAMES = {"Black": BLACK, "White": WHITE, "Red": RED, "Yellow": YELLOW, "Blue": BLUE, "Green": GREEN}
+CLASSIC = "Classic"
 OWN_COLORS = ("paper", "highlight", "c0", "c1", "c2", "c3")  # what someone picks for a theme of their own
 
 
@@ -162,11 +163,11 @@ def themes(palette: str, shade: str = "light") -> dict[str, Theme]:
         return (FULL if palette == "full" else COLOR6)[shade]
     p = PALETTES[palette]
     if shade == "light":
-        return {"classic": Theme("Classic", WHITE, BLACK, RED if RED in p.colors else BLACK, p.accents, p.light)}
+        return {"classic": Theme(CLASSIC, WHITE, BLACK, RED if RED in p.colors else BLACK, p.accents, p.light)}
     grays = [c for c in p.colors if len(set(c)) == 1]
     lighter = tuple(c for c in reversed(grays) if c[0] > 100)  # the ones that show up on black
     accents = tuple(WHITE if c == BLACK else c for c in p.accents) if len(grays) < len(p.colors) else lighter[::3][:3]
-    return {"classic": Theme("Classic", BLACK, WHITE, RED if RED in p.colors else WHITE, accents, grays[2] if len(grays) > 4 else None)}
+    return {"classic": Theme(CLASSIC, BLACK, WHITE, RED if RED in p.colors else WHITE, accents, grays[2] if len(grays) > 4 else None)}
 
 
 def can_mix(palette: str) -> bool:

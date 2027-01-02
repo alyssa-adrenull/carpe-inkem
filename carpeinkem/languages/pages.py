@@ -86,6 +86,11 @@ class Inside(NodeTransformer):
                 k.value = words(k.value)
         return node
 
+    def visit_For(self, node):
+        node = self.generic_visit(node)
+        node.iter = words(node.iter)
+        return node
+
     def visit_Assign(self, node):
         node = self.generic_visit(node)
         node.node = words(node.node)
@@ -105,6 +110,10 @@ def words(node):
         return nodes.CondExpr(node.test, words(node.expr1), node.expr2 and words(node.expr2), lineno=node.lineno)
     if isinstance(node, nodes.Or):
         return nodes.Or(words(node.left), words(node.right), lineno=node.lineno)
+    if isinstance(node, (nodes.List, nodes.Tuple)):
+        return type(node)([words(n) for n in node.items], *([node.ctx] if isinstance(node, nodes.Tuple) else []), lineno=node.lineno)
+    if isinstance(node, nodes.Dict):
+        return nodes.Dict([nodes.Pair(p.key, words(p.value)) for p in node.items], lineno=node.lineno)
     return node
 
 
@@ -169,12 +178,12 @@ class Site(Flask):
 # Finding the sentences in a page
 
 BIT = re.compile(rf"""
-    (?P<skip><!--.*?-->|<!doctype[^>]*>|<(?:style|svg|textarea)\b.*?</(?:style|svg|textarea)>)
+    (?P<skip><!--.*?-->|<!doctype[^>]*>|<(?:style|svg)\b.*?</(?:style|svg)>|(?<=>)(?P<typed>[^<]*)(?=</textarea>))
   | (?P<script><script\b[^>]*>)(?P<code>.*?)</script>
   | (?P<tag></?(?P<name>[a-z][a-z0-9]*)(?:"[^"]*"|'[^']*'|[^'">])*>)
   | (?P<slot>{OPEN}[^{CLOSE}]*{CLOSE}) | (?P<cut>{CUT}) | (?P<text>[^<{OPEN}{CUT}]+|<)""", re.X | re.S | re.I)
 INLINE = {"a", "b", "strong", "em", "i", "code", "kbd", "span", "small", "time"}
-READ_OUT = re.compile(r"""(?<=[\s"'])(aria-label|title|placeholder|alt|aria-description|data-say|data-words|content|label)=("[^"]*"|'[^']*')""")
+READ_OUT = re.compile(r"""(?<=[\s"'])(aria-label|title|data-title|data-name|placeholder|alt|aria-description|data-say|data-words|content|label)=("[^"]*"|'[^']*')""")
 LETTERS = re.compile(r"[^\W\d_]")
 
 

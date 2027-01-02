@@ -12,6 +12,7 @@ from pathlib import Path
 
 from jinja2 import Environment, nodes
 
+from .. import templates
 from . import FILES, PLACE, in_scripts, say, sentences, speaking
 from .pages import CLOSE, CUT, LETTERS, NAMED, OPEN, FILLED, is_date, key_of, name_of, scan, script_key, script_texts, text_items, wordy, wordy_in_script
 
@@ -54,6 +55,10 @@ class Template:
         for other in tree.find_all((nodes.Import, nodes.FromImport)):
             self.macros |= {other.target} if isinstance(other, nodes.Import) else {n if isinstance(n, str) else n[1] for n in other.names}
         self.end(self.body(tree.body, {""}))
+        for node in tree.find_all(nodes.For):  # words in a list that a page goes through
+            for some in node.iter.find_all((nodes.List, nodes.Tuple)):
+                for one in some.items:
+                    self.keep(one)
         for node in tree.find_all((nodes.Call, nodes.Assign, nodes.Filter)):
             if isinstance(node, nodes.Assign):
                 self.keep(node.node)
@@ -71,6 +76,12 @@ class Template:
             self.keep(node.expr1), node.expr2 and self.keep(node.expr2)
         elif isinstance(node, nodes.Or):
             self.keep(node.left), self.keep(node.right)
+        elif isinstance(node, (nodes.List, nodes.Tuple)):
+            for one in node.items:
+                self.keep(one)
+        elif isinstance(node, nodes.Dict):
+            for pair in node.items:
+                self.keep(pair.value)
 
     def is_macro(self, node) -> bool:
         if not isinstance(node, nodes.Call):
@@ -268,6 +279,8 @@ def everything() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     for path in sorted(CODE.rglob("*.py")):
         if path.name not in SERVER_ONLY:
             pages[str(path.relative_to(CODE))] = told(path)
+    for name, path in templates.available().items():  # what each is for, on the Screen page
+        pages[f"templates/{path.name}"] |= {name, ast.get_docstring(ast.parse(path.read_text("utf-8"))).split("\n")[0]}
     return pages, scripts
 
 

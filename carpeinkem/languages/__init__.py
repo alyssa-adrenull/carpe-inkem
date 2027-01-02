@@ -178,7 +178,7 @@ def shown(text) -> str:
 def ours(value, about: str, so_far: dict):
     """The same value with each string in it as Words, apart from the keys."""
     if type(value) is str:
-        if not re.search(r"[A-Z]|[a-z] [a-z]", value):  # a name in the code
+        if not re.search(r"[A-Z]|[a-z0-9] [a-z]", value):  # a name in the code
             return value
         value = Words(value)
         value.about = about
@@ -209,6 +209,8 @@ def mark_words() -> None:
     """Makes Words of what's in the tables of the code, such as KINDS = {"cat": "Cat"}, so the tables need nothing special themselves."""
     so_far = {}
     for name, module in list(sys.modules.items()):
+        if name == "__main__" and getattr(module, "__spec__", None):  # started with python -m
+            name = module.__spec__.name
         if module is None or not name.startswith("carpeinkem.") or name.startswith("carpeinkem.languages") or _marked.get(name) is module:
             continue
         _marked[name] = module

@@ -84,3 +84,6 @@ Puedes marcar cualquiera de las dos a cualquier hora.
 
 “Morning pills” works as well as the real name.
 “Pastillas de la mañana” funciona tan bien como el nombre real.
+
+{names}<span>{done} of {steps} done</span>
+{names}<span>{done} de {steps} listos</span>

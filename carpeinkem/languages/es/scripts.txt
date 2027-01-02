@@ -203,7 +203,7 @@ Meeting
 Reunión
 
 Move {w}
-Mover {w!}
+Mover {w}
 
 New event
 Nuevo evento
@@ -314,7 +314,7 @@ Since
 Desde
 
 Size of {w}
-Tamaño de {w!}
+Tamaño de {w}
 
 Starts
 Empieza

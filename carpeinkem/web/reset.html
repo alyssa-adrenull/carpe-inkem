@@ -35,7 +35,7 @@ main { padding-bottom: 60px; } h1 + p { margin: 4px 0 0; max-width: 62ch; }
 <ul class="left">
 {% for t in left %}{% set k = t.key %}{% set pick = typed['do-%s' % k] %}
 <li>
-  <div><b id="t{{ k }}">{{ t.title }}</b>{% if t.moves or t.on %}<small>{% if t.on %}{{ t.on }}, for everyone on it{% endif %}{% if t.moves %}{{ ' · ' if t.on }}Moved {{ 'once' if t.moves == 1 else 'twice' if t.moves == 2 else '%d times' % t.moves }} before{% endif %}</small>{% endif %}</div>
+  <div><b id="t{{ k }}">{{ t.title }}</b>{% if t.moves or t.on %}<small>{% if t.on %}{{ t.on }}, for everyone on it{% endif %}{% if t.moves %}{{ ' · ' if t.on }}Moved {{ 'once' if t.moves == 1 else 'twice' if t.moves == 2 else t.moves ~ ' times' }} before{% endif %}</small>{% endif %}</div>
   <input type="hidden" name="was-{{ k }}" value="{{ mark(t) }}">
   <fieldset aria-labelledby="t{{ k }}">
     {% for value, words in [('move', 'Move'), ('day', 'Pick a day'), ('someday', 'Someday'), ('drop', 'Drop')] if value != 'someday' or not t.cal %}<label><input type="radio" name="do-{{ k }}" value="{{ value }}"{% if pick == value %} checked{% endif %}><span>{{ words|t }}</span></label>{% endfor %}

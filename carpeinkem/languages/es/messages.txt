@@ -463,7 +463,7 @@ For {name}
 Para {name}
 
 Holiday
-Feriado
+Día festivo
 
 Meal idea
 Idea para la cena
@@ -481,7 +481,7 @@ For {name}:
 Para {name}:
 
 Holidays ({x})
-Feriados ({x})
+Días festivos ({x})
 
 If you didn't ask for it, you can ignore this email.
 Si no lo pediste, puedes ignorar este correo.
@@ -890,3 +890,120 @@ Semana del {day} de {%B}: {x}
 
 Your data from Carpe Inkem, saved on {day}\n\nThis is a copy. Nothing on the site changed, and nothing here updates by itself.\nIt isn't locked, so keep it somewhere only you can open.\n\nWHAT'S HERE\n\n{files}\n\nThe .ics files open in Google Calendar, Apple Calendar, Outlook and most other calendar programs. The .csv files open in\nany spreadsheet program. Text that starts with =, +, - or @ has a ' in front there, so a program can't take it for a formula.\n\nWHAT ISN'T HERE\n\n- Passwords, keys, sign-in codes, and the addresses of your screens, invites and linked calendars. Each of those opens\n  something, so they shouldn't be lying around in a file.\n- Period tracking, if you use it. The site can't read those dates. To save them, open that page, unlock it, and choose\n  "Save a copy of my dates".\n- {shared}\n
 Tus datos de Carpe Inkem, guardados el {day}\n\nEsto es una copia. Nada cambió en el sitio, y nada de lo que hay aquí se actualiza solo.\nNo está cerrada con llave, así que guárdala donde solo tú puedas abrirla.\n\nLO QUE HAY AQUÍ\n\n{files}\n\nLos archivos .ics se abren en Google Calendar, Apple Calendar, Outlook y casi todos los programas de calendario. Los .csv\nse abren en cualquier hoja de cálculo. El texto que empieza con =, +, - o @ lleva un ' delante, para que ningún programa\nlo tome por una fórmula.\n\nLO QUE NO HAY AQUÍ\n\n- Contraseñas, claves, códigos para entrar y las direcciones de tus pantallas, invitaciones y calendarios conectados. Cada\n  una abre algo, así que no deben andar sueltas en un archivo.\n- El registro del periodo, si lo usas. El sitio no puede leer esas fechas. Para guardarlas, abre esa página, desbloquéala\n  y elige "Guardar una copia de mis fechas".\n- {shared}\n
+
+At home
+En casa
+
+Anniversary
+Aniversario
+
+Birthday
+Cumpleaños
+
+Wedding
+Boda
+
+Other, every year
+Otra, cada año
+
+Other, once
+Otra, una sola vez
+
+Who it's for, or how the year was
+Para quién es, o cómo fue el año
+
+Back at 6. Soup's in the fridge.
+Vuelvo a las 6. Hay sopa en el refri.
+
+One on each line. You can add more later.
+Uno en cada línea. Puedes agregar más después.
+
+What do you want to remember about this day?
+¿Qué quieres recordar de este día?
+
+Boxes
+Cuadros
+
+Spacing
+Espacio
+
+Celebrate with a full shower
+Celebrar a lo grande
+
+Celebrate just a little
+Celebrar solo un poco
+
+Don't celebrate
+No celebrar
+
+Empty, to write on
+Vacía, para escribir
+
+What I've saved
+Con lo que guardé
+
+Bring a snack to share
+Trae algo de comer para compartir
+
+Allergic to chicken. Hides under the bed.
+Alergia al pollo. Se esconde debajo de la cama.
+
+Pick a day
+Elegir un día
+
+A plain list of what is coming up, day by day.
+Una lista sencilla de lo que viene, día por día.
+
+The month, today beside it, and this week along the bottom.
+El mes, con el día de hoy al lado y esta semana abajo.
+
+One column per person, so everyone can see their own day. Set it up with a shared calendar.
+Una columna por persona, para que cada quien vea su día. Se prepara con un calendario compartido.
+
+The whole month in a grid, with events in each day.
+El mes completo en una cuadrícula, con los eventos de cada día.
+
+Today in large type, with a small month and what is coming up.
+Hoy en letras grandes, con un mes pequeño y lo que viene.
+
+Seven days side by side on an hour timeline, showing busy and free time.
+Siete días lado a lado, hora por hora, con el tiempo ocupado y el libre.
+
+7 days
+7 días
+
+14 days
+14 días
+
+30 days
+30 días
+
+day
+día
+
+quarter
+trimestre
+
+year
+año
+
+days
+días
+
+weeks
+semanas
+
+months
+meses
+
+years
+años
+
+Dentist
+Dentista
+
+Brunch
+Brunch
+
+Yoga
+Yoga

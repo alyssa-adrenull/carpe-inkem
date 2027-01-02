@@ -18,7 +18,7 @@ from flask import flash, g, redirect, render_template, request, url_for
 
 from . import repeats
 from .forms import telling
-from .languages import say
+from .languages import Words, say
 from .languages.dates import write
 from .repeats import days_of, occurrences
 
@@ -39,7 +39,7 @@ TABLES = """
     CREATE TRIGGER IF NOT EXISTS visit_gone AFTER DELETE ON events BEGIN DELETE FROM vet_visits WHERE event = OLD.id; END;
 """
 KINDS = {"cat": "Cat", "dog": "Dog", "other": "Other pet", "plant": "Plant"}
-REPEATS = {"daily": "days", "weekly": "weeks", "monthly": "months", "yearly": "years"}
+REPEATS = {k: Words(w) for k, w in {"daily": "days", "weekly": "weeks", "monthly": "months", "yearly": "years"}.items()}
 ALERTS = {-1: "No alert", 0: "When it's time", 30: "If it's not done 30 minutes later", 60: "If it's not done 1 hour later", 120: "If it's not done 2 hours later"}
 VISIT_ALERTS = (1440, 120, 60, -1)  # of store.ALERTS
 # What the form starts with for each kind, and what it suggests.

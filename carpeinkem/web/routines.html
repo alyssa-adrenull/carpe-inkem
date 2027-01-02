@@ -23,7 +23,7 @@ summary { display: inline-block; padding: 12px 0; font-size: 14px; color: var(--
 <div class="both" id="lists">
 {% for part, steps in routines %}{% set done = steps|selectattr('done')|list|length %}
 <section id="{{ part }}">
-  <h2>{{ names[part] }}{% if steps %}<span>{{ 'All done' if done == steps|length else '%d of %d done' % (done, steps|length) }}</span>{% endif %}</h2>
+  <h2>{{ names[part] }}{% if steps %}<span>{{ 'All done' if done == steps|length else done ~ ' of ' ~ steps|length ~ ' done' }}</span>{% endif %}</h2>
   {% if steps %}<ul class="steps">{% for s in steps %}
     <li><form class="tick" method="post" action="{{ url_for('mark_step', step=s.id) }}"><button class="step" name="done" value="{{ 0 if s.done else 1 }}" aria-pressed="{{ 'true' if s.done else 'false' }}" data-key="{{ s.id }}"><span class="box" aria-hidden="true">✓</span><span class="what">{{ s.title }}</span></button></form></li>{% endfor %}
   </ul>{% endif %}

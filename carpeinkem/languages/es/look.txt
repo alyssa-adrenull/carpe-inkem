@@ -153,3 +153,12 @@ Tu título
 
 Your wall has its own, on the <a>Screen</a> page.
 Tu pared tiene el suyo, en la página <a>Pantalla</a>.
+
+Bake sale
+Venta de pasteles
+
+Long weekend
+Puente
+
+Movie night
+Noche de película

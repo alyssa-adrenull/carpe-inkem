@@ -37,6 +37,7 @@ def sample_png(look: str, shade: str, shape: str, day: date, language: str) -> b
     width, height, scale = SHAPES[shape]
     colors = {"palette": "gray16"} if look == "e-ink" else {"palette": "full", "theme": look}
     image = make_image({
+        "language": language,
         "screen": {"width": width, "height": height, "scale": scale, "shade": shade} | colors,
         "extras": sources.sample_extras(day) | {"pun": puns.for_day(day)}, "widgets": sample_widgets(day, few=shape == "tall"),
     }, Path(), day, sources.sample(day))
