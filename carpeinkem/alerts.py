@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from . import backup, gifts, habits, morning, push, trips
+from . import backup, focus, gifts, habits, morning, push, trips
 from .accounts import Accounts
 from .repeats import days_of
 from .templates import clock_words
@@ -60,7 +60,7 @@ def message(when: float, reminders: list[tuple[dict, datetime]], settings: dict,
         if len(reminders) > 5:
             body += f"\nand {len(reminders) - 5} more"
     kinds = {r["reminder"] for r, _ in reminders}
-    opens = {"url": "/bills"} if kinds == {"bill"} else {"url": "/pets"} if kinds == {"care"} else {}  # otherwise the reminders
+    opens = {"url": "/bills"} if kinds == {"bill"} else {"url": "/pets"} if kinds == {"care"} else {"url": "/schedules"} if kinds == {"schedule"} else {}  # otherwise the reminders
     return {"title": title, "body": body, "tag": f"reminder-{int(when)}"} | opens
 
 
@@ -86,6 +86,9 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
 
     def nudges(account_id, store, settings, tz, after):
         return [(when, habits.message(when, waiting, settings["alert_text"])) for when, waiting in habits.due(store, tz, after, now)]
+
+    def timers(account_id, store, settings, after):
+        return [(when, focus.message(timer, settings["alert_text"])) for when, timer in store.focus.due(after, now)]
 
     def extra(what, make, account_id, *args):
         """[(when, message)] for what is due on any of someone's phones. Trouble with it never holds up reminders."""
@@ -114,15 +117,17 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 store = accounts.store({"id": account_id})
                 settings = store.settings()
                 tz = ZoneInfo(settings["timezone"] or "UTC")
-                rows = [(r, tz) for r in store.own_rows() + store.bills.alerts() + store.care.alerts()]
+                near = datetime.fromtimestamp(now, tz).date()
+                rows = [(r, tz) for r in store.own_rows() + store.bills.alerts() + store.care.alerts() + store.schedules.alerts(near)]
                 shared, after = accounts.shared.of(account_id), min(map(since, theirs))
                 for c in shared:
                     theirs_too = accounts.shared.store(c)
-                    rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts() + theirs_too.care.alerts()]
+                    rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts() + theirs_too.care.alerts() + theirs_too.schedules.alerts(near)]
                 extras = extra("a morning summary", summary, account_id, settings, tz, after)
                 extras += extra("a time to leave", leaving, account_id, store, shared, settings, tz, after)
                 extras += extra("a big day alert", big_days, account_id, store, settings, tz, after)
                 extras += extra("a habit nudge", nudges, account_id, store, settings, tz, after)
+                extras += extra("a timer alert", timers, account_id, store, settings, after)
                 jobs += [pool.submit(one, phone, rows, settings, tz, extras) for phone in theirs]
             except Exception as error:  # such as an account deleted a moment ago
                 print(f"carpeinkem: couldn't check account {account_id} for alerts: {type(error).__name__}")

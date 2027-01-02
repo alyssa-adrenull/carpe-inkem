@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 import icalendar
 from flask import Response, flash, g, redirect, render_template, request, url_for
 
-from . import bills, care, checkins, decor, moods, repeats, shelf, trip_plans, trips
+from . import bills, care, checkins, decor, moods, repeats, schedules, shelf, trip_plans, trips
 from .google import rule
 from .store import BIG_DAYS, REMINDERS
 
@@ -89,6 +89,9 @@ SHEETS = (
     Sheet("guests", "Guests", "Replies to your invites.", {
         "id": "", "event": ("Event", called("events")), "name": "Name", "answer": "Coming", "people": "People", "words": "Message",
         "at": ("Replied", lambda v, names: names.moment(v))}, {"token": SECRET, "seen": UPKEEP}, private=True),
+    Sheet("shared_countdowns", "Countdowns", "The countdowns you made to share, and what each page says.", {
+        "id": "", "title": "Name", "day": "Day", "start": "Time", "zone": "Time zone", "icon": "Picture", "note": "Note", "host": "From", "theme": "Colors"},
+        {"token": "is the countdown's link, and anyone who has it can open it"}, order="day, id"),
     Sheet("trips", "Travel times", "How many minutes away you said an event is.", {
         "event": ("Event", called("trips")), "minutes": "Minutes"}, {"account": NUMBER}, whose="account"),
     Sheet("bills", "Renewals and bills", "Subscriptions, free trials and bills.", {
@@ -115,6 +118,9 @@ SHEETS = (
     Sheet("habit_days", "Habit days", "A line for each day you ticked a habit.", {"habit": ("Habit", called("habits")), "day": "Day"}, order="habit, day"),
     Sheet("routine_steps", "Routines", "The steps of your morning and evening routines.", {
         "id": "", "part": ("Routine", lambda v, _: v.capitalize()), "spot": "", "title": "Step", "done": "Last done"}, order="part DESC, spot, id"),
+    Sheet("focus_times", "Focus timer", "How long you worked on what.", {
+        "id": "", "day": "Day", "title": "What", "secs": ("Minutes", lambda v, _: round(v / 60)), "planned": ("Minutes planned", lambda v, _: v or ""), "todo": "", "over": ""},
+        {"since": UPKEEP}, order="day, id"),
     Sheet("photos", "", "", {"id": "", "name": ""}, picture="jpeg"),
     Sheet("journal", "Journal", "Your journal, one line a day.", {
         "day": "Day", "line": "Line", "star": ("Starred", yes), "ask": "The question it answers"}, order="day"),
@@ -155,6 +161,14 @@ SHEETS = (
         "day": "Starts on", "time": "Starts at", "until": "Ends on", "until_time": "Ends at", "code": "Code", "link": "Link", "note": "Address or note"}, order="trip, day, time, id"),
     Sheet("trip_packing", "Trip packing", "What to pack for each trip.", {
         "id": "", "trip": ("Trip", called("trip_plans")), "title": "Thing", "done": ("Packed", yes)}, order="trip, id"),
+    Sheet("schedules", "Shifts and timetables", "Your work shifts and school timetables. The days they come to aren't saved, only the pattern.", {
+        "id": "", "kind": ("Kind", lambda v, _: schedules.KINDS.get(v, v)), "title": "Name", "first_day": "First day", "until": "Last day", "length": "Days until it starts over",
+        "turns": ("Only school days count", yes), "pattern": ("Shift on each day", lambda v, names: ", ".join(names.get("schedule_parts", i) or "Off" for i in json.loads(v))),
+        "shown": "", "alert": ("Alert", lambda v, _: schedules.ALERTS.get(v, v)), "who": ("For", lambda v, names: ", ".join(names.get("people", key) for key in json.loads(v)) if v else "")}),
+    Sheet("schedule_parts", "Shifts and lessons", "The kinds of shift, and the lessons on each day. Day 1 is a Monday where a timetable goes by the week.", {
+        "id": "", "schedule": ("On", called("schedules")), "day": ("Day, for lessons", lambda v, _: v + 1), "title": "Name", "start_time": "Starts", "end_time": "Ends", "place": "Place"}, order="schedule, day, start_time, id"),
+    Sheet("schedule_changes", "Days off and swaps", "Days off, breaks and swapped shifts.", {
+        "id": "", "schedule": ("On", called("schedules")), "first_day": "First day", "last_day": "Last day", "part": ("Instead", lambda v, names: names.get("schedule_parts", v) or "Off"), "note": "Note"}, order="schedule, first_day, id"),
     Sheet("last_things", "", "", {"id": "", "title": ""}),
     Sheet("saved_looks", "", "", {"id": "", "name": "", "look": ""}),
     Sheet("last_times", "Last time I", "The days you did each thing.", {"thing": ("What", called("last_things")), "day": "Day"}, order="thing, day"),
@@ -182,7 +196,7 @@ SITE = (
     Sheet("sent_looks", "", "", {"name": "", "look": "", "sent": ""}, {"id": NUMBER, "sender": NUMBER, "receiver": NUMBER}, whose="receiver"),
 )
 SITE_LEFT_OUT = {
-    "invites": "has links that open an account", "party_links": "has the links of invites", "two_step": SECRET, "backup_codes": SECRET,
+    "invites": "has links that open an account", "party_links": "has the links of invites", "countdown_links": "has the links of countdowns", "two_step": SECRET, "backup_codes": SECRET,
     "meta": "is about the site, not a person", "shared": "belongs to everyone on a shared calendar",
     "relatives": "belongs to everyone on a shared calendar",
 }
@@ -191,7 +205,7 @@ SITE_LEFT_OUT = {
 class Names:
     """What to call the rows of other tables."""
 
-    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "trip_plans": "title", "pets": "name"}
+    TITLES = {"events": "title", "big_days": "name", "goals": "title", "habits": "name", "collections": "name", "last_things": "title", "savings": "title", "trip_plans": "title", "schedules": "title", "schedule_parts": "title", "pets": "name"}
 
     def __init__(self, store, zone: ZoneInfo, people: dict[str, str]):
         self.zone, self._found = zone, {"people": people}

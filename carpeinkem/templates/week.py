@@ -74,7 +74,7 @@ def render(c, v):
 
     timed = [e for e in v.events if not e.is_bar and days[0] <= e.first_day <= days[-1]]
     lo = min([v.options.get("from_hour", 8)] + [e.start.hour for e in timed])
-    hi = max([v.options.get("to_hour", 18)] + [-(-(e.end - datetime.combine(e.first_day, time())).seconds // 3600) or 24 for e in timed])
+    hi = max([v.options.get("to_hour", 18)] + [24 if e.end.date() > e.first_day else -(-(e.end - datetime.combine(e.first_day, time())).seconds // 3600) for e in timed])
     bottom = c.h - u(8)
     bottom -= strip(c, v, xs[0], c.w - m, c.h - u(4), credit=bool(v.weather))
     hour_h = (bottom - top) / (hi - lo)

@@ -38,8 +38,11 @@ GROUPS = {
         Page("Stickers and washi tape", "Decorate the days on your calendar.", "index", anchor="decorate", short="Stickers"),
         Page("Big days", "Birthdays, anniversaries and weddings, several at a time.", "big_days", "b"),
         Page("Trips", "Days, bookings and packing, with a countdown.", "trips_page"),
+        Page("Shifts and timetables", "Work shifts and school weeks that fill in by themselves.", "schedules_page", short="Shifts"),
+        Page("Countdowns to share", "A page that counts down to a wedding or a trip, for guests.", "countdowns_page", short="Countdowns"),
         Page("Someday", "Things to do that don't have a day yet.", "someday_page", "z"),
         Page("Gift ideas", "Saved on birthdays and other big days, only for you.", "gifts_page", "t", short="Gifts"),
+        Page("Cards", "Birthday and other cards to print and fold, puns included.", "cards_page"),
         Page("Reminders", "Meetings, medication and doctor visits, with alerts.", "reminders", "r"),
         Page("Renewals and bills", "Subscriptions, free trials and bills, before they're due.", "bills_page", "n", short="Bills"),
         Page("Collections", "Your own lists: places to go, restaurants to try, anything.", "collections_page"),
@@ -67,8 +70,10 @@ GROUPS = {
         Page("Check-in", "Sleep, energy and stress, if you turn it on.", "checkin_page", "k"),
         Page("Monthly reset", "Go through what's unfinished and pick a focus.", "reset_page", "x"),
         Page("Routines", "Morning and evening steps that start fresh each day.", "routines_page"),
+        Page("Focus timer", "Time one thing, and see where your week went.", "focus_page", short="Focus"),
         Page("Habits", "Keep a streak going.", "widgets_page", anchor="habits"),
         Page("Last time I…", "How long it's been since you did something.", "last_times_page", "u"),
+        Page("Badges", "Little rewards for keeping at it.", "badges_page"),
         Page("Month in review", "One month, day by day.", "month_page"),
         Page("Year in review", "The days you seized.", "year_page", "y"),
         Page("Your year as a book", "Journal, photos, moods, wins and shelf, to print and keep.", "book_page", short="Year book"),
@@ -99,7 +104,7 @@ KEPT = (*ALWAYS, "settings_page", "menu_page")  # can't be hidden, so there's al
 START = (*ALWAYS, "big_days", "reminders", "groceries_page", "shared_page")
 LATER = ("widgets_page", "look_page.name", "looks_page")
 # Pages that count as another one in the menu while they aren't in it themselves, by what they give base.html as `page`.
-JOURNAL = ("small_wins", "routines", "moods", "photos", "goals", "reset", "shelf", "last_times", "savings", "checkin", "year", "month")
+JOURNAL = ("small_wins", "routines", "focus", "moods", "photos", "goals", "reset", "shelf", "last_times", "savings", "checkin", "badges", "year", "month")
 SETTINGS = ("look", "menu", "account", "people")
 INSIDE = {"calendar": "index"} | dict.fromkeys(JOURNAL, "journal_page") | dict.fromkeys(SETTINGS, "settings_page")
 

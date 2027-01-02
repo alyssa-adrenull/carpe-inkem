@@ -216,13 +216,15 @@ aside { padding-bottom: 32px; } aside .choose { margin-top: 24px; font-size: 13p
     <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})" href="{{ url_for('bills_page') }}">
     {% elif row and row.trip_plan %}
     <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})" href="{{ url_for('trip_page', trip_id=row.trip_plan, cal=row.cal) }}">
+    {% elif row and row.schedule %}
+    <a class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})" href="{{ url_for('schedule_page', schedule_id=row.schedule, cal=row.cal, day=e.first_day, _anchor='changes', **{'from': e.first_day}) }}">
     {% elif row %}
     <button class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})" data-event="{{ row|tojson|forceescape }}">
     {% else %}
     <div class="event" style="--c:var(--cal{{ e.calendar % calendars|length }});--t:var(--on-cal{{ e.calendar % calendars|length }})">
     {% endif %}
       {{ drawn.emoji(e, emoji) }}{% if not e.is_bar %}<b>{{ time(e.start) }}</b> {% endif %}{{ e.title }}{% if named > 1 and calendars[e.calendar % calendars|length] %}<span class="sr">, {{ calendars[e.calendar % calendars|length] }}</span>{% endif %}
-    {% if row and (row.big_day or row.bill or row.trip_plan) %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
+    {% if row and (row.big_day or row.bill or row.trip_plan or row.schedule) %}</a>{% elif row %}</button>{% else %}</div>{% endif %}
     {% endfor %}
   </div>
   {% endfor %}

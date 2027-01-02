@@ -67,10 +67,13 @@ class Shared:
                 WHERE members.calendar = ? ORDER BY members.joined = 0, members.joined, accounts.name""", (calendar["id"],))]
 
     def events(self, calendar: dict, start: date, end: date, zone: ZoneInfo, once: bool = False) -> list[tuple[Event, dict]]:
-        """Events in [start, end) on the reader's clock, with the rows they came from."""
+        """Events in [start, end) on the reader's clock, with the rows they came from. Shifts and lessons are in it too, unless it's `once`."""
         here = ZoneInfo(calendar["timezone"])
         first, last = datetime.combine(start, datetime.min.time()), datetime.combine(end, datetime.min.time())
-        found = self.store(calendar).own_events(start - timedelta(1), end + timedelta(1), once)
+        store = self.store(calendar)
+        found = store.own_events(start - timedelta(1), end + timedelta(1), once)
+        if not once:
+            found += store.schedules.events(start - timedelta(1), end + timedelta(1))
         found = [(moved(e, here, zone), row | {"cal": calendar["id"]}) for e, row in found]
         return [(e, row) for e, row in found if e.start < last and (e.end > first or e.start >= first)]
 

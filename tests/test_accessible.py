@@ -88,12 +88,17 @@ def fill(app, client):  # noqa: F811
     """Something on as many pages as possible, since an empty list hides what's wrong with a full one."""
     now, s = today(), app.store
     client.post("/tour/seen")  # its script fills in the words
-    client.post("/events", data=event(title="Lunch"))
+    client.post("/events", data=event(title="Lunch", first_day=str(now + timedelta(1)), last_day=str(now + timedelta(1))))
     client.post("/reminders", data={"reminder": "medication", "title": "Vitamins", "first_day": str(now), "times": ["08:00"], "repeat": "daily", "alert": "0"})
     client.post("/bills", data={"kind": "subscription", "title": "News", "first_day": str(now + timedelta(3)), "repeat": "monthly", "ahead": "7"})
     client.post("/pets", data={"name": "Miso", "kind": "cat"})
     client.post("/moods", data={"day": str(now), "color": "blue"})
     client.post("/checkin/settings", data={"pace": "daily"})
+    for more in {"kind": "shifts", "title": "Ward", "rota": "4-4"}, {"kind": "school", "title": "School", "cycle": "w1"}:
+        client.post("/schedules", data=more | {"first_day": str(now)})
+    client.post("/schedules/2/parts", data={"title": "Math", "start_time": "08:00", "end_time": "09:00", "day": "0"})
+    client.post("/countdowns", data={"title": "Wedding", "day": str(now + timedelta(40)), "start": "", "zone": "America/New_York", "icon": "💍", "theme": "rose", "note": "", "host": "Me"})
+    client.post("/focus", data={"title": "Read", "minutes": "45"})
     client.post("/looks", data={"name": "Cozy", "parts": ["colors", "font"]})
     client.post("/screens/add", data={"kind": "eink", "name": "Desk"})
     s.add_big_days([("birthday", "Robin", 0, 5, 1, 1990)])
@@ -120,11 +125,12 @@ def test_every_page(app, client, household):  # noqa: F811
     """If this fails for a new page, the message says what someone with a screen reader would miss."""
     fill(app, client)
     paths = sorted({r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments} - NO_CHOICE)
-    paths += ["/trips/1", "/collections/1", "/find/1", "/events/1/invite", f"/year/{today().year}", "/nothing-here"]
+    paths += ["/trips/1", "/collections/1", "/find/1", "/events/1/invite", "/schedules/1", "/schedules/2", "/countdowns/1", "/cards/birthday", f"/year/{today().year}", "/nothing-here"]
     wrong, seen = {}, 0
     for path in paths:
         answer = client.get(path, headers={"Accept": "text/html"})
         if answer.mimetype != "text/html" or answer.status_code in (301, 302):
+            assert not re.search(r"/\d", path), path  # it should have been filled in
             continue
         seen += 1
         if found := problems(answer.text):

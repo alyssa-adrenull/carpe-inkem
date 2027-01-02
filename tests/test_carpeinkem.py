@@ -3034,7 +3034,7 @@ def test_finishing_things_is_celebrated_once(app, client):
     client.post("/widgets/habits/1?done=1", data={"day": now.isoformat()})
     assert won() == ""
     client.post("/widgets/habits/1?done=1", data={"day": (now - timedelta(3)).isoformat()})
-    assert won() == "Read: 8 days in a row!" and list(lists.Together(mine, [], None).wins(now)) == ["habit1-7"]
+    assert won() == "Read: 8 days in a row! New badge: Going strong" and list(lists.Together(mine, [], None).wins(now)) == ["habit1-7"]
     assert live(app).headers["X-Won"] == ""  # that habit isn't on the display, so its address doesn't tell
     client.post("/settings", data={"confetti": "0"})
     tick(2)
@@ -3043,6 +3043,7 @@ def test_finishing_things_is_celebrated_once(app, client):
 
 def test_each_habit_gets_a_small_burst_and_every_week_a_big_one(app, client):
     mine, now = app.store.lists, today()
+    app.store.save_settings(badges=False)  # those add words of their own, see test_badges.py
     mine.add_habit("Read")
 
     def mark(days_ago, done=1, page="/"):

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Focus timer{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 24px; max-width: 65ch; } main p a { color: inherit; } .wide { max-width: 760px; }
+.now { padding: 22px 24px 24px; background: var(--softer); border-radius: 8px; } .now h2 { margin: 0; overflow-wrap: anywhere; } .now p { margin: 4px 0 0; }
+.clock { font-size: 76px; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
+.track { height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; } .track i { display: block; height: 100%; width: 0; background: var(--highlight); }
+.acts .plain { background: none; } .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; } .acts form { margin: 0; }
+fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; } legend { padding: 0; font-weight: 600; font-size: 14px; }
+.lengths { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .lengths label { font-size: 16px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px; border: 1.5px solid var(--edge); border-radius: 6px; cursor: pointer; }
+.lengths label:has(:checked) { border-color: var(--ink); background: var(--soft); } .lengths input[type=radio] { margin: 0; accent-color: var(--ink); } .lengths input[type=number] { width: 76px; min-height: 34px; margin: 0; padding: 2px 8px; }
+.type { display: flex; gap: 10px; align-items: end; } .type label { flex: 1; min-width: 0; } .type button { flex: none; }
+.todos { list-style: none; padding: 0; margin: 6px 0 0; } .todos li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 6px 0; } .todos li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .todos .note { display: block; }
+.sound { display: flex; align-items: center; gap: 8px; margin-top: 16px; min-height: 44px; font-weight: 400; } .sound input { width: 18px; height: 18px; accent-color: var(--ink); }
+summary { display: inline-block; padding: 12px 0; font-size: 14px; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+.week { display: flex; align-items: center; gap: 8px; margin: 44px 0 0; scroll-margin-top: 12px; } .week h2 { margin: 0 auto 0 0; } .week h2 span { display: block; font-size: 14px; font-weight: 400; color: var(--quiet); }
+.total { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin: 14px 0 0; } .total span { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--quiet); }
+.bars { list-style: none; padding: 0; margin: 14px 0 0; } .bars li { padding: 7px 0; } .bars div { display: flex; justify-content: space-between; gap: 16px; } .bars b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; } .bars div span { flex: none; }
+.bars i, .days i { display: block; background: var(--highlight); } .bars i { height: 12px; min-width: 3px; margin-top: 4px; border-radius: 0 4px 4px 0; }
+.days { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 26px 0 0; padding: 0; text-align: center; font-size: 13px; } .days li { display: flex; flex-direction: column; justify-content: end; }
+.days .up { height: 90px; display: flex; flex-direction: column; justify-content: end; align-items: center; } .days i { width: min(24px, 70%); border-radius: 4px 4px 0 0; } .days .name { border-top: 1px solid var(--line); padding-top: 5px; color: var(--quiet); } .days .today { color: var(--ink); font-weight: 700; }
+.each { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; border-top: 1px solid var(--line); padding: 10px 0; margin: 0; } .each label:first-of-type { flex: 1 1 200px; } .each label + label { width: 110px; } .each p { flex-basis: 100%; margin: 0; }
+@media (max-width: 480px) { .clock { font-size: 62px; } .now { padding: 18px 16px 20px; } .days { gap: 3px; font-size: 12px; } }
+{% endblock %}
+{% macro start_days() %}{{ start.strftime('%B') }} {{ start.day }} to {{ last.strftime('%B') ~ ' ' if last.month != start.month }}{{ last.day }}{% endmacro %}
+{% block body %}
+{% include "_personal.html" %}
+<h1>Focus timer</h1>
+<p>Pick one thing, start the timer, and see where your time went.</p>
+
+<section class="wide" id="focus" aria-live="off">
+{% if on %}{% set left = on.planned * 60 - on.counted if on.planned else on.counted %}
+<div class="now" id="on" data-finish="{{ url_for('finish_focus', number=on.id) }}" data-left="{{ left }}" data-total="{{ on.planned * 60 }}" data-most="{{ longest * 60 }}" data-going="{{ 1 if on.since else '' }}" data-sound="{{ 1 if sound else '' }}">
+  <h2>{{ on.title }}</h2>
+  <div class="clock" role="timer">{% set secs = left|round(0, 'ceil' if on.planned else 'floor')|int %}{{ '%d:%02d' % (secs // 60, secs % 60) }}</div>
+  {% if on.planned %}<div class="track"><i style="width: {{ (100 * on.counted / on.planned / 60)|round(1) }}%"></i></div>{% endif %}
+  <p class="note">{% if not on.since %}<b>Paused.</b> {% endif %}{% if on.planned %}{{ length(on.planned) }} in all.{% else %}Counting up. It stops by itself after {{ length(longest) }}, in case you forget it.{% endif %} You can close this page, and the timer keeps going.</p>
+  <div class="acts">
+    {% if on.since %}<form method="post" data-here action="{{ url_for('pause_focus', number=on.id, what='pause') }}"><button class="main">Pause</button></form>
+    {% else %}<form method="post" data-here action="{{ url_for('pause_focus', number=on.id, what='resume') }}"><button class="main">Carry on</button></form>{% endif %}
+    <form method="post" data-here action="{{ url_for('finish_focus', number=on.id) }}"><button>Finish now</button></form>
+    <form method="post" data-here action="{{ url_for('delete_focus', number=on.id) }}"><button class="plain">Don't count this</button></form>
+  </div>
+</div>
+{% else %}
+{% if done %}
+<div class="now" id="done" style="margin-bottom:28px" role="status">
+  <h2>{{ "Time's up!" if done.planned and done.minutes >= done.planned else 'Nicely done.' }}</h2>
+  <p>{{ length(done.minutes) }} on {{ done.title }}.</p>
+  <div class="acts">
+    {% if done.check %}<form method="post" action="{{ url_for('tick_todo', todo_id=done.check.id, cal=done.check.cal) }}"><input type="hidden" name="back" value="focus"><button class="main" name="done" value="1">Check it off</button></form>{% endif %}
+    <form method="post" data-here action="{{ url_for('start_focus') }}"><input type="hidden" name="more" value="{{ done.id }}"><button name="minutes" value="5">5 more minutes</button></form>
+    <form method="post" data-here action="{{ url_for('start_focus') }}"><input type="hidden" name="more" value="{{ done.id }}"><button name="minutes" value="{{ picked }}">{{ 'Another ' ~ length(picked) if picked else 'Carry on' }}</button></form>
+  </div>
+</div>
+{% elif burst %}<p class="flash" role="status" data-box="{{ burst }}">Checked off ✓</p>
+{% endif %}
+<form id="start" method="post" data-here action="{{ url_for('start_focus') }}">
+  <fieldset><legend>How long?</legend><div class="lengths">
+    {% for n in lengths %}<label><input type="radio" name="minutes" value="{{ n }}" {% if picked == n %}checked{% endif %}>{{ n }} min</label>{% endfor %}
+    <label><input type="radio" name="minutes" value="0" {% if not picked %}checked{% endif %}>No end</label>
+    {% set own = picked and picked not in lengths %}<label><input type="radio" name="minutes" value="own" {% if own %}checked{% endif %}>Other <input type="number" name="own" min="1" max="{{ longest }}" value="{{ picked if own }}" aria-label="Minutes" inputmode="numeric">min</label>
+  </div></fieldset>
+  <div class="type"><label>What are you working on? <input name="title" data-type maxlength="{{ longest_title }}" autocomplete="off" enterkeyhint="go" list="lately" placeholder="Taxes"></label><button class="main">Start</button></div>
+  <datalist id="lately">{% for t in lately %}<option value="{{ t }}"></option>{% endfor %}</datalist>
+  {% macro row(t) %}<li><span>{{ t.title }}{% if t.on %}<span class="note">{{ t.on }}</span>{% endif %}</span><button name="todo" value="{{ t.key }}" aria-label="Start on {{ t.title }}">Start</button></li>{% endmacro %}
+  {% if todos %}<h2 style="margin:26px 0 0;font-size:16px">Or pick a to-do</h2>
+  <ul class="todos">{% for t in todos[:6] %}{{ row(t) }}{% endfor %}</ul>
+  {% if todos|length > 6 %}<details><summary>{{ todos|length - 6 }} more</summary><ul class="todos">{% for t in todos[6:] %}{{ row(t) }}{% endfor %}</ul></details>{% endif %}
+  {% else %}<p class="note">Your <a href="{{ url_for('widgets_page', _anchor='todos') }}">to-dos</a> show up here too, once you have any.</p>{% endif %}
+  <label class="sound"><input type="checkbox" name="sound" {% if sound %}checked{% endif %}>Play a sound when the time is up</label>
+</form>
+{% endif %}
+</section>
+<p class="note wide">The sound only plays while this page is open. {% if alerts_on %}If it's closed, your phone alerts tell you, up to a minute late.{% else %}To hear about it when it's closed or your phone is locked, <a href="{{ url_for('alerts_page') }}">turn on phone alerts</a>.{% endif %}</p>
+
+<div id="log">
+<div class="week wide" id="week">
+  <h2>{{ 'Your week so far' if this else 'Where your time went' }}<span>{{ start_days() }}</span></h2>
+  {% if before %}<a class="button" href="{{ url_for('focus_page', week=before, _anchor='week') }}" aria-label="The week before" data-press="ArrowLeft">←</a>{% endif %}
+  {% if after %}<a class="button" href="{{ url_for('focus_page', week=after, _anchor='week') }}" aria-label="The week after" data-press="ArrowRight">→</a>{% endif %}
+</div>
+{% if times %}
+<p class="total">{{ length(total) }} <span>in {{ times|length }} {{ 'timer' if times|length == 1 else 'timers' }}</span></p>
+<ul class="bars wide" aria-label="Time for each thing">{% for t in things %}
+  <li title="{{ t.title }}: {{ length(t.minutes) }} in {{ t.times }} {{ 'timer' if t.times == 1 else 'timers' }}"><div><b>{{ t.title }}</b><span>{{ length(t.minutes) }}</span></div><i style="width: {{ (100 * t.minutes / things[0].minutes)|round(1) }}%"></i></li>{% endfor %}
+</ul>
+{% set most = days|map(attribute=1)|max %}
+<ul class="days wide" aria-label="Time for each day">{% for d, m in days %}
+  <li title="{{ d.strftime('%A') }}: {{ length(m) }}"><div class="up">{% if m %}<span>{{ length(m) }}</span><i style="height: {{ [3, 54 * m // most]|max }}px"></i>{% else %}<span class="sr">Nothing</span>{% endif %}</div><span class="name{{ ' today' if d == today }}"><span class="sr">{{ d.strftime('%A') }}</span><span aria-hidden="true">{{ d.strftime('%a') }}</span></span></li>{% endfor %}
+</ul>
+<details class="wide"><summary>Change or remove a time</summary>
+{% for t in times %}<form class="each" method="post" action="{{ url_for('change_focus', number=t.id) }}">
+  <p class="note">{{ t.day.strftime('%A, %B') }} {{ t.day.day }}</p><input type="hidden" name="week" value="{{ '' if this else start }}">
+  <label>What <input name="title" value="{{ t.title }}" required maxlength="{{ longest_title }}" autocomplete="off"></label>
+  <label>Minutes <input type="number" name="minutes" value="{{ t.minutes }}" min="1" max="{{ longest }}" required></label>
+  <button aria-label="Save {{ t.title }}">Save</button><button class="plain" formaction="{{ url_for('delete_focus', number=t.id) }}" formnovalidate aria-label="Remove {{ t.title }}">Remove</button>
+</form>{% endfor %}
+</details>
+{% else %}<p>Nothing {{ 'yet' if this else 'that week' }}. Each timer you finish adds up here.</p>{% endif %}
+</div>
+<p class="note wide" style="margin-top:28px">This page is only shown to you, even when the to-do is on a shared calendar. It never goes on your screens, shared calendars, printed months or paper pages. {% if not g.user.owner %}The person who runs this site has the key to what's saved, so they could still read it. {% endif %}<a href="{{ url_for('privacy') }}">More on privacy</a></p>
+{% include "_won.html" %}
+<script>
+// Starting and pausing keep the page, since a browser only lets a page make a sound after a tap on that same page.
+const focus = document.getElementById('focus'), named = document.title;
+let sound, ticking, shownAt, finishing = false;
+const wake = () => { try { sound ??= new AudioContext(); sound.resume(); } catch {} };
+document.addEventListener('pointerdown', wake);
+document.addEventListener('keydown', wake);
+
+function chime() {
+  if (sound?.state !== 'running') return;
+  [660, 880, 1320].forEach((pitch, i) => {
+    const note = sound.createOscillator(), volume = sound.createGain(), at = sound.currentTime + i * .28;
+    note.frequency.value = pitch;
+    volume.gain.setValueAtTime(0, at);
+    volume.gain.linearRampToValueAtTime(.25, at + .02);
+    volume.gain.exponentialRampToValueAtTime(.001, at + .9);
+    note.connect(volume).connect(sound.destination);
+    note.start(at);
+    note.stop(at + 1);
+  });
+}
+
+function tick() {
+  const on = document.getElementById('on');
+  if (!on) return;
+  const { left, total, most, going, finish } = on.dataset, gone = going ? (Date.now() - shownAt) / 1000 : 0;
+  const secs = +total ? Math.max(0, Math.ceil(left - gone)) : Math.floor(+left + gone);
+  const words = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  on.querySelector('.clock').textContent = words;
+  document.title = `${words} · ${named}`;
+  if (+total) on.querySelector('.track i').style.width = `${100 - Math.max(0, left - gone) / total * 100}%`;
+  if (going && !finishing && (+total ? left - gone <= 0 : secs >= most)) {
+    finishing = true;
+    if (on.dataset.sound) chime();
+    send(finish).finally(() => setTimeout(() => finishing = false, 5000));  // then it's tried again if that didn't work
+  }
+}
+
+function setUp() {
+  shownAt = Date.now();
+  document.title = named;
+  clearInterval(ticking);
+  if (document.getElementById('on')) { tick(); ticking = setInterval(tick, 250); }
+}
+
+async function show(answer) {
+  const page = new DOMParser().parseFromString(await answer.text(), 'text/html'), fresh = page.getElementById('focus');
+  if (!answer.ok || !fresh) return location.reload();
+  const said = page.querySelector('main > .flash');
+  document.querySelector('main > .flash')?.remove();
+  if (said) document.querySelector('main').prepend(said);
+  focus.innerHTML = fresh.innerHTML;
+  document.getElementById('log').innerHTML = page.getElementById('log').innerHTML;
+  history.replaceState(null, '', answer.url);
+  setUp();
+}
+
+async function send(to, body) {
+  try { await show(await fetch(to, { method: 'POST', body })); return true; }
+  catch {
+    const p = document.createElement('p');
+    p.className = 'flash'; p.role = 'alert'; p.textContent = "Couldn't save that. Check your connection and try again.";
+    document.querySelector('main > .flash')?.remove();
+    document.querySelector('main').prepend(p);
+  }
+}
+
+focus.addEventListener('submit', async e => {
+  if (!e.target.matches('[data-here]')) return;
+  e.preventDefault();
+  const form = new URLSearchParams(new FormData(e.target, e.submitter));
+  if (await send(e.target.action, form)) focus.querySelector('.acts button, #start [name=title]')?.focus({ preventScroll: true });
+});
+focus.addEventListener('input', e => { if (e.target.name === 'own') focus.querySelector('[value=own]').checked = true; });
+// It may have been paused or finished on another device, or the computer was asleep. Something half typed is left alone.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || finishing || focus.querySelector('[name=title]')?.value || document.querySelector('#log details[open]')) return;
+  try { await show(await fetch(location.href)); } catch {}
+});
+setUp();
+</script>
+{% endblock %}

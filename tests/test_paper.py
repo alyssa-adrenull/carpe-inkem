@@ -56,6 +56,7 @@ def fill_in(store, day):
     store.savings.add("Zanzibar", 50000, "$#", None, 0, day)
     trip = store.trip_plans.add({"title": "Away", "first_day": day, "last_day": day, "note": "", "shown": 0}, ["Zanzibar"])
     store.trip_plans.put(trip, "plans", [{"title": "Zanzibar", "day": day, "time": "", "note": ""}])
+    store.schedules.add({"kind": "shifts", "title": "Zanzibar", "first_day": day, "until": None, "length": 1, "pattern": [0], "shown": "no"})
     store.add_big_days([("birthday", "Zanzibar", 0, day.month, day.day, 0)])
 
 
@@ -64,7 +65,7 @@ def test_saved_things_only_show_when_asked_for(app, client):
     fill_in(app.store, day)
     client.post("/reminders", data={"title": "Zanzibar", "reminder": "doctor", "repeat": "none", "first_day": str(day), "times": ""})
     client.post("/bills", data={"kind": "subscription", "title": "Zanzibar", "first_day": str(day), "amount": "5", "repeat": "monthly", "ahead": "7"})
-    named = {"day", "week", "reset", "journal", "wins", "shelf", "bookshelf", "habits", "routines", "todos", "someday", "last", "pets", "dinners", "meals", "reminders", "bigdays", "bills", "savings", "trip", "packing", "collection"}
+    named = {"day", "week", "reset", "journal", "wins", "shelf", "bookshelf", "habits", "routines", "todos", "someday", "last", "pets", "dinners", "meals", "reminders", "bigdays", "bills", "savings", "trip", "packing", "collection", "timetable"}
     client.get("/")  # shows any message
     assert not [name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}").text]
     assert {name for name in PAGES if "Zanzibar" in client.get(f"/paper/{name}?fill=1").text} == named

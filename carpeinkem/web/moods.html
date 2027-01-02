@@ -70,4 +70,5 @@ details { margin-top: 12px; } summary { cursor: pointer; font-weight: 600; min-h
 </script>
 {% if started %}<details><summary>Delete all moods</summary>
 <form method="post" action="{{ url_for('clear_moods') }}"><p class="note">This takes the color off every day, in every year. It can't be undone.</p><button>Delete every color</button></form></details>{% endif %}
+{% include "_won.html" %}
 {% endblock %}

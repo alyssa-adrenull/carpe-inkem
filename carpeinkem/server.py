@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backdrops, backup, bills, book, care, checkins, collections_page, decor, download, emoji, family, find, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backdrops, backup, badges, bills, book, cards, care, checkins, collections_page, countdowns, decor, download, emoji, family, find, focus, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, schedules, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -69,7 +69,7 @@ SHRINKS = ("text/html", "application/json", "application/manifest+json")  # sent
 # What to call a device, by a word in what its browser says it is.
 DEVICES = {"SmartTV": "TV", "SMART-TV": "TV", "Web0S": "TV", "CrKey": "TV", "BRAVIA": "TV", "iPhone": "iPhone", "iPad": "iPad", "Android": "Android", "CrOS": "Chromebook",
            "Windows": "Windows computer", "Macintosh": "Mac", "Linux": "Linux computer"}
-OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", None)  # no sign-in needed
+OPEN = ("login", "login_code", "sample_picture", "shower_file", "join", "forgot", "font", "app_file", "manifest", "screen", "live_page", "live_pair", "live_picture", "live_lists", "live_check", "invitation", "invitation_file", "shared_countdown", None)  # no sign-in needed
 ABOUT = ("terms", "privacy", "credits", "app_page")  # none needed here either, but they look the way someone who's signed in likes
 
 
@@ -206,7 +206,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """What "On this day" picks from: everything that's kept, and years back for events that were added here.
         `past` has to notice when any of it changes, so something new in here goes in Store.mark or its `made_from` too."""
         first, kept, end = date(YEARS[0], 1, 1), today() - BACK, today() + AHEAD
-        found = [(e, row) for e, row in all_events(kept, end) if not (row and (row.get("big_day") or row.get("bill")))]
+        found = [(e, row) for e, row in all_events(kept, end) if not (row and (row.get("big_day") or row.get("bill") or row.get("schedule")))]
         found += g.store.own_events(first, kept, once=True) + g.store.trip_plans.events(first, kept)
         for shared in g.shared:
             found += accounts.shared.events(shared, first, kept, zone(), once=True)
@@ -1397,7 +1397,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         end = small_wins.month_after(start) if month else date(year + 1, 1, 1)
         if found is None:
             found = all_events(start, end)
-        events = [e for e, row in found if not (row and (row.get("big_day") or row.get("bill")))]
+        events = [e for e, row in found if not (row and (row.get("big_day") or row.get("bill") or row.get("schedule")))]
         kept = date.today() - BACK
         return {
             "r": year_review.review(
@@ -1732,15 +1732,20 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     savings.register(app, today, lambda picked: shown_colors(picked))
     last_times.register(app, today, YEARS[0])
     routines.register(app, zone)
+    focus.register(app, accounts, today, week_start)
     for_look_page = saved_looks.register(app, accounts, today, css_colors)
     shelf.register(app, today, YEARS[0])
     backdrops.register(app)
     photos.register(app, today, written_day, YEARS[0])
     goals.register(app, today, YEARS[0])
+    badges.register(app)
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
     trip_plans.register(app, accounts, store_for, today, show_time, YEARS)
+    schedules.register(app, accounts, store_for, in_shared, today, show_time, week_start, YEARS)
+    countdowns.register(app, accounts, today, zone, away, css_colors)
     book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
+    cards.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, started)
     download.register(app, accounts, check_password, check_code, zone, today)
     pages.register(app)
     search.register(app, accounts, today, zone, show_time, calendars)
@@ -2167,6 +2172,7 @@ def keep_fresh(accounts: Accounts) -> None:
             if clock.time() - tidied > 3600:
                 tidied = clock.time()
                 accounts.parties.tidy()
+                accounts.countdowns.tidy()
             accounts.drop_stale_emails()
             accounts.two_step.drop_unfinished()
             refresh_all(accounts)

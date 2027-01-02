@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } .back { color: var(--quiet); font-weight: 600; display: inline-block; padding: 6px 0; } h2[id], section[id], li[id] { scroll-margin-top: 12px; }
+.top, .weeks-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .top h1 { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .weeks-nav { margin: 28px 0 10px; } .weeks-nav h2 { margin: 0 auto 0 0; }
+.next { margin: 4px 0 0; font-weight: 600; }
+.weeks { width: 100%; table-layout: fixed; border-collapse: collapse; } .weeks th { font-size: 13px; text-align: left; padding: 4px 6px; } .weeks td { border: 1px solid var(--line); padding: 0; vertical-align: top; height: 62px; }
+.weeks a { display: block; min-height: 62px; padding: 4px 6px; color: inherit; text-decoration: none; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; } .weeks a:hover { background: var(--softer); } .weeks small { display: block; color: var(--quiet); font-size: 13px; } .weeks .now small { color: var(--ink); font-weight: 700; } .weeks .now { box-shadow: inset 0 3px 0 var(--highlight); }
+.weeks .on { background: var(--c); color: var(--t); } .weeks .on:hover { background: var(--c); text-decoration: underline; } .weeks .on small { color: inherit; } .weeks .on b { display: block; } .weeks .none { background: var(--faint); }
+.spots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; } .spot { border-radius: 8px; background: var(--softer); padding: 10px 14px; min-width: 0; } .spot h3 { margin: 0 0 4px; font-size: 16px; }
+.rows { list-style: none; margin: 0; padding: 0; max-width: 620px; } .rows li { border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; } .rows small { display: block; font-size: 14px; color: var(--quiet); } .rows i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--c); margin-right: 6px; } .rows .line { display: flex; gap: 8px; align-items: center; } .rows .line > div { margin-right: auto; min-width: 0; }
+details > summary { cursor: pointer; font-size: 14px; color: var(--quiet); padding: 10px 0; } .rows summary { text-decoration: underline; text-underline-offset: 3px; }
+.edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 520px; padding: 6px 0 12px; } .edit > * { grid-column: 1 / -1; } .edit > .half { grid-column: auto; } .edit input, .edit select { font-weight: 400; } .edit > button { justify-self: start; } .do { display: flex; flex-wrap: wrap; gap: 8px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; } .ticks { display: flex; flex-wrap: wrap; gap: 0 18px; } .check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; font-size: 16px; } .check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+#days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px 8px; margin: 14px 0; } #days select { padding: 8px 4px; font-weight: 400; } .long { max-width: 250px; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 0 48px; }
+@media (max-width: 720px) { #days { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } .weeks a { padding: 3px; font-size: 12px; } .weeks .hours { display: none; } .weeks th { padding: 4px 3px; } .top h1 { flex-basis: 100%; } .weeks-nav h2 { flex-basis: 100%; } }
+{% endblock %}
+{% macro to(name) %}{{ url_for(name, schedule_id=s.id, cal=cal, **kwargs) }}{% endmacro %}
+{% macro color(id) %}{% set i = order.index(id) % 4 %}--c:var(--c{{ i }});--t:var(--on-c{{ i }}){% endmacro %}
+{% macro part_fields(p, at='') %}
+<label>{{ 'Name' if s.kind == 'shifts' else 'Lesson' }} <input name="title" value="{{ p.title or '' }}" required maxlength="{{ longest.title }}" autocomplete="off" placeholder="{{ 'Evening' if s.kind == 'shifts' else 'Math' }}"></label>
+<label class="half">Starts <input type="time" name="start_time" value="{{ p.start_time or at }}" required></label>
+<label class="half">Ends <input type="time" name="end_time" value="{{ p.end_time or '' }}" required></label>
+<label>{{ 'Place' if s.kind == 'shifts' else 'Room or teacher' }} (optional) <input name="place" value="{{ p.place or '' }}" maxlength="{{ longest.note }}" autocomplete="off"></label>
+{% endmacro %}
+{% macro change_part(p) %}
+<details><summary aria-label="Change {{ p.title }}">Change</summary><form class="edit" method="post" action="{{ to('change_part', part_id=p.id) }}">{{ part_fields(p) }}
+  {% if s.kind == 'school' %}<label>Day <select name="day">{% for i in range(s.length) %}<option value="{{ i }}"{% if i == p.day %} selected{% endif %}>{{ spot_name(s, i) }}</option>{% endfor %}</select></label>{% endif %}
+  <div class="do"><button class="main">Save</button><button class="plain" formaction="{{ to('remove_part', part_id=p.id) }}" formnovalidate>Remove</button></div></form></details>
+{% endmacro %}
+{% block body %}
+<a class="back" href="{{ url_for('schedules_page') }}">All shifts and timetables</a>
+<div class="top"><h1>{{ s.title }}</h1><a class="button" href="{{ url_for('paper_sheet', name='timetable', fill=1, of=(cal ~ '-' if cal else '') ~ s.id) }}">Print</a><a class="button" href="#changes">{{ 'Day off or swap' if s.kind == 'shifts' else 'Add a break' }}</a><a class="button" href="#settings">Settings</a></div>
+<p class="next">{{ next }}{% if which %} · Today is {{ which }}{% endif %}</p>
+{% if g.shared %}<p class="note" style="margin:4px 0 0">{% if on %}Everyone on {{ on.name }} can see and change this.{% else %}Only you can change this one.{% endif %}</p>{% endif %}
+
+{% if s.kind == 'shifts' %}
+<div class="weeks-nav"><h2>The weeks</h2><a class="button" href="{{ to('schedule_page', **{'from': earlier}) }}" aria-label="Four weeks earlier" data-press="ArrowLeft">←</a><a class="button" href="{{ to('schedule_page') }}" data-press="t">Now</a><a class="button" href="{{ to('schedule_page', **{'from': later}) }}" aria-label="Four weeks later" data-press="ArrowRight">→</a></div>
+<table class="weeks"><thead><tr>{% for day, _ in weeks[0] %}<th scope="col">{{ day.strftime('%a') }}</th>{% endfor %}</tr></thead>
+{% for week in weeks %}<tr>{% for day, d in week %}{% set p = d.parts[0] if d and d.parts %}
+  <td class="{{ 'now' if day == today }}{{ ' none' if not d }}">{% if d %}<a{% if p %} class="on" style="{{ color(p.id) }}"{% endif %} href="{{ to('schedule_page', day=day, _anchor='changes', **{'from': begin}) }}" title="Change this day"><small>{{ day.strftime('%b') }} {{ day.day }}</small>{% if p %}<b>{{ p.title }}</b><span class="hours">{{ hours(p) }}</span>{% else %}{{ d.change.note or 'Off' if d.change else 'Off' }}{% endif %}</a>{% endif %}</td>{% endfor %}</tr>
+{% endfor %}</table>
+<div class="sides">
+<section id="parts"><h2>Kinds of shift</h2>
+<ul class="rows">{% for p in s.parts %}<li id="part-{{ p.id }}"><b><i style="{{ color(p.id) }}"></i>{{ p.title }}</b><small>{{ hours(p) }}{% if p.place %} · {{ p.place }}{% endif %}</small>{{ change_part(p) }}</li>{% endfor %}</ul>
+<details id="add-part"{% if part == 'parts' or not s.parts %} open{% endif %}><summary>Add another kind of shift</summary><form class="edit" method="post" action="{{ to('add_part') }}">{{ part_fields(form if part == 'parts' else {}) }}<p class="note" style="margin:0">One that ends before it starts goes on into the next day.</p><button class="main">Add</button></form></details>
+</section>
+<section id="pattern"><h2>The pattern</h2>
+<form method="post" action="{{ to('save_pattern') }}" id="pattern-form">
+  <label class="long">Starts over after this many days <input type="number" name="length" min="1" max="{{ longest_pattern }}" value="{{ s.length }}" required></label>
+  <div id="days">{% for id in s.pattern %}<label><span>{{ spot_name({'turns': 0, 'length': 7}, (s.first_day.weekday() + loop.index0) % 7, True) if s.length == 7 else 'Day %d' % loop.index }}</span> <select name="shift"><option value="0">Off</option>{% for p in s.parts %}<option value="{{ p.id }}"{% if p.id == id %} selected{% endif %}>{{ p.title }}</option>{% endfor %}</select></label>{% endfor %}</div>
+  <p class="note">Day 1 is {{ s.first_day.strftime('%A, %B') }} {{ s.first_day.day }}, {{ s.first_day.year }}. To move the whole pattern, change that under <a href="#settings">Settings</a>.</p>
+  <button class="main">Save the pattern</button>
+</form></section>
+</div>
+{% else %}
+<section id="parts"><h2>Lessons</h2>
+{% if lessons %}<div class="spots">{% for i in spots %}<div class="spot"><h3>{{ spot_name(s, i) }}</h3><ul class="rows">{% for p in lessons.get(i, []) %}<li id="part-{{ p.id }}"><b>{{ p.title }}</b><small>{{ hours(p) }}{% if p.place %} · {{ p.place }}{% endif %}</small>{{ change_part(p) }}</li>{% else %}<li><small>No lessons</small></li>{% endfor %}</ul></div>{% endfor %}</div>{% endif %}
+{% set f = form if part == 'parts' else {} %}{% set ticked = f.days if f else request.args.getlist('on') %}
+<h3 id="add-part">Add a lesson</h3>
+<form class="edit" method="post" action="{{ to('add_part') }}">{{ part_fields(f, request.args.get('at', '')) }}
+  <fieldset><legend>On</legend><div class="ticks">{% for i in range(s.length) %}<label class="check"><input type="checkbox" name="day" value="{{ i }}"{% if i|string in ticked %} checked{% endif %}> {{ spot_name(s, i, True) }}</label>{% endfor %}</div></fieldset>
+  <button class="main">Add</button></form>
+</section>
+{% endif %}
+
+<div class="sides">
+<section id="changes"><h2>{{ 'Days off and swaps' if s.kind == 'shifts' else 'Breaks and days off' }}</h2>
+{% set f = form if part == 'changes' else {} %}
+<form class="edit" method="post" action="{{ to('add_schedule_change') }}">
+  <label class="half">From <input type="date" name="first_day" value="{{ f.first_day or picked or '' }}" max="{{ last }}" required></label>
+  <label class="half">To (optional) <input type="date" name="last_day" value="{{ f.last_day or '' }}" max="{{ last }}"></label>
+  {% if s.kind == 'shifts' %}<label>Instead <select name="part"><option value="0">Off</option>{% for p in s.parts %}<option value="{{ p.id }}"{% if p.id|string == f.part %} selected{% endif %}>{{ p.title }}, {{ hours(p) }}</option>{% endfor %}</select></label>{% endif %}
+  <label>Note (optional) <input name="note" value="{{ f.note or '' }}" maxlength="{{ longest.note }}" autocomplete="off" placeholder="{{ 'Vacation' if s.kind == 'shifts' else 'Winter break' }}"></label>
+  <button class="main">Add</button>
+</form>
+{% macro listed(some) %}<ul class="rows">{% for c in some %}<li class="line-of"><div class="line"><div><b>{{ near(c.first_day) }}{% if c.last_day > c.first_day %} to {{ near(c.last_day) }}{% endif %}</b><small>{% set p = s.parts|selectattr('id', 'equalto', c.part)|first %}{{ p.title if p else 'Off' }}{% if c.note %} · {{ c.note }}{% endif %}</small></div><form method="post" action="{{ to('remove_schedule_change', change_id=c.id) }}"><button class="plain" aria-label="Remove the change from {{ near(c.first_day) }}">Remove</button></form></div></li>{% endfor %}</ul>{% endmacro %}
+{{ listed(changes) if changes }}
+{% if past %}<details><summary>Earlier ones ({{ past|length }})</summary>{{ listed(past) }}</details>{% endif %}
+</section>
+<section id="settings"><h2>Settings</h2>
+<form class="edit" method="post" action="{{ to('change_schedule') }}">
+  <label>Name <input name="title" value="{{ s.title }}" required maxlength="{{ longest.name }}" autocomplete="off"></label>
+  <label class="half">{{ 'Day 1 of the pattern' if s.kind == 'shifts' else 'First day of school' }} <input type="date" name="first_day" value="{{ s.first_day }}" max="{{ last }}" required></label>
+  <label class="half">Last day (optional) <input type="date" name="until" value="{{ s.until or '' }}" max="{{ last }}"></label>
+  {% if s.kind == 'school' %}<label>How it goes around <select name="cycle">{{ forms.options(cycles, cycle) }}</select></label>{% endif %}
+  <label>On the calendar and screens <select name="shown">{{ forms.options(shown, s.shown) }}</select></label>
+  <label>Alert before the {{ 'shift' if s.kind == 'shifts' else 'first lesson' }} <select name="alert">{{ forms.options(alerts, s.alert) }}</select></label>
+  <p class="note" style="margin:0">{% if on %}Everyone on {{ on.name }} who has alerts on gets it. {% endif %}{% if phones %}Alerts are on for {{ phones }} of your devices.{% else %}<a href="{{ url_for('alerts_page') }}">Turn on alerts</a> on your phone to get it there.{% endif %}</p>
+  {% if people|length > 1 %}<fieldset><legend>Whose it is</legend><div class="ticks">{% for p in people %}<label class="check"><input type="checkbox" name="who" value="{{ p.key }}"{% if p.key in who %} checked{% endif %}> {{ p.name }}</label>{% endfor %}</div><p class="note" style="margin:0">It goes in their column in the <a href="{{ url_for('family_page', cal=cal) }}">family view</a>. Nobody ticked means everyone.</p></fieldset>{% endif %}
+  {% if g.shared %}<label>Which calendar <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}"{% if on and c.id == on.id %} selected{% endif %}>Everyone on {{ c.name }}</option>{% endfor %}</select></label>{% endif %}
+  <button class="main">Save</button>
+</form>
+<details><summary>Remove {{ s.title }}</summary><form method="post" action="{{ to('delete_schedule') }}"><p class="note">This takes it off the calendar{% if on %} for everyone{% endif %}, past days too. If it only stopped, give it a last day instead. This can't be undone.</p><button>Remove it</button></form></details>
+</section>
+</div>
+<script>
+{
+  const form = document.getElementById('pattern-form'), days = document.getElementById('days');
+  if (form) form.querySelector('[name=length]').oninput = e => {  // the boxes follow the number
+    const n = e.target.validity.valid && Number(e.target.value);
+    if (!n) return;
+    while (days.children.length > n) days.lastElementChild.remove();
+    while (days.children.length < n) {
+      const one = days.firstElementChild.cloneNode(true);
+      one.querySelector('span').textContent = `Day ${days.children.length + 1}`;
+      one.querySelector('select').value = '0';
+      days.append(one);
+    }
+  };
+  document.querySelectorAll('[name=first_day]').forEach(first => {
+    const last = first.form.elements.last_day || first.form.elements.until;
+    first.onchange = () => { last.min = first.value; };
+    last.min = first.value;
+  });
+}
+</script>
+{% endblock %}

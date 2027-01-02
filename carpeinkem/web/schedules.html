@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Shifts and timetables{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } h1 + p { margin: 4px 0 20px; max-width: 62ch; } h1 + p a { color: inherit; }
+.all { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.all a { display: block; height: 100%; padding: 14px 16px; border-radius: 8px; background: var(--softer); color: inherit; text-decoration: none; overflow-wrap: anywhere; } .all a:hover { background: var(--soft); }
+.all b { display: block; font-size: 20px; line-height: 1.3; } .all span { display: block; font-size: 14px; color: var(--quiet); } .all .next { font-size: 16px; font-weight: 600; color: var(--ink); margin-top: 6px; }
+.both { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 48px; } .both .note { margin: -6px 0 14px; }
+.new { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .new > * { grid-column: 1 / -1; } .new > .half { grid-column: auto; } .new > button { justify-self: start; } .new input, .new select { font-weight: 400; }
+{% endblock %}
+{% macro basics(kind, name, first) %}
+  {% set f = form if form.kind == kind else {} %}
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <label>Name <input name="title" value="{{ f.title or '' }}" required maxlength="{{ longest }}" autocomplete="off" placeholder="{{ name }}"></label>
+  {{ caller(f) }}
+  <label class="half">{{ first }} <input type="date" name="first_day" value="{{ f.first_day or '' }}" max="{{ last }}" required></label>
+  <label class="half">Last day (optional) <input type="date" name="until" value="{{ f.until or '' }}" max="{{ last }}"></label>
+  {% if g.shared %}<label>Which calendar <select name="calendar"><option value="">Only you</option>{% for c in g.shared %}<option value="{{ c.id }}"{% if c.id|string == f.calendar %} selected{% endif %}>Everyone on {{ c.name }}</option>{% endfor %}</select></label>{% endif %}
+  <button class="main">Next</button>
+{% endmacro %}
+{% block body %}
+<h1>Shifts and timetables</h1>
+<p>Set up the pattern once, and it fills in the weeks on your calendar and screens. Days off, breaks and swapped shifts are easy to add later.{% if saved %} Want it on the fridge? <a href="{{ url_for('paper_sheet', name='timetable', fill=1) }}">Print them</a>.{% endif %}</p>
+{% if saved %}<ul class="all">{% for s in saved %}
+  <li><a href="{{ url_for('schedule_page', schedule_id=s.id, cal=s.cal) }}"><b>{{ s.title }}</b><span>{{ kinds[s.kind] }}{% if s.on %} · Shared on {{ s.on.name }}{% endif %}</span><span class="next">{{ s.next }}</span></a></li>
+{% endfor %}</ul>{% endif %}
+<div class="both">
+<section><h2 id="shifts">Add work shifts</h2>
+<p class="note">Pick the pattern that's closest. You can change the times and every day of it next.</p>
+<form class="new" method="post" aria-label="Work shifts">{% call(f) basics('shifts', 'Work', 'Day 1 of the pattern') %}
+  <label>Pattern <select name="rota">{{ forms.options(rotas, f.rota) }}</select></label>{% endcall %}
+  <p class="note" style="margin:0">Day 1 is the first day you work in the pattern. It can be in the past. Patterns with whole weeks always start on a Monday.</p>
+</form></section>
+<section><h2 id="school">Add a school timetable</h2>
+<p class="note">For school or college, yours or a child's. You add the lessons next.</p>
+<form class="new" method="post" aria-label="School timetable">{% call(f) basics('school', "Leo's school", 'First day of school') %}
+  <label>How it goes around <select name="cycle">{{ forms.options(cycles, f.cycle) }}</select></label>{% endcall %}
+  <p class="note" style="margin:0">With days that take turns, weekends and breaks don't count: after a long weekend, it goes on with the next day.</p>
+</form></section>
+</div>
+{% endblock %}

@@ -14,7 +14,7 @@ from datetime import date, datetime, time, timedelta
 from functools import partial
 from pathlib import Path
 
-from . import backdrops, bills, book, care, checkins, collections_page, decor, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, small_wins, someday, trip_plans, trips, vault, weather, widgets
+from . import backdrops, bills, book, care, checkins, collections_page, countdowns, decor, focus, gifts, goals, google, holidays, journal, last_times, looks, moods, periods, photos, resets, routines, saved_looks, shelf, savings, schedules, small_wins, someday, trip_plans, trips, vault, weather, widgets
 from .model import Event
 from .feed import expand_safely, to_events
 from .lists import TABLES, Lists
@@ -46,6 +46,7 @@ DEFAULTS = {
     "morning": "off", "morning_at": "07:00",  # the morning summary: one of morning.SAYS, and when, on the person's clock
     "holidays": "US",  # a two-letter country code, or empty for none
     "dress_up": True, "confetti": True,  # for holidays and birthdays, and for finished to-dos and habit streaks
+    "badges": True,  # the Badges page, and a word when there's a new one
     "shower": "confetti", "shower_amount": "full",  # what falls for those, one of showers.NAMES, and how much, one of showers.AMOUNTS
     # What widgets.picks reads for e-ink and for live displays, or None until someone picks. Until then, these three count.
     "widgets": None, "live_widgets": None, "countdowns": True, "puns": True, "weather": True,
@@ -63,6 +64,7 @@ DEFAULTS = {
     "mood_names": {},  # the words someone changed, by color, as in moods.NAMES
     "past_hidden": [],  # words that keep an event out of "On this day"
     "evening_from": "15:00",  # when the evening routine takes over from the morning one, on the person's clock
+    "focus_length": 25, "focus_sound": True,  # the focus timer: the minutes picked last, or 0 for no end, and whether it makes a sound
     "dinner_ideas": True,  # suggest a saved meal for a night without a dinner
     "last_list": {},  # whose "groceries" and "dinner" (meal ideas too) were changed last: a shared calendar's number, or empty for their own
     "questions": True,  # offer a small question a day on the Journal page
@@ -112,6 +114,7 @@ class Store:
         # Besides the pages named here, search.py finds what's in most of these, for the person it belongs to.
         self.collections = collections_page.Collections(self.db)  # only for their own pages and paper
         self.trip_plans = trip_plans.TripPlans(self.db)  # calendars and countdowns only get names and dates
+        self.schedules = schedules.Schedules(self.db)
         self.decor = decor.Decor(self.db)  # on their own calendar, screens and printed month, never on a shared calendar
         self.journal = journal.Journal(self.db)  # only for its own page and the year in review
         self.periods = periods.Periods(self.db)  # only for its own page
@@ -127,6 +130,7 @@ class Store:
         self.savings = savings.Savings(self.db)  # only for their own page
         self.checkins = checkins.Checkins(self.db)  # only for its own page
         self.routines = routines.Routines(self.db)
+        self.focus = focus.Focus(self.db)  # only for its own page
         self.saved_looks = saved_looks.SavedLooks(self.db)
         self.last_times = last_times.LastTimes(self.db)  # only for its own page
         with self.db() as db:
@@ -162,7 +166,7 @@ class Store:
                     DELETE FROM guests WHERE event = OLD.id;
                     DELETE FROM parties WHERE event = OLD.id;
                 END;
-            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + book.TABLES + decor.TABLES + backdrops.TABLES + saved_looks.TABLES)
+            """ + TABLES + google.TABLES + bills.TABLES + care.TABLES + gifts.TABLES + journal.TABLES + periods.TABLES + moods.TABLES + photos.TABLES + small_wins.TABLES + someday.TABLES + savings.TABLES + shelf.TABLES + goals.TABLES + resets.TABLES + trips.TABLES + trip_plans.TABLES + schedules.TABLES + checkins.TABLES + collections_page.TABLES + last_times.TABLES + routines.TABLES + focus.TABLES + book.TABLES + decor.TABLES + backdrops.TABLES + saved_looks.TABLES + countdowns.TABLES)
         self.path.chmod(0o600)  # calendar links are private
         self._upgrade()
         with self.db() as db:

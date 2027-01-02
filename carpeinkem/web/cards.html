@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Cards{% endblock %}
+{% block style %}
+main { padding-bottom: 60px; } .list { list-style: none; padding: 0; margin: 18px 0 0; max-width: 820px; }
+.list li { display: flex; align-items: center; gap: 4px 12px; border-top: 1px solid var(--line); padding: 6px 0; } .list span { width: 130px; flex: none; color: var(--quiet); } .list b { margin-right: auto; min-width: 0; overflow-wrap: anywhere; } .list .button { flex: none; }
+.more-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 720px) { .list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .list span { width: auto; font-size: 14px; } .list b { grid-row: 2; } .list .button { grid-area: 1 / 2 / 3; } }
+{% endblock %}
+{% block body %}
+<h1>Cards</h1>
+<p class="note">Print a card on ordinary paper, fold it, and sign it with a pen. Every card comes with a pun, and you can change any of the words.</p>
+{% if days %}
+<ul class="list">{% for d in days %}<li><span>{{ d.when }}</span> <b>{{ d.title }}</b> <a class="button" href="{{ url_for('card_page', big_day=d.id) }}" aria-label="Make a card for {{ d.title }}">Make a card</a></li>{% endfor %}</ul>
+{% else %}
+<p>Nobody's under <a href="{{ url_for('big_days') }}">Big days</a> yet. Add someone there, and their card comes with their name on it.</p>
+{% endif %}
+<h2>For someone else</h2>
+<div class="more-kinds">{% for kind, name in [('birthday', 'Birthday'), ('anniversary', 'Anniversary'), ('wedding', 'Wedding'), ('once', 'Congratulations')] %}<a class="button" href="{{ url_for('card_page', kind=kind) }}">{{ name }}</a>{% endfor %}</div>
+{% endblock %}
