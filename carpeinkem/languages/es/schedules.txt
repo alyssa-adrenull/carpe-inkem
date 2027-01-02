@@ -1,0 +1,426 @@
+# Work shifts and school timetables: schedules.html, schedule.html and schedules.py
+Shifts and timetables
+Turnos y horarios
+
+Shifts
+Turnos
+
+Work shifts and school weeks that fill in by themselves.
+Turnos de trabajo y semanas de escuela que se llenan solos.
+
+Work shifts
+Turnos de trabajo
+
+School timetable
+Horario escolar
+
+Set up the pattern once, and it fills in the weeks on your calendar and screens.
+Prepara el patrón una vez, y se llenan las semanas en tu calendario y tus pantallas.
+
+Days off, breaks and swapped shifts are easy to add later.
+Los días libres, las vacaciones y los cambios de turno se agregan fácilmente después.
+
+Want it on the fridge?
+¿Lo quieres en el refrigerador?
+
+<a>Print them</a>.
+<a>Imprímelos</a>.
+
+Add work shifts
+Agregar turnos de trabajo
+
+Pick the pattern that's closest.
+Elige el patrón que más se parezca.
+
+You can change the times and every day of it next.
+Después puedes cambiar las horas y cada uno de sus días.
+
+Pattern
+Patrón
+
+Day 1 of the pattern
+Día 1 del patrón
+
+Day 1 is the first day you work in the pattern.
+El día 1 es el primer día que trabajas en el patrón.
+
+It can be in the past.
+Puede ser una fecha pasada.
+
+Patterns with whole weeks always start on a Monday.
+Los patrones de semanas completas siempre empiezan en lunes.
+
+Add a school timetable
+Agregar un horario escolar
+
+For school or college, yours or a child's.
+Para la escuela o la universidad, el tuyo o el de tus peques.
+
+You add the lessons next.
+Las clases las agregas después.
+
+Leo's school
+Escuela de Leo
+
+First day of school
+Primer día de clases
+
+Last day (optional)
+Último día (opcional)
+
+How it goes around
+Cómo se repite
+
+With days that take turns, weekends and breaks don't count: after a long weekend, it goes on with the next day.
+Con días que se turnan, los fines de semana y las vacaciones no cuentan: después de un puente, sigue con el día que toca.
+
+Monday to Friday
+De lunes a viernes
+
+4 on, 4 off
+4 de trabajo, 4 libres
+
+4 days, 4 off, 4 nights, 4 off
+4 días, 4 libres, 4 noches, 4 libres
+
+2 on, 2 off, 3 on (2-2-3)
+2 de trabajo, 2 libres, 3 de trabajo (2-2-3)
+
+2-2-3, two weeks of days and two of nights
+2-2-3, dos semanas de día y dos de noche
+
+A week of days, then a week of nights
+Una semana de día y luego una de noche
+
+Days, evenings and nights, a week each
+De día, de tarde y de noche, una semana cada uno
+
+24 hours on, 48 off
+24 horas de trabajo, 48 libres
+
+Something else, I'll fill it in
+Otra cosa, yo lo lleno
+
+On duty
+De guardia
+
+Evening
+Tarde
+
+Night
+Noche
+
+schedules: Off
+Libre
+
+The same every week
+Igual todas las semanas
+
+Two weeks that take turns (A and B)
+Dos semanas que se turnan (A y B)
+
+Three weeks that take turns
+Tres semanas que se turnan
+
+Four weeks that take turns
+Cuatro semanas que se turnan
+
+{n} days that take turns (Day 1 to Day {n2})
+{n} días que se turnan (del día 1 al día {n2})
+
+Every shift
+Cada turno
+
+Nothing, only this page
+Nada, solo esta página
+
+When school starts and ends
+Cuándo empieza y termina la escuela
+
+Every lesson, in day and week views
+Cada clase, en las vistas de día y semana
+
+12 hours before
+12 horas antes
+
+Day {n}
+Día {n}
+
+{name}, week {letter}
+{name}, semana {letter}
+
+week {letter}
+semana {letter}
+
+{start} to {end}
+{start} a {end}
+
+Ended {date}
+Terminó: {date}
+
+No lessons yet
+Todavía no hay clases
+
+Nothing coming up
+No viene nada
+
+Next: {title}, {date}, {hours}
+Sigue: {title}, {date}, {hours}
+
+Next: {date}, {n} lesson from {time}
+Sigue: {date}, {n} clase desde las {time}
+
+Next: {date}, {n} lessons from {time}
+Sigue: {date}, {n} clases desde las {time}
+
+{date} is {which}
+{date} ({which})
+
+Today is {which}
+Hoy es {which}
+
+All shifts and timetables
+Todos los turnos y horarios
+
+Day off or swap
+Día libre o cambio
+
+Add a break
+Agregar vacaciones
+
+Everyone on {name} can see and change this.
+Todos en {name} pueden ver y cambiar esto.
+
+Only you can change this one.
+Solo tú puedes cambiar este.
+
+The weeks
+Las semanas
+
+Four weeks earlier
+Cuatro semanas antes
+
+Four weeks later
+Cuatro semanas después
+
+Now
+Ahora
+
+Change this day
+Cambiar este día
+
+Kinds of shift
+Tipos de turno
+
+Add another kind of shift
+Agregar otro tipo de turno
+
+One that ends before it starts goes on into the next day.
+Uno que termina antes de empezar sigue hasta el día siguiente.
+
+The pattern
+El patrón
+
+Starts over after this many days
+Vuelve a empezar después de estos días
+
+Day 1 is {%A,%B} {day}, {year}.
+El día 1 es el {%A} {day} de {%B} de {year}.
+
+To move the whole pattern, change that under <a>Settings</a>.
+Para mover todo el patrón, cambia eso en <a>Ajustes</a>.
+
+Save the pattern
+Guardar el patrón
+
+Lessons
+Clases
+
+Lesson
+Clase
+
+Math
+Matemáticas
+
+Room or teacher (optional)
+Salón o docente (opcional)
+
+Place (optional)
+Lugar (opcional)
+
+No lessons
+Sin clases
+
+Add a lesson
+Agregar una clase
+
+Days off and swaps
+Días libres y cambios
+
+Breaks and days off
+Vacaciones y días libres
+
+To (optional)
+Hasta (opcional)
+
+Instead
+En su lugar
+
+Note (optional)
+Nota (opcional)
+
+Vacation
+Vacaciones
+
+Winter break
+Vacaciones de invierno
+
+{near} to {near2}
+{near} a {near2}
+
+Remove the change from {near}
+Quitar el cambio del {near}
+
+Earlier ones ({past})
+Anteriores ({past})
+
+On the calendar and screens
+En el calendario y las pantallas
+
+Alert before the shift
+Alerta antes del turno
+
+Alert before the first lesson
+Alerta antes de la primera clase
+
+Everyone on {name} who has alerts on gets it.
+La reciben todos en {name} que tengan las alertas activadas.
+
+Alerts are on for {phones} of your devices.
+Las alertas están activadas en {phones} de tus dispositivos.
+
+<a>Turn on alerts</a> on your phone to get it there.
+<a>Activa las alertas</a> en tu teléfono para recibirla ahí.
+
+Whose it is
+De quién es
+
+It goes in their column in the <a>family view</a>.
+Va en su columna en la <a>vista familiar</a>.
+
+This takes it off the calendar for everyone, past days too.
+Esto lo quita del calendario para todos, también los días pasados.
+
+This takes it off the calendar, past days too.
+Esto lo quita del calendario, también los días pasados.
+
+If it only stopped, give it a last day instead.
+Si solo terminó, mejor ponle un último día.
+
+Remove it
+Quitarlo
+
+<small>{%b} {day}</small>{off}
+<small>{day} {%b}</small>{off}
+
+<small>{%b} {day}</small>{note}
+<small>{day} {%b}</small>{note}
+
+A pattern can have 1 to {LONGEST} days before it starts over.
+Un patrón puede tener de 1 a {LONGEST} días antes de volver a empezar.
+
+Fill in when it starts and ends.
+Pon cuándo empieza y cuándo termina.
+
+Give it a name, such as Work or Leo's school.
+Ponle un nombre, como Trabajo o Escuela de Leo.
+
+Give the shift a name, such as Night.
+Ponle un nombre al turno, como Noche.
+
+Pick a pattern to start from.
+Elige un patrón para empezar.
+
+Pick how the timetable goes around.
+Elige cómo se repite el horario.
+
+Pick the day it starts.
+Elige el día en que empieza.
+
+Pick the day.
+Elige el día.
+
+Pick what goes on the calendar.
+Elige qué va en el calendario.
+
+Pick which days the lesson is on.
+Elige qué días es la clase.
+
+Some lessons are on days that wouldn't be there anymore. Remove or move those first.
+Algunas clases están en días que ya no existirían. Primero quítalas o muévelas.
+
+That's more than a year. To stop it for good, set its last day under Settings.
+Eso es más de un año. Para terminarlo del todo, pon su último día en Ajustes.
+
+The lesson ends before it starts.
+La clase termina antes de empezar.
+
+The pattern is saved. This is how it fills in the weeks.
+El patrón está guardado. Así se llenan las semanas.
+
+There's room for {MOST_CHANGES} changes. Remove some old ones first.
+Caben {MOST_CHANGES} cambios. Primero quita algunos viejos.
+
+There's room for {MOST} on one calendar. Remove one first.
+Caben {MOST} en un calendario. Primero quita uno.
+
+kinds of shift
+tipos de turno
+
+lessons
+clases
+
+Write down which lesson it is.
+Escribe qué clase es.
+
+A school week, or the next 16 weeks of shifts
+Una semana de escuela, o las próximas 16 semanas de turnos
+
+Timetable
+Horario
+
+Whose
+De quién
+
+Week of
+Semana del
+
+Shift
+Turno
+
+Your work shifts and school timetables. The days they come to aren't saved, only the pattern.
+Tus turnos de trabajo y horarios escolares. No se guardan los días que resultan, solo el patrón.
+
+Days until it starts over
+Días hasta volver a empezar
+
+Only school days count
+Solo cuentan los días de escuela
+
+Shift on each day
+Turno de cada día
+
+Shifts and lessons
+Turnos y clases
+
+The kinds of shift, and the lessons on each day. Day 1 is a Monday where a timetable goes by the week.
+Los tipos de turno, y las clases de cada día. El día 1 es lunes si el horario va por semana.
+
+Day, for lessons
+Día, para las clases
+
+Days off, breaks and swapped shifts.
+Días libres, vacaciones y cambios de turno.
+
+Day {index}
+Día {index}

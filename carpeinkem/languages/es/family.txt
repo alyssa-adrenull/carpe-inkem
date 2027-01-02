@@ -126,3 +126,6 @@ hasta las {time}
 
 “When I'm busy” shows only the times, without names or places.
 “Cuando estoy ocupado” muestra solo las horas, sin nombres ni lugares.
+
+Your shifts and school days count too.
+Tus turnos y días de escuela también cuentan.

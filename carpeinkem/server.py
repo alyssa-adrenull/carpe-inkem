@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, Response, abort, flash, g, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from markupsafe import Markup
 
-from . import alerts, backdrops, backup, badges, bills, book, cards, care, checkins, collections_page, countdowns, decor, download, emoji, family, find, focus, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
+from . import alerts, backdrops, backup, badges, bills, book, cards, care, checkins, collections_page, countdowns, decor, download, emoji, family, find, focus, gifts, goals, google, holidays, journal, last_times, lettering, looks, mail, memories, moods, morning, naming, pages, palettes, paper, parties, photos, push, questions, quick, repeats, resets, routines, saved_looks, savings, schedules, screens, search, shelf, showers, sky, small_wins, someday, start, style, templates, trip_plans, trips, twostep, weather, welcome, widget_pages, widgets, year as year_review
 from .accounts import EMAILED_HOURS, INVITE_DAYS, MIN_PASSWORD, Accounts
 from .canvas import clean, default_scale
 from .cli import WEEKDAYS, draw, make_image
@@ -207,7 +207,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         """What "On this day" picks from: everything that's kept, and years back for events that were added here.
         `past` has to notice when any of it changes, so something new in here goes in Store.mark or its `made_from` too."""
         first, kept, end = date(YEARS[0], 1, 1), today() - BACK, today() + AHEAD
-        found = [(e, row) for e, row in all_events(kept, end) if not (row and (row.get("big_day") or row.get("bill")))]
+        found = [(e, row) for e, row in all_events(kept, end) if not (row and (row.get("big_day") or row.get("bill") or row.get("schedule")))]
         found += g.store.own_events(first, kept, once=True) + g.store.trip_plans.events(first, kept)
         for shared in g.shared:
             found += accounts.shared.events(shared, first, kept, zone(), once=True)
@@ -1403,7 +1403,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
         end = small_wins.month_after(start) if month else date(year + 1, 1, 1)
         if found is None:
             found = all_events(start, end)
-        events = [e for e, row in found if not (row and (row.get("big_day") or row.get("bill")))]
+        events = [e for e, row in found if not (row and (row.get("big_day") or row.get("bill") or row.get("schedule")))]
         kept = date.today() - BACK
         return {
             "r": year_review.review(
@@ -1748,6 +1748,7 @@ def create_app(folder: Path, password: str = "", https: bool = False, name: str 
     resets.register(app, store_for, today, YEARS[-1])
     collections_page.register(app, accounts, store_for)
     trip_plans.register(app, accounts, store_for, today, show_time, YEARS)
+    schedules.register(app, accounts, store_for, in_shared, today, show_time, week_start, YEARS)
     countdowns.register(app, accounts, today, zone, away, css_colors)
     book.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, YEARS[0])
     cards.register(app, today, lambda **more: pick_paper(more), all_colors, PAPERS, started)

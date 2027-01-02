@@ -546,3 +546,6 @@ Imprímela al 100% por un solo lado. Dobla la mitad de arriba detrás de la de a
 
 That's {says} where you are.
 Donde estás, es el {says}.
+
+Day {length}
+Día {length}

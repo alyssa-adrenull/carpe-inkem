@@ -62,7 +62,7 @@ def message(when: float, reminders: list[tuple[dict, datetime]], settings: dict,
         if len(reminders) > 5:
             body += "\n" + say(f"and {len(reminders) - 5} more")
     kinds = {r["reminder"] for r, _ in reminders}
-    opens = {"url": "/bills"} if kinds == {"bill"} else {"url": "/pets"} if kinds == {"care"} else {}  # otherwise the reminders
+    opens = {"url": "/bills"} if kinds == {"bill"} else {"url": "/pets"} if kinds == {"care"} else {"url": "/schedules"} if kinds == {"schedule"} else {}  # otherwise the reminders
     return {"title": title, "body": body, "tag": f"reminder-{int(when)}"} | opens
 
 
@@ -121,11 +121,12 @@ def send_due(accounts: Accounts, now: float | None = None) -> None:
                 store = accounts.store({"id": account_id})
                 settings = store.settings()
                 tz = ZoneInfo(settings["timezone"] or "UTC")
-                rows = [(r, tz) for r in store.own_rows() + store.bills.alerts() + store.care.alerts()]
+                near = datetime.fromtimestamp(now, tz).date()
+                rows = [(r, tz) for r in store.own_rows() + store.bills.alerts() + store.care.alerts() + store.schedules.alerts(near)]
                 shared, after = accounts.shared.of(account_id), min(map(since, theirs))
                 for c in shared:
                     theirs_too = accounts.shared.store(c)
-                    rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts() + theirs_too.care.alerts()]
+                    rows += [(r, ZoneInfo(c["timezone"])) for r in theirs_too.own_rows() + theirs_too.bills.alerts() + theirs_too.care.alerts() + theirs_too.schedules.alerts(near)]
                 extras = extra("a morning summary", summary, settings["language"], account_id, settings, tz, after)
                 extras += extra("a time to leave", leaving, settings["language"], account_id, store, shared, settings, tz, after)
                 extras += extra("a big day alert", big_days, settings["language"], account_id, store, settings, tz, after)
